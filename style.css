@@ -43,7 +43,7 @@ button,input,select{font:inherit;color:var(--ink)}
 #xpline b{color:var(--ink)}
 #hero .bar{height:14px}
 #msg{margin-top:18px;border-left:3px solid var(--ice);padding:8px 12px;background:#0a1a33;font-size:15px}
-@media(max-width:640px){#hero{grid-template-columns:1fr}#sigil{max-width:220px}}
+@media(max-width:640px){#hero{grid-template-columns:104px minmax(0,1fr);gap:14px;padding-block:14px 10px;align-items:start}#sigil{max-width:104px}#who h1{font-size:34px}#who .lbl{display:none}#title{font-size:18px;margin:2px 0 8px}#ident{display:none}#msg{margin-top:10px;font-size:14px}#xpline{font-size:12px}}
 
 /* Eintragen */
 #entry{padding-bottom:20px}
@@ -93,9 +93,13 @@ button,input,select{font:inherit;color:var(--ink)}
 #base .head span{color:var(--dim);font-size:14px}
 #village{display:block;width:100%;height:auto;background:#2f86c8;border:1px solid var(--line);border-radius:8px;overflow:hidden;touch-action:manipulation}
 #village .bd :is(polygon,path,ellipse,rect,circle):not(.smoke):not(.flick):not([fill^="url(#shade"]){stroke:#1a1108;stroke-width:1.3;stroke-linejoin:round}
-#vwrap{overflow-x:auto;border-radius:8px;scrollbar-width:none}
-#vwrap::-webkit-scrollbar{display:none}
-@media(max-width:700px){#village{width:180%;max-width:none}}
+#vwrap{position:relative;border-radius:8px;overflow:hidden}
+#village{touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
+#village.zoomed{touch-action:none}
+#village.drag{cursor:grabbing}
+.zbtns{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.zbtns .btn{width:36px;height:36px;padding:0;font-size:22px;line-height:1;background:#0a1a33dd;backdrop-filter:blur(4px)}
+#base{padding-top:4px}
 #village .bd{transition:transform .2s}
 #village .b:hover .bd{transform:translateY(-3px)}
 #village .b.sel .bd{animation:pop .45s ease-out}
@@ -128,6 +132,8 @@ button,input,select{font:inherit;color:var(--ink)}
 #village .b:hover .gl,#village .b:focus .gl,#village .b.sel .gl{opacity:1}
 #village .gl{opacity:0;transition:opacity .25s}
 #village .up .gl{animation:bpulse 1.6s ease-in-out 4}
+#village .up .bd{animation:upgrade 1.2s cubic-bezier(.3,1.5,.5,1)}
+@keyframes upgrade{0%{transform:translateY(-40px) scale(1.15);opacity:.3}60%{transform:translateY(4px) scale(.97);opacity:1}100%{transform:none}}
 @keyframes bpulse{0%,100%{opacity:0}50%{opacity:1}}
 #village .smoke{opacity:0;animation:smoke 4s linear infinite;transform-box:fill-box;transform-origin:center}
 @keyframes smoke{0%{transform:translate(0,0) scale(.5);opacity:0}20%{opacity:.55}100%{transform:translate(12px,-56px) scale(1.8);opacity:0}}
@@ -225,3 +231,30 @@ footer a{color:var(--ice)}
 footer .tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(30px);opacity:0;background:#0a1a33;border:1px solid var(--ice);color:var(--ink);padding:10px 18px;border-radius:6px;font:600 16px Rajdhani,sans-serif;box-shadow:0 0 22px #3fa9ff66;transition:.25s;z-index:90;pointer-events:none}
 #toast.on{opacity:1;transform:translateX(-50%)}
+
+/* Erfolgs-Animationen */
+ul.q li.just .c{animation:chk .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes chk{0%{transform:scale(.2) rotate(-30deg)}100%{transform:none}}
+ul.q li.just{animation:flash 1s ease-out}
+@keyframes flash{0%{box-shadow:0 0 0 0 #5dffc2aa;border-color:var(--ok)}100%{box-shadow:0 0 0 18px #5dffc200}}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:85}
+.xpfly{position:absolute;left:50%;top:46%;transform:translate(-50%,0);font:700 clamp(34px,8vw,56px) Rajdhani,sans-serif;color:var(--ice);text-shadow:0 0 18px #3fa9ff,0 0 4px #fff;animation:xpfly 1.5s ease-out forwards;white-space:nowrap}
+.xpfly.gold{color:var(--gold);text-shadow:0 0 18px #ffb300}
+@keyframes xpfly{0%{opacity:0;transform:translate(-50%,20px) scale(.6)}15%{opacity:1;transform:translate(-50%,0) scale(1.15)}30%{transform:translate(-50%,-6px) scale(1)}100%{opacity:0;transform:translate(-50%,-120px) scale(.95)}}
+#cele{position:fixed;inset:0;z-index:95;display:none;place-items:center;background:radial-gradient(circle at 50% 45%,#0d2a5acc,#02050cf0 70%);overflow:hidden;cursor:pointer}
+#cele.on{display:grid}
+#cele .rays{position:absolute;left:50%;top:45%;width:180vmax;height:180vmax;margin:-90vmax 0 0 -90vmax;background:repeating-conic-gradient(from 0deg,#3fa9ff22 0deg 8deg,transparent 8deg 20deg);animation:rays 12s linear infinite;mask:radial-gradient(circle,#000 10%,transparent 60%);-webkit-mask:radial-gradient(circle,#000 10%,transparent 60%)}
+#cele.gold .rays{background:repeating-conic-gradient(from 0deg,#ffd16626 0deg 8deg,transparent 8deg 20deg)}
+@keyframes rays{to{transform:rotate(360deg)}}
+#cele .cbox{position:relative;text-align:center;padding:24px;animation:cin .7s cubic-bezier(.2,1.4,.4,1)}
+@keyframes cin{0%{opacity:0;transform:scale(.3)}100%{opacity:1;transform:none}}
+#cele .ck{font:700 18px Rajdhani,sans-serif;color:var(--dim);letter-spacing:.3em}
+#cele .ct{font:700 clamp(40px,10vw,84px) Rajdhani,sans-serif;line-height:1;color:var(--ink);text-shadow:0 0 30px #3fa9ff,0 0 8px #9fe8ff;margin:10px 0;animation:glow 1.6s ease-in-out infinite alternate}
+#cele.gold .ct{text-shadow:0 0 30px #ffb300,0 0 8px #fff1c2;color:#fff6dc}
+@keyframes glow{to{text-shadow:0 0 50px #3fa9ff,0 0 14px #fff}}
+#cele .cs{font-size:18px;color:var(--ice);max-width:30ch;margin:0 auto}
+#cele.gold .cs{color:var(--gold)}
+#cele .tap{margin-top:22px;font-size:13px;color:var(--dim)}
+#confetti{position:absolute;inset:0;pointer-events:none}
+#confetti i{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;background:var(--c);animation:fall var(--d) linear var(--w) forwards;opacity:.95}
+@keyframes fall{to{transform:translate(var(--x),110vh) rotate(var(--r))}}

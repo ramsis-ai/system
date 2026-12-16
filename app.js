@@ -2,8 +2,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=1";
-import { renderBase, initBase } from "./base.js?v=1";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=2";
+import { renderBase, initBase } from "./base.js?v=3";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -64,9 +64,11 @@ onAuthStateChanged(auth, u => {
   });
 });
 
-async function save(msg) {
+async function save(msg, xp) {
   if (!ref) return;
+  const before = snapFx();
   render();
+  celebrate(before, snapFx(), xp);
   if (msg) toast(msg);
   try { await setDoc(ref, { data: JSON.stringify(D), updated: serverTimestamp(), v: 1 }); }
   catch (e) { toast("Speichern fehlgeschlagen: " + (e.code || e.message)); }
@@ -74,6 +76,48 @@ async function save(msg) {
 
 let tt = null;
 function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => el.classList.remove("on"), 2200); }
+
+// ---------- Erfolgs-Animationen ----------
+let lastDaily = null;
+const celeQ = [];
+function snapFx(){
+  if (!state.extra) return null;
+  const ch = state.ch;
+  return {
+    level: num(find(ch, "Gesamtlevel")[1]),
+    skills: Object.fromEntries(["Körper","Geist","Auftreten","Disziplin"].map(k => [k, num(find(ch, k)[2])])),
+    badges: state.extra.badges.filter(b => b.ok).map(b => b.name),
+    dDone: state.dDone || 0, met: state.met || 0,
+    habits: Object.fromEntries(HABITS.map(([n]) => [n, habitStage(n)]))
+  };
+}
+function fly(text, gold){
+  const el = document.createElement("div"); el.className = "xpfly" + (gold ? " gold" : ""); el.textContent = text;
+  $("#fx").appendChild(el); setTimeout(() => el.remove(), 1600);
+}
+function celebrate(a, b, xp){
+  if (xp) fly(`+${String(xp).replace(".", ",")} XP`);
+  if (!a || !b) return;
+  if (b.level > a.level) celeQ.push([`LEVEL ${b.level}`, "Level aufgestiegen. Dein Rathaus wächst.", true]);
+  for (const k in b.skills) if (b.skills[k] > a.skills[k]) celeQ.push([`${k} ${b.skills[k]}`, `Skill-Level aufgestiegen`, false]);
+  b.badges.filter(n => !a.badges.includes(n)).forEach(n => celeQ.push(["Abzeichen", `„${n}“ freigeschaltet. +1 Truhe`, true]));
+  if (b.dDone === DAILY.length && a.dDone < DAILY.length) celeQ.push(["Quest erfüllt", "Alle täglichen Aufgaben geschafft.", false]);
+  if (b.met === 4 && a.met < 4) celeQ.push(["Boss besiegt", `Bosskampf der Woche bestanden. +${D.settings.baseGold} € Gold`, true]);
+  for (const k in b.habits) if (b.habits[k] > a.habits[k] && b.habits[k] >= 0) celeQ.push([STAGES[b.habits[k]][0], `Gewohnheit „${k}“ erreicht eine neue Stufe.`, false]);
+  if (!$("#cele").classList.contains("on")) nextCele();
+}
+function nextCele(){
+  const c = celeQ.shift(); const el = $("#cele");
+  if (!c) { el.classList.remove("on"); return; }
+  $("#celeT").textContent = c[0]; $("#celeS").textContent = c[1];
+  el.classList.toggle("gold", !!c[2]);
+  const cols = c[2] ? ["#ffd166","#fff1c2","#ffb300","#7fdcff"] : ["#7fdcff","#3fa9ff","#5dffc2","#e4f2ff"];
+  $("#confetti").innerHTML = Array.from({length: 70}, () => `<i style="left:${Math.random()*100}%;--c:${cols[Math.floor(Math.random()*cols.length)]};--d:${(1.6+Math.random()*1.8).toFixed(2)}s;--w:${(Math.random()*.6).toFixed(2)}s;--x:${(Math.random()*160-80).toFixed(0)}px;--r:${(Math.random()*900-450).toFixed(0)}deg"></i>`).join("");
+  el.classList.remove("on"); void el.offsetWidth; el.classList.add("on");
+  try { navigator.vibrate && navigator.vibrate([30, 40, 60]); } catch(e) {}
+  clearTimeout(nextCele.t); nextCele.t = setTimeout(nextCele, 3200);
+}
+$("#cele").addEventListener("click", () => { clearTimeout(nextCele.t); nextCele(); });
 
 // ---------- Saison und Erwachen ----------
 const SEASON0 = new Date(2027, 0, 1);
@@ -175,8 +219,11 @@ function render(){
   const todays = state.lo.filter(x => (x[0]||"").trim() === today).map(x => (x[1]||"").trim());
   const dq = DAILY.map(([t,f,a]) => [t, todays.some(f), a]);
   const dDone = dq.filter(d => d[1]).length;
+  const just = new Set(dq.filter((d, i) => d[1] && lastDaily && !lastDaily[i]).map(d => d[0]));
+  lastDaily = dq.map(d => d[1]);
+  state.dDone = dDone;
   $("#dqDate").textContent = today;
-  $("#daily").innerHTML = dq.map(([t,ok,a]) => `<li class="${ok?"done":""}" data-a="${esc(a)}" ${ok?"":`role="button" tabindex="0" title="Antippen zum Abhaken"`}><span class="c">${ok?"✓":""}</span><span class="t">${esc(t)}</span><span class="n">${ok?"1/1":"0/1"}</span></li>`).join("");
+  $("#daily").innerHTML = dq.map(([t,ok,a]) => `<li class="${ok?"done":""}${just.has(t)?" just":""}" data-a="${esc(a)}" ${ok?"":`role="button" tabindex="0" title="Antippen zum Abhaken"`}><span class="c">${ok?"✓":""}</span><span class="t">${esc(t)}</span><span class="n">${ok?"1/1":"0/1"}</span></li>`).join("");
   $("#dqNote").innerHTML = dDone === DAILY.length ? "<b>Quest abgeschlossen.</b> Alle täglichen Aufgaben erledigt." : `${dDone} von ${DAILY.length} erledigt. Antippen zum Abhaken. Jede Quest zählt, auch die Mini-Version.`;
 
   // Bosskampf
@@ -184,6 +231,7 @@ function render(){
   const G = D.settings.goals;
   const goals = [["Trainings",G.Training,wk[2]],["Lernblöcke",G.Lernblock,wk[3]],["Vortragsübung",G.Vortrag,wk[4]],["Tagesplanungen",G.Planung,wk[5]]];
   const met = goals.filter(g => num(g[2]) >= g[1]).length;
+  state.met = met;
   $("#bkDate").textContent = wk[0] ? `${wk[0].slice(0,6)} bis ${wk[1].slice(0,6)}` : "";
   $("#boss").innerHTML = goals.map(([t,g,v]) => {
     const n = num(v), ok = n >= g;
@@ -226,6 +274,11 @@ const HABITS = [
   ["Abendroutine","Abendroutine erledigt", a => a.startsWith("Abendroutine")],
   ["Nägel","Tag ohne Nägelkauen", a => a.startsWith("Tag ohne Nägelkauen")]
 ];
+function habitStage(name){
+  const h = HABITS.find(x => x[0] === name); if (!h) return -1;
+  const days = new Set(state.lo.filter(r => h[2]((r[1]||"").trim())).map(r => r[0]));
+  return stageOf(days.size).k;
+}
 const ACH = [
   ["Eisenwille","Krafttraining-Einheiten",[10,25,50], c => c(/^Krafttraining/)],
   ["Bücherwurm","Lernblöcke",[10,30,60], c => c(/^Lernblock/)],
@@ -297,8 +350,9 @@ function renderEntry(){
 }
 function addLog(a, d, n, note){
   const act = D.actions.find(x => x.name === a);
+  const xp = Math.round((act ? act.xp : 0) * (n || 1) * 10) / 10;
   D.log.push({id: uid(), d, a, n, note: note || ""});
-  save(`+${Math.round((act ? act.xp : 0) * (n || 1))} XP · ${a}`);
+  save(a, xp);
 }
 $("#agroups").addEventListener("click", e => {
   const b = e.target.closest(".abtn"); if (!b) return;
@@ -349,7 +403,7 @@ $("#taskForm").addEventListener("submit", e => {
 $("#taskList").addEventListener("click", e => {
   const b = e.target.closest("[data-t]"); if (!b) return;
   const t = D.tasks.find(x => x.id === b.dataset.id); if (!t) return;
-  if (b.dataset.t === "done") { t.done = todayIso; save("Erledigt: " + t.t); }
+  if (b.dataset.t === "done") { t.done = todayIso; save("Erledigt: " + t.t); const nt = state.extra.tasks.find(x => x.id === t.id); if (nt) fly(`+${nt.xp} XP`); }
   else if (b.dataset.t === "move") { const base = t.due && t.due > todayIso ? t.due : todayIso; t.due = addDays(base, 1); t.moved = (t.moved || 0) + 1; save("Verschoben auf " + deOf(t.due)); }
   else if (b.dataset.t === "del" && confirm(`„${t.t}“ streichen?`)) { D.tasks = D.tasks.filter(x => x.id !== t.id); save("Gestrichen"); }
 });
@@ -399,6 +453,4 @@ $("#impFile").addEventListener("change", async e => {
 // ---------- Start ----------
 initBase($);
 render();
-const centerV = () => { const w = $("#vwrap"); if (w.scrollWidth > w.clientWidth) w.scrollLeft = (w.scrollWidth - w.clientWidth) / 2; };
-requestAnimationFrame(centerV); window.addEventListener("load", centerV);
 setInterval(() => { if (isoOf(new Date()) !== todayIso) { $("#eDate").value = isoOf(new Date()); render(); } }, 60000);

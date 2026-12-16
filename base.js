@@ -349,7 +349,58 @@ function pickB(id){
   const el = document.getElementById("bc-" + id);
   if (el) el.scrollIntoView({block:"nearest", behavior:"smooth"});
 }
+// ---------- Zoomen und Verschieben (Pinch, Ziehen, Doppeltippen, Knöpfe, Strg+Mausrad) ----------
+const V0 = {x:0, y:0, w:1200, h:860};
+let V = {...V0}, svgEl = null, moved = 0;
+function applyV(){
+  V.w = Math.min(V0.w, Math.max(V0.w / 5, V.w)); V.h = V.w * V0.h / V0.w;
+  V.x = Math.min(V0.w - V.w, Math.max(0, V.x)); V.y = Math.min(V0.h - V.h, Math.max(0, V.y));
+  svgEl.setAttribute("viewBox", `${V.x.toFixed(1)} ${V.y.toFixed(1)} ${V.w.toFixed(1)} ${V.h.toFixed(1)}`);
+  svgEl.classList.toggle("zoomed", V.w < V0.w - 1);
+}
+function toSvg(cx, cy){ const r = svgEl.getBoundingClientRect(); return [V.x + (cx - r.left) / r.width * V.w, V.y + (cy - r.top) / r.height * V.h]; }
+function zoomAt(f, px, py){
+  const w = Math.min(V0.w, Math.max(V0.w / 5, V.w / f)), k = w / V.w;
+  V.x = px - (px - V.x) * k; V.y = py - (py - V.y) * k; V.w = w; applyV();
+}
+function initZoom(q){
+  svgEl = q("#village");
+  const ptrs = new Map(); let last = null;
+  svgEl.addEventListener("pointerdown", e => {
+    ptrs.set(e.pointerId, [e.clientX, e.clientY]); moved = 0;
+    if (ptrs.size === 2 || svgEl.classList.contains("zoomed")) { try { svgEl.setPointerCapture(e.pointerId); } catch(_) {} }
+    last = null;
+  });
+  svgEl.addEventListener("pointermove", e => {
+    if (!ptrs.has(e.pointerId)) return;
+    const prev = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+    if (ptrs.size === 2){
+      const [a, b] = [...ptrs.values()], d = Math.hypot(a[0]-b[0], a[1]-b[1]), mid = [(a[0]+b[0])/2, (a[1]+b[1])/2];
+      if (last){ const [sx, sy] = toSvg(...mid); zoomAt(d / last.d, sx, sy); const r = svgEl.getBoundingClientRect(); V.x -= (mid[0]-last.m[0]) / r.width * V.w; V.y -= (mid[1]-last.m[1]) / r.height * V.h; applyV(); }
+      last = {d, m: mid}; moved += 10; e.preventDefault();
+    } else if (ptrs.size === 1 && svgEl.classList.contains("zoomed")){
+      const r = svgEl.getBoundingClientRect(), dx = e.clientX - prev[0], dy = e.clientY - prev[1];
+      moved += Math.abs(dx) + Math.abs(dy);
+      if (moved > 6) svgEl.classList.add("drag");
+      V.x -= dx / r.width * V.w; V.y -= dy / r.height * V.h; applyV(); e.preventDefault();
+    }
+  });
+  const end = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) last = null; if (!ptrs.size) svgEl.classList.remove("drag"); };
+  ["pointerup","pointercancel","pointerleave"].forEach(t => svgEl.addEventListener(t, end));
+  svgEl.addEventListener("click", e => { if (moved > 8) { e.stopPropagation(); e.preventDefault(); } }, true);
+  svgEl.addEventListener("dblclick", e => { const [sx, sy] = toSvg(e.clientX, e.clientY); zoomAt(V.w < V0.w / 2.5 ? 0.25 : 2, sx, sy); });
+  svgEl.addEventListener("wheel", e => { if (!e.ctrlKey && !svgEl.classList.contains("zoomed")) return; e.preventDefault(); const [sx, sy] = toSvg(e.clientX, e.clientY); zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.002)), sx, sy); }, {passive: false});
+  ["gesturestart","gesturechange"].forEach(t => svgEl.addEventListener(t, e => e.preventDefault()));
+  const mid = () => [V.x + V.w / 2, V.y + V.h / 2];
+  q("#zIn").onclick = () => zoomAt(1.6, ...mid());
+  q("#zOut").onclick = () => zoomAt(1 / 1.6, ...mid());
+  const start = () => { V = window.innerWidth < 700 ? {x: 170, y: 110, w: 860, h: 0} : {...V0}; applyV(); };
+  q("#zReset").onclick = () => { V = V.w < V0.w - 1 ? {...V0} : (window.innerWidth < 700 ? {x: 170, y: 110, w: 860, h: 0} : {...V0}); applyV(); };
+  start();
+}
+
 export function initBase(q){
+  initZoom(q);
   q("#village").addEventListener("click", e => { const g = e.target.closest(".b"); if (g) pickB(g.dataset.id); });
   q("#village").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest(".b")) { e.preventDefault(); pickB(e.target.closest(".b").dataset.id); } });
   q("#bcards").addEventListener("click", e => { const c = e.target.closest(".bc"); if (c) { selB = c.dataset.id; renderBase(); } });
