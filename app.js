@@ -2,8 +2,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=2";
-import { renderBase, initBase } from "./base.js?v=3";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=4";
+import { renderBase, initBase } from "./base.js?v=4";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -449,6 +449,17 @@ $("#impFile").addEventListener("change", async e => {
     D = n; save("Import fertig");
   } catch (err) { toast("Datei nicht lesbar: " + err.message); }
 });
+
+// ---------- Automatisch aktualisieren ----------
+const VERSION = "4";
+async function checkUpdate(){
+  try {
+    const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
+    if (v && v !== VERSION && !document.querySelector("#cele.on")) location.reload();
+  } catch(e) {}
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
+setInterval(checkUpdate, 5 * 60000);
 
 // ---------- Start ----------
 initBase($);

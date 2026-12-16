@@ -391,11 +391,7 @@ function initZoom(q){
   svgEl.addEventListener("dblclick", e => { const [sx, sy] = toSvg(e.clientX, e.clientY); zoomAt(V.w < V0.w / 2.5 ? 0.25 : 2, sx, sy); });
   svgEl.addEventListener("wheel", e => { if (!e.ctrlKey && !svgEl.classList.contains("zoomed")) return; e.preventDefault(); const [sx, sy] = toSvg(e.clientX, e.clientY); zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.002)), sx, sy); }, {passive: false});
   ["gesturestart","gesturechange"].forEach(t => svgEl.addEventListener(t, e => e.preventDefault()));
-  const mid = () => [V.x + V.w / 2, V.y + V.h / 2];
-  q("#zIn").onclick = () => zoomAt(1.6, ...mid());
-  q("#zOut").onclick = () => zoomAt(1 / 1.6, ...mid());
   const start = () => { V = window.innerWidth < 700 ? {x: 170, y: 110, w: 860, h: 0} : {...V0}; applyV(); };
-  q("#zReset").onclick = () => { V = V.w < V0.w - 1 ? {...V0} : (window.innerWidth < 700 ? {x: 170, y: 110, w: 860, h: 0} : {...V0}); applyV(); };
   start();
 }
 
