@@ -1,4 +1,180 @@
 <!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>System</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#04070e;color:#e4f2ff;font:18px system-ui,sans-serif;text-align:center}b{color:#7fdcff;font-size:28px;letter-spacing:.1em}</style></head>
-<body><div><b>[ SYSTEM ]</b><p>Wird gerade aufgebaut.</p></div></body></html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#04070e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="System">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Cpolygon points=%2250,6 92,30 92,70 50,94 8,70 8,30%22 fill=%22%23081325%22 stroke=%22%237fdcff%22 stroke-width=%226%22/%3E%3Ctext x=%2250%22 y=%2266%22 font-size=%2244%22 text-anchor=%22middle%22 fill=%22%23e4f2ff%22 font-family=%22sans-serif%22 font-weight=%22700%22%3ES%3C/text%3E%3C/svg%3E">
+<title>System Statusfenster</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+
+<div id="gate">
+  <div class="panel box">
+    <div class="sys" style="color:var(--dim);font-size:18px">[ SYSTEM ]</div>
+    <h1>Erwache, Spieler.</h1>
+    <p>Melde dich mit deinem Google-Konto an. Nur du hast Zugriff auf deine Daten.</p>
+    <button class="btn main" id="loginBtn" type="button">Mit Google anmelden</button>
+    <p id="gateErr"></p>
+  </div>
+</div>
+
+<header class="band" id="top">
+  <span class="sys">[ SYSTEM ]</span>
+  <span id="sync">Lade …</span>
+</header>
+
+<section class="band" id="hero">
+  <svg id="sigil" viewBox="0 0 300 300" role="img" aria-label="Rang und Level">
+    <defs>
+      <radialGradient id="g1" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#16407a"/><stop offset="1" stop-color="#050b18"/></radialGradient>
+      <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9fe8ff"/><stop offset="1" stop-color="#2f8cff"/></linearGradient>
+    </defs>
+    <circle cx="150" cy="150" r="138" fill="none" stroke="#12305a" stroke-width="10"/>
+    <circle id="ring" cx="150" cy="150" r="138" fill="none" stroke="url(#g2)" stroke-width="10" stroke-linecap="round" transform="rotate(-90 150 150)" stroke-dasharray="0 999"/>
+    <polygon points="150,34 250,92 250,208 150,266 50,208 50,92" fill="url(#g1)" stroke="#3fa9ff" stroke-width="3"/>
+    <polygon points="150,54 232,102 232,198 150,246 68,198 68,102" fill="none" stroke="#3fa9ff55" stroke-width="1.5"/>
+    <path d="M150 34 L150 54 M250 92 L232 102 M250 208 L232 198 M150 266 L150 246 M50 208 L68 198 M50 92 L68 102" stroke="#7fdcff" stroke-width="2"/>
+    <text id="rank" x="150" y="168" text-anchor="middle" font-family="Rajdhani,sans-serif" font-weight="700" font-size="110" fill="#e4f2ff" style="filter:drop-shadow(0 0 10px #3fa9ff)">–</text>
+    <text x="150" y="200" text-anchor="middle" font-family="Rajdhani,sans-serif" font-weight="600" font-size="20" fill="#7fdcff">RANG</text>
+    <text id="lvl" x="150" y="230" text-anchor="middle" font-family="Rajdhani,sans-serif" font-weight="700" font-size="22" fill="#e4f2ff">LV –</text>
+  </svg>
+  <div id="who">
+    <div class="lbl">Spieler</div>
+    <h1>Ramsis</h1>
+    <div id="title">–</div>
+    <p id="ident"></p>
+    <div id="xpline"><span>Gesamt-XP <b id="xpTot">–</b></span><span id="xpNext">–</span></div>
+    <div class="bar"><i id="xpBar" style="width:0"></i></div>
+    <div id="msg">Das System prüft deinen Status …</div>
+  </div>
+</section>
+
+<section class="band" id="quests">
+  <div class="panel">
+    <h2>Tägliche Quest <small id="dqDate"></small></h2>
+    <ul class="q" id="daily"></ul>
+    <p class="reward" id="dqNote"></p>
+  </div>
+  <div class="panel">
+    <h2>Bosskampf der Woche <small id="bkDate"></small></h2>
+    <ul class="q" id="boss"></ul>
+    <p class="reward" id="bkNote"></p>
+  </div>
+</section>
+
+<section class="band" id="entry">
+  <div class="panel">
+    <h2>Eintragen <small id="entryInfo"></small></h2>
+    <div class="ctl">
+      <input class="in" type="date" id="eDate" aria-label="Datum">
+      <label>Anzahl <input class="in qty" type="number" id="eQty" min="0" step="0.1" value="1"></label>
+      <input class="in note" type="text" id="eNote" placeholder="Notiz (optional)">
+      <label><input type="checkbox" id="eJoker"> Joker für diesen Tag</label>
+    </div>
+    <div id="agroups"></div>
+    <ul id="dayList"></ul>
+  </div>
+</section>
+
+<section class="band" id="taskp">
+  <div class="panel">
+    <h2>Aufgaben <small id="odCount"></small></h2>
+    <div id="frog"></div>
+    <form id="taskForm" autocomplete="off">
+      <input class="in t" type="text" id="tText" placeholder="Neue Aufgabe" required>
+      <input class="in" type="date" id="tDue" aria-label="Frist">
+      <label><input type="checkbox" id="tFrog"> Frosch</label>
+      <button class="btn" type="submit">Hinzufügen</button>
+    </form>
+    <ul id="taskList"></ul>
+    <button class="btn sm" type="button" id="taskMore" hidden></button>
+  </div>
+</section>
+
+<section class="band" id="season">
+  <div class="panel">
+    <div>
+      <h2 style="margin-bottom:10px"><span id="sName">Saison</span> <small id="sInfo"></small></h2>
+      <div class="lv"><b id="sLv">–</b><span id="sXp"></span></div>
+      <div class="bar"><i id="sBar" style="width:0"></i></div>
+      <p class="sub" id="sNote"></p>
+    </div>
+    <div class="pr">
+      <div class="sys" style="font-size:20px;color:var(--ice)">Prestige</div>
+      <div class="stars" id="pStars"></div>
+      <p class="sub" id="pNote"></p>
+      <button type="button" class="btn" id="pvBtn">Vorschau: Erwachen ansehen</button>
+    </div>
+  </div>
+</section>
+<div id="awake" role="dialog" aria-modal="true" aria-labelledby="awT">
+  <div class="panel box">
+    <h2 id="awT">ERWACHEN</h2>
+    <div id="awBody"></div>
+    <button type="button" id="awOk">Annehmen</button>
+  </div>
+</div>
+
+<section class="band" id="base">
+  <div class="head"><h2>Deine Basis</h2><span id="baseInfo"></span></div>
+  <div id="vwrap"><svg id="village" viewBox="0 0 1200 860" role="img" aria-label="Basis mit Gebäuden für deine Lebensbereiche"></svg></div>
+  <div id="bcards"></div>
+</section>
+
+<section class="band" id="stats"></section>
+
+<section class="band" id="path">
+  <div class="panel">
+    <h2>Gewohnheitspfad <small>alle Tage zählen</small></h2>
+    <div id="habits"></div>
+    <p class="pnote" id="hNote"></p>
+  </div>
+  <div class="panel">
+    <h2>Errungenschaften <small id="achTot"></small></h2>
+    <div id="achs"></div>
+    <p class="pnote">Je 3 Sterne, danach beginnt eine neue Runde mit doppeltem Ziel. Zählt lebenslang, auch über ein Erwachen hinweg.</p>
+  </div>
+</section>
+
+<section class="band" id="inv">
+  <div class="panel"><h2>Gold</h2><div class="big" id="gold">–</div><div id="goldRows" style="margin-top:10px"></div>
+    <form class="mform" id="spendForm" autocomplete="off">
+      <h3>Ausgabe eintragen</h3>
+      <input class="in" id="sWhat" placeholder="Was?" required>
+      <div class="two"><select class="in" id="sCat"></select><input class="in" id="sAmt" type="number" step="0.01" min="0" placeholder="€" required></div>
+      <button class="btn" type="submit">Ausgabe speichern</button>
+    </form>
+  </div>
+  <div class="panel"><h2>Streaks</h2><div id="streaks"></div></div>
+  <div class="panel"><h2>Inventar</h2><div id="items"></div>
+    <form class="mform" id="chestForm">
+      <h3>Truhe öffnen</h3>
+      <select class="in" id="cPick"></select>
+      <button class="btn" type="submit">Öffnen</button>
+    </form>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="tools">
+    <button class="btn sm" type="button" id="expBtn">Backup herunterladen</button>
+    <button class="btn sm" type="button" id="impBtn">Daten importieren</button>
+    <input type="file" id="impFile" accept="application/json,.json" hidden>
+    <button class="btn sm" type="button" id="outBtn">Abmelden</button>
+  </div>
+  <p id="who2"></p>
+  <p>Alle Einträge laufen hier. Das <a href="https://docs.google.com/spreadsheets/d/1x2q8nGDRjizThQgcL6rRicgbyx2JonelLp4ENC_VOL0/edit" target="_blank" rel="noopener">Sheet „Fortschritt“</a> bleibt nur noch Backup. Rang aus dem Level (E bis S, je 10 Level ein Rang).</p>
+</footer>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script type="module" src="app.js?v=1"></script>
+</body>
+</html>

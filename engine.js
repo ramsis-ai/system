@@ -1,0 +1,237 @@
+// Rechen-Engine: bildet die Formeln des Sheets "Fortschritt" nach.
+// Eingabe: Rohdaten (Log, Aufgaben, Ausgaben, Joker, Truhen). Ausgabe: Tabellen im Format, das die Oberfläche kennt.
+
+export const DEFAULT_SETTINGS = {
+  baseGold: 25, cap: 150,
+  goals: { Training: 2, Lernblock: 3, Vortrag: 1, Planung: 4 },
+  jokerPerMonth: 2,
+  streakGold: { konsum: 3, mundart: 1, planung: 1, bewegung: 1 },
+  start: "2026-11-02", kombiXP: 15,
+  task: { ontime: 20, late: 5, early: 30, frog: 2, moved: 5, min: 5 }
+};
+
+export const DEFAULT_ACTIONS = [
+  ["Krafttraining (20+ Min)", "Körper", "Training", 30, 0, "Zählt fürs Wochenziel Trainings"],
+  ["Ausdauertraining (20+ Min)", "Körper", "Training", 30, 0, "Zählt fürs Wochenziel Trainings"],
+  ["Dehnen (10 Min)", "Körper", "Dehnen", 10, 0, ""],
+  ["Beckenboden & Atmung", "Körper", "Koerper", 5, 0, ""],
+  ["Ernährungsgewohnheit gehalten", "Körper", "Ernaehrung", 10, 0, "Pro Tag, an dem die aktuelle Gewohnheit klappt"],
+  ["Lernblock (30 Min)", "Geist", "Lernblock", 25, 0, "Zählt fürs Wochenziel Lernblöcke"],
+  ["Probefragen / Karteikarten", "Geist", "Geist", 15, 0, ""],
+  ["Schritt Auslandssemester", "Geist", "Geist", 40, 0, "Jeder konkrete Bewerbungsschritt"],
+  ["Vortrag geübt + aufgenommen", "Auftreten", "Vortrag", 30, 0, "Zählt fürs Wochenziel Vortragsübungen"],
+  ["Position in Diskussion vertreten", "Auftreten", "Auftreten", 20, 0, ""],
+  ["Vortrag / Referat gehalten", "Auftreten", "Referat", 100, 0, "Vor echtem Publikum"],
+  ["Tagesplanung gemacht", "Disziplin", "Planung", 10, 0, "Zählt fürs Wochenziel und den Planungs-Streak"],
+  ["Treppe statt Rolltreppe/Lift", "Körper", "Treppe", 5, 0, "Pro Gelegenheit"],
+  ["Pünktlich", "Disziplin", "Puenktlich", 5, 0, "Pro Termin"],
+  ["Mundart (10 Min)", "Disziplin", "Mundart", 10, 0, "Zählt für den Mundart-Streak"],
+  ["Impulskauf widerstanden", "Disziplin", "Widerstanden", 25, 2, "48-Stunden-Regel eingehalten"],
+  ["Wochenrückblick (Bosskampf)", "Disziplin", "Boss", 50, 0, ""],
+  ["Special Event", "Disziplin", "Event", 50, 5, "Besondere Leistung, im Rückblick festgelegt"],
+  ["Abendroutine (Zähne, Zwischenräume, Gesicht)", "Körper", "Pflege", 10, 0, "Alles erledigt"],
+  ["Kau-Impuls abgefangen", "Disziplin", "Naegel", 5, 0, "Gegenreaktion gemacht (Faust, Ball kneten, Cardistry)"],
+  ["Tag ohne Nägelkauen", "Disziplin", "Naegelfrei", 15, 0, "Abends ehrlich eintragen"],
+  ["Neue Strategie ausprobiert", "Geist", "Strategie", 15, 0, "Neue Lern-, Vortrags- oder Gewohnheitsstrategie getestet"]
+].map(([name, skill, type, xp, gold, hint]) => ({ name, skill, type, xp, gold, hint }));
+
+export const DEFAULT_CHESTS = [
+  ["Filmabend mit Snacks", 0], ["1 Stunde extra Gaming", 0], ["Neues Brettspiel ausprobieren", 0],
+  ["Cardistry-Session ohne Zeitlimit", 0], ["Parfum-Recherche-Abend", 0], ["Lieblingsessen kochen", 0],
+  ["Ausschlafen ohne Wecker", 0], ["Serien-Marathon (3 Folgen)", 0], ["+5 € Extra-Budget", 5]
+].map(([name, gold]) => ({ name, gold }));
+
+export const DEFAULT_FACTORS = { "In-App-Kauf": 1.5, "Parfum": 1, "Auswärts essen": 1, "Sonstiges": 1 };
+
+// Abzeichen wie im Tab "Erfolge": [Name, Bedingung, Messgröße, Ziel]
+const BADGES = [
+  ["Erster Schritt", "Ersten Eintrag im Log gemacht", m => m.logRows, 1],
+  ["Eisenwille", "10 Trainings absolviert", m => m.type.Training, 10],
+  ["Unaufhaltsam", "30 Trainings absolviert", m => m.type.Training, 30],
+  ["Bücherwurm", "20 Lernblöcke geschafft", m => m.type.Lernblock, 20],
+  ["Gelehrter", "60 Lernblöcke geschafft", m => m.type.Lernblock, 60],
+  ["Stimme gefunden", "5 Vortragsübungen aufgenommen", m => m.type.Vortrag, 5],
+  ["Bühnenheld", "Ersten Vortrag vor Publikum gehalten", m => m.type.Referat, 1],
+  ["Froschkönig", "25 Frösche erledigt", m => m.frogsDone, 25],
+  ["Widerstandskämpfer", "10 Impulskäufen widerstanden", m => m.type.Widerstanden, 10],
+  ["Konsum-Mönch", "30 Tage am Stück konsumfrei", m => m.maxKonsum, 30],
+  ["Mundart-Lehrling", "30 Mundart-Einheiten", m => m.type.Mundart, 30],
+  ["Uhrwerk", "20-mal pünktlich", m => m.type.Puenktlich, 20],
+  ["Bossbezwinger", "4 Bosskämpfe bestanden", m => m.bossWon, 4],
+  ["Veteran", "Gesamtlevel 10 erreicht", m => m.level, 10],
+  ["Kombi-Meister", "10 Tage mit Sport und Dehnen", m => m.kombiDays, 10],
+  ["Termintreu", "25 Aufgaben erledigt", m => m.tasksDone, 25],
+  ["In Bewegung", "21 Tage Bewegungs-Streak", m => m.maxBew, 21],
+  ["Treppensteiger", "50-mal Treppe statt Rolltreppe", m => m.type.Treppe, 50],
+  ["Gewohnheit verankert", "Erste Gewohnheit mit Automatik-Ø ab 5", m => m.srbai, 1],
+  ["Gepflegte Hände", "21 Tage ohne Nägelkauen", m => m.type.Naegelfrei, 21],
+  ["Entdecker", "10 neue Strategien ausprobiert", m => m.type.Strategie, 10]
+];
+
+// ---------- Hilfen ----------
+const pad = n => String(n).padStart(2, "0");
+export const isoOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const deOf = iso => iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : "";
+export const addDays = (iso, n) => { const [y, m, d] = iso.split("-").map(Number); return isoOf(new Date(y, m - 1, d + n)); };
+const eur = v => (Math.round(v * 100) / 100).toFixed(2).replace(".", ",") + " €";
+const fmt = v => String(Math.round(v * 100) / 100).replace(".", ",");
+const bar10 = f => { const k = Math.max(0, Math.min(10, Math.floor(10 * f))); return "█".repeat(k) + "░".repeat(10 - k); };
+
+export function normalize(D) {
+  D = D || {};
+  return {
+    v: 1,
+    settings: { ...DEFAULT_SETTINGS, ...(D.settings || {}), goals: { ...DEFAULT_SETTINGS.goals, ...((D.settings || {}).goals || {}) },
+      streakGold: { ...DEFAULT_SETTINGS.streakGold, ...((D.settings || {}).streakGold || {}) }, task: { ...DEFAULT_SETTINGS.task, ...((D.settings || {}).task || {}) } },
+    actions: D.actions && D.actions.length ? D.actions : DEFAULT_ACTIONS,
+    log: D.log || [], tasks: D.tasks || [], spend: D.spend || [], jokers: D.jokers || [],
+    chests: D.chests || [], chestList: D.chestList && D.chestList.length ? D.chestList : DEFAULT_CHESTS,
+    spendFactors: { ...DEFAULT_FACTORS, ...(D.spendFactors || {}) },
+    identity: D.identity || "… dranbleibt, sich bewegt und bewusst konsumiert.",
+    srbai: D.srbai || 0
+  };
+}
+
+export function compute(Din, todayIso) {
+  const D = normalize(Din), S = D.settings, T = S.task;
+  const today = todayIso || isoOf(new Date());
+  const act = Object.fromEntries(D.actions.map(a => [a.name, a]));
+  const monthStart = today.slice(0, 7) + "-01";
+  const inMonth = d => d && d.slice(0, 7) === today.slice(0, 7);
+
+  // Log
+  const log = D.log.filter(r => r.a).map(r => {
+    const a = act[r.a], qty = (r.n === null || r.n === undefined || r.n === "") ? 1 : Number(r.n);
+    return { ...r, qty, skill: a ? a.skill : "?", type: a ? a.type : "", xp: a ? a.xp * qty : 0, gold: a ? a.gold * qty : 0 };
+  });
+  const byDay = {};
+  log.forEach(r => { (byDay[r.d] ||= []).push(r); });
+  const has = (d, type) => (byDay[d] || []).some(r => r.type === type);
+
+  // Aufgaben
+  const tasks = D.tasks.filter(t => t.t).map(t => {
+    let xp = 0, status;
+    if (t.done) {
+      const base = !t.due ? T.ontime : t.done < t.due ? T.early : t.done === t.due ? T.ontime : T.late;
+      xp = Math.max(T.min, base - (t.moved || 0) * T.moved) * (t.frog ? T.frog : 1);
+      status = !t.due ? "✅ erledigt" : t.done < t.due ? "✅ früh ⭐" : t.done === t.due ? "✅ rechtzeitig" : "☑️ verspätet";
+    } else if ((t.moved || 0) >= 3) status = "⚠️ zerlegen, terminieren oder streichen";
+    else if (t.due && t.due < today) status = "🔴 überfällig";
+    else status = "offen";
+    return { ...t, xp, status };
+  });
+
+  // Ausgaben
+  const spend = D.spend.map(s => ({ ...s, cost: (Number(s.amt) || 0) * (D.spendFactors[s.cat] ?? 1) }));
+  const spentOn = {};
+  spend.forEach(s => { spentOn[s.d] = (spentOn[s.d] || 0) + (Number(s.amt) || 0); });
+
+  // Tage (ab Startdatum bis heute)
+  const jok = new Set(D.jokers);
+  const days = [];
+  let p = { sk: 0, sm: 0, sp: 0, sb: 0 };
+  for (let d = S.start; d <= today; d = addDays(d, 1)) {
+    const mund = has(d, "Mundart") ? 1 : 0, kons = (spentOn[d] || 0) === 0 ? 1 : 0, plan = has(d, "Planung") ? 1 : 0, j = jok.has(d);
+    const sport = has(d, "Training") ? 1 : 0, dehn = has(d, "Dehnen") ? 1 : 0, bew = sport + dehn > 0 ? 1 : 0, kombi = sport + dehn === 2 ? 1 : 0;
+    const sk = kons ? p.sk + 1 : 0;
+    const sm = mund ? p.sm + 1 : (j ? p.sm : 0);
+    const sp = plan ? p.sp + 1 : (j ? p.sp : 0);
+    const sb = bew ? p.sb + 1 : (j ? p.sb : 0);
+    const g = (sk > 0 && sk % 7 === 0 ? S.streakGold.konsum : 0) + (sm > 0 && sm % 7 === 0 && mund ? S.streakGold.mundart : 0)
+      + (sp > 0 && sp % 7 === 0 && plan ? S.streakGold.planung : 0) + (sb > 0 && sb % 7 === 0 && bew ? S.streakGold.bewegung : 0);
+    days.push({ d, mund, kons, plan, j, sk, sm, sp, sb, g, sport, dehn, bew, kombi, kxp: kombi * S.kombiXP });
+    p = { sk, sm, sp, sb };
+  }
+  const dayOf = Object.fromEntries(days.map(x => [x.d, x]));
+
+  // Wochen
+  const weeks = [];
+  for (let a = S.start; a <= today; a = addDays(a, 7)) {
+    const b = addDays(a, 6);
+    const inW = d => d >= a && d <= b;
+    const cnt = type => log.filter(r => r.type === type && inW(r.d)).reduce((s, r) => s + r.qty, 0);
+    const c = { Training: cnt("Training"), Lernblock: cnt("Lernblock"), Vortrag: cnt("Vortrag"), Planung: cnt("Planung") };
+    const met = Object.keys(S.goals).filter(k => c[k] >= S.goals[k]).length;
+    const xp = log.filter(r => inW(r.d)).reduce((s, r) => s + r.xp, 0) + tasks.filter(t => t.done && inW(t.done)).reduce((s, t) => s + t.xp, 0) + days.filter(x => inW(x.d)).reduce((s, x) => s + x.kxp, 0);
+    const boss = met === 4 ? "✅" : (b < today ? "❌" : "⏳");
+    weeks.push({ a, b, ...c, met, gold: met / 4 * S.baseGold, xp, boss });
+  }
+
+  // Charakter
+  const kombiXP = days.reduce((s, x) => s + x.kxp, 0), taskXP = tasks.reduce((s, t) => s + t.xp, 0);
+  const totalXP = log.reduce((s, r) => s + r.xp, 0) + kombiXP + taskXP;
+  const L = Math.floor((1 + Math.sqrt(1 + 0.08 * totalXP)) / 2);
+  const title = L >= 20 ? "Legende" : L >= 15 ? "Meister" : L >= 10 ? "Veteran" : L >= 5 ? "Abenteurer" : "Novize";
+  const cur = totalXP - 50 * L * (L - 1), need = 100 * L;
+  const skillXP = k => log.filter(r => r.skill === k).reduce((s, r) => s + r.xp, 0) + (k === "Körper" ? kombiXP : 0) + (k === "Disziplin" ? taskXP : 0);
+  const skillRow = k => { const x = skillXP(k), l = Math.floor((1 + Math.sqrt(1 + 0.16 * x)) / 2); return [k, String(Math.round(x)), String(l), bar10((x - 25 * l * (l - 1)) / (50 * l))]; };
+
+  // Gold im Monat
+  const gBase = weeks.filter(w => w.a >= monthStart && inMonth(w.a)).reduce((s, w) => s + w.gold, 0);
+  const gAct = log.filter(r => inMonth(r.d)).reduce((s, r) => s + r.gold, 0);
+  const gStreak = days.filter(x => inMonth(x.d)).reduce((s, x) => s + x.g, 0);
+  const gChest = D.chests.filter(c => inMonth(c.d)).reduce((s, c) => s + ((D.chestList.find(x => x.name === c.reward) || {}).gold || 0), 0);
+  const earned = Math.min(S.cap, gBase + gAct + gStreak + gChest);
+  const spent = spend.filter(s => inMonth(s.d)).reduce((s, x) => s + x.cost, 0);
+
+  // Streaks
+  const td = dayOf[today] || {}, yd = dayOf[addDays(today, -1)] || {};
+  const curOr = k => (td[k] > 0 ? td[k] : (yd[k] || 0));
+  const mx = k => days.reduce((m, x) => Math.max(m, x[k]), 0);
+
+  // Abzeichen
+  const typeSum = {};
+  log.forEach(r => { typeSum[r.type] = (typeSum[r.type] || 0) + r.qty; });
+  const m = {
+    logRows: log.length, type: new Proxy(typeSum, { get: (o, k) => o[k] || 0 }),
+    frogsDone: tasks.filter(t => t.frog && t.status.startsWith("✅")).length, maxKonsum: mx("sk"),
+    bossWon: weeks.filter(w => w.boss === "✅").length, level: L, kombiDays: days.reduce((s, x) => s + x.kombi, 0),
+    tasksDone: tasks.filter(t => t.status.startsWith("✅")).length, maxBew: mx("sb"), srbai: D.srbai
+  };
+  const badges = BADGES.map(([name, cond, f, goal]) => { const v = f(m); return { name, cond, v, goal, ok: v >= goal }; });
+  const badgeOk = badges.filter(b => b.ok).length;
+  const chestsAvail = (L - 1) + badgeOk - D.chests.length;
+
+  const open = tasks.filter(t => !t.done);
+  const ch = [
+    ["⚔️ Charakterbogen"],
+    ["Identität: Ich bin jemand, der …", D.identity],
+    ["Gesamtlevel", String(L), title],
+    ["Gesamt-XP", String(Math.round(totalXP))],
+    ["Bis zum nächsten Level", bar10(cur / need), `${Math.round(cur)} / ${need} XP`],
+    [], ["🌳 Skillbäume"], ["Skill", "XP", "Level", "Fortschritt"],
+    skillRow("Körper"), skillRow("Geist"), skillRow("Auftreten"), skillRow("Disziplin"),
+    [], ["💰 Gold (Konsumbudget)"], ["Monat (änderbar)", today.slice(5, 7) + "." + today.slice(0, 4)],
+    ["Basis-Gold aus Wochenzielen", eur(gBase)], ["Bonus aus Aktionen", eur(gAct)], ["Bonus aus Streaks", eur(gStreak)], ["Bonus aus Truhen", eur(gChest)],
+    ["Verdient (max. Obergrenze)", eur(earned)], ["Ausgegeben", eur(spent)], ["Restgold", eur(earned - spent), earned - spent < 0 ? "⚠️ Über Budget" : "✅ Im Rahmen"],
+    [], ["🔥 Streaks"], ["", "Aktuell", "Rekord"],
+    ["Konsumfrei", String(td.sk || 0), String(mx("sk"))],
+    ["Mundart", String(curOr("sm")), String(mx("sm"))],
+    ["Tagesplanung", String(curOr("sp")), String(mx("sp"))],
+    ["Bewegung (Sport oder Dehnen)", String(curOr("sb")), String(mx("sb"))],
+    ["Joker genutzt diesen Monat", `${days.filter(x => x.j && inMonth(x.d)).length} / ${S.jokerPerMonth}`],
+    ["🏆 Erfolge & Truhen"],
+    ["Abzeichen freigeschaltet", `${badgeOk} / ${badges.length}`],
+    ["Bosskämpfe bestanden", String(m.bossWon)],
+    ["Truhen verfügbar", String(chestsAvail)],
+    [], ["📋 Aufgaben"],
+    ["Offen", String(open.length)],
+    ["Überfällig", String(tasks.filter(t => t.status.startsWith("🔴")).length)],
+    ["3x verschoben (entscheiden!)", String(tasks.filter(t => t.status.startsWith("⚠️")).length)],
+    ["Kombi-Tage (Sport + Dehnen)", String(m.kombiDays)]
+  ];
+
+  const wo = [["Montag", "Sonntag", "Trainings", "Lernblöcke", "Vortrags-übungen", "Tages-planungen", "Ziele erfüllt (von 4)", "Basis-Gold (€)", "XP der Woche", "Bosskampf"],
+    ...weeks.map(w => [deOf(w.a), deOf(w.b), fmt(w.Training), fmt(w.Lernblock), fmt(w.Vortrag), fmt(w.Planung), String(w.met), fmt(w.gold), fmt(w.xp), w.boss])];
+
+  const heRows = open.filter(t => t.due && t.due <= today)
+    .sort((a, b) => a.due < b.due ? -1 : a.due > b.due ? 1 : (b.frog - a.frog))
+    .map(t => [t.due < today ? "Überfällig" : "Heute", t.t, deOf(t.due), t.frog ? "x" : "", t.moved ? String(t.moved) : "", t.status]);
+  const he = [["Wann", "Aufgabe", "Frist", "Frosch", "Verschoben", "Status"], ...heRows];
+
+  const lo = log.map(r => [deOf(r.d), r.a, fmt(r.qty), r.note || "", r.skill, fmt(r.xp)]);
+  const ta = days.map(x => { const r = new Array(15).fill(""); r[0] = deOf(x.d); r[14] = fmt(x.kxp); return r; });
+  const au = tasks.map(t => [t.t, deOf(t.due), t.frog ? "x" : "", String(t.moved || ""), deOf(t.done), fmt(t.xp), t.status]);
+
+  return { ch, wo, he, lo, ta, au, extra: { log, tasks, spend, days, weeks, badges, chestsAvail, totalXP, level: L, today } };
+}
