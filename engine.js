@@ -122,7 +122,7 @@ export function normalize(D) {
     inv: { essenz: 0, seelen: 0, titles: [], skins: [], deko: [], rewards: [], ...(D.inv || {}) },
     activeTitle: D.activeTitle || "",
     equip: { umhang: "", waffe: "", aura: "", ...(D.equip || {}) },
-    dq: D.dq || {}, ibosses: D.ibosses || [], wq: D.wq || {}, evDyn: D.evDyn || {}, evClaim: D.evClaim || {}, profile: D.profile || [], lib: D.lib || [], libGone: D.libGone || [],
+    dq: D.dq || {}, ibosses: D.ibosses || [], wq: D.wq || {}, evDyn: D.evDyn || {}, evClaim: D.evClaim || {}, profile: D.profile || [], lib: D.lib || [], libGone: D.libGone || [], libUndo: D.libUndo || null,
     sync: { url: "", pub: "", priv: null, seen: [], plan: null, at: "", ...(D.sync || {}) },
     body: { weights: [], food: [], at: "", ...(D.body || {}) }
   };

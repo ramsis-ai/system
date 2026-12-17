@@ -2,10 +2,10 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=18";
-import { renderBase, initBase } from "./base.js?v=18";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=18";
-import { makeKeys, fetchSync } from "./sync.js?v=18";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=19";
+import { renderBase, initBase } from "./base.js?v=19";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=19";
+import { makeKeys, fetchSync } from "./sync.js?v=19";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -942,17 +942,15 @@ function renderLib(){
     const open = libOpen === x.id;
     return `<li class="li${open ? " open" : ""}" data-id="${esc(x.id)}">
       <div class="lr"><span class="lrk">${libSt === "rank" ? (i + 1) + "." : ""}</span><div class="lt2"><b>${esc(x.title)}</b><small>${esc(LIBST[x.status] || "")}${x.mood ? " · " + esc(x.mood) : ""}${x.where ? " · " + esc(x.where) : ""}${x.rating ? ` · <span class="gold">★ ${x.rating}</span>` : ""}</small></div>
-      ${unit ? `<span class="lp">${hasSE(x) ? `S${x.season || 1}${x.seasons ? `<small>/${x.seasons}</small>` : ""} E${x.ep || 0}` : `${x.prog || 0}${x.total ? "/" + x.total : ""}`}</span><button type="button" class="btn sm" data-plus="1" title="+1 ${unit}">+1</button>` : `<span></span><span></span>`}</div>
+      ${unit ? `<span class="lp">${hasSE(x) ? `S${x.season || 1}${x.seasons ? `<small>/${x.seasons}</small>` : ""} E${x.ep || 0}${seTotal(x) ? `<small> · ${Math.round(seIndex(x) / seTotal(x) * 100)}%</small>` : ""}` : `${x.prog || 0}${x.total ? "/" + x.total : ""}`}</span><button type="button" class="btn sm" data-plus="1" title="+1 ${unit}">+1</button>` : `<span></span><span></span>`}</div>
       ${open ? `<div class="led">
         <label>Status <select class="in" data-f="status">${Object.entries(LIBST).map(([k, n]) => `<option value="${k}"${x.status === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>
-        ${seCat(x) ? `<label>Staffel <input class="in" type="number" min="1" data-f="season" value="${x.season || 1}"></label><label>Folge in der Staffel <input class="in" type="number" min="0" data-f="ep" value="${x.ep || 0}"></label><label>Staffeln gesamt <input class="in" type="number" min="0" data-f="seasons" value="${x.seasons || ""}"></label>
-          <div class="full ledb"><button type="button" class="btn sm" data-nextseason="1">Nächste Staffel</button><span class="pnote">Stand einfach einstellen, wenn du ungezählt weitergeschaut hast (gibt keine XP).</span></div>
-          <label>Heute geschaut <input class="in" type="number" min="1" value="1" data-many="1"></label><div class="ledb"><button type="button" class="btn sm main" data-addmany="1">Folgen eintragen</button></div>`
+        ${seCat(x) ? sePanel(x)
           : unit ? `<label>${unit} <input class="in" type="number" min="0" data-f="prog" value="${x.prog || 0}"></label><label>Gesamt <input class="in" type="number" min="0" data-f="total" value="${x.total || ""}"></label>` : ""}
         <label>Bewertung <select class="in" data-f="rating"><option value="0">–</option>${[10,9,8,7,6,5,4,3,2,1].map(r => `<option${x.rating === r ? " selected" : ""}>${r}</option>`).join("")}</select></label>
         ${x.cat === "parfum" ? `<label>Haus <input class="in" data-f="house" value="${esc(x.house || "")}"></label><label>Duftnoten <input class="in" data-f="notes" value="${esc(x.notes || "")}"></label><label>Besitz <select class="in" data-f="own">${["Wunsch", "Probe", "Besitz"].map(o => `<option${x.own === o ? " selected" : ""}>${o}</option>`).join("")}</select></label>` : `<label>Wo <input class="in" data-f="where" value="${esc(x.where || "")}"></label>`}
         <label class="full">Notiz <input class="in" data-f="note" value="${esc(x.note || "")}"></label>
-        <div class="full ledb">${libAct(x) || x.cat === "parfum" ? `<button type="button" class="btn sm" data-sess="1">${x.cat === "parfum" ? "Parfum-Session eintragen" : "Session eintragen ohne Fortschritt"}</button>` : ""}<button type="button" class="x" data-libdel="1">Entfernen</button></div>
+        <div class="full ledb">${(libAct(x) && !seCat(x)) || x.cat === "parfum" ? `<button type="button" class="btn sm" data-sess="1">${x.cat === "parfum" ? "Parfum-Session eintragen" : "Session eintragen ohne Fortschritt"}</button>` : ""}<button type="button" class="x" data-libdel="1">Entfernen</button></div>
       </div>` : ""}</li>`;
   }).join("") || `<li class="li"><small class="pnote">Nichts gefunden.</small></li>`;
   const done = all.filter(x => x.cat === libCat && x.status === "fertig").length, dabei = all.filter(x => x.cat === libCat && x.status === "dabei").length;
@@ -961,13 +959,52 @@ function renderLib(){
 const seCat = x => x.cat === "anime" || x.cat === "serie";
 const hasSE = x => seCat(x) && (x.season || x.ep || x.seasons);
 // Folgen schauen: zählt Folge in der Staffel hoch, trägt XP ein (n Folgen)
+const seEps = it => (it.meta && it.meta.seasonEps && it.meta.seasonEps.length) ? it.meta.seasonEps : null;
+const seTotal = it => { const e = seEps(it); return e ? e.reduce((a, b) => a + b, 0) : 0; };
+const seIndex = it => { const e = seEps(it); if (!e) return it.prog || 0; let n = 0; for (let k = 0; k < (it.season || 1) - 1; k++) n += e[k] || 0; return n + (it.ep || 0); };
+function setFromIndex(it, idx){ const e = seEps(it); if (!e) return; let s = 1; while (s < e.length && idx > e[s - 1]) { idx -= e[s - 1]; s++; } it.season = s; it.ep = Math.max(0, Math.min(idx, e[s - 1])); }
+function snapUndo(it){ D.libUndo = {id: it.id, before: JSON.stringify(it), logIds: []}; }
+function sePanel(x){
+  const e = seEps(x), tot = seTotal(x), idx = seIndex(x), s = x.season || 1;
+  const pos = e ? `<label>Staffel <select class="in" data-pos="season">${e.map((n, k) => `<option value="${k + 1}"${s === k + 1 ? " selected" : ""}>Staffel ${k + 1} (${n} Folgen)</option>`).join("")}</select></label>
+      <label>Zuletzt gesehene Folge <select class="in" data-pos="ep">${Array.from({length: (e[s - 1] || 0) + 1}, (_, k) => `<option value="${k}"${(x.ep || 0) === k ? " selected" : ""}>${k ? "Folge " + k : "noch keine"}</option>`).join("")}</select></label>`
+    : `<label>Staffel <input class="in" type="number" min="1" data-pos="season" value="${s}"></label><label>Zuletzt gesehene Folge <input class="in" type="number" min="0" data-pos="ep" value="${x.ep || 0}"></label>`;
+  const src = x.meta ? `<a href="${esc(x.meta.url || "#")}" target="_blank" rel="noopener">${esc(x.meta.src)}</a>` : (x.metaTried ? "keine Daten gefunden" : "lade Staffeldaten …");
+  return `<div class="full sebox"><div class="seh">Wo bist du gerade? <small>${tot ? `Folge ${idx} von ${tot}` : ""} · Quelle: ${src}</small></div>${tot ? `<div class="bar"><i style="width:${Math.min(100, idx / tot * 100)}%"></i></div>` : ""}<div class="sepos">${pos}</div><small class="pnote">Stand einstellen gibt keine XP. Nutze es, wenn du ungezählt weitergeschaut hast.</small></div>
+    <div class="full sebox"><div class="seh">Geschaut <small>gibt XP</small></div><div class="sew"><button type="button" class="btn sm main" data-watch="1">+1 Folge</button><button type="button" class="btn sm" data-watch="2">+2</button><button type="button" class="btn sm" data-watch="3">+3</button><input class="in" type="number" min="1" placeholder="Anzahl" data-many="1"><button type="button" class="btn sm" data-addmany="1">Eintragen</button></div></div>
+    ${D.libUndo && D.libUndo.id === x.id ? `<div class="full"><button type="button" class="btn sm" data-undo="1">↶ Letzte Änderung rückgängig</button></div>` : ""}`;
+}
+async function libMeta(it){
+  if (!seCat(it) || it.meta || it.metaTried === todayIso) return;
+  it.metaTried = todayIso;
+  try {
+    const q = encodeURIComponent(it.title.replace(/\(.*?\)/g, "").trim());
+    if (it.cat === "serie") {
+      const j = await (await fetch(`https://api.tvmaze.com/singlesearch/shows?q=${q}&embed=episodes`)).json();
+      const eps = (j._embedded && j._embedded.episodes || []).filter(x => x.number), per = {};
+      eps.forEach(x => per[x.season] = Math.max(per[x.season] || 0, x.number));
+      const seasonEps = Object.keys(per).map(Number).sort((a, b) => a - b).map(k => per[k]);
+      if (seasonEps.length) it.meta = {src: "TVmaze", name: j.name, url: j.url, seasonEps};
+    } else {
+      const j = await (await fetch(`https://api.jikan.moe/v4/anime?q=${q}&limit=1`)).json();
+      const a = j.data && j.data[0];
+      if (a && a.episodes) it.meta = {src: "MyAnimeList", name: a.title, url: a.url, seasonEps: [a.episodes]};
+    }
+  } catch (err) {}
+  if (it.meta) { it.seasons = it.meta.seasonEps.length; it.total = seTotal(it); }
+  save(null);
+}
 function watchEps(it, n){
-  if (seCat(it)) { it.season = it.season || 1; it.ep = (it.ep || 0) + n; }
+  snapUndo(it);
+  if (seCat(it)) {
+    if (seEps(it)) setFromIndex(it, seIndex(it) + n); else { it.season = it.season || 1; it.ep = (it.ep || 0) + n; }
+  }
   it.prog = (it.prog || 0) + n;
   if (it.status === "plan" || it.status === "pause") it.status = "dabei";
-  const fin = !seCat(it) && it.total && it.prog >= it.total; if (fin) it.status = "fertig";
+  const tot = seCat(it) ? seTotal(it) : it.total;
+  const fin = tot && (seCat(it) ? seIndex(it) : it.prog) >= tot; if (fin) it.status = "fertig";
   const a = ensureAct(libAct(it));
-  if (a && D.actions.some(x => x.name === a)) D.log.push({id: uid(), d: todayIso, a, n, note: it.title + (seCat(it) ? ` S${it.season} E${it.ep}` : "")});
+  if (a && D.actions.some(x => x.name === a)) { const id = uid(); D.log.push({id, d: todayIso, a, n, note: it.title + (seCat(it) ? ` S${it.season} E${it.ep}` : "")}); D.libUndo.logIds.push(id); }
   save(fin ? `Fertig: ${it.title}` : `${it.title}: ${hasSE(it) ? `S${it.season} E${it.ep}` : it.prog + (it.total ? "/" + it.total : "")}`, a ? (D.actions.find(x => x.name === a) || {}).xp * n : 0);
   if (fin) { libOpen = it.id; toast("Fertig! Vergib eine Bewertung."); }
 }
@@ -978,6 +1015,12 @@ $("#libQ").addEventListener("input", e => { libQ = e.target.value.trim().toLower
 $("#libList").addEventListener("click", e => {
   const it = libItem(e.target); if (!it) return;
   if (e.target.dataset.plus) { watchEps(it, 1); return; }
+  if (e.target.dataset.watch) { watchEps(it, +e.target.dataset.watch); return; }
+  if (e.target.dataset.undo) {
+    const u = D.libUndo; if (!u || u.id !== it.id) return;
+    const before = JSON.parse(u.before); Object.keys(it).forEach(k => delete it[k]); Object.assign(it, before);
+    D.log = D.log.filter(l => !u.logIds.includes(l.id)); D.libUndo = null; save("Rückgängig gemacht"); return;
+  }
   if (e.target.dataset.addmany) { if (document.activeElement) document.activeElement.blur(); const n = Math.max(1, parseInt(e.target.closest(".led").querySelector("[data-many]").value) || 1); watchEps(it, n); return; }
   if (e.target.dataset.nextseason) {
     it.season = (it.season || 1) + 1; it.ep = 0;
@@ -989,8 +1032,17 @@ $("#libList").addEventListener("click", e => {
   if (e.target.dataset.libdel) { if (confirm(`„${it.title}“ aus der Bibliothek entfernen?`)) { D.lib = D.lib.filter(x => x !== it); D.libGone = [...(D.libGone || []), libKey(it.cat, it.title)]; save("Entfernt"); } return; }
   if (e.target.closest(".led")) return;
   libOpen = libOpen === it.id ? null : it.id; renderLib();
+  if (libOpen === it.id) libMeta(it);
 });
 $("#libList").addEventListener("change", e => {
+  const pit = libItem(e.target), pf = e.target.dataset.pos;
+  if (pit && pf) {
+    snapUndo(pit);
+    if (pf === "season") { pit.season = Math.max(1, Number(e.target.value) || 1); pit.ep = 0; } else pit.ep = Math.max(0, Number(e.target.value) || 0);
+    if (pit.status === "plan" && (pit.ep || pit.season > 1)) pit.status = "dabei";
+    if (seTotal(pit) && seIndex(pit) >= seTotal(pit)) pit.status = "fertig";
+    e.target.blur(); setTimeout(() => save(`${pit.title}: S${pit.season} E${pit.ep}`), 0); return;
+  }
   const it = libItem(e.target), f = e.target.dataset.f; if (!it || !f) return;
   if (e.target.dataset.many) return;
   it[f] = ["prog", "total", "rating", "season", "ep", "seasons"].includes(f) ? (Number(e.target.value) || 0) : e.target.value;
@@ -1079,7 +1131,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "18";
+const VERSION = "19";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
