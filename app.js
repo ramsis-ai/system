@@ -2,10 +2,10 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=12";
-import { renderBase, initBase } from "./base.js?v=12";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=12";
-import { makeKeys, fetchSync } from "./sync.js?v=12";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=13";
+import { renderBase, initBase } from "./base.js?v=13";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=13";
+import { makeKeys, fetchSync } from "./sync.js?v=13";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -19,7 +19,20 @@ let today = deOf(todayIso);
 
 const state = {ch: [], wo: [], he: [], lo: [], ta: [], au: [], extra: null, live: true, preview: false};
 let D = normalize({});
-let ref = null, user = null, loaded = false, showAllTasks = false, serverLogs = 0, serverSeen = false;
+let ref = null, user = null, loaded = false, showAllTasks = false, serverLogs = 0, serverSeen = false, remoteBaks = [];
+// ---------- Sicherungskopien ----------
+// 1) Im Konto: zwei Plätze (bak0/bak1), einmal pro Tag abwechselnd. Normales Speichern fasst sie nie an.
+// 2) Auf jedem Gerät: letzte gute Kopie im Browser.
+function dailyBackup(){
+  if (!ref || D.log.length < 10) return;
+  const day = Math.floor(Date.now() / 864e5), slot = "bak" + (day % 2), today = isoOf(new Date());
+  if (remoteBaks.some(b => b.d === today)) return;
+  setDoc(ref, { [slot]: { d: today, n: D.log.length, data: JSON.stringify(D) } }, { merge: true }).catch(() => {});
+  remoteBaks = [...remoteBaks.filter(b => b.d !== today), { d: today, n: D.log.length }];
+}
+function backupLocal(){
+  try { const old = JSON.parse(localStorage.getItem("sys_bak") || "null"); if (!old || D.log.length >= old.n * 0.8) localStorage.setItem("sys_bak", JSON.stringify({ d: new Date().toISOString(), n: D.log.length, data: JSON.stringify(D) })); } catch(e) {}
+}
 // Schutz vor Datenverlust: nie einen Stand speichern, der deutlich weniger Einträge hat als der letzte Server-Stand
 function safeToWrite(){
   if (!ref || !loaded) return false;
@@ -66,7 +79,7 @@ onAuthStateChanged(auth, u => {
       try { D = normalize(typeof raw.data === "string" ? JSON.parse(raw.data) : raw.data); }
       catch (e) { loaded = false; $("#sync").textContent = "Daten nicht lesbar, Speichern gesperrt"; return; }
     } else D = normalize({});
-    if (!cache) { serverLogs = D.log.length; serverSeen = true; }
+    if (!cache) { serverLogs = D.log.length; serverSeen = true; remoteBaks = snap.exists() ? [snap.data().bak0, snap.data().bak1].filter(Boolean) : []; dailyBackup(); }
     loaded = true;
     const t = new Date();
     $("#sync").innerHTML = pend ? "Speichere …" : cache ? "Offline · wird synchronisiert" : `<b>● Gespeichert</b> · ${pad(t.getHours())}:${pad(t.getMinutes())}`;
@@ -84,7 +97,7 @@ async function save(msg, xp, force) {
   render();
   celebrate(before, snapFx(), xp);
   if (msg) toast(msg);
-  try { await setDoc(ref, { data: JSON.stringify(D), updated: serverTimestamp(), v: 1 }); }
+  try { await setDoc(ref, { data: JSON.stringify(D), updated: serverTimestamp(), v: 1 }, { merge: true }); backupLocal(); }
   catch (e) { toast("Speichern fehlgeschlagen: " + (e.code || e.message)); }
 }
 
@@ -308,8 +321,9 @@ function render(){
   renderTitles();
   renderBody();
   renderConn();
+  renderRestore();
   if (!lastSync && loaded && D.sync.url) setTimeout(() => syncNow(false), 500);
-  if (dqDirty && serverSeen && safeToWrite()) { dqDirty = false; setDoc(ref, { data: JSON.stringify(D), updated: serverTimestamp(), v: 1 }).catch(() => {}); }
+  if (dqDirty && serverSeen && safeToWrite()) { dqDirty = false; setDoc(ref, { data: JSON.stringify(D), updated: serverTimestamp(), v: 1 }, { merge: true }).catch(() => {}); }
 }
 
 // ---------- Gewohnheitspfad und Errungenschaften ----------
@@ -780,6 +794,24 @@ async function syncNow(manual){
 setInterval(() => { if (Date.now() - lastSync > 30 * 60000) syncNow(false); }, 60000);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Date.now() - lastSync > 10 * 60000) syncNow(false); });
 
+// ---------- Wiederherstellen ----------
+function renderRestore(){
+  let loc = null; try { loc = JSON.parse(localStorage.getItem("sys_bak") || "null"); } catch(e) {}
+  const list = [...remoteBaks.map((b, i) => ({src: "Konto", d: b.d, n: b.n, k: "r" + i})), ...(loc ? [{src: "dieses Gerät", d: loc.d.slice(0, 10), n: loc.n, k: "l"}] : [])];
+  $("#restore").innerHTML = list.length ? list.map(b => `<div class="connrow"><span style="flex:1">${esc(b.src)}: ${deOf(b.d)} · ${b.n} Einträge</span><button class="btn sm" type="button" data-rest="${b.k}">Wiederherstellen</button></div>`).join("") : `<p class="pnote">Noch keine Sicherung. Die erste entsteht beim nächsten Öffnen mit Daten.</p>`;
+}
+$("#restore").addEventListener("click", async e => {
+  const k = e.target.dataset.rest; if (!k) return;
+  let raw = null;
+  if (k === "l") { try { raw = JSON.parse(localStorage.getItem("sys_bak")).data; } catch(err) {} }
+  else { const b = remoteBaks[+k.slice(1)]; raw = b && b.data; if (!raw) { toast("Sicherung lädt erst nach dem nächsten Öffnen vollständig"); return; } }
+  if (!raw) return;
+  const n = normalize(JSON.parse(raw));
+  if (!confirm(`Diese Sicherung mit ${n.log.length} Einträgen wiederherstellen? Der aktuelle Stand (${D.log.length} Einträge) wird ersetzt.`)) return;
+  if (!(n.sync && n.sync.priv) && D.sync.priv) n.sync = D.sync;
+  D = n; serverLogs = n.log.length; save("Sicherung wiederhergestellt", 0, true);
+});
+
 // ---------- Titel ----------
 function titleList(){
   const ex = state.extra; if (!ex) return [];
@@ -829,7 +861,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "12";
+const VERSION = "13";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();

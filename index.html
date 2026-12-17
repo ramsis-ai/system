@@ -12,7 +12,7 @@
 <title>System Statusfenster</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 
@@ -234,6 +234,7 @@
     <label class="pnote" for="connUrl">Link des veröffentlichten Tabs „Sync“ (CSV)</label>
     <div class="connrow"><input class="in" id="connUrl" placeholder="https://docs.google.com/spreadsheets/d/e/…/pub?gid=…&amp;single=true&amp;output=csv"><button class="btn sm" type="button" id="connSave">Speichern</button><button class="btn sm" type="button" id="connNow">Jetzt holen</button></div>
   </details>
+  <details class="panel" style="margin:10px 0;padding:12px 14px"><summary style="cursor:pointer;color:var(--ice);font:600 16px Rajdhani,sans-serif">Sicherungen</summary><p class="pnote">Täglich automatisch im Konto (2 Tage zurück) und auf jedem Gerät. Ein fehlerhaftes Speichern kann diese Kopien nicht überschreiben.</p><div id="restore"></div></details>
   <p id="who2"></p>
   <p>Alle Einträge laufen hier. Das <a href="https://docs.google.com/spreadsheets/d/1x2q8nGDRjizThQgcL6rRicgbyx2JonelLp4ENC_VOL0/edit" target="_blank" rel="noopener">Sheet „Fortschritt“</a> bleibt nur noch Backup. Rang aus dem Level (E bis S, je 10 Level ein Rang).</p>
 </footer>
@@ -255,6 +256,6 @@
 </div>
 <div id="cele" role="dialog" aria-modal="true"><div class="rays"></div><div class="cbox"><div class="ck">[ SYSTEM ]</div><div class="ct" id="celeT"></div><div class="cs" id="celeS"></div><div class="tap">Antippen zum Schließen</div></div><div id="confetti"></div></div>
 
-<script type="module" src="app.js?v=12"></script>
+<script type="module" src="app.js?v=13"></script>
 </body>
 </html>
