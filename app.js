@@ -2,10 +2,10 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=13";
-import { renderBase, initBase } from "./base.js?v=13";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=13";
-import { makeKeys, fetchSync } from "./sync.js?v=13";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=14";
+import { renderBase, initBase } from "./base.js?v=14";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=14";
+import { makeKeys, fetchSync } from "./sync.js?v=14";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -292,7 +292,7 @@ function render(){
     return `<li class="${ok?"done":""}"><span class="c">${ok?"✓":""}</span><span class="t">${esc(t)}</span><span class="n">${esc(String(v??0))}/${g}</span><div class="mini bar"><i style="width:${Math.min(100,n/g*100)}%"></i></div></li>`;
   }).join("");
   $("#bkNote").innerHTML = `${met} von 4 Zielen erreicht. Belohnung: bis zu <b>${D.settings.baseGold} € Gold</b>, eine Lootbox und 50 XP für den Rückblick.` + (cw && cw.dyn ? `<br><small>Ziele passen sich an deine letzten 4 Wochen an (Schnitt + 10 %).</small>` : `<br><small>Ab 21.12. passen sich die Ziele an deine letzten 4 Wochen an.</small>`);
-  renderWeekly(); renderIBoss();
+  renderWeekly(); renderIBoss(); renderEvents();
 
   // Inventar
   $("#gold").textContent = find(ch,"Restgold")[1] || "–";
@@ -513,7 +513,7 @@ function boxState(){
   const ex = state.extra; if (!ex) return {avail: 0, week: 0, cap: WEEK_CAP, full: 0};
   const byDay = {}; ex.log.forEach(r => (byDay[r.d] ||= []).push(r.a));
   const full = Object.entries(byDay).filter(([d, as]) => dailyFor(d, false).every(([, f]) => as.some(f))).length;
-  const earned = ex.boxEarned + Math.floor(full / 5) + ibossWon().length;
+  const earned = ex.boxEarned + Math.floor(full / 5) + ibossWon().length + evBoxes();
   const avail = Math.max(0, earned - D.chests.length - D.boxes.length);
   const week = D.boxes.filter(b => b.d >= weekStart(todayIso)).length;
   return {avail, week, cap: WEEK_CAP, full};
@@ -648,19 +648,105 @@ function claim(x){
 }
 
 
+
+// ---------- Regisseur: Zielbereiche und Balance ----------
+const AREAS = {
+  koerper: ["Körper", "💪", 6, a => /^(Krafttraining|Ausdauertraining|Dehnen|Beckenboden|Ernährungsgewohnheit|Treppe)/.test(a)],
+  studium: ["Studium", "📚", 10, a => /^(Lernblock|Probefragen|Schritt Auslandssemester|Neue Strategie)/.test(a)],
+  auftritt: ["Auftreten", "🎤", 4, a => /^(Vortrag|Position|Mundart|Energizer)/.test(a)],
+  diszi: ["Disziplin", "🥋", 8, a => /^(Tagesplanung|Pünktlich|Tag ohne Nägelkauen|Kau-Impuls|Abendroutine|Wochenrückblick)/.test(a)],
+  finanz: ["Finanzen", "🪙", 10, null],
+  frei: ["Freizeit", "🎲", 6, a => /^(Podcast|Parfum|Cardistry|KI- oder|Marvel|Mentalist|Neues Brett)/.test(a)]
+};
+const BOSS_AREA = {Parfum: "frei", Cardistry: "frei", KI: "frei", Marvel: "frei", Mentalist: "frei", Brettspiel: "frei", Energizer: "auftritt", Gewicht: "koerper"};
+function curBoss(){ const b = D.ibosses.find(x => x.month === todayIso.slice(0, 7)); return b ? {...b, area: BOSS_AREA[b.type] || "frei"} : null; }
+function areaBalance(){
+  const from = addDays(todayIso, -13), out = {};
+  const log = state.extra ? state.extra.log.filter(x => x.d >= from && x.d <= todayIso) : [];
+  for (const [k, [name, ic, goal, f]] of Object.entries(AREAS)) {
+    let v;
+    if (k === "finanz") v = (state.extra ? state.extra.days.filter(x => x.d >= from && x.kons).length : 0) + log.filter(x => x.a.startsWith("Impulskauf")).reduce((s, x) => s + x.qty, 0);
+    else v = log.filter(x => f(x.a)).reduce((s, x) => s + Math.min(x.qty, 3), 0);
+    out[k] = {name, ic, v, goal, pct: Math.min(100, Math.round(v / goal * 100))};
+  }
+  return out;
+}
+
+// ---------- Events ----------
+// Kalender-Events plus dynamische (Comeback, Momentum). Belohnung: Essenz, Lootbox, Titel.
+const fullDay = d => { const as = (state.extra ? state.extra.log : []).filter(x => x.d === d).map(x => x.a); return dailyFor(d, false).every(([, f]) => as.some(f)); };
+const countIn = (re, a, b) => (state.extra ? state.extra.log : []).filter(x => x.d >= a && x.d <= b && re.test(x.a)).reduce((s, x) => s + x.qty, 0);
+function eventList(){
+  const ev = [], y = todayIso.slice(0, 4), m = todayIso.slice(0, 7);
+  const lastDay = addDays(addDays(m + "-01", 32).slice(0, 7) + "-01", -1);
+  ev.push({id: "winter" + y, ic: "🎄", name: "Winterfest", from: y + "-12-24", to: y + "-12-26", area: "diszi",
+    desc: "An 2 der 3 Feiertage die Tagesquest komplett schaffen.", need: 2, have: (a, b) => { let n = 0; for (let d = a; d <= b; d = addDays(d, 1)) if (d <= todayIso && fullDay(d)) n++; return n; }, reward: {box: 1, essenz: 100}});
+  ev.push({id: "wende" + y, ic: "🎆", name: "Jahreswende", from: y + "-12-29", to: (+y + 1) + "-01-01", area: "diszi",
+    desc: "Jahresziele fürs neue Jahr festlegen und eintragen („Jahresziele festgelegt“).", need: 1, have: (a, b) => countIn(/^Jahresziele festgelegt/, a, b), reward: {box: 1, title: "Visionär"}, act: "Jahresziele festgelegt"});
+  ev.push({id: "finale" + m, ic: "💰", name: "Monatsfinale", from: addDays(lastDay, -2), to: lastDay, area: "finanz",
+    desc: "Die letzten 3 Tage des Monats ohne Ausgabe.", need: 3, have: (a, b) => state.extra.days.filter(x => x.d >= a && x.d <= b && x.kons).length, reward: {essenz: 150}});
+  // Comeback: 7 Tage kein Training, startet automatisch und läuft 4 Tage
+  const lastTrain = (state.extra ? state.extra.log : []).filter(x => /^(Krafttraining|Ausdauertraining)/.test(x.a)).map(x => x.d).sort().pop();
+  const cbId = "comeback" + (lastTrain || "x");
+  if (D.evDyn[cbId] || (lastTrain && lastTrain <= addDays(todayIso, -7))) {
+    if (!D.evDyn[cbId] && loaded && serverSeen) { D.evDyn[cbId] = {from: todayIso, to: addDays(todayIso, 3)}; dqDirty = true; }
+    const w = D.evDyn[cbId] || {from: todayIso, to: addDays(todayIso, 3)};
+    ev.push({id: cbId, ic: "⚔️", name: "Rückkehr des Kriegers", from: w.from, to: w.to, area: "koerper",
+      desc: "Eine Woche ohne Training. Ein einziges Training (auch 10 Minuten) bringt dich zurück.", need: 1, have: (a, b) => countIn(/^(Krafttraining|Ausdauertraining)/, a, b), reward: {box: 1}});
+  }
+  // Momentum: 3 volle Tage in Folge
+  let streak = 0; for (let d = todayIso; fullDay(d); d = addDays(d, -1)) streak++;
+  if (streak >= 3) ev.push({id: "momentum" + addDays(todayIso, -(streak - 1)), ic: "🔥", name: "Momentum", from: addDays(todayIso, -(streak - 1)), to: todayIso, area: "diszi",
+    desc: `${streak} Tage in Folge alle Tagesquests. Bei 3 Tagen Essenz, bei 7 Tagen eine Lootbox.`, need: 3, have: () => streak, reward: streak >= 7 ? {essenz: 100, box: 1} : {essenz: 50}});
+  return ev.map(e => ({...e, active: e.from <= todayIso && todayIso <= e.to, past: e.to < todayIso, n: Math.min(e.need, e.have(e.from, e.to)), claimed: !!D.evClaim[e.id]}));
+}
+const evBoxes = () => Object.values(D.evClaim).reduce((s, c) => s + (c.box || 0), 0);
+function renderEvents(){
+  const ev = eventList(), act = ev.filter(e => e.active || (!e.claimed && e.past && e.n >= e.need)), next = ev.filter(e => e.from > todayIso).sort((a, b) => a.from < b.from ? -1 : 1)[0];
+  $("#evList").innerHTML = act.map(e => {
+    const done = e.n >= e.need, left = Math.max(0, Math.round((new Date(e.to) - new Date(todayIso)) / 864e5));
+    const rw = [e.reward.box ? `${e.reward.box} Lootbox` : "", e.reward.essenz ? `${e.reward.essenz} ✦ Essenz` : "", e.reward.title ? `Titel „${e.reward.title}“` : ""].filter(Boolean).join(", ");
+    return `<div class="evc${done ? " done" : ""}"><div class="ei">${e.ic}</div><div><b>${esc(e.name)}</b> <small>${e.active ? (left ? `noch ${left + 1} Tage` : "letzter Tag") : "beendet"} · ${esc(AREAS[e.area][0])}</small><p>${esc(e.desc)}</p><div class="bar"><i style="width:${Math.min(100, e.n / e.need * 100)}%"></i></div><small>${e.n}/${e.need} · Belohnung: ${rw}</small><div class="eb">${e.claimed ? `<small style="color:var(--ok)">Belohnung abgeholt</small>` : done ? `<button class="btn sm main" data-evclaim="${esc(e.id)}">Belohnung abholen</button>` : e.act ? `<button class="btn sm" data-evact="${esc(e.act)}">${esc(e.act)}</button>` : ""}</div></div></div>`;
+  }).join("") || `<p class="pnote">Gerade läuft kein Event.</p>`;
+  $("#evNext").textContent = next ? `Nächstes Event: ${next.ic} ${next.name} ab ${deOf(next.from)}` : "";
+  // Zielbalance
+  const bal = areaBalance(), boss = curBoss(), wq = D.wq[weekStart(todayIso)];
+  $("#balance").innerHTML = Object.entries(bal).map(([k, b]) => `<div class="bl" title="${b.v} von ${b.goal}"><span>${b.ic} ${esc(b.name)}</span><div class="bar"><i style="width:${Math.max(3, b.pct)}%;${b.pct < 34 ? "background:var(--red);box-shadow:none" : ""}"></i></div><small>${[boss && boss.area === k ? "Monatsboss" : "", wq && wq.area === k ? "Zusatzquest" : "", ev.some(e => e.active && e.area === k) ? "Event" : ""].filter(Boolean).join(" · ") || "&nbsp;"}</small></div>`).join("");
+}
+$("#evList").addEventListener("click", e => {
+  const id = e.target.dataset.evclaim, a = e.target.dataset.evact;
+  if (a) { if (!D.actions.some(x => x.name === a)) D.actions.push({name: a, skill: "Disziplin", type: "Jahresziele", xp: 50, gold: 0, hint: "Event Jahreswende", custom: true}); addLog(a, todayIso, 1, ""); return; }
+  if (!id) return;
+  const ev = eventList().find(x => x.id === id); if (!ev || ev.claimed || ev.n < ev.need) return;
+  D.evClaim[id] = {d: todayIso, ...ev.reward};
+  if (ev.reward.essenz) D.inv.essenz += ev.reward.essenz;
+  if (ev.reward.title && !D.inv.titles.includes(ev.reward.title)) D.inv.titles.push(ev.reward.title);
+  save(null);
+  celeQ.push([ev.name, "Event geschafft: " + [ev.reward.box ? ev.reward.box + " Lootbox" : "", ev.reward.essenz ? ev.reward.essenz + " Essenz" : "", ev.reward.title ? "Titel „" + ev.reward.title + "“" : ""].filter(Boolean).join(", "), true]);
+  if (!$("#cele").classList.contains("on")) nextCele();
+});
+
 // ---------- Zusatzquest der Woche ----------
 const WQ = {
-  pod5: ["5 Podcasts hören", "Podcast", 5], str1: ["1 neue Strategie ausprobieren", "Neue Strategie", 1], pue3: ["3x pünktlich", "Pünktlich", 3],
-  tre20: ["20x Treppe statt Lift", "Treppe", 20], anki3: ["3x Karteikarten / Anki", "Probefragen", 3], dehn3: ["3x Dehnen", "Dehnen", 3],
-  wid2: ["2 Impulskäufen widerstehen", "Impulskauf", 2], nae3: ["3 Tage ohne Nägelkauen", "Tag ohne Nägelkauen", 3], mund3: ["3x Mundart", "Mundart", 3]
+  pod5: ["5 Podcasts hören", "Podcast", 5, "frei"], str1: ["1 neue Strategie ausprobieren", "Neue Strategie", 1, "studium"], pue3: ["3x pünktlich", "Pünktlich", 3, "diszi"],
+  tre20: ["20x Treppe statt Lift", "Treppe", 20, "koerper"], anki3: ["3x Karteikarten / Anki", "Probefragen", 3, "studium"], dehn3: ["3x Dehnen", "Dehnen", 3, "koerper"],
+  wid2: ["2 Impulskäufen widerstehen", "Impulskauf", 2, "finanz"], nae3: ["3 Tage ohne Nägelkauen", "Tag ohne Nägelkauen", 3, "diszi"], mund3: ["3x Mundart", "Mundart", 3, "auftritt"],
+  vort2: ["2x Vortrag laut üben", "Vortrag geübt", 2, "auftritt"], lern5: ["5 Lernblöcke", "Lernblock", 5, "studium"], trai2: ["2 Trainings (Kraft oder Ausdauer)", "Krafttraining|Ausdauertraining", 2, "koerper"]
 };
 const WQ_REWARD = 150;
 function weekQuest(){
   const ws = weekStart(todayIso);
-  if (!D.wq[ws] && loaded) { const keys = Object.keys(WQ), r = seeded("wq" + ws); D.wq[ws] = {k: keys[Math.floor(r() * keys.length)], claimed: false}; dqDirty = true; }
+  if (!D.wq[ws] && loaded && serverSeen) {
+    // Regisseur: Zusatzquest aus dem schwächsten Bereich der letzten 14 Tage, nicht aus dem Bereich des Monatsbosses
+    const bal = areaBalance(), bossArea = (curBoss() || {}).area, r = seeded("wq" + ws);
+    const order = Object.keys(AREAS).filter(a => a !== bossArea).sort((a, b) => bal[a].pct - bal[b].pct);
+    const pool = Object.keys(WQ).filter(k => WQ[k][3] === order[0]);
+    const keys = pool.length ? pool : Object.keys(WQ);
+    D.wq[ws] = {k: keys[Math.floor(r() * keys.length)], claimed: false, area: order[0]}; dqDirty = true;
+  }
   const q = D.wq[ws]; if (!q || !WQ[q.k]) return null;
-  const [t, pre, n] = WQ[q.k];
-  const have = state.extra.log.filter(x => x.d >= ws && x.d <= addDays(ws, 6) && x.a.startsWith(pre)).reduce((s, x) => s + x.qty, 0);
+  const [t, pre, n] = WQ[q.k], re = new RegExp("^(" + pre + ")");
+  const have = state.extra.log.filter(x => x.d >= ws && x.d <= addDays(ws, 6) && re.test(x.a)).reduce((s, x) => s + x.qty, 0);
   return {ws, q, t, n, have, done: have >= n};
 }
 function renderWeekly(){
@@ -861,7 +947,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "13";
+const VERSION = "14";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();

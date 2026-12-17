@@ -427,3 +427,18 @@ h3.sq{font-size:17px;color:var(--ice);margin:16px 0 8px}
 .ibrec{border:1px solid var(--gold);border-radius:8px;padding:12px;margin-bottom:12px;background:linear-gradient(90deg,#1a1405,#081325)}
 .ibrec .tg{font:700 13px Rajdhani,sans-serif;letter-spacing:.15em;color:var(--gold)}
 .ibrec ul{margin:6px 0 10px;padding-left:18px;font-size:14px;color:var(--dim)}
+
+/* Events und Zielbalance */
+#events{padding-bottom:20px}
+.evc{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;padding:12px;border:1px solid #6b4b0e;border-radius:8px;background:linear-gradient(90deg,#1d1606,#081325);margin-bottom:10px}
+.evc.done{border-color:var(--ok)}
+.evc .ei{font-size:40px;text-align:center;animation:ibf 3s ease-in-out infinite}
+.evc b{font:700 20px Rajdhani,sans-serif;color:var(--gold)}
+.evc small{color:var(--dim)}
+.evc p{margin:4px 0 8px;font-size:14px}
+.evc .eb{margin-top:8px}
+#balance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.bl span{font:600 15px Rajdhani,sans-serif}
+.bl .bar{margin:4px 0}
+.bl small{font-size:11px;color:var(--gold)}
+@media(max-width:640px){#balance{grid-template-columns:repeat(2,minmax(0,1fr))}}
