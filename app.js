@@ -2,8 +2,9 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=6";
-import { renderBase, initBase } from "./base.js?v=6";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=8";
+import { renderBase, initBase } from "./base.js?v=8";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=8";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -335,13 +336,16 @@ $("#eDate").value = todayIso;
 function eDate(){ return $("#eDate").value || todayIso; }
 function renderEntry(){
   const d = eDate();
-  if (!$("#agroups").dataset.built || $("#agroups").dataset.built !== String(D.actions.length)) {
+  const akey = D.actions.map(a => a.name + a.xp).join("|");
+  if ($("#agroups").dataset.built !== akey) {
     $("#agroups").innerHTML = SKILLS.map(s => {
       const list = D.actions.filter(a => a.skill === s);
       if (!list.length) return "";
       return `<div class="agrp"><h3>${esc(s)}</h3><div class="agrid">${list.map(a => `<button type="button" class="abtn" data-a="${esc(a.name)}" title="${esc(a.hint||"")}"><span>${esc(a.name)}</span><b>+${a.xp}</b></button>`).join("")}</div></div>`;
     }).join("");
-    $("#agroups").dataset.built = String(D.actions.length);
+    $("#agroups").dataset.built = akey;
+    $("#aTypes").innerHTML = [...new Set(D.actions.map(a => a.type))].map(t => `<option value="${esc(t)}">`).join("");
+    $("#actRows").innerHTML = D.actions.map((a, i) => `<div class="arow" data-i="${i}"><span>${esc(a.name)} <small>· ${esc(a.skill)} · ${esc(a.type)}</small></span><small>XP</small><input class="in" type="number" min="0" step="1" value="${a.xp}" data-axp="${i}" aria-label="XP"><span>${a.custom ? `<button class="x" data-adel="${i}" aria-label="Aktion löschen">✕</button>` : ""}</span></div>`).join("");
   }
   const ex = state.extra;
   const list = ex ? ex.log.filter(r => r.d === d) : [];
@@ -350,6 +354,23 @@ function renderEntry(){
   $("#dayList").innerHTML = list.map(r => `<li><span>${esc(r.a)}${r.qty !== 1 ? " ×" + String(r.qty).replace(".", ",") : ""}${r.note ? ` <small>· ${esc(r.note)}</small>` : ""}</span><b>+${Math.round(r.xp*10)/10}</b><button class="x" data-del="${esc(r.id)}" title="Eintrag löschen" aria-label="Eintrag löschen">✕</button></li>`).join("");
   $("#eJoker").checked = D.jokers.includes(d);
 }
+$("#actForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = $("#aName").value.trim(); if (!name) return;
+  if (D.actions.some(a => a.name.toLowerCase() === name.toLowerCase())) { toast("Diese Aktion gibt es schon"); return; }
+  D.actions.push({name, skill: $("#aSkill").value, type: $("#aType").value.trim() || name, xp: parseFloat($("#aXp").value) || 0, gold: 0, hint: "Eigene Aktion", custom: true});
+  $("#aName").value = ""; $("#aType").value = "";
+  save("Aktion angelegt: " + name);
+});
+$("#actRows").addEventListener("change", e => {
+  const i = e.target.dataset.axp; if (i === undefined) return;
+  D.actions[+i].xp = parseFloat(e.target.value) || 0; save("XP geändert");
+});
+$("#actRows").addEventListener("click", e => {
+  const i = e.target.dataset.adel; if (i === undefined) return;
+  const a = D.actions[+i], used = D.log.filter(r => r.a === a.name).length;
+  if (confirm(`Aktion „${a.name}“ löschen?${used ? `\n${used} Einträge damit bringen dann keine XP mehr.` : ""}`)) { D.actions.splice(+i, 1); save("Aktion gelöscht"); }
+});
 function addLog(a, d, n, note){
   const act = D.actions.find(x => x.name === a);
   const xp = Math.round((act ? act.xp : 0) * (n || 1) * 10) / 10;
@@ -438,21 +459,51 @@ function boxState(){
   const week = D.boxes.filter(b => b.d >= weekStart(todayIso)).length;
   return {avail, week, cap: WEEK_CAP, full};
 }
+const ICON = {essenz: "✦", seelen: "◆", gold: "🪙", titel: "👑", skin: "🎭", deko: "🏮", echt: "🎁"};
+function rarityOf(name){ const x = D.loot.find(l => l.name === name) || D.boxes.find(b => b.name === name); return x ? x.rarity : "common"; }
 function renderLoot(){
   const b = boxState();
   const full5 = 5 - (b.full % 5);
-  $("#boxInfo").innerHTML = `<b>${b.avail}</b> verfügbar · diese Woche ${b.week}/${b.cap} geöffnet<br>Neue Boxen: Level-Up, Abzeichen, Boss besiegt, alle 5 volle Tagesquests (noch ${full5})`;
+  $("#boxInfo").innerHTML = `<b>${b.avail}</b> Lootboxen · diese Woche ${b.week}/${b.cap}<br><span>Neue: Level-Up, Abzeichen, Boss, je 5 volle Tagesquests (noch ${full5})</span>`;
   $("#boxBtn").disabled = b.avail <= 0 || b.week >= b.cap;
-  $("#boxBtn").textContent = b.week >= b.cap ? "Wochenlimit erreicht" : "Lootbox öffnen";
-  $("#vaultInfo").textContent = `✦ ${D.inv.essenz} Essenz · ◆ ${D.inv.seelen} Seelensteine · ${D.boxes.length} Boxen geöffnet`;
-  const rw = [...D.inv.rewards].sort((a, b) => a.used - b.used);
-  $("#rewards").innerHTML = rw.map(r => `<li class="${r.used ? "used" : ""}"><span>🎁 ${esc(r.name)} <span class="e">${deOf(r.d)}</span></span>${r.used ? `<span class="e">eingelöst</span>` : `<button class="btn sm" data-redeem="${esc(r.id)}">Einlösen</button>`}</li>`).join("") || `<li><span class="e">Noch nichts. Echte Belohnungen aus Lootboxen landen hier.</span></li>`;
-  const sk = [...D.inv.skins.map(n => "🎭 " + n), ...D.inv.deko.map(n => "🏮 " + n)];
-  $("#skins").innerHTML = sk.map(n => `<li><span>${esc(n)}</span><span class="e">kommt mit Skins</span></li>`).join("") || `<li><span class="e">Noch leer.</span></li>`;
+  $("#boxBtn").textContent = b.week >= b.cap ? "Wochenlimit erreicht" : b.avail <= 0 ? "Keine Box" : "Lootbox öffnen";
+  // Charakter
+  const ex = state.extra, L = ex ? ex.level : 1, A = armorOf(L);
+  for (const [k] of SLOTS) if (D.equip[k] && !D.inv.skins.includes(D.equip[k])) D.equip[k] = "";
+  $("#chrBox").innerHTML = drawChar(L, D.equip);
+  const rank = RANKS[Math.min(5, Math.floor(L / 10))];
+  $("#chrName").innerHTML = `<div class="nm">Ramsis</div><div class="tl">${esc(D.activeTitle || find(state.ch, "Gesamtlevel")[2] || "")}</div><div class="rk">Jäger Rang ${rank} · Level ${L}</div><div class="st">${STATS.map(([k, ab]) => `<span>${ab} <b>${esc(find(state.ch, k)[2] || "–")}</b></span>`).join("")}</div>`;
+  $("#chrInfo").textContent = A.n;
+  $("#gear").innerHTML = `<div class="gslot"><div class="k">Rüstung (wächst mit Level)</div><div class="v">${esc(A.n)}</div></div>` + SLOTS.map(([k, l]) => `<div class="gslot${D.equip[k] ? " on" : ""}"><div class="k">${l}</div><div class="v">${esc(D.equip[k] ? D.equip[k].replace(/^[^:]*:\s*/, "") : "Standard")}</div></div>`).join("");
+  // Inventar
+  const tiles = [];
+  tiles.push({ic: "✦", nm: "Essenz", ct: D.inv.essenz, r: "rare", act: ""});
+  tiles.push({ic: "◆", nm: "Seelensteine", ct: D.inv.seelen, r: "epic", act: ""});
+  D.inv.skins.forEach(n => { const si = skinInfo(n), eq = si.slot !== "sonst" && D.equip[si.slot] === n; tiles.push({ic: si.slot === "waffe" ? "🗡️" : si.slot === "aura" ? "🔥" : si.slot === "umhang" ? "🧥" : "🎭", nm: n.replace(/^[^:]*:\s*/, ""), r: rarityOf(n), act: `data-skin="${esc(n)}"`, eq}); });
+  const dk = {}; D.inv.deko.forEach(n => dk[n] = (dk[n] || 0) + 1);
+  Object.entries(dk).forEach(([n, c]) => tiles.push({ic: "🏮", nm: n.replace(/^Deko:\s*/, ""), ct: c > 1 ? c : "", r: "common", act: `data-deko="1"`}));
+  D.inv.rewards.filter(r => !r.used).forEach(r => tiles.push({ic: "🎁", nm: r.name, r: rarityOf(r.name), act: `data-redeem="${esc(r.id)}"`}));
+  const used = D.inv.rewards.filter(r => r.used).length;
+  const minTiles = 8;
+  while (tiles.length < minTiles) tiles.push({empty: true});
+  $("#invGrid").innerHTML = tiles.map(t => t.empty ? `<div class="it empty"></div>` : `<div class="it ${t.r || ""}${t.eq ? " eq" : ""}" ${t.act} role="button" tabindex="0"><span class="ic">${t.ic}</span><span class="nm">${esc(t.nm)}</span>${t.ct !== undefined && t.ct !== "" ? `<span class="ct">${t.ct}</span>` : ""}</div>`).join("");
+  $("#vaultInfo").textContent = `${D.boxes.length} Boxen geöffnet${used ? ` · ${used} Belohnungen eingelöst` : ""}`;
   if (!$("#lootEdit").contains(document.activeElement)) {
     $("#lootRows").innerHTML = D.loot.map((x, i) => `<div class="lrow" data-i="${i}"><input class="in" data-f="name" value="${esc(x.name)}" aria-label="Belohnung"><select class="in" data-f="rarity" aria-label="Seltenheit">${Object.entries(RAR).map(([k, v]) => `<option value="${k}"${x.rarity === k ? " selected" : ""}>${v}</option>`).join("")}</select><select class="in kd" data-f="kind" aria-label="Art">${Object.entries(KIND).map(([k, v]) => `<option value="${k}"${x.kind === k ? " selected" : ""}>${v[0]}</option>`).join("")}</select><input class="in am" data-f="amount" type="number" min="0" step="1" value="${x.amount}" aria-label="Menge"><button class="x" data-ldel="${i}" aria-label="Entfernen">✕</button></div>`).join("");
   }
 }
+$("#invGrid").addEventListener("click", e => {
+  const t = e.target.closest(".it"); if (!t) return;
+  if (t.dataset.skin) {
+    const si = skinInfo(t.dataset.skin);
+    if (si.slot === "sonst") { toast("Dieser Skin gilt fürs Dorf. Kommt mit den Gebäude-Skins."); return; }
+    D.equip[si.slot] = D.equip[si.slot] === si.name ? "" : si.name;
+    save(D.equip[si.slot] ? "Angelegt: " + si.name : "Abgelegt");
+  } else if (t.dataset.redeem) {
+    const r = D.inv.rewards.find(x => x.id === t.dataset.redeem);
+    if (r && confirm(`„${r.name}“ jetzt einlösen?`)) { r.used = true; r.usedOn = todayIso; save("Eingelöst: " + r.name); }
+  } else if (t.dataset.deko) toast("Deko kommt bald in dein Dorf.");
+});
 $("#lootRows").addEventListener("change", e => {
   const row = e.target.closest(".lrow"), f = e.target.dataset.f; if (!row || !f) return;
   const x = D.loot[+row.dataset.i]; x[f] = f === "amount" ? (parseFloat(e.target.value) || 0) : e.target.value;
@@ -463,11 +514,6 @@ $("#lootRows").addEventListener("click", e => {
   if (confirm(`„${D.loot[+i].name}“ aus den Lootboxen entfernen?`)) { D.loot.splice(+i, 1); save("Entfernt"); }
 });
 $("#lootAdd").onclick = () => { D.loot.push({id: uid(), name: "Neue Belohnung", rarity: "rare", kind: "echt", amount: 1}); save(); };
-$("#rewards").addEventListener("click", e => {
-  const id = e.target.dataset.redeem; if (!id) return;
-  const r = D.inv.rewards.find(x => x.id === id);
-  if (r && confirm(`„${r.name}“ jetzt einlösen?`)) { r.used = true; r.usedOn = todayIso; save("Eingelöst: " + r.name); }
-});
 
 function rollRarity(){ const x = Math.random() * 100; return x < 3 ? "legendary" : x < 15 ? "epic" : x < 40 ? "rare" : "common"; }
 function pickFrom(rar, used){
@@ -486,32 +532,45 @@ function drawCards(){
   const used = new Set();
   return rs.map(r => { const x = pickFrom(r, used); used.add(x.name); return x; });
 }
-let deal = null;
+let deal = null, flipping = false;
+const RCOL = {common: "#8aa6c4", rare: "#3fa9ff", epic: "#c084ff", legendary: "#ffd166"};
 $("#boxBtn").onclick = () => {
   const b = boxState(); if (b.avail <= 0 || b.week >= b.cap || !D.loot.length) return;
   deal = drawCards();
-  $("#chest").classList.remove("open"); $("#chest").hidden = false;
+  const best = RORD.find(r => deal.some(x => x.rarity === r));
+  $("#loot").style.setProperty("--glow", RCOL[best === "common" ? "rare" : best]);
+  $("#chest").className = ""; $("#chest").hidden = false;
   $("#cards").innerHTML = ""; $("#lootNote").textContent = "";
   $("#loot").classList.add("on");
 };
 const openChest = () => {
-  if ($("#chest").classList.contains("open")) return;
-  $("#chest").classList.add("open");
-  try { navigator.vibrate && navigator.vibrate(40); } catch(e) {}
+  const ch = $("#chest"); if (!deal || ch.classList.contains("charge") || ch.classList.contains("open")) return;
+  ch.classList.add("charge");
+  try { navigator.vibrate && navigator.vibrate([20, 60, 20, 60, 20]); } catch(e) {}
   setTimeout(() => {
-    $("#chest").hidden = true;
-    $("#cards").innerHTML = deal.map((x, i) => `<div class="card ${x.rarity}" data-i="${i}" role="button" tabindex="0" style="animation-delay:${i * .18}s"><div class="r">${RAR[x.rarity]}</div><div class="ic">${KIND[x.kind] ? KIND[x.kind][1] : "🎁"}</div><div class="n">${esc(x.name)}</div><div class="k">${KIND[x.kind] ? KIND[x.kind][0] : ""}</div></div>`).join("");
-    $("#lootNote").textContent = "Wähle eine Karte.";
-  }, 500);
+    ch.classList.remove("charge"); ch.classList.add("open");
+    const f = $("#lflash"); f.classList.remove("on"); void f.offsetWidth; f.classList.add("on");
+    try { navigator.vibrate && navigator.vibrate(80); } catch(e) {}
+  }, 1100);
+  setTimeout(() => {
+    ch.hidden = true; flipping = true;
+    $("#cards").innerHTML = deal.map((x, i) => `<div class="card ${x.rarity}" data-i="${i}" role="button" tabindex="0" style="--rc:${RCOL[x.rarity]};animation-delay:${i * .15}s"><div class="ci"><div class="bk"><b>?</b></div><div class="fc"><div class="r">${RAR[x.rarity]}</div><div class="ic">${ICON[x.kind] || "🎁"}</div><div class="n">${esc(x.name)}</div><div class="k">${KIND[x.kind] ? KIND[x.kind][0] : ""}</div></div></div></div>`).join("");
+    $("#lootNote").textContent = "";
+    deal.forEach((x, i) => setTimeout(() => {
+      const c = document.querySelector(`#cards .card[data-i="${i}"]`); if (c) c.classList.add("flip");
+      if (x.rarity === "legendary" || x.rarity === "epic") { const f = $("#lflash"); $("#loot").style.setProperty("--glow", RCOL[x.rarity]); f.classList.remove("on"); void f.offsetWidth; f.classList.add("on"); try { navigator.vibrate && navigator.vibrate(x.rarity === "legendary" ? [60, 40, 120] : 50); } catch(e) {} }
+      if (i === deal.length - 1) setTimeout(() => { flipping = false; $("#lootNote").textContent = "Wähle eine Karte."; }, 500);
+    }, 900 + i * 650));
+  }, 1500);
 };
 $("#chest").addEventListener("click", openChest);
 $("#chest").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openChest(); } });
 $("#cards").addEventListener("click", e => {
-  const c = e.target.closest(".card"); if (!c || !deal) return;
+  const c = e.target.closest(".card"); if (!c || !deal || flipping) return;
   const x = deal[+c.dataset.i]; deal = null;
   document.querySelectorAll("#cards .card").forEach(el => el.classList.add(el === c ? "pick" : "gone"));
-  $("#lootNote").textContent = "";
-  setTimeout(() => { $("#loot").classList.remove("on"); claim(x); }, 900);
+  $("#lootNote").textContent = "Erhalten: " + x.name;
+  setTimeout(() => { $("#loot").classList.remove("on"); claim(x); }, 1100);
 });
 function claim(x){
   const e = {id: uid(), d: todayIso, name: x.name, rarity: x.rarity, kind: x.kind, amount: x.amount};
@@ -575,7 +634,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "6";
+const VERSION = "8";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();

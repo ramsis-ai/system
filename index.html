@@ -12,7 +12,7 @@
 <title>System Statusfenster</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 
@@ -63,6 +63,30 @@
   <div id="bcards"></div>
 </section>
 
+<section class="band" id="hq">
+  <div class="panel">
+    <h2>Charakter <small id="chrInfo"></small></h2>
+    <div class="hqgrid">
+      <div id="chrBox"></div>
+      <div id="chrName"></div>
+      <div id="gear"></div>
+      <div class="lootcta">
+        <div id="boxInfo" class="boxinfo"></div>
+        <button class="btn main" type="button" id="boxBtn">Lootbox öffnen</button>
+      </div>
+    </div>
+    <h3 class="ih">Inventar <small id="vaultInfo"></small></h3>
+    <div id="invGrid"></div>
+    <p class="pnote">Skins antippen zum Anlegen oder Ablegen. Echte Belohnungen antippen zum Einlösen.</p>
+    <details id="lootEdit">
+      <summary>Lootbox-Inhalte bearbeiten</summary>
+      <p class="pnote">Wahrscheinlichkeit pro Karte: Gewöhnlich 60 %, Selten 25 %, Episch 12 %, Legendär 3 %. Spätestens jede 10. Box enthält eine epische Karte. Gold zählt zur Monatsobergrenze. Skins mit „Umhang:“, „Waffe:“ oder „Aura:“ am Anfang kann dein Charakter tragen.</p>
+      <div id="lootRows"></div>
+      <button class="btn sm" type="button" id="lootAdd">+ Belohnung</button>
+    </details>
+  </div>
+</section>
+
 <section class="band" id="quests">
   <div class="panel">
     <h2>Tägliche Quest <small id="dqDate"></small></h2>
@@ -86,6 +110,19 @@
       <label><input type="checkbox" id="eJoker"> Joker für diesen Tag</label>
     </div>
     <div id="agroups"></div>
+    <details id="actEdit">
+      <summary>Eigene Aktion anlegen / Aktionen verwalten</summary>
+      <form id="actForm" class="actform" autocomplete="off">
+        <input class="in" id="aName" placeholder="Name, z. B. Podcast gehört" required>
+        <select class="in" id="aSkill" aria-label="Bereich"><option>Körper</option><option selected>Geist</option><option>Auftreten</option><option>Disziplin</option></select>
+        <input class="in" id="aType" list="aTypes" placeholder="Kategorie, z. B. Podcast">
+        <datalist id="aTypes"></datalist>
+        <input class="in" id="aXp" type="number" min="0" step="1" value="10" aria-label="XP pro Einheit">
+        <button class="btn" type="submit">Anlegen</button>
+      </form>
+      <p class="pnote">XP gelten pro Einheit (Anzahl). Eine XP-Änderung rechnet auch alte Einträge neu.</p>
+      <div id="actRows"></div>
+    </details>
     <ul id="dayList"></ul>
   </div>
 </section>
@@ -155,30 +192,9 @@
     </form>
   </div>
   <div class="panel"><h2>Streaks</h2><div id="streaks"></div></div>
-  <div class="panel"><h2>Inventar</h2><div id="items"></div>
-    <div class="mform">
-      <h3>Lootbox</h3>
-      <div id="boxInfo" class="boxinfo"></div>
-      <button class="btn main" type="button" id="boxBtn">Lootbox öffnen</button>
-    </div>
-  </div>
+  <div class="panel"><h2>Erfolge</h2><div id="items"></div></div>
 </section>
 
-<section class="band" id="vault">
-  <div class="panel">
-    <h2>Schatzkammer <small id="vaultInfo"></small></h2>
-    <div class="vgrid">
-      <div><h3>Echte Belohnungen</h3><ul id="rewards" class="vlist"></ul></div>
-      <div><h3>Skins und Deko</h3><ul id="skins" class="vlist"></ul></div>
-    </div>
-    <details id="lootEdit">
-      <summary>Lootbox-Inhalte bearbeiten</summary>
-      <p class="pnote">Wahrscheinlichkeit pro Karte: Gewöhnlich 60 %, Selten 25 %, Episch 12 %, Legendär 3 %. Spätestens jede 10. Box enthält eine epische Karte. Gold zählt zur Monatsobergrenze.</p>
-      <div id="lootRows"></div>
-      <button class="btn sm" type="button" id="lootAdd">+ Belohnung</button>
-    </details>
-  </div>
-</section>
 
 <section class="band" id="titlesec">
   <div class="panel">
@@ -201,6 +217,7 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="fx" aria-live="polite"></div>
 <div id="loot" role="dialog" aria-modal="true" aria-labelledby="lootT">
+  <div class="lrays"></div><div id="lflash"></div>
   <div class="lin">
     <div class="ck" id="lootT">[ SYSTEM ] Lootbox</div>
     <div id="chest" role="button" tabindex="0" aria-label="Lootbox öffnen">
@@ -215,6 +232,6 @@
 </div>
 <div id="cele" role="dialog" aria-modal="true"><div class="rays"></div><div class="cbox"><div class="ck">[ SYSTEM ]</div><div class="ct" id="celeT"></div><div class="cs" id="celeS"></div><div class="tap">Antippen zum Schließen</div></div><div id="confetti"></div></div>
 
-<script type="module" src="app.js?v=6"></script>
+<script type="module" src="app.js?v=8"></script>
 </body>
 </html>

@@ -32,7 +32,8 @@ export const DEFAULT_ACTIONS = [
   ["Abendroutine (Zähne, Zwischenräume, Gesicht)", "Körper", "Pflege", 10, 0, "Alles erledigt"],
   ["Kau-Impuls abgefangen", "Disziplin", "Naegel", 5, 0, "Gegenreaktion gemacht (Faust, Ball kneten, Cardistry)"],
   ["Tag ohne Nägelkauen", "Disziplin", "Naegelfrei", 15, 0, "Abends ehrlich eintragen"],
-  ["Neue Strategie ausprobiert", "Geist", "Strategie", 15, 0, "Neue Lern-, Vortrags- oder Gewohnheitsstrategie getestet"]
+  ["Neue Strategie ausprobiert", "Geist", "Strategie", 15, 0, "Neue Lern-, Vortrags- oder Gewohnheitsstrategie getestet"],
+  ["Podcast gehört", "Geist", "Podcast", 10, 0, "Pro Folge. Baut das Radio aus"]
 ].map(([name, skill, type, xp, gold, hint]) => ({ name, skill, type, xp, gold, hint }));
 
 export const DEFAULT_CHESTS = [
@@ -51,7 +52,9 @@ export const DEFAULT_LOOT = [
   ["Seelensteine ×3", "epic", "seelen", 3], ["+5 € Gold", "epic", "gold", 5], ["Titel: Schattenläufer", "epic", "titel", 1],
   ["Titel: Jäger der Gewohnheit", "epic", "titel", 1], ["Gebäude-Skin: Obsidian-Rathaus", "epic", "skin", 1],
   ["+15 € Gold für die Wunschliste", "legendary", "gold", 15], ["Titel: Monarch der Schatten", "legendary", "titel", 1],
-  ["Charakter-Skin: Schattenmantel", "legendary", "skin", 1], ["Seelensteine ×10", "legendary", "seelen", 10]
+  ["Charakter-Skin: Schattenmantel", "legendary", "skin", 1], ["Seelensteine ×10", "legendary", "seelen", 10],
+  ["Umhang: Purpurnacht", "rare", "skin", 1], ["Waffe: Schattendolche", "epic", "skin", 1], ["Aura: Eisblau", "rare", "skin", 1],
+  ["Aura: Höllenfeuer", "epic", "skin", 1], ["Waffe: Kristallklinge", "rare", "skin", 1], ["Umhang: Königsrot", "epic", "skin", 1]
 ].map(([name, rarity, kind, amount]) => ({ name, rarity, kind, amount }));
 
 export const DEFAULT_FACTORS = { "In-App-Kauf": 1.5, "Parfum": 1, "Auswärts essen": 1, "Sonstiges": 1 };
@@ -90,22 +93,34 @@ const eur = v => (Math.round(v * 100) / 100).toFixed(2).replace(".", ",") + " �
 const fmt = v => String(Math.round(v * 100) / 100).replace(".", ",");
 const bar10 = f => { const k = Math.max(0, Math.min(10, Math.floor(10 * f))); return "█".repeat(k) + "░".repeat(10 - k); };
 
+// Standard-Aktionen plus eigene; gespeicherte Werte (z. B. geänderte XP) überschreiben den Standard
+function mergeActions(stored) {
+  const st = Array.isArray(stored) ? stored : [];
+  const byName = Object.fromEntries(st.map(a => [a.name, a]));
+  const base = DEFAULT_ACTIONS.map(a => byName[a.name] ? { ...a, xp: byName[a.name].xp ?? a.xp } : a);
+  const names = new Set(DEFAULT_ACTIONS.map(a => a.name));
+  return [...base, ...st.filter(a => !names.has(a.name)).map(a => ({ ...a, custom: true }))];
+}
+
 export function normalize(D) {
   D = D || {};
   return {
     v: 1,
     settings: { ...DEFAULT_SETTINGS, ...(D.settings || {}), goals: { ...DEFAULT_SETTINGS.goals, ...((D.settings || {}).goals || {}) },
       streakGold: { ...DEFAULT_SETTINGS.streakGold, ...((D.settings || {}).streakGold || {}) }, task: { ...DEFAULT_SETTINGS.task, ...((D.settings || {}).task || {}) } },
-    actions: D.actions && D.actions.length ? D.actions : DEFAULT_ACTIONS,
+    actions: mergeActions(D.actions),
     log: D.log || [], tasks: D.tasks || [], spend: D.spend || [], jokers: D.jokers || [],
     chests: D.chests || [], chestList: D.chestList && D.chestList.length ? D.chestList : DEFAULT_CHESTS,
     spendFactors: { ...DEFAULT_FACTORS, ...(D.spendFactors || {}) },
     identity: D.identity || "… dranbleibt, sich bewegt und bewusst konsumiert.",
     srbai: D.srbai || 0,
-    loot: D.loot && D.loot.length ? D.loot : DEFAULT_LOOT.map((x, i) => ({id: "d" + i, ...x})),
+    loot: !(D.loot && D.loot.length) ? DEFAULT_LOOT.map((x, i) => ({id: "d" + i, ...x}))
+      : (D.lootV || 1) < 2 ? [...D.loot, ...DEFAULT_LOOT.filter(x => x.kind === "skin" && !D.loot.some(y => y.name === x.name)).map((x, i) => ({id: "v2" + i, ...x}))] : D.loot,
+    lootV: 2,
     boxes: D.boxes || [],
     inv: { essenz: 0, seelen: 0, titles: [], skins: [], deko: [], rewards: [], ...(D.inv || {}) },
-    activeTitle: D.activeTitle || ""
+    activeTitle: D.activeTitle || "",
+    equip: { umhang: "", waffe: "", aura: "", ...(D.equip || {}) }
   };
 }
 

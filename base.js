@@ -139,7 +139,7 @@ function scaffold(x,y){
 const BUILD = [
   {id:"bib", ij:[1,0], name:"Bibliothek", area:"Geist und Lernen", skill:"Geist", how:"Lernblöcke, Probefragen, Schritte fürs Auslandssemester"},
   {id:"kino", ij:[2,0], name:"Kino", area:"Filme (Anbau Bibliothek)", lock:"Kommt mit deiner Watchlist"},
-  {id:"radio", ij:[0,2], name:"Radio", area:"Podcasts (Anbau Bibliothek)", lock:"Kommt mit deinem Themenplan"},
+  {id:"radio", ij:[0,2], name:"Radio", area:"Podcasts (Anbau Bibliothek)", lock:"Trag deinen ersten Podcast ein", unlock:c=>c("Podcast")>0, pts:c=>c("Podcast")/3, how:"Podcasts gehört (3 = 1 Punkt)"},
   {id:"rathaus", ij:[0,0], name:"Rathaus", area:"Gesamtlevel", how:"Jede Aktion mit XP. Begrenzt die Stufe aller Gebäude."},
   {id:"oper", ij:[0,1], name:"Oper", area:"Auftreten", skill:"Auftreten", how:"Vortrag üben, Referate halten, Position vertreten"},
   {id:"halle", ij:[2,1], name:"Trainingshalle", area:"Kraft", pts:c=>c("Krafttraining")+0.5*c("Dehnen")+0.5*c("Beckenboden"), how:"Krafttraining, Dehnen, Beckenboden"},
@@ -159,7 +159,8 @@ function baseData(){
   const ss = season();
   const town = ss.L, cur = ss.cur, need = ss.need;
   return BUILD.map(b => {
-    if (b.lock) return {...b, lvl:0, pct:0};
+    if (b.lock && !(b.unlock && b.unlock(c))) return {...b, lvl:0, pct:0};
+    if (b.lock) b = {...b, lock: undefined};
     if (b.id === "rathaus") return {...b, lvl:town, pct: need ? cur/need*100 : 0, next: `${Math.max(0,need-cur)} XP bis Stufe ${town+1}`};
     if (b.skill){ const r = find(state.ch, b.skill); const L = parseInt(r[2]) || 1; return {...b, lvl:Math.min(L,town), raw:L, pct:blocks(r[3]), next:`aus ${b.skill}-Level`}; }
     const p = b.pts(c), L = triLvl(p), lo = tri(L-1), hi = tri(L);
