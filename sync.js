@@ -22,7 +22,7 @@ async function openRow(cells, priv){
 export async function fetchSync(url, privJwk){
   const res = await fetch(url + (url.includes("?") ? "&" : "?") + "t=" + Date.now(), {cache: "no-store"});
   if (!res.ok) throw new Error("Sheet nicht erreichbar (" + res.status + ")");
-  const rows = (await res.text()).split(/\r?\n/).map(l => l.split(",").map(c => c.replace(/^"|"$/g, "").trim()));
+  const rows = (await res.text()).split(/\r?\n/).map(l => l.split(",").map(c => c.replace(/^"|"$/g, "").trim().replace(/^'/, "")));
   const priv = await crypto.subtle.importKey("jwk", privJwk, RSA, false, ["decrypt"]);
   const out = {};
   out.data = rows[0] ? await openRow(rows[0], priv).catch(() => null) : null;
