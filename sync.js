@@ -11,10 +11,11 @@ export async function makeKeys(){
 
 async function openRow(cells, priv){
   const [v, ek, iv, ct] = cells;
-  if (v !== "v1" || !ek || !iv || !ct) return null;
+  if ((v !== "v1" && v !== "v2") || !ek || !iv || !ct) return null;
   const aesRaw = await crypto.subtle.decrypt(RSA, priv, unb64(ek));
   const aes = await crypto.subtle.importKey("raw", aesRaw, "AES-GCM", false, ["decrypt"]);
-  const pt = await crypto.subtle.decrypt({name: "AES-GCM", iv: unb64(iv)}, aes, unb64(ct));
+  let pt = await crypto.subtle.decrypt({name: "AES-GCM", iv: unb64(iv)}, aes, unb64(ct));
+  if (v === "v2") pt = await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
   return JSON.parse(new TextDecoder().decode(pt));
 }
 

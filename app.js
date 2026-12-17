@@ -2,10 +2,10 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=15";
-import { renderBase, initBase } from "./base.js?v=15";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=15";
-import { makeKeys, fetchSync } from "./sync.js?v=15";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=17";
+import { renderBase, initBase } from "./base.js?v=17";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=17";
+import { makeKeys, fetchSync } from "./sync.js?v=17";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -324,6 +324,7 @@ function render(){
   renderBody();
   renderConn();
   renderRestore();
+  renderLib();
   if (!lastSync && loaded && D.sync.url) setTimeout(() => syncNow(false), 500);
   if (dqDirty && serverSeen && safeToWrite()) { dqDirty = false; setDoc(ref, { data: JSON.stringify(D), updated: serverTimestamp(), v: 1 }, { merge: true }).catch(() => {}); }
 }
@@ -883,6 +884,7 @@ async function syncNow(manual){
         D.log.push({id: uid(), d: w.d, a: m[1], n: 1, note: `${w.name || w.type}, ${Math.round(w.min || 0)} Min (Garmin, automatisch)`}); added++;
       });
       S.seen = [...seen].slice(-500);
+      if (Array.isArray(r.data.watch) && r.data.watch.length) { const nw = mergeWatch(r.data.watch); if (nw) added += 0, toast(nw + " Titel in die Bibliothek übernommen"); }
       if (Array.isArray(r.data.profile) && r.data.profile.length) {
         D.profile = r.data.profile;
         profActive().forEach(p => { if (p.act && p.type !== "Gewicht" && !D.actions.some(a => a.name === p.act)) D.actions.push({name: p.act, skill: p.skill || "Geist", type: p.type || p.thema, xp: Number(p.xp) || 10, gold: 0, hint: "Interesse: " + p.thema, custom: true}); });
@@ -896,6 +898,99 @@ async function syncNow(manual){
 }
 setInterval(() => { if (Date.now() - lastSync > 30 * 60000) syncNow(false); }, 60000);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Date.now() - lastSync > 10 * 60000) syncNow(false); });
+
+
+// ---------- Bibliothek ----------
+const LIBCAT = {anime: ["Anime", "🍥", "Folge"], manga: ["Manga", "📕", "Kapitel"], serie: ["Serien", "📺", "Folge"], film: ["Filme", "🎬", ""], buch: ["Bücher", "📖", "Sitzung"], parfum: ["Parfums", "🧪", ""], spiel: ["Spiele", "🎲", "Partie"]};
+const LIBST = {plan: "Möchte", dabei: "Dabei", fertig: "Fertig", pause: "Pausiert", ab: "Abgebrochen"};
+let libCat = "anime", libSt = "", libQ = "", libSort = "titel", libOpen = null;
+const libKey = (c, t) => c + "|" + String(t).trim().toLowerCase();
+function libAct(it){
+  if (it.cat === "anime") return "Anime-Folge geschaut";
+  if (it.cat === "manga") return "Manga-Kapitel gelesen";
+  if (it.cat === "buch") return "Sachbuch gelesen (30 Min)";
+  if (/mentalist/i.test(it.title)) return "Mentalist-Folge geschaut";
+  if (/marvel|avengers|iron man|thor|captain america|loki|wanda|spider-man|guardians/i.test(it.title + " " + (it.note || ""))) return "Marvel-Film oder -Folge geschaut";
+  if (it.cat === "spiel") return "Neues Brett- oder Kartenspiel gespielt";
+  return null;
+}
+const LIBXP = {"Anime-Folge geschaut": ["Anime", 5, "Geist"], "Manga-Kapitel gelesen": ["Manga", 5, "Geist"], "Sachbuch gelesen (30 Min)": ["Lesen", 15, "Geist"], "Mentalist-Folge geschaut": ["Mentalist", 10, "Geist"], "Marvel-Film oder -Folge geschaut": ["Marvel", 10, "Geist"], "Neues Brett- oder Kartenspiel gespielt": ["Brettspiel", 15, "Geist"], "Parfum-Session (riechen, lernen, vergleichen)": ["Parfum", 15, "Geist"]};
+function ensureAct(a){ if (a && !D.actions.some(x => x.name === a) && LIBXP[a]) D.actions.push({name: a, skill: LIBXP[a][2], type: LIBXP[a][0], xp: LIBXP[a][1], gold: 0, hint: "Bibliothek", custom: true}); return a; }
+function mergeWatch(rows){
+  const have = new Set([...D.lib.map(x => libKey(x.cat, x.title)), ...(D.libGone || [])]); let n = 0;
+  rows.forEach(r => {
+    if (!r.title || have.has(libKey(r.cat, r.title))) return;
+    const rs = r.status || "";
+    const st = /möchte|prüfen|wunsch/i.test(rs) || !rs ? "plan" : /abgebrochen/i.test(rs) ? "ab" : /pausiert/i.test(rs) ? "pause" : /gelesen|gesehen|fertig/i.test(rs) ? "fertig" : /schaue|lese|dabei/i.test(rs) ? "dabei" : "plan";
+    D.lib.push({id: uid(), cat: r.cat, title: r.title.trim(), status: st, prog: Number(r.prog) || 0, total: Number(r.total) || 0, rating: Number(r.rating) || 0, mood: r.mood || "", where: r.where || "", note: [r.note, /prüfen/i.test(r.status || "") ? "prüfen" : ""].filter(Boolean).join(" · "), added: todayIso});
+    have.add(libKey(r.cat, r.title)); n++;
+  });
+  return n;
+}
+function renderLib(){
+  const all = D.lib, cnt = c => all.filter(x => x.cat === c).length;
+  $("#libTabs").innerHTML = Object.entries(LIBCAT).map(([k, [n, ic]]) => `<button type="button" class="lt${k === libCat ? " on" : ""}" data-lc="${k}">${ic} ${n} <small>${cnt(k)}</small></button>`).join("");
+  $("#libSt").innerHTML = [["", "Alle"], ...Object.entries(LIBST), ["rank", "Rangliste"]].map(([k, n]) => `<button type="button" class="ls${k === libSt ? " on" : ""}" data-ls="${k}">${n}</button>`).join("");
+  let L = all.filter(x => x.cat === libCat);
+  if (libSt === "rank") L = L.filter(x => x.rating > 0).sort((a, b) => b.rating - a.rating || a.title.localeCompare(b.title));
+  else { if (libSt) L = L.filter(x => x.status === libSt); L.sort((a, b) => (a.status === "dabei" ? -1 : 0) - (b.status === "dabei" ? -1 : 0) || (libSort === "note" ? b.rating - a.rating : a.title.localeCompare(b.title))); }
+  if (libQ) L = L.filter(x => (x.title + " " + (x.note || "")).toLowerCase().includes(libQ));
+  const unit = LIBCAT[libCat][2];
+  $("#libList").innerHTML = L.slice(0, 150).map((x, i) => {
+    const open = libOpen === x.id;
+    return `<li class="li${open ? " open" : ""}" data-id="${esc(x.id)}">
+      <div class="lr"><span class="lrk">${libSt === "rank" ? (i + 1) + "." : ""}</span><div class="lt2"><b>${esc(x.title)}</b><small>${esc(LIBST[x.status] || "")}${x.mood ? " · " + esc(x.mood) : ""}${x.where ? " · " + esc(x.where) : ""}${x.rating ? ` · <span class="gold">★ ${x.rating}</span>` : ""}</small></div>
+      ${unit ? `<span class="lp">${x.prog || 0}${x.total ? "/" + x.total : ""}</span><button type="button" class="btn sm" data-plus="1" title="+1 ${unit}">+1</button>` : `<span></span><span></span>`}</div>
+      ${open ? `<div class="led">
+        <label>Status <select class="in" data-f="status">${Object.entries(LIBST).map(([k, n]) => `<option value="${k}"${x.status === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+        ${unit ? `<label>${unit} <input class="in" type="number" min="0" data-f="prog" value="${x.prog || 0}"></label><label>Gesamt <input class="in" type="number" min="0" data-f="total" value="${x.total || ""}"></label>` : ""}
+        <label>Bewertung <select class="in" data-f="rating"><option value="0">–</option>${[10,9,8,7,6,5,4,3,2,1].map(r => `<option${x.rating === r ? " selected" : ""}>${r}</option>`).join("")}</select></label>
+        ${x.cat === "parfum" ? `<label>Haus <input class="in" data-f="house" value="${esc(x.house || "")}"></label><label>Duftnoten <input class="in" data-f="notes" value="${esc(x.notes || "")}"></label><label>Besitz <select class="in" data-f="own">${["Wunsch", "Probe", "Besitz"].map(o => `<option${x.own === o ? " selected" : ""}>${o}</option>`).join("")}</select></label>` : `<label>Wo <input class="in" data-f="where" value="${esc(x.where || "")}"></label>`}
+        <label class="full">Notiz <input class="in" data-f="note" value="${esc(x.note || "")}"></label>
+        <div class="full ledb">${libAct(x) || x.cat === "parfum" ? `<button type="button" class="btn sm" data-sess="1">${x.cat === "parfum" ? "Parfum-Session eintragen" : "Session eintragen ohne Fortschritt"}</button>` : ""}<button type="button" class="x" data-libdel="1">Entfernen</button></div>
+      </div>` : ""}</li>`;
+  }).join("") || `<li class="li"><small class="pnote">Nichts gefunden.</small></li>`;
+  const done = all.filter(x => x.cat === libCat && x.status === "fertig").length, dabei = all.filter(x => x.cat === libCat && x.status === "dabei").length;
+  $("#libInfo").textContent = `${all.length} Einträge · ${LIBCAT[libCat][0]}: ${dabei} dabei, ${done} fertig`;
+}
+function libItem(el){ const li = el.closest(".li"); return li ? D.lib.find(x => x.id === li.dataset.id) : null; }
+$("#libTabs").addEventListener("click", e => { const b = e.target.closest("[data-lc]"); if (b) { libCat = b.dataset.lc; libOpen = null; renderLib(); } });
+$("#libSt").addEventListener("click", e => { const b = e.target.closest("[data-ls]"); if (b) { libSt = b.dataset.ls; renderLib(); } });
+$("#libQ").addEventListener("input", e => { libQ = e.target.value.trim().toLowerCase(); renderLib(); });
+$("#libList").addEventListener("click", e => {
+  const it = libItem(e.target); if (!it) return;
+  if (e.target.dataset.plus) {
+    it.prog = (it.prog || 0) + 1; if (it.status === "plan" || it.status === "pause") it.status = "dabei";
+    const fin = it.total && it.prog >= it.total; if (fin) it.status = "fertig";
+    const a = ensureAct(libAct(it));
+    if (a && D.actions.some(x => x.name === a)) { D.log.push({id: uid(), d: todayIso, a, n: 1, note: it.title}); }
+    save(fin ? `Fertig: ${it.title}` : `${it.title}: ${it.prog}${it.total ? "/" + it.total : ""}`, a ? (D.actions.find(x => x.name === a) || {}).xp : 0);
+    if (fin) { libOpen = it.id; toast("Fertig! Vergib eine Bewertung."); }
+    return;
+  }
+  if (e.target.dataset.sess) { const a = ensureAct(it.cat === "parfum" ? "Parfum-Session (riechen, lernen, vergleichen)" : libAct(it)); if (a) addLog(a, todayIso, 1, it.title); return; }
+  if (e.target.dataset.libdel) { if (confirm(`„${it.title}“ aus der Bibliothek entfernen?`)) { D.lib = D.lib.filter(x => x !== it); D.libGone = [...(D.libGone || []), libKey(it.cat, it.title)]; save("Entfernt"); } return; }
+  if (e.target.closest(".led")) return;
+  libOpen = libOpen === it.id ? null : it.id; renderLib();
+});
+$("#libList").addEventListener("change", e => {
+  const it = libItem(e.target), f = e.target.dataset.f; if (!it || !f) return;
+  it[f] = ["prog", "total", "rating"].includes(f) ? (Number(e.target.value) || 0) : e.target.value;
+  if (f === "status" && e.target.value === "fertig" && it.total) it.prog = it.total;
+  save(f === "rating" && it.rating ? `★ ${it.rating} für ${it.title}` : "Gespeichert");
+});
+$("#libAdd").addEventListener("submit", e => {
+  e.preventDefault(); const t = $("#libT").value.trim(); if (!t) return;
+  if (D.lib.some(x => libKey(x.cat, x.title) === libKey(libCat, t))) { toast("Steht schon in der Liste"); return; }
+  const it = {id: uid(), cat: libCat, title: t, status: "plan", prog: 0, total: 0, rating: 0, added: todayIso};
+  D.lib.push(it); libOpen = it.id; $("#libT").value = ""; save("Hinzugefügt: " + t);
+});
+$("#libAsk").onclick = async () => {
+  const top = D.lib.filter(x => x.cat === libCat && x.rating >= 8).sort((a, b) => b.rating - a.rating).slice(0, 8).map(x => `${x.title} (${x.rating})`);
+  const cur = D.lib.filter(x => x.cat === libCat && x.status === "dabei").map(x => x.title).slice(0, 5);
+  const q = `Themen-Chat: Empfiehl mir 5 ${LIBCAT[libCat][0]}, die zu mir passen.${top.length ? " Am besten bewertet: " + top.join(", ") + "." : ""}${cur.length ? " Gerade dabei: " + cur.join(", ") + "." : ""} Bitte nichts, was schon in meiner Liste steht, und trag gute Vorschläge nach Rückfrage in meine Watchlist ein.`;
+  try { await navigator.clipboard.writeText(q); toast("Frage kopiert. Im Themen-Chat einfügen."); } catch(err) { prompt("Frage kopieren:", q); }
+};
 
 // ---------- Wiederherstellen ----------
 function renderRestore(){
@@ -964,7 +1059,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "15";
+const VERSION = "17";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
