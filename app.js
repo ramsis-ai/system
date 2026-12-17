@@ -2,8 +2,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=4";
-import { renderBase, initBase } from "./base.js?v=4";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=6";
+import { renderBase, initBase } from "./base.js?v=6";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -204,7 +204,7 @@ function render(){
   $("#lvl").textContent = "LV " + level;
   const C = 2*Math.PI*138;
   $("#ring").setAttribute("stroke-dasharray", `${C*pct/100} ${C}`);
-  $("#title").textContent = (lv[2] || "") + " · Rang " + rank;
+  $("#title").textContent = (D.activeTitle || lv[2] || "") + " · Rang " + rank;
   $("#ident").textContent = (find(ch,"Identität: Ich bin jemand, der …")[1]||"").replace(/^…\s*/,"Ich bin jemand, der ");
   $("#xpTot").textContent = xp[1] || "–";
   $("#xpNext").textContent = `${cur} / ${need} XP · noch ${Math.max(0,need-cur)} bis LV ${level+1}`;
@@ -243,7 +243,7 @@ function render(){
   $("#gold").textContent = find(ch,"Restgold")[1] || "–";
   $("#goldRows").innerHTML = [["Verdient","Verdient (max. Obergrenze)"],["Ausgegeben","Ausgegeben"],["Aus Streaks","Bonus aus Streaks"]].map(([l,k]) => `<div class="row"><span>${l}</span><b>${esc(find(ch,k)[1]||"–")}</b></div>`).join("");
   $("#streaks").innerHTML = [["Konsumfrei","Konsumfrei"],["Bewegung","Bewegung (Sport oder Dehnen)"],["Tagesplanung","Tagesplanung"],["Mundart","Mundart"]].map(([l,k]) => { const x = find(ch,k); return `<div class="row"><span>${l}</span><b>${esc(x[1]||0)} Tage <span style="font-size:14px">· Rekord ${esc(x[2]||0)}</span></b></div>`; }).join("") + `<div class="row"><span>Joker</span><b>${esc(find(ch,"Joker genutzt diesen Monat")[1]||"–")}</b></div>`;
-  $("#items").innerHTML = [["Truhen verfügbar","Truhen verfügbar"],["Abzeichen","Abzeichen freigeschaltet"],["Bosskämpfe bestanden","Bosskämpfe bestanden"],["Offene Aufgaben","Offen"]].map(([l,k]) => `<div class="row"><span>${l}</span><b>${esc(find(ch,k)[1]||"–")}</b></div>`).join("");
+  $("#items").innerHTML = `<div class="row"><span>Essenz</span><b>✦ ${D.inv.essenz}</b></div><div class="row"><span>Seelensteine</span><b>◆ ${D.inv.seelen}</b></div>` + [["Abzeichen","Abzeichen freigeschaltet"],["Bosskämpfe bestanden","Bosskämpfe bestanden"]].map(([l,k]) => `<div class="row"><span>${l}</span><b>${esc(find(ch,k)[1]||"–")}</b></div>`).join("");
 
   // Systemnachricht
   const odn = num(find(ch,"Überfällig")[1]);
@@ -262,6 +262,8 @@ function render(){
   renderEntry();
   renderTasks();
   renderForms();
+  renderLoot();
+  renderTitles();
 }
 
 // ---------- Gewohnheitspfad und Errungenschaften ----------
@@ -412,9 +414,6 @@ $("#taskList").addEventListener("click", e => {
 function renderForms(){
   const cats = Object.keys(D.spendFactors);
   if ($("#sCat").options.length !== cats.length) $("#sCat").innerHTML = cats.map(c => `<option>${esc(c)}</option>`).join("");
-  const avail = state.extra ? state.extra.chestsAvail : 0;
-  $("#cPick").innerHTML = D.chestList.map(c => `<option value="${esc(c.name)}">${esc(c.name)}${c.gold ? ` (+${c.gold} €)` : ""}</option>`).join("");
-  $("#chestForm button").disabled = avail <= 0;
 }
 $("#spendForm").addEventListener("submit", e => {
   e.preventDefault();
@@ -423,12 +422,137 @@ $("#spendForm").addEventListener("submit", e => {
   $("#sWhat").value = ""; $("#sAmt").value = "";
   save("Ausgabe gespeichert");
 });
-$("#chestForm").addEventListener("submit", e => {
-  e.preventDefault();
-  const reward = $("#cPick").value;
-  if (!confirm(`Truhe öffnen: „${reward}“?`)) return;
-  D.chests.push({d: todayIso, reward});
-  save("Truhe geöffnet: " + reward);
+// ---------- Lootbox ----------
+const RAR = {common: "Gewöhnlich", rare: "Selten", epic: "Episch", legendary: "Legendär"};
+const RORD = ["legendary", "epic", "rare", "common"];
+const KIND = {essenz: ["Essenz","✦"], seelen: ["Seelensteine","◆"], gold: ["Gold","🪙"], titel: ["Titel","👑"], skin: ["Skin","🎭"], deko: ["Deko","🏮"], echt: ["Echte Belohnung","🎁"]};
+const WEEK_CAP = 5;
+const weekStart = iso => { const [y, m, d] = iso.split("-").map(Number); const dt = new Date(y, m-1, d); return isoOf(new Date(y, m-1, d - (dt.getDay()+6)%7)); };
+const titleName = n => n.replace(/^Titel:\s*/, "");
+function boxState(){
+  const ex = state.extra; if (!ex) return {avail: 0, week: 0, cap: WEEK_CAP, full: 0};
+  const byDay = {}; ex.log.forEach(r => (byDay[r.d] ||= []).push(r.a));
+  const full = Object.values(byDay).filter(as => DAILY.every(([, f]) => as.some(f))).length;
+  const earned = ex.boxEarned + Math.floor(full / 5);
+  const avail = Math.max(0, earned - D.chests.length - D.boxes.length);
+  const week = D.boxes.filter(b => b.d >= weekStart(todayIso)).length;
+  return {avail, week, cap: WEEK_CAP, full};
+}
+function renderLoot(){
+  const b = boxState();
+  const full5 = 5 - (b.full % 5);
+  $("#boxInfo").innerHTML = `<b>${b.avail}</b> verfügbar · diese Woche ${b.week}/${b.cap} geöffnet<br>Neue Boxen: Level-Up, Abzeichen, Boss besiegt, alle 5 volle Tagesquests (noch ${full5})`;
+  $("#boxBtn").disabled = b.avail <= 0 || b.week >= b.cap;
+  $("#boxBtn").textContent = b.week >= b.cap ? "Wochenlimit erreicht" : "Lootbox öffnen";
+  $("#vaultInfo").textContent = `✦ ${D.inv.essenz} Essenz · ◆ ${D.inv.seelen} Seelensteine · ${D.boxes.length} Boxen geöffnet`;
+  const rw = [...D.inv.rewards].sort((a, b) => a.used - b.used);
+  $("#rewards").innerHTML = rw.map(r => `<li class="${r.used ? "used" : ""}"><span>🎁 ${esc(r.name)} <span class="e">${deOf(r.d)}</span></span>${r.used ? `<span class="e">eingelöst</span>` : `<button class="btn sm" data-redeem="${esc(r.id)}">Einlösen</button>`}</li>`).join("") || `<li><span class="e">Noch nichts. Echte Belohnungen aus Lootboxen landen hier.</span></li>`;
+  const sk = [...D.inv.skins.map(n => "🎭 " + n), ...D.inv.deko.map(n => "🏮 " + n)];
+  $("#skins").innerHTML = sk.map(n => `<li><span>${esc(n)}</span><span class="e">kommt mit Skins</span></li>`).join("") || `<li><span class="e">Noch leer.</span></li>`;
+  if (!$("#lootEdit").contains(document.activeElement)) {
+    $("#lootRows").innerHTML = D.loot.map((x, i) => `<div class="lrow" data-i="${i}"><input class="in" data-f="name" value="${esc(x.name)}" aria-label="Belohnung"><select class="in" data-f="rarity" aria-label="Seltenheit">${Object.entries(RAR).map(([k, v]) => `<option value="${k}"${x.rarity === k ? " selected" : ""}>${v}</option>`).join("")}</select><select class="in kd" data-f="kind" aria-label="Art">${Object.entries(KIND).map(([k, v]) => `<option value="${k}"${x.kind === k ? " selected" : ""}>${v[0]}</option>`).join("")}</select><input class="in am" data-f="amount" type="number" min="0" step="1" value="${x.amount}" aria-label="Menge"><button class="x" data-ldel="${i}" aria-label="Entfernen">✕</button></div>`).join("");
+  }
+}
+$("#lootRows").addEventListener("change", e => {
+  const row = e.target.closest(".lrow"), f = e.target.dataset.f; if (!row || !f) return;
+  const x = D.loot[+row.dataset.i]; x[f] = f === "amount" ? (parseFloat(e.target.value) || 0) : e.target.value;
+  e.target.blur(); save("Lootbox-Inhalt gespeichert");
+});
+$("#lootRows").addEventListener("click", e => {
+  const i = e.target.dataset.ldel; if (i === undefined) return;
+  if (confirm(`„${D.loot[+i].name}“ aus den Lootboxen entfernen?`)) { D.loot.splice(+i, 1); save("Entfernt"); }
+});
+$("#lootAdd").onclick = () => { D.loot.push({id: uid(), name: "Neue Belohnung", rarity: "rare", kind: "echt", amount: 1}); save(); };
+$("#rewards").addEventListener("click", e => {
+  const id = e.target.dataset.redeem; if (!id) return;
+  const r = D.inv.rewards.find(x => x.id === id);
+  if (r && confirm(`„${r.name}“ jetzt einlösen?`)) { r.used = true; r.usedOn = todayIso; save("Eingelöst: " + r.name); }
+});
+
+function rollRarity(){ const x = Math.random() * 100; return x < 3 ? "legendary" : x < 15 ? "epic" : x < 40 ? "rare" : "common"; }
+function pickFrom(rar, used){
+  const owned = new Set(D.inv.titles);
+  for (let k = RORD.indexOf(rar); k < RORD.length; k++) {
+    const pool = D.loot.filter(x => x.rarity === RORD[k] && !used.has(x.name) && !(x.kind === "titel" && owned.has(titleName(x.name))));
+    if (pool.length) return pool[Math.floor(Math.random() * pool.length)];
+  }
+  return D.loot.find(x => !used.has(x.name)) || D.loot[0];
+}
+function drawCards(){
+  let since = 0; for (let i = D.boxes.length - 1; i >= 0 && !["epic","legendary"].includes(D.boxes[i].rarity); i--) since++;
+  const rs = [rollRarity(), rollRarity(), rollRarity()];
+  const pity = since >= 9 && !rs.some(r => r === "epic" || r === "legendary");
+  if (pity) rs[Math.floor(Math.random() * 3)] = Math.random() < 0.2 ? "legendary" : "epic";
+  const used = new Set();
+  return rs.map(r => { const x = pickFrom(r, used); used.add(x.name); return x; });
+}
+let deal = null;
+$("#boxBtn").onclick = () => {
+  const b = boxState(); if (b.avail <= 0 || b.week >= b.cap || !D.loot.length) return;
+  deal = drawCards();
+  $("#chest").classList.remove("open"); $("#chest").hidden = false;
+  $("#cards").innerHTML = ""; $("#lootNote").textContent = "";
+  $("#loot").classList.add("on");
+};
+const openChest = () => {
+  if ($("#chest").classList.contains("open")) return;
+  $("#chest").classList.add("open");
+  try { navigator.vibrate && navigator.vibrate(40); } catch(e) {}
+  setTimeout(() => {
+    $("#chest").hidden = true;
+    $("#cards").innerHTML = deal.map((x, i) => `<div class="card ${x.rarity}" data-i="${i}" role="button" tabindex="0" style="animation-delay:${i * .18}s"><div class="r">${RAR[x.rarity]}</div><div class="ic">${KIND[x.kind] ? KIND[x.kind][1] : "🎁"}</div><div class="n">${esc(x.name)}</div><div class="k">${KIND[x.kind] ? KIND[x.kind][0] : ""}</div></div>`).join("");
+    $("#lootNote").textContent = "Wähle eine Karte.";
+  }, 500);
+};
+$("#chest").addEventListener("click", openChest);
+$("#chest").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openChest(); } });
+$("#cards").addEventListener("click", e => {
+  const c = e.target.closest(".card"); if (!c || !deal) return;
+  const x = deal[+c.dataset.i]; deal = null;
+  document.querySelectorAll("#cards .card").forEach(el => el.classList.add(el === c ? "pick" : "gone"));
+  $("#lootNote").textContent = "";
+  setTimeout(() => { $("#loot").classList.remove("on"); claim(x); }, 900);
+});
+function claim(x){
+  const e = {id: uid(), d: todayIso, name: x.name, rarity: x.rarity, kind: x.kind, amount: x.amount};
+  let note = x.name;
+  if (x.kind === "essenz") D.inv.essenz += Number(x.amount) || 0;
+  else if (x.kind === "seelen") D.inv.seelen += Number(x.amount) || 0;
+  else if (x.kind === "gold") e.gold = Number(x.amount) || 0;
+  else if (x.kind === "titel") { const t = titleName(x.name); if (D.inv.titles.includes(t)) { D.inv.seelen += 2; note = `${t} (doppelt, +2 Seelensteine)`; } else D.inv.titles.push(t); }
+  else if (x.kind === "skin") { if (D.inv.skins.includes(x.name)) { D.inv.seelen += 1; note += " (doppelt, +1 Seelenstein)"; } else D.inv.skins.push(x.name); }
+  else if (x.kind === "deko") D.inv.deko.push(x.name);
+  else D.inv.rewards.push({id: uid(), name: x.name, d: todayIso, used: false});
+  D.boxes.push(e);
+  save(null);
+  if (x.rarity === "epic" || x.rarity === "legendary") { celeQ.push([RAR[x.rarity], note, x.rarity === "legendary"]); if (!$("#cele").classList.contains("on")) nextCele(); }
+  else fly(note, x.kind === "gold");
+}
+
+// ---------- Titel ----------
+function titleList(){
+  const ex = state.extra; if (!ex) return [];
+  const out = [];
+  [["Novize",1],["Abenteurer",5],["Veteran",10],["Meister",15],["Legende",20]].forEach(([n, l]) => out.push({n, ok: ex.level >= l, how: `ab Level ${l}`}));
+  out.push({n: "Der Erwachte", ok: now >= SEASON0, how: "erstes Erwachen am 01.01.2027"});
+  ex.badges.forEach(b => out.push({n: b.name, ok: b.ok, how: b.cond}));
+  HABITS.forEach(([h]) => { const k = habitStage(h); for (let i = 1; i <= Math.min(6, Math.max(1, k + 1)); i++) out.push({n: `${h}: ${STAGES[i][0]}`, ok: i <= k, how: `Gewohnheit ${h}, ${STAGES[i][1]} Tage`}); });
+  D.inv.titles.forEach(t => out.push({n: t, ok: true, how: "aus Lootbox"}));
+  D.loot.filter(x => x.kind === "titel" && !D.inv.titles.includes(titleName(x.name))).forEach(x => out.push({n: titleName(x.name), ok: false, how: `aus Lootbox (${RAR[x.rarity]})`}));
+  return out;
+}
+function renderTitles(){
+  const seen = new Set(), L = titleList().filter(t => { if (t.ok) seen.add(t.n); return true; }).filter((t, i, a) => t.ok ? a.findIndex(x => x.n === t.n && x.ok) === i : !seen.has(t.n) && a.findIndex(x => x.n === t.n) === i);
+  const got = L.filter(t => t.ok), lock = L.filter(t => !t.ok);
+  $("#titleInfo").textContent = `${got.length} von ${L.length} freigeschaltet`;
+  $("#titles").innerHTML = [...got, ...(showAllTitles ? lock : lock.slice(0, 6))].map(t => `<button type="button" class="tt2${t.ok ? "" : " lock"}${D.activeTitle === t.n ? " on" : ""}" ${t.ok ? `data-title="${esc(t.n)}"` : "disabled"} title="${esc(t.how)}">${t.ok ? "" : "🔒 "}${esc(t.n)}${t.ok ? "" : `<small>${esc(t.how)}</small>`}</button>`).join("") + (lock.length > 6 ? `<button type="button" class="tt2" data-more="1">${showAllTitles ? "Weniger" : `🔒 ${lock.length - 6} weitere anzeigen`}</button>` : "");
+}
+let showAllTitles = false;
+$("#titles").addEventListener("click", e => {
+  if (e.target.closest("[data-more]")) { showAllTitles = !showAllTitles; renderTitles(); return; }
+  const b = e.target.closest("[data-title]"); if (!b) return;
+  D.activeTitle = D.activeTitle === b.dataset.title ? "" : b.dataset.title;
+  save(D.activeTitle ? "Titel: " + D.activeTitle : "Titel abgelegt");
 });
 
 // ---------- Import / Export ----------
@@ -451,7 +575,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "4";
+const VERSION = "6";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
@@ -465,3 +589,4 @@ setInterval(checkUpdate, 5 * 60000);
 initBase($);
 render();
 setInterval(() => { if (isoOf(new Date()) !== todayIso) { $("#eDate").value = isoOf(new Date()); render(); } }, 60000);
+$("#loot").addEventListener("click", e => { if (e.target.id === "loot" && !$("#chest").classList.contains("open")) { $("#loot").classList.remove("on"); deal = null; } });

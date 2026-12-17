@@ -41,6 +41,19 @@ export const DEFAULT_CHESTS = [
   ["Ausschlafen ohne Wecker", 0], ["Serien-Marathon (3 Folgen)", 0], ["+5 € Extra-Budget", 5]
 ].map(([name, gold]) => ({ name, gold }));
 
+// Lootbox-Inhalte: rarity common | rare | epic | legendary; kind essenz | seelen | gold | titel | skin | deko | echt
+export const DEFAULT_LOOT = [
+  ["Essenz ×30", "common", "essenz", 30], ["Essenz ×50", "common", "essenz", 50],
+  ["Deko: Laterne", "common", "deko", 1], ["Deko: Kirschbaum", "common", "deko", 1], ["Deko: Banner", "common", "deko", 1], ["Deko: Blumenbeet", "common", "deko", 1],
+  ["Filmabend mit Snacks", "rare", "echt", 1], ["1 Stunde extra Gaming", "rare", "echt", 1], ["Neues Brettspiel ausprobieren", "rare", "echt", 1],
+  ["Cardistry-Session ohne Zeitlimit", "rare", "echt", 1], ["Parfum-Recherche-Abend", "rare", "echt", 1], ["Lieblingsessen kochen", "rare", "echt", 1],
+  ["Ausschlafen ohne Wecker", "rare", "echt", 1], ["Serien-Marathon (3 Folgen)", "rare", "echt", 1], ["Essenz ×120", "rare", "essenz", 120],
+  ["Seelensteine ×3", "epic", "seelen", 3], ["+5 € Gold", "epic", "gold", 5], ["Titel: Schattenläufer", "epic", "titel", 1],
+  ["Titel: Jäger der Gewohnheit", "epic", "titel", 1], ["Gebäude-Skin: Obsidian-Rathaus", "epic", "skin", 1],
+  ["+15 € Gold für die Wunschliste", "legendary", "gold", 15], ["Titel: Monarch der Schatten", "legendary", "titel", 1],
+  ["Charakter-Skin: Schattenmantel", "legendary", "skin", 1], ["Seelensteine ×10", "legendary", "seelen", 10]
+].map(([name, rarity, kind, amount]) => ({ name, rarity, kind, amount }));
+
 export const DEFAULT_FACTORS = { "In-App-Kauf": 1.5, "Parfum": 1, "Auswärts essen": 1, "Sonstiges": 1 };
 
 // Abzeichen wie im Tab "Erfolge": [Name, Bedingung, Messgröße, Ziel]
@@ -88,7 +101,11 @@ export function normalize(D) {
     chests: D.chests || [], chestList: D.chestList && D.chestList.length ? D.chestList : DEFAULT_CHESTS,
     spendFactors: { ...DEFAULT_FACTORS, ...(D.spendFactors || {}) },
     identity: D.identity || "… dranbleibt, sich bewegt und bewusst konsumiert.",
-    srbai: D.srbai || 0
+    srbai: D.srbai || 0,
+    loot: D.loot && D.loot.length ? D.loot : DEFAULT_LOOT.map((x, i) => ({id: "d" + i, ...x})),
+    boxes: D.boxes || [],
+    inv: { essenz: 0, seelen: 0, titles: [], skins: [], deko: [], rewards: [], ...(D.inv || {}) },
+    activeTitle: D.activeTitle || ""
   };
 }
 
@@ -170,7 +187,8 @@ export function compute(Din, todayIso) {
   const gBase = weeks.filter(w => w.a >= monthStart && inMonth(w.a)).reduce((s, w) => s + w.gold, 0);
   const gAct = log.filter(r => inMonth(r.d)).reduce((s, r) => s + r.gold, 0);
   const gStreak = days.filter(x => inMonth(x.d)).reduce((s, x) => s + x.g, 0);
-  const gChest = D.chests.filter(c => inMonth(c.d)).reduce((s, c) => s + ((D.chestList.find(x => x.name === c.reward) || {}).gold || 0), 0);
+  const gChest = D.chests.filter(c => inMonth(c.d)).reduce((s, c) => s + ((D.chestList.find(x => x.name === c.reward) || {}).gold || 0), 0)
+    + D.boxes.filter(b => inMonth(b.d)).reduce((s, b) => s + (Number(b.gold) || 0), 0);
   const earned = Math.min(S.cap, gBase + gAct + gStreak + gChest);
   const spent = spend.filter(s => inMonth(s.d)).reduce((s, x) => s + x.cost, 0);
 
@@ -191,6 +209,7 @@ export function compute(Din, todayIso) {
   const badges = BADGES.map(([name, cond, f, goal]) => { const v = f(m); return { name, cond, v, goal, ok: v >= goal }; });
   const badgeOk = badges.filter(b => b.ok).length;
   const chestsAvail = (L - 1) + badgeOk - D.chests.length;
+  const boxEarned = (L - 1) + badgeOk + m.bossWon;
 
   const open = tasks.filter(t => !t.done);
   const ch = [
@@ -233,5 +252,5 @@ export function compute(Din, todayIso) {
   const ta = days.map(x => { const r = new Array(15).fill(""); r[0] = deOf(x.d); r[14] = fmt(x.kxp); return r; });
   const au = tasks.map(t => [t.t, deOf(t.due), t.frog ? "x" : "", String(t.moved || ""), deOf(t.done), fmt(t.xp), t.status]);
 
-  return { ch, wo, he, lo, ta, au, extra: { log, tasks, spend, days, weeks, badges, chestsAvail, totalXP, level: L, today } };
+  return { ch, wo, he, lo, ta, au, extra: { log, tasks, spend, days, weeks, badges, chestsAvail, boxEarned, bossWon: m.bossWon, totalXP, level: L, today } };
 }

@@ -12,7 +12,7 @@
 <title>System Statusfenster</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 
@@ -156,11 +156,35 @@
   </div>
   <div class="panel"><h2>Streaks</h2><div id="streaks"></div></div>
   <div class="panel"><h2>Inventar</h2><div id="items"></div>
-    <form class="mform" id="chestForm">
-      <h3>Truhe öffnen</h3>
-      <select class="in" id="cPick"></select>
-      <button class="btn" type="submit">Öffnen</button>
-    </form>
+    <div class="mform">
+      <h3>Lootbox</h3>
+      <div id="boxInfo" class="boxinfo"></div>
+      <button class="btn main" type="button" id="boxBtn">Lootbox öffnen</button>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="vault">
+  <div class="panel">
+    <h2>Schatzkammer <small id="vaultInfo"></small></h2>
+    <div class="vgrid">
+      <div><h3>Echte Belohnungen</h3><ul id="rewards" class="vlist"></ul></div>
+      <div><h3>Skins und Deko</h3><ul id="skins" class="vlist"></ul></div>
+    </div>
+    <details id="lootEdit">
+      <summary>Lootbox-Inhalte bearbeiten</summary>
+      <p class="pnote">Wahrscheinlichkeit pro Karte: Gewöhnlich 60 %, Selten 25 %, Episch 12 %, Legendär 3 %. Spätestens jede 10. Box enthält eine epische Karte. Gold zählt zur Monatsobergrenze.</p>
+      <div id="lootRows"></div>
+      <button class="btn sm" type="button" id="lootAdd">+ Belohnung</button>
+    </details>
+  </div>
+</section>
+
+<section class="band" id="titlesec">
+  <div class="panel">
+    <h2>Titel <small id="titleInfo"></small></h2>
+    <div id="titles"></div>
+    <p class="pnote">Antippen, um einen Titel zu tragen. Er steht dann unter deinem Namen.</p>
   </div>
 </section>
 
@@ -176,8 +200,21 @@
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="fx" aria-live="polite"></div>
+<div id="loot" role="dialog" aria-modal="true" aria-labelledby="lootT">
+  <div class="lin">
+    <div class="ck" id="lootT">[ SYSTEM ] Lootbox</div>
+    <div id="chest" role="button" tabindex="0" aria-label="Lootbox öffnen">
+      <svg viewBox="0 0 200 170" width="200" height="170" aria-hidden="true"><defs><linearGradient id="cb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d4f9a"/><stop offset="1" stop-color="#0a1f44"/></linearGradient></defs>
+        <g class="lid"><path d="M30,70 Q100,10 170,70 Z" fill="url(#cb)" stroke="#7fdcff" stroke-width="4"/><rect x="92" y="40" width="16" height="30" fill="#ffd166"/></g>
+        <rect x="30" y="70" width="140" height="80" rx="6" fill="url(#cb)" stroke="#7fdcff" stroke-width="4"/><rect x="30" y="92" width="140" height="10" fill="#7fdcff55"/><rect x="88" y="80" width="24" height="30" rx="4" fill="#ffd166" stroke="#6b4b0e" stroke-width="2"/></svg>
+      <div class="tip">Antippen zum Öffnen</div>
+    </div>
+    <div id="cards"></div>
+    <div id="lootNote" class="tip"></div>
+  </div>
+</div>
 <div id="cele" role="dialog" aria-modal="true"><div class="rays"></div><div class="cbox"><div class="ck">[ SYSTEM ]</div><div class="ct" id="celeT"></div><div class="cs" id="celeS"></div><div class="tap">Antippen zum Schließen</div></div><div id="confetti"></div></div>
 
-<script type="module" src="app.js?v=4"></script>
+<script type="module" src="app.js?v=6"></script>
 </body>
 </html>

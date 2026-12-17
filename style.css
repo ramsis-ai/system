@@ -258,3 +258,53 @@ ul.q li.just{animation:flash 1s ease-out}
 #confetti{position:absolute;inset:0;pointer-events:none}
 #confetti i{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;background:var(--c);animation:fall var(--d) linear var(--w) forwards;opacity:.95}
 @keyframes fall{to{transform:translate(var(--x),110vh) rotate(var(--r))}}
+
+/* Lootbox */
+.boxinfo{font-size:14px;color:var(--dim)}
+.boxinfo b{color:var(--gold);font:700 22px Rajdhani,sans-serif}
+#boxBtn:disabled{opacity:.45;cursor:default}
+#loot{position:fixed;inset:0;z-index:96;display:none;place-items:center;background:radial-gradient(circle at 50% 40%,#10306acc,#02050cf2 70%);padding:16px}
+#loot.on{display:grid}
+#loot .lin{text-align:center;width:min(720px,100%)}
+#loot .ck{font:700 18px Rajdhani,sans-serif;color:var(--dim);letter-spacing:.25em;margin-bottom:16px}
+#loot .tip{color:var(--dim);font-size:14px;margin-top:10px;min-height:20px}
+#chest{display:inline-block;cursor:pointer;animation:shake 1.4s ease-in-out infinite}
+#chest svg{filter:drop-shadow(0 0 24px #3fa9ff)}
+@keyframes shake{0%,70%,100%{transform:rotate(0)}75%{transform:rotate(-6deg)}80%{transform:rotate(6deg)}85%{transform:rotate(-4deg)}90%{transform:rotate(3deg)}}
+#chest.open{animation:none}
+#chest[hidden]{display:none}
+#chest.open .lid{transform:translate(0,-40px) rotate(-18deg);transform-origin:30px 70px;transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
+#chest.open svg{filter:drop-shadow(0 0 60px #fff6a8)}
+#cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:8px}
+.card{--rc:#8aa6c4;position:relative;min-height:190px;border-radius:10px;border:2px solid var(--rc);background:linear-gradient(180deg,#0d1f3d,#06101f);box-shadow:0 0 22px color-mix(in srgb,var(--rc) 50%,transparent);display:flex;flex-direction:column;justify-content:center;gap:8px;padding:14px 10px;cursor:pointer;animation:deal .55s cubic-bezier(.2,1.4,.4,1) both;transition:transform .2s,opacity .3s}
+.card:hover{transform:translateY(-4px)}
+.card .r{font:700 13px Rajdhani,sans-serif;letter-spacing:.15em;text-transform:uppercase;color:var(--rc)}
+.card .n{font:700 19px Rajdhani,sans-serif;line-height:1.15}
+.card .k{font-size:12px;color:var(--dim)}
+.card .ic{font-size:34px;line-height:1}
+.card.rare{--rc:#3fa9ff}.card.epic{--rc:#c084ff}.card.legendary{--rc:#ffd166;background:linear-gradient(180deg,#3a2a06,#120c02)}
+.card.legendary::after{content:"";position:absolute;inset:-2px;border-radius:10px;background:linear-gradient(110deg,transparent 30%,#fff6 50%,transparent 70%);background-size:250% 100%;animation:shine 1.8s linear infinite;pointer-events:none}
+@keyframes shine{from{background-position:150% 0}to{background-position:-100% 0}}
+@keyframes deal{from{opacity:0;transform:translateY(60px) rotateY(90deg) scale(.7)}to{opacity:1;transform:none}}
+.card.pick{transform:scale(1.08);box-shadow:0 0 50px var(--rc)}
+.card.gone{opacity:.15;transform:scale(.9)}
+@media(max-width:520px){.card{min-height:160px;padding:10px 6px}.card .n{font-size:16px}.card .r{letter-spacing:.04em;font-size:12px}}
+/* Schatzkammer */
+#vault,#titlesec{padding-bottom:20px}
+.vgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.vgrid h3{font-size:16px;color:var(--dim);font-weight:600;margin:0 0 6px}
+.vlist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.vlist li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:7px 10px;background:#06101f;border:1px solid #143763;border-radius:4px;font-size:14px}
+.vlist li.used{opacity:.45;text-decoration:line-through}
+.vlist .e{color:var(--dim);font-size:13px}
+#lootEdit{margin-top:14px}
+#lootEdit summary{cursor:pointer;color:var(--ice);font:600 16px Rajdhani,sans-serif}
+.lrow{display:grid;grid-template-columns:minmax(0,1fr) 110px 100px 70px 28px;gap:6px;margin-bottom:6px}
+.lrow .in{padding:5px 7px;font-size:14px}
+@media(max-width:640px){.vgrid{grid-template-columns:1fr}.lrow{grid-template-columns:minmax(0,1fr) 92px 28px}.lrow .kd,.lrow .am{grid-column:auto}}
+/* Titel */
+#titles{display:flex;flex-wrap:wrap;gap:8px}
+.tt2{padding:7px 12px;border-radius:20px;border:1px solid #1b4479;background:#06101f;font:600 15px Rajdhani,sans-serif;cursor:pointer;color:var(--ink)}
+.tt2.on{border-color:var(--gold);color:var(--gold);box-shadow:0 0 14px #ffd16655}
+.tt2.lock{opacity:.4;cursor:default;font-weight:500}
+.tt2 small{color:var(--dim);font:500 12px Inter,sans-serif;margin-left:6px}
