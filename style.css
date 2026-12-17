@@ -478,3 +478,5 @@ h3.sq{font-size:17px;color:var(--ice);margin:16px 0 8px}
 .led .full{grid-column:1/-1}
 .ledb{display:flex;gap:8px;justify-content:space-between;align-items:center}
 @media(max-width:520px){.led{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.lp small{color:var(--dim);font-size:12px}
