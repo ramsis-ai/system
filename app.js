@@ -2,9 +2,10 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=9";
-import { renderBase, initBase } from "./base.js?v=9";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=9";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=10";
+import { renderBase, initBase } from "./base.js?v=10";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=10";
+import { makeKeys, fetchSync } from "./sync.js?v=10";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -293,6 +294,9 @@ function render(){
   renderForms();
   renderLoot();
   renderTitles();
+  renderBody();
+  renderConn();
+  if (!lastSync && loaded && D.sync.url) setTimeout(() => syncNow(false), 500);
   if (dqDirty && ref && loaded) { dqDirty = false; setDoc(ref, { data: JSON.stringify(D), updated: serverTimestamp(), v: 1 }).catch(() => {}); }
 }
 
@@ -653,9 +657,20 @@ const IB_POOL = [
   ["Der Multiversum-Wächter", "🛡️", "Marvel", "Marvel-Film oder -Folge geschaut", "Geist", 10, 6],
   ["Der Mentalist", "🎩", "Mentalist", "Mentalist-Folge geschaut", "Geist", 10, 6],
   ["Der Netzwerker", "🤝", "Energizer", "Energizer-Moment (bewusst Energie gegeben)", "Auftreten", 20, 5],
-  ["Der Spielemeister", "🎲", "Brettspiel", "Neues Brett- oder Kartenspiel gespielt", "Geist", 15, 3]
-].map(([name, ic, type, act, skill, xp, hp]) => ({name, ic, type, act, skill, xp, hp}));
-const ibDamage = b => (state.extra ? state.extra.log : []).filter(x => x.d.slice(0, 7) === b.month && x.type === b.type).reduce((s, x) => s + x.qty, 0);
+  ["Der Spielemeister", "🎲", "Brettspiel", "Neues Brett- oder Kartenspiel gespielt", "Geist", 15, 3],
+  ["Der Koloss", "🗿", "Gewicht", "", "Körper", 0, 4, "gewicht"]
+].map(([name, ic, type, act, skill, xp, hp, kind]) => ({name, ic, type, act, skill, xp, hp, kind: kind || "log"}));
+// Gewicht: Wochenschnitt von Renpho. 1 Lebenspunkt = 0,5 kg, höchstens 1 pro angefangener Woche (gesundes Tempo).
+const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
+function weightAvg(from, to){ return avg(D.body.weights.filter(w => w.d >= from && w.d <= to).map(w => w.kg)); }
+function weightDamage(b){
+  const m0 = b.month + "-01", start = weightAvg(addDays(m0, -7), addDays(m0, 6)), endD = todayIso.slice(0, 7) === b.month ? todayIso : addDays(addDays(m0, 32).slice(0, 7) + "-01", -1);
+  const end = weightAvg(addDays(endD, -6), endD);
+  if (start === null || end === null) return 0;
+  const weeks = Math.ceil((Math.min(new Date(endD), new Date(endD)) - new Date(m0)) / 864e5 / 7) || 1;
+  return Math.max(0, Math.min(weeks, Math.floor((start - end) / 0.5 + 1e-9)));
+}
+const ibDamage = b => b.kind === "gewicht" ? weightDamage(b) : (state.extra ? state.extra.log : []).filter(x => x.d.slice(0, 7) === b.month && x.type === b.type).reduce((s, x) => s + x.qty, 0);
 const ibossWon = () => D.ibosses.filter(b => ibDamage(b) >= b.hp);
 let lastIbDmg = null;
 function renderIBoss(){
@@ -664,25 +679,94 @@ function renderIBoss(){
   $("#ibInfo").textContent = mName + (ibossWon().length ? ` · ${ibossWon().length} besiegt` : "");
   if (!cur) {
     lastIbDmg = null;
-    $("#ibBody").innerHTML = `<p class="ibnote">Wähle deinen Gegner für diesen Monat. Jede Einheit zum Thema ist ein Treffer. Besiegt: Lootbox und Titel „Bezwinger“.</p><div class="ibgrid">${IB_POOL.map((b, i) => `<div class="ibc" data-ib="${i}" role="button" tabindex="0"><div class="e">${b.ic}</div><b>${esc(b.name)}</b><small>${esc(b.type)} · ${b.hp} Lebenspunkte</small></div>`).join("")}</div>`;
+    const plan = D.sync.plan && D.sync.plan.month === month && D.sync.plan.boss ? D.sync.plan : null;
+    const rec = plan ? `<div class="ibrec"><div class="tg">EMPFEHLUNG DES SYSTEMS</div><div class="ibname" style="color:var(--gold)">${esc(plan.boss.ic || "")} ${esc(plan.boss.name)}</div><ul>${(plan.why || []).map(w => `<li>${esc(w)}</li>`).join("")}</ul><button class="btn main" data-ibplan="1">Herausfordern (${plan.boss.hp} Lebenspunkte)</button></div>` : "";
+    $("#ibBody").innerHTML = rec + `<p class="ibnote">${plan ? "Oder wähle selbst." : "Wähle deinen Gegner für diesen Monat."} Jede Einheit zum Thema ist ein Treffer. Besiegt: Lootbox und Titel „Bezwinger“.</p><div class="ibgrid">${IB_POOL.map((b, i) => `<div class="ibc" data-ib="${i}" role="button" tabindex="0"><div class="e">${b.ic}</div><b>${esc(b.name)}</b><small>${esc(b.type)} · ${b.hp} Lebenspunkte</small></div>`).join("")}</div>`;
     return;
   }
   const dmg = ibDamage(cur), left = Math.max(0, cur.hp - dmg), dead = left === 0;
   const hit = lastIbDmg !== null && dmg > lastIbDmg; lastIbDmg = dmg;
-  $("#ibBody").innerHTML = `<div class="ibfight"><div class="ibmon${dead ? " dead" : hit ? " hit" : ""}">${cur.ic}</div><div><div class="ibname">${esc(cur.name)}</div><div class="hp">${Array.from({length: cur.hp}, (_, i) => `<i class="${i < left ? "" : "off"}"></i>`).join("")}</div><p class="ibnote">${dead ? `Besiegt. Titel „Bezwinger: ${esc(cur.name)}“ freigeschaltet und eine Lootbox verdient.` : `Noch ${left} von ${cur.hp} Lebenspunkten. Jede „${esc(cur.act)}“ ist ein Treffer (+${cur.xp} XP).`}</p>${dead ? "" : `<button class="btn main" data-ibhit="1">Treffer: ${esc(cur.act)}</button>`}</div></div>`;
+  $("#ibBody").innerHTML = `<div class="ibfight"><div class="ibmon${dead ? " dead" : hit ? " hit" : ""}">${cur.ic}</div><div><div class="ibname">${esc(cur.name)}</div><div class="hp">${Array.from({length: cur.hp}, (_, i) => `<i class="${i < left ? "" : "off"}"></i>`).join("")}</div><p class="ibnote">${dead ? `Besiegt. Titel „Bezwinger: ${esc(cur.name)}“ freigeschaltet und eine Lootbox verdient.` : cur.kind === "gewicht" ? `Noch ${left} von ${cur.hp} Lebenspunkten. Jeder Punkt sind 0,5 kg weniger im Wochenschnitt (Renpho), höchstens ein Punkt pro Woche. Schneller abnehmen bringt hier nichts extra.` : `Noch ${left} von ${cur.hp} Lebenspunkten. Jede „${esc(cur.act)}“ ist ein Treffer (+${cur.xp} XP).`}</p>${dead || cur.kind === "gewicht" ? "" : `<button class="btn main" data-ibhit="1">Treffer: ${esc(cur.act)}</button>`}</div></div>`;
 }
 $("#ibBody").addEventListener("click", e => {
-  const c = e.target.closest("[data-ib]");
-  if (c) {
-    const b = IB_POOL[+c.dataset.ib];
+  const c = e.target.closest("[data-ib]"), pl = e.target.closest("[data-ibplan]");
+  if (c || pl) {
+    const b = pl ? {kind: "log", ic: "⚔️", skill: "Geist", xp: 15, ...D.sync.plan.boss} : IB_POOL[+c.dataset.ib];
     if (!confirm(`${b.name} als Boss für diesen Monat herausfordern?`)) return;
-    D.ibosses.push({id: uid(), month: todayIso.slice(0, 7), name: b.name, ic: b.ic, type: b.type, act: b.act, hp: b.hp, xp: b.xp});
-    if (!D.actions.some(a => a.name === b.act)) D.actions.push({name: b.act, skill: b.skill, type: b.type, xp: b.xp, gold: 0, hint: "Interessen-Boss " + b.name, custom: true});
+    D.ibosses.push({id: uid(), month: todayIso.slice(0, 7), name: b.name, ic: b.ic, type: b.type, act: b.act, hp: b.hp, xp: b.xp, kind: b.kind || "log"});
+    if (b.kind !== "gewicht" && b.act && !D.actions.some(a => a.name === b.act)) D.actions.push({name: b.act, skill: b.skill, type: b.type, xp: b.xp, gold: 0, hint: "Interessen-Boss " + b.name, custom: true});
     save("Boss herausgefordert: " + b.name);
     return;
   }
   if (e.target.dataset.ibhit) { const cur = D.ibosses.find(x => x.month === todayIso.slice(0, 7)); if (cur) addLog(cur.act, todayIso, 1, ""); }
 });
+
+// ---------- Körperdaten ----------
+function renderBody(){
+  const W = [...D.body.weights].sort((a, b) => a.d < b.d ? -1 : 1), F = D.body.food || [];
+  if (!W.length && !F.length) { $("#bodyInfo").textContent = ""; $("#bodyView").innerHTML = `<p class="pnote">Noch keine Daten. Sobald die Verbindung zu athletedata steht (unten auf der Seite), erscheinen hier Gewicht, Ernährung und deine Garmin-Trainings.</p>`; return; }
+  const last = W[W.length - 1], a7 = weightAvg(addDays(todayIso, -6), todayIso), a28 = weightAvg(addDays(todayIso, -34), addDays(todayIso, -28));
+  const f7 = F.filter(x => x.d >= addDays(todayIso, -6) && x.kcal > 0);
+  const fmt1 = v => v === null ? "–" : String(Math.round(v * 10) / 10).replace(".", ",");
+  $("#bodyInfo").textContent = D.body.at ? "Stand " + new Date(D.body.at).toLocaleString("de-DE", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}) : "";
+  const pts = W.slice(-35).map(w => [w.d, weightAvg(addDays(w.d, -6), w.d)]).filter(x => x[1] !== null);
+  let svg = "";
+  if (pts.length > 1) {
+    const ys = pts.map(p => p[1]), lo = Math.min(...ys) - .3, hi = Math.max(...ys) + .3, X = i => 10 + i * 580 / (pts.length - 1), Y = v => 90 - (v - lo) / (hi - lo) * 80;
+    svg = `<svg viewBox="0 0 600 100" aria-label="Gewichtstrend (7-Tage-Schnitt)"><polyline points="${pts.map((p, i) => X(i).toFixed(1) + "," + Y(p[1]).toFixed(1)).join(" ")}" fill="none" stroke="#7fdcff" stroke-width="3" stroke-linejoin="round"/><text x="10" y="98" font-size="11" fill="#8aa6c4">${deOf(pts[0][0])}</text><text x="590" y="98" font-size="11" fill="#8aa6c4" text-anchor="end">7-Tage-Schnitt</text></svg>`;
+  }
+  $("#bodyView").innerHTML = `<div class="bgrid">
+    <div class="bcell"><div class="k">Gewicht (letzte Messung)</div><div class="v">${last ? fmt1(last.kg) + " kg" : "–"}</div><div class="s">${last ? deOf(last.d) : ""}</div></div>
+    <div class="bcell"><div class="k">7-Tage-Schnitt</div><div class="v">${fmt1(a7)} kg</div><div class="s">${a28 !== null && a7 !== null ? (a7 - a28 <= 0 ? "" : "+") + fmt1(a7 - a28) + " kg zu vor 4 Wochen" : "Vergleich folgt"}</div></div>
+    <div class="bcell"><div class="k">Ziel 80 kg</div><div class="v">${a7 !== null ? fmt1(Math.max(0, a7 - 80)) + " kg" : "–"}</div><div class="s">noch, bei 0,5 kg/Woche ca. ${a7 !== null ? Math.ceil(Math.max(0, a7 - 80) / 0.5) : "–"} Wochen</div></div>
+    <div class="bcell"><div class="k">Ernährung (7 Tage)</div><div class="v">${f7.length ? Math.round(avg(f7.map(x => x.kcal))) + " kcal" : "–"}</div><div class="s">${f7.length ? `Ø ${Math.round(avg(f7.map(x => x.protein || 0)))} g Eiweiß · ${f7.length}/7 Tage getrackt` : "keine Einträge"}</div></div>
+  </div>${svg}`;
+}
+
+// ---------- Verbindung athletedata ----------
+const GARMIN = [[/strength|hiit|cardio|fitness_equipment|crossfit|boxing|functional/i, "Krafttraining (20+ Min)", 0], [/run|cycl|bik|swim|row|elliptic|hik|volley|soccer|football|tennis|basket|ski|walk|stair/i, "Ausdauertraining (20+ Min)", 20], [/yoga|pilates|stretch|mobility|breath/i, "Dehnen (10 Min)", 10]];
+function renderConn(){
+  const S = D.sync;
+  $("#connStatus").innerHTML = !S.pub ? "Schritt 1: Schlüssel erzeugen und den öffentlichen Schlüssel an Claude im App-Chat schicken." : !S.url ? "Schritt 2: Den veröffentlichten CSV-Link vom Tab „Sync“ unten einfügen." : S.at ? `Verbunden. Letzter Abruf ${new Date(S.at).toLocaleString("de-DE", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})}${S.err ? ` · <span style="color:var(--red)">${esc(S.err)}</span>` : ""}` : "Bereit. Daten erscheinen nach dem ersten Lauf der Sync-Aufgabe.";
+  $("#connKey").innerHTML = S.pub ? `<textarea readonly id="pubKey" aria-label="Öffentlicher Schlüssel">${esc(S.pub)}</textarea><button class="btn sm" type="button" id="pubCopy">Öffentlichen Schlüssel kopieren</button>` : `<button class="btn sm main" type="button" id="keyMake">Schlüssel erzeugen</button>`;
+  if (document.activeElement !== $("#connUrl")) $("#connUrl").value = S.url || "";
+}
+$("#connKey").addEventListener("click", async e => {
+  if (e.target.id === "keyMake") { const k = await makeKeys(); D.sync.priv = k.priv; D.sync.pub = k.pub; save("Schlüssel erzeugt"); }
+  if (e.target.id === "pubCopy") { try { await navigator.clipboard.writeText(D.sync.pub); toast("Kopiert"); } catch(err) { $("#pubKey").select(); } }
+});
+$("#connSave").onclick = () => { D.sync.url = $("#connUrl").value.trim(); save("Link gespeichert"); syncNow(true); };
+$("#connNow").onclick = () => syncNow(true);
+let syncing = false, lastSync = 0;
+async function syncNow(manual){
+  const S = D.sync; if (syncing || !S.url || !S.priv || !ref || !loaded) return;
+  syncing = true; lastSync = Date.now();
+  try {
+    const r = await fetchSync(S.url, S.priv);
+    let added = 0;
+    if (r.data) {
+      const byD = {}; [...D.body.weights, ...(r.data.weights || [])].forEach(w => byD[w.d] = w);
+      D.body.weights = Object.values(byD).sort((a, b) => a.d < b.d ? -1 : 1).slice(-400);
+      const byF = {}; [...D.body.food, ...(r.data.food || [])].forEach(f => byF[f.d] = f);
+      D.body.food = Object.values(byF).sort((a, b) => a.d < b.d ? -1 : 1).slice(-400);
+      D.body.at = r.data.at || new Date().toISOString();
+      const seen = new Set(S.seen);
+      (r.data.workouts || []).forEach(w => {
+        const id = String(w.id || w.d + w.type + w.min); if (seen.has(id)) return; seen.add(id);
+        const m = GARMIN.find(([re]) => re.test(w.type || "") || re.test(w.name || "")); if (!m || (w.min || 0) < m[2]) return;
+        if (D.log.some(x => x.d === w.d && x.a === m[1])) return;
+        D.log.push({id: uid(), d: w.d, a: m[1], n: 1, note: `${w.name || w.type}, ${Math.round(w.min || 0)} Min (Garmin, automatisch)`}); added++;
+      });
+      S.seen = [...seen].slice(-500);
+    }
+    if (r.plan) S.plan = r.plan;
+    S.at = new Date().toISOString(); S.err = "";
+    save(added ? `Garmin: ${added} Training${added > 1 ? "s" : ""} eingetragen` : manual ? "Daten aktualisiert" : null);
+  } catch (err) { S.err = err.message; if (manual) toast(err.message); renderConn(); }
+  syncing = false;
+}
+setInterval(() => { if (Date.now() - lastSync > 30 * 60000) syncNow(false); }, 60000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Date.now() - lastSync > 10 * 60000) syncNow(false); });
 
 // ---------- Titel ----------
 function titleList(){
@@ -731,7 +815,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "9";
+const VERSION = "10";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();

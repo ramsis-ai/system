@@ -12,7 +12,7 @@
 <title>System Statusfenster</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 
@@ -106,6 +106,13 @@
   <div class="panel">
     <h2>Interessen-Boss <small id="ibInfo"></small></h2>
     <div id="ibBody"></div>
+  </div>
+</section>
+
+<section class="band" id="body">
+  <div class="panel">
+    <h2>Körperdaten <small id="bodyInfo"></small></h2>
+    <div id="bodyView"></div>
   </div>
 </section>
 
@@ -220,6 +227,13 @@
     <input type="file" id="impFile" accept="application/json,.json" hidden>
     <button class="btn sm" type="button" id="outBtn">Abmelden</button>
   </div>
+  <details id="conn" class="panel">
+    <summary>Verbindung zu athletedata (Garmin, Renpho, MyFitnessPal)</summary>
+    <p id="connStatus" class="pnote"></p>
+    <div id="connKey"></div>
+    <label class="pnote" for="connUrl">Link des veröffentlichten Tabs „Sync“ (CSV)</label>
+    <div class="connrow"><input class="in" id="connUrl" placeholder="https://docs.google.com/spreadsheets/d/e/…/pub?gid=…&amp;single=true&amp;output=csv"><button class="btn sm" type="button" id="connSave">Speichern</button><button class="btn sm" type="button" id="connNow">Jetzt holen</button></div>
+  </details>
   <p id="who2"></p>
   <p>Alle Einträge laufen hier. Das <a href="https://docs.google.com/spreadsheets/d/1x2q8nGDRjizThQgcL6rRicgbyx2JonelLp4ENC_VOL0/edit" target="_blank" rel="noopener">Sheet „Fortschritt“</a> bleibt nur noch Backup. Rang aus dem Level (E bis S, je 10 Level ein Rang).</p>
 </footer>
@@ -241,6 +255,6 @@
 </div>
 <div id="cele" role="dialog" aria-modal="true"><div class="rays"></div><div class="cbox"><div class="ck">[ SYSTEM ]</div><div class="ct" id="celeT"></div><div class="cs" id="celeS"></div><div class="tap">Antippen zum Schließen</div></div><div id="confetti"></div></div>
 
-<script type="module" src="app.js?v=9"></script>
+<script type="module" src="app.js?v=10"></script>
 </body>
 </html>
