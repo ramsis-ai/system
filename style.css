@@ -385,3 +385,27 @@ ul.q li.just{animation:flash 1s ease-out}
 .card.pick .ci{transform:rotateY(180deg) scale(1.1)}
 .card.gone{opacity:.12}
 @media(max-width:520px){.card,.card .ci{min-height:170px}.card .ic{font-size:32px}}
+
+/* Dynamische Quests und Interessen-Bosse */
+small.rot{font:600 11px Inter,sans-serif;color:var(--gold);border:1px solid #6b4b0e;border-radius:3px;padding:0 4px;margin-left:4px;vertical-align:2px}
+h3.sq{font-size:17px;color:var(--ice);margin:16px 0 8px}
+#wq .btn{grid-column:2/4;justify-self:start}
+#iboss{padding-bottom:20px}
+.ibgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.ibc{padding:12px;background:#06101f;border:1px solid #143763;border-radius:6px;text-align:center;cursor:pointer}
+.ibc:hover{border-color:var(--red)}
+.ibc .e{font-size:38px}
+.ibc b{display:block;font:700 18px Rajdhani,sans-serif}
+.ibc small{color:var(--dim);font-size:12px}
+.ibfight{display:grid;grid-template-columns:140px minmax(0,1fr);gap:16px;align-items:center}
+.ibmon{position:relative;font-size:84px;text-align:center;line-height:1.2;filter:drop-shadow(0 0 20px #ff5470aa);animation:ibf 3s ease-in-out infinite}
+@keyframes ibf{50%{transform:translateY(-8px)}}
+.ibmon.hit{animation:ibhit .6s ease-out}
+@keyframes ibhit{0%,100%{transform:none;filter:drop-shadow(0 0 20px #ff5470aa)}20%{transform:translateX(-10px) rotate(-8deg);filter:drop-shadow(0 0 30px #fff) brightness(2)}50%{transform:translateX(8px) rotate(6deg)}}
+.ibmon.dead{filter:grayscale(1) brightness(.5);animation:none;opacity:.6}
+.ibname{font:700 28px Rajdhani,sans-serif;color:var(--red)}
+.hp{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}
+.hp i{width:22px;height:14px;border-radius:3px;background:var(--red);box-shadow:0 0 8px #ff5470}
+.hp i.off{background:#2a1520;box-shadow:none}
+.ibnote{font-size:14px;color:var(--dim);margin:6px 0 10px}
+@media(max-width:520px){.ibfight{grid-template-columns:90px minmax(0,1fr)}.ibmon{font-size:60px}}

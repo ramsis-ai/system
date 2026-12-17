@@ -2,9 +2,9 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=8";
-import { renderBase, initBase } from "./base.js?v=8";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=8";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=9";
+import { renderBase, initBase } from "./base.js?v=9";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=9";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -88,7 +88,7 @@ function snapFx(){
     level: num(find(ch, "Gesamtlevel")[1]),
     skills: Object.fromEntries(["Körper","Geist","Auftreten","Disziplin"].map(k => [k, num(find(ch, k)[2])])),
     badges: state.extra.badges.filter(b => b.ok).map(b => b.name),
-    dDone: state.dDone || 0, met: state.met || 0,
+    dDone: state.dDone || 0, met: state.met || 0, ib: ibossWon().map(b => b.name), wqDone: !!(weekQuest() || {}).done,
     habits: Object.fromEntries(HABITS.map(([n]) => [n, habitStage(n)]))
   };
 }
@@ -102,7 +102,9 @@ function celebrate(a, b, xp){
   if (b.level > a.level) celeQ.push([`LEVEL ${b.level}`, "Level aufgestiegen. Dein Rathaus wächst.", true]);
   for (const k in b.skills) if (b.skills[k] > a.skills[k]) celeQ.push([`${k} ${b.skills[k]}`, `Skill-Level aufgestiegen`, false]);
   b.badges.filter(n => !a.badges.includes(n)).forEach(n => celeQ.push(["Abzeichen", `„${n}“ freigeschaltet. +1 Truhe`, true]));
-  if (b.dDone === DAILY.length && a.dDone < DAILY.length) celeQ.push(["Quest erfüllt", "Alle täglichen Aufgaben geschafft.", false]);
+  if (b.dDone === DAILY_N && a.dDone < DAILY_N) celeQ.push(["Quest erfüllt", "Alle täglichen Aufgaben geschafft.", false]);
+  b.ib.filter(n => !a.ib.includes(n)).forEach(n => celeQ.push(["Boss besiegt", `${n} ist gefallen. +1 Lootbox und Titel „Bezwinger“.`, true]));
+  if (b.wqDone && !a.wqDone) celeQ.push(["Zusatzquest", "Wochen-Zusatzquest geschafft. Hol dir die Essenz ab.", false]);
   if (b.met === 4 && a.met < 4) celeQ.push(["Boss besiegt", `Bosskampf der Woche bestanden. +${D.settings.baseGold} € Gold`, true]);
   for (const k in b.habits) if (b.habits[k] > a.habits[k] && b.habits[k] >= 0) celeQ.push([STAGES[b.habits[k]][0], `Gewohnheit „${k}“ erreicht eine neue Stufe.`, false]);
   if (!$("#cele").classList.contains("on")) nextCele();
@@ -183,13 +185,36 @@ $("#pvBtn").addEventListener("click", () => {
 
 // ---------- Hauptanzeige ----------
 const STATS = [["Körper","STR"],["Geist","INT"],["Auftreten","CHA"],["Disziplin","WIL"]];
-const DAILY = [
-  ["Bewegung: Training oder Dehnen", a => /training|Dehnen/i.test(a), "Dehnen (10 Min)"],
-  ["Tagesplanung gemacht", a => a === "Tagesplanung gemacht", "Tagesplanung gemacht"],
-  ["Ein Lernblock (30 Min)", a => a.startsWith("Lernblock"), "Lernblock (30 Min)"],
-  ["Ernährungsgewohnheit gehalten", a => a.startsWith("Ernährungsgewohnheit"), "Ernährungsgewohnheit gehalten"],
-  ["Abendroutine", a => a.startsWith("Abendroutine"), "Abendroutine (Zähne, Zwischenräume, Gesicht)"]
-];
+// Tägliche Quests: 2 feste, 3 wechselnde. Bevorzugt kommt dran, was am längsten nicht gemacht wurde.
+const QPOOL = {
+  bew: ["Bewegung: Training oder Dehnen", a => /training|Dehnen/i.test(a), "Dehnen (10 Min)", true],
+  plan: ["Tagesplanung gemacht", a => a === "Tagesplanung gemacht", "Tagesplanung gemacht", true],
+  lern: ["Ein Lernblock (30 Min)", a => a.startsWith("Lernblock"), "Lernblock (30 Min)"],
+  ern: ["Ernährungsgewohnheit gehalten", a => a.startsWith("Ernährungsgewohnheit"), "Ernährungsgewohnheit gehalten"],
+  abend: ["Abendroutine", a => a.startsWith("Abendroutine"), "Abendroutine (Zähne, Zwischenräume, Gesicht)"],
+  pod: ["Einen Podcast hören", a => a.startsWith("Podcast"), "Podcast gehört"],
+  nagel: ["Tag ohne Nägelkauen", a => a.startsWith("Tag ohne Nägelkauen"), "Tag ohne Nägelkauen"],
+  anki: ["Karteikarten / Anki", a => a.startsWith("Probefragen"), "Probefragen / Karteikarten"],
+  vort: ["Vortrag laut üben", a => a.startsWith("Vortrag geübt"), "Vortrag geübt + aufgenommen"],
+  trep: ["Treppe statt Lift", a => a.startsWith("Treppe"), "Treppe statt Rolltreppe/Lift"],
+  mund: ["10 Minuten Mundart", a => a.startsWith("Mundart"), "Mundart (10 Min)"],
+  kau: ["Einen Kau-Impuls abfangen", a => a.startsWith("Kau-Impuls"), "Kau-Impuls abgefangen"]
+};
+const LEGACY_DQ = ["bew", "plan", "lern", "ern", "abend"];
+const DAILY_N = 5;
+const seeded = str => { let h = 2166136261; for (const c of str) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; };
+let dqDirty = false;
+function dailyKeys(date, create){
+  if (D.dq[date]) return D.dq[date];
+  if (!create || date < "2026-12-18") return LEGACY_DQ;
+  const r = seeded("dq" + date), last = {};
+  (state.extra ? state.extra.log : []).forEach(x => { for (const k in QPOOL) if (QPOOL[k][1](x.a) && x.d < date && (!last[k] || x.d > last[k])) last[k] = x.d; });
+  const gap = k => last[k] ? Math.min(14, Math.round((new Date(date) - new Date(last[k])) / 864e5)) : 10;
+  const pick = Object.keys(QPOOL).filter(k => !QPOOL[k][3]).map(k => [k, gap(k) + r() * 6]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]);
+  D.dq[date] = ["bew", "plan", ...pick]; dqDirty = true;
+  return D.dq[date];
+}
+const dailyFor = (date, create) => dailyKeys(date, create).map(k => QPOOL[k] ? [QPOOL[k][0], QPOOL[k][1], QPOOL[k][2], !!QPOOL[k][3], k] : null).filter(Boolean);
 
 function render(){
   now = new Date(); todayIso = isoOf(now); today = deOf(todayIso);
@@ -218,18 +243,20 @@ function render(){
 
   // Tägliche Quest (antippen = eintragen)
   const todays = state.lo.filter(x => (x[0]||"").trim() === today).map(x => (x[1]||"").trim());
-  const dq = DAILY.map(([t,f,a]) => [t, todays.some(f), a]);
+  const DQ = dailyFor(todayIso, loaded);
+  const dq = DQ.map(([t,f,a,fix,k]) => [t, todays.some(f), a, fix]);
   const dDone = dq.filter(d => d[1]).length;
   const just = new Set(dq.filter((d, i) => d[1] && lastDaily && !lastDaily[i]).map(d => d[0]));
   lastDaily = dq.map(d => d[1]);
   state.dDone = dDone;
   $("#dqDate").textContent = today;
-  $("#daily").innerHTML = dq.map(([t,ok,a]) => `<li class="${ok?"done":""}${just.has(t)?" just":""}" data-a="${esc(a)}" ${ok?"":`role="button" tabindex="0" title="Antippen zum Abhaken"`}><span class="c">${ok?"✓":""}</span><span class="t">${esc(t)}</span><span class="n">${ok?"1/1":"0/1"}</span></li>`).join("");
-  $("#dqNote").innerHTML = dDone === DAILY.length ? "<b>Quest abgeschlossen.</b> Alle täglichen Aufgaben erledigt." : `${dDone} von ${DAILY.length} erledigt. Antippen zum Abhaken. Jede Quest zählt, auch die Mini-Version.`;
+  $("#daily").innerHTML = dq.map(([t,ok,a,fix]) => `<li class="${ok?"done":""}${just.has(t)?" just":""}" data-a="${esc(a)}" ${ok?"":`role="button" tabindex="0" title="Antippen zum Abhaken"`}><span class="c">${ok?"✓":""}</span><span class="t">${esc(t)}${fix ? "" : ` <small class="rot">heute</small>`}</span><span class="n">${ok?"1/1":"0/1"}</span></li>`).join("");
+  $("#dqNote").innerHTML = dDone === DAILY_N ? "<b>Quest abgeschlossen.</b> Alle täglichen Aufgaben erledigt." : `${dDone} von ${DAILY_N} erledigt. Zwei Quests sind fest, drei wechseln täglich (bevorzugt, was länger liegen geblieben ist). Antippen zum Abhaken.`;
 
   // Bosskampf
   const wk = state.wo.slice(1).find(x => { const a = toDate(x[0]), b = toDate(x[1]); const d = new Date(now.getFullYear(), now.getMonth(), now.getDate()); return a && b && d >= a && d <= b; }) || [];
-  const G = D.settings.goals;
+  const cw = state.extra.weeks.find(w => w.a <= todayIso && todayIso <= w.b);
+  const G = cw ? cw.goals : D.settings.goals;
   const goals = [["Trainings",G.Training,wk[2]],["Lernblöcke",G.Lernblock,wk[3]],["Vortragsübung",G.Vortrag,wk[4]],["Tagesplanungen",G.Planung,wk[5]]];
   const met = goals.filter(g => num(g[2]) >= g[1]).length;
   state.met = met;
@@ -238,7 +265,8 @@ function render(){
     const n = num(v), ok = n >= g;
     return `<li class="${ok?"done":""}"><span class="c">${ok?"✓":""}</span><span class="t">${esc(t)}</span><span class="n">${esc(String(v??0))}/${g}</span><div class="mini bar"><i style="width:${Math.min(100,n/g*100)}%"></i></div></li>`;
   }).join("");
-  $("#bkNote").innerHTML = `${met} von 4 Zielen erreicht. Belohnung: bis zu <b>${D.settings.baseGold} € Gold</b> und 50 XP für den Rückblick.`;
+  $("#bkNote").innerHTML = `${met} von 4 Zielen erreicht. Belohnung: bis zu <b>${D.settings.baseGold} € Gold</b>, eine Lootbox und 50 XP für den Rückblick.` + (cw && cw.dyn ? `<br><small>Ziele passen sich an deine letzten 4 Wochen an (Schnitt + 10 %).</small>` : `<br><small>Ab 21.12. passen sich die Ziele an deine letzten 4 Wochen an.</small>`);
+  renderWeekly(); renderIBoss();
 
   // Inventar
   $("#gold").textContent = find(ch,"Restgold")[1] || "–";
@@ -265,6 +293,7 @@ function render(){
   renderForms();
   renderLoot();
   renderTitles();
+  if (dqDirty && ref && loaded) { dqDirty = false; setDoc(ref, { data: JSON.stringify(D), updated: serverTimestamp(), v: 1 }).catch(() => {}); }
 }
 
 // ---------- Gewohnheitspfad und Errungenschaften ----------
@@ -453,8 +482,8 @@ const titleName = n => n.replace(/^Titel:\s*/, "");
 function boxState(){
   const ex = state.extra; if (!ex) return {avail: 0, week: 0, cap: WEEK_CAP, full: 0};
   const byDay = {}; ex.log.forEach(r => (byDay[r.d] ||= []).push(r.a));
-  const full = Object.values(byDay).filter(as => DAILY.every(([, f]) => as.some(f))).length;
-  const earned = ex.boxEarned + Math.floor(full / 5);
+  const full = Object.entries(byDay).filter(([d, as]) => dailyFor(d, false).every(([, f]) => as.some(f))).length;
+  const earned = ex.boxEarned + Math.floor(full / 5) + ibossWon().length;
   const avail = Math.max(0, earned - D.chests.length - D.boxes.length);
   const week = D.boxes.filter(b => b.d >= weekStart(todayIso)).length;
   return {avail, week, cap: WEEK_CAP, full};
@@ -588,6 +617,73 @@ function claim(x){
   else fly(note, x.kind === "gold");
 }
 
+
+// ---------- Zusatzquest der Woche ----------
+const WQ = {
+  pod5: ["5 Podcasts hören", "Podcast", 5], str1: ["1 neue Strategie ausprobieren", "Neue Strategie", 1], pue3: ["3x pünktlich", "Pünktlich", 3],
+  tre20: ["20x Treppe statt Lift", "Treppe", 20], anki3: ["3x Karteikarten / Anki", "Probefragen", 3], dehn3: ["3x Dehnen", "Dehnen", 3],
+  wid2: ["2 Impulskäufen widerstehen", "Impulskauf", 2], nae3: ["3 Tage ohne Nägelkauen", "Tag ohne Nägelkauen", 3], mund3: ["3x Mundart", "Mundart", 3]
+};
+const WQ_REWARD = 150;
+function weekQuest(){
+  const ws = weekStart(todayIso);
+  if (!D.wq[ws] && loaded) { const keys = Object.keys(WQ), r = seeded("wq" + ws); D.wq[ws] = {k: keys[Math.floor(r() * keys.length)], claimed: false}; dqDirty = true; }
+  const q = D.wq[ws]; if (!q || !WQ[q.k]) return null;
+  const [t, pre, n] = WQ[q.k];
+  const have = state.extra.log.filter(x => x.d >= ws && x.d <= addDays(ws, 6) && x.a.startsWith(pre)).reduce((s, x) => s + x.qty, 0);
+  return {ws, q, t, n, have, done: have >= n};
+}
+function renderWeekly(){
+  const w = weekQuest();
+  if (!w) { $("#wq").innerHTML = ""; return; }
+  const h = Math.round(w.have * 10) / 10;
+  $("#wq").innerHTML = `<li class="${w.done ? "done" : ""}"><span class="c">${w.done ? "✓" : ""}</span><span class="t">${esc(w.t)}</span><span class="n">${h}/${w.n}</span><div class="mini bar"><i style="width:${Math.min(100, w.have / w.n * 100)}%"></i></div>${w.done && !w.q.claimed ? `<button class="btn sm main" data-wqclaim="1">Belohnung abholen: +${WQ_REWARD} ✦ Essenz</button>` : w.q.claimed ? `<small class="mini" style="color:var(--dim)">Belohnung abgeholt</small>` : `<small class="mini" style="color:var(--dim)">Belohnung: ${WQ_REWARD} ✦ Essenz</small>`}</li>`;
+}
+$("#wq").addEventListener("click", e => {
+  if (!e.target.dataset.wqclaim) return;
+  const w = weekQuest(); if (!w || !w.done || w.q.claimed) return;
+  w.q.claimed = true; D.inv.essenz += WQ_REWARD; save(null); fly(`+${WQ_REWARD} ✦ Essenz`, true);
+});
+
+// ---------- Interessen-Boss des Monats ----------
+const IB_POOL = [
+  ["Der Parfumeur", "🧪", "Parfum", "Parfum-Session (riechen, lernen, vergleichen)", "Geist", 15, 5],
+  ["Der Kartenmagier", "🃏", "Cardistry", "Cardistry geübt (15 Min)", "Disziplin", 15, 6],
+  ["Der KI-Architekt", "🤖", "KI", "KI- oder Claude-Session (lernen oder bauen)", "Geist", 15, 5],
+  ["Der Multiversum-Wächter", "🛡️", "Marvel", "Marvel-Film oder -Folge geschaut", "Geist", 10, 6],
+  ["Der Mentalist", "🎩", "Mentalist", "Mentalist-Folge geschaut", "Geist", 10, 6],
+  ["Der Netzwerker", "🤝", "Energizer", "Energizer-Moment (bewusst Energie gegeben)", "Auftreten", 20, 5],
+  ["Der Spielemeister", "🎲", "Brettspiel", "Neues Brett- oder Kartenspiel gespielt", "Geist", 15, 3]
+].map(([name, ic, type, act, skill, xp, hp]) => ({name, ic, type, act, skill, xp, hp}));
+const ibDamage = b => (state.extra ? state.extra.log : []).filter(x => x.d.slice(0, 7) === b.month && x.type === b.type).reduce((s, x) => s + x.qty, 0);
+const ibossWon = () => D.ibosses.filter(b => ibDamage(b) >= b.hp);
+let lastIbDmg = null;
+function renderIBoss(){
+  const month = todayIso.slice(0, 7), cur = D.ibosses.find(b => b.month === month);
+  const mName = new Date(todayIso).toLocaleDateString("de-DE", {month: "long", year: "numeric"});
+  $("#ibInfo").textContent = mName + (ibossWon().length ? ` · ${ibossWon().length} besiegt` : "");
+  if (!cur) {
+    lastIbDmg = null;
+    $("#ibBody").innerHTML = `<p class="ibnote">Wähle deinen Gegner für diesen Monat. Jede Einheit zum Thema ist ein Treffer. Besiegt: Lootbox und Titel „Bezwinger“.</p><div class="ibgrid">${IB_POOL.map((b, i) => `<div class="ibc" data-ib="${i}" role="button" tabindex="0"><div class="e">${b.ic}</div><b>${esc(b.name)}</b><small>${esc(b.type)} · ${b.hp} Lebenspunkte</small></div>`).join("")}</div>`;
+    return;
+  }
+  const dmg = ibDamage(cur), left = Math.max(0, cur.hp - dmg), dead = left === 0;
+  const hit = lastIbDmg !== null && dmg > lastIbDmg; lastIbDmg = dmg;
+  $("#ibBody").innerHTML = `<div class="ibfight"><div class="ibmon${dead ? " dead" : hit ? " hit" : ""}">${cur.ic}</div><div><div class="ibname">${esc(cur.name)}</div><div class="hp">${Array.from({length: cur.hp}, (_, i) => `<i class="${i < left ? "" : "off"}"></i>`).join("")}</div><p class="ibnote">${dead ? `Besiegt. Titel „Bezwinger: ${esc(cur.name)}“ freigeschaltet und eine Lootbox verdient.` : `Noch ${left} von ${cur.hp} Lebenspunkten. Jede „${esc(cur.act)}“ ist ein Treffer (+${cur.xp} XP).`}</p>${dead ? "" : `<button class="btn main" data-ibhit="1">Treffer: ${esc(cur.act)}</button>`}</div></div>`;
+}
+$("#ibBody").addEventListener("click", e => {
+  const c = e.target.closest("[data-ib]");
+  if (c) {
+    const b = IB_POOL[+c.dataset.ib];
+    if (!confirm(`${b.name} als Boss für diesen Monat herausfordern?`)) return;
+    D.ibosses.push({id: uid(), month: todayIso.slice(0, 7), name: b.name, ic: b.ic, type: b.type, act: b.act, hp: b.hp, xp: b.xp});
+    if (!D.actions.some(a => a.name === b.act)) D.actions.push({name: b.act, skill: b.skill, type: b.type, xp: b.xp, gold: 0, hint: "Interessen-Boss " + b.name, custom: true});
+    save("Boss herausgefordert: " + b.name);
+    return;
+  }
+  if (e.target.dataset.ibhit) { const cur = D.ibosses.find(x => x.month === todayIso.slice(0, 7)); if (cur) addLog(cur.act, todayIso, 1, ""); }
+});
+
 // ---------- Titel ----------
 function titleList(){
   const ex = state.extra; if (!ex) return [];
@@ -597,6 +693,7 @@ function titleList(){
   ex.badges.forEach(b => out.push({n: b.name, ok: b.ok, how: b.cond}));
   HABITS.forEach(([h]) => { const k = habitStage(h); for (let i = 1; i <= Math.min(6, Math.max(1, k + 1)); i++) out.push({n: `${h}: ${STAGES[i][0]}`, ok: i <= k, how: `Gewohnheit ${h}, ${STAGES[i][1]} Tage`}); });
   D.inv.titles.forEach(t => out.push({n: t, ok: true, how: "aus Lootbox"}));
+  D.ibosses.forEach(b => out.push({n: "Bezwinger: " + b.name, ok: ibDamage(b) >= b.hp, how: "Interessen-Boss besiegen"}));
   D.loot.filter(x => x.kind === "titel" && !D.inv.titles.includes(titleName(x.name))).forEach(x => out.push({n: titleName(x.name), ok: false, how: `aus Lootbox (${RAR[x.rarity]})`}));
   return out;
 }
@@ -634,7 +731,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "8";
+const VERSION = "9";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();

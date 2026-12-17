@@ -7,6 +7,7 @@ export const DEFAULT_SETTINGS = {
   jokerPerMonth: 2,
   streakGold: { konsum: 3, mundart: 1, planung: 1, bewegung: 1 },
   start: "2026-11-02", kombiXP: 15,
+  dynFrom: "2026-12-21", goalMin: { Training: 1, Lernblock: 2, Vortrag: 1, Planung: 2 }, goalMax: { Training: 4, Lernblock: 6, Vortrag: 2, Planung: 7 },
   task: { ontime: 20, late: 5, early: 30, frog: 2, moved: 5, min: 5 }
 };
 
@@ -120,7 +121,8 @@ export function normalize(D) {
     boxes: D.boxes || [],
     inv: { essenz: 0, seelen: 0, titles: [], skins: [], deko: [], rewards: [], ...(D.inv || {}) },
     activeTitle: D.activeTitle || "",
-    equip: { umhang: "", waffe: "", aura: "", ...(D.equip || {}) }
+    equip: { umhang: "", waffe: "", aura: "", ...(D.equip || {}) },
+    dq: D.dq || {}, ibosses: D.ibosses || [], wq: D.wq || {}
   };
 }
 
@@ -183,10 +185,16 @@ export function compute(Din, todayIso) {
     const inW = d => d >= a && d <= b;
     const cnt = type => log.filter(r => r.type === type && inW(r.d)).reduce((s, r) => s + r.qty, 0);
     const c = { Training: cnt("Training"), Lernblock: cnt("Lernblock"), Vortrag: cnt("Vortrag"), Planung: cnt("Planung") };
-    const met = Object.keys(S.goals).filter(k => c[k] >= S.goals[k]).length;
+    // Ab dynFrom passen sich die Ziele an den Schnitt der letzten 4 Wochen an (+10 %, zwischen Mini und Maximum)
+    let goals = { ...S.goals }, dyn = false;
+    if (a >= S.dynFrom && weeks.length) {
+      const prev = weeks.slice(-4); dyn = true;
+      goals = Object.fromEntries(Object.keys(S.goals).map(k => [k, Math.min(S.goalMax[k] ?? 99, Math.max(S.goalMin[k] ?? 1, Math.round(prev.reduce((s, w) => s + w[k], 0) / prev.length * 1.1)))]));
+    }
+    const met = Object.keys(goals).filter(k => c[k] >= goals[k]).length;
     const xp = log.filter(r => inW(r.d)).reduce((s, r) => s + r.xp, 0) + tasks.filter(t => t.done && inW(t.done)).reduce((s, t) => s + t.xp, 0) + days.filter(x => inW(x.d)).reduce((s, x) => s + x.kxp, 0);
     const boss = met === 4 ? "✅" : (b < today ? "❌" : "⏳");
-    weeks.push({ a, b, ...c, met, gold: met / 4 * S.baseGold, xp, boss });
+    weeks.push({ a, b, ...c, goals, dyn, met, gold: met / 4 * S.baseGold, xp, boss });
   }
 
   // Charakter
