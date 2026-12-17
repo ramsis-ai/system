@@ -2,10 +2,10 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=14";
-import { renderBase, initBase } from "./base.js?v=14";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=14";
-import { makeKeys, fetchSync } from "./sync.js?v=14";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=15";
+import { renderBase, initBase } from "./base.js?v=15";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=15";
+import { makeKeys, fetchSync } from "./sync.js?v=15";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -224,7 +224,8 @@ const QPOOL = {
   vort: ["Vortrag laut üben", a => a.startsWith("Vortrag geübt"), "Vortrag geübt + aufgenommen"],
   trep: ["Treppe statt Lift", a => a.startsWith("Treppe"), "Treppe statt Rolltreppe/Lift"],
   mund: ["10 Minuten Mundart", a => a.startsWith("Mundart"), "Mundart (10 Min)"],
-  kau: ["Einen Kau-Impuls abfangen", a => a.startsWith("Kau-Impuls"), "Kau-Impuls abgefangen"]
+  kau: ["Einen Kau-Impuls abfangen", a => a.startsWith("Kau-Impuls"), "Kau-Impuls abgefangen"],
+  wr: ["Wochenrückblick (Bosskampf)", a => a.startsWith("Wochenrückblick"), "Wochenrückblick (Bosskampf)", true]
 };
 const LEGACY_DQ = ["bew", "plan", "lern", "ern", "abend"];
 const DAILY_N = 5;
@@ -236,8 +237,9 @@ function dailyKeys(date, create){
   const r = seeded("dq" + date), last = {};
   (state.extra ? state.extra.log : []).forEach(x => { for (const k in QPOOL) if (QPOOL[k][1](x.a) && x.d < date && (!last[k] || x.d > last[k])) last[k] = x.d; });
   const gap = k => last[k] ? Math.min(14, Math.round((new Date(date) - new Date(last[k])) / 864e5)) : 10;
-  const pick = Object.keys(QPOOL).filter(k => !QPOOL[k][3]).map(k => [k, gap(k) + r() * 6]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]);
-  D.dq[date] = ["bew", "plan", ...pick]; dqDirty = true;
+  const monday = new Date(date + "T12:00:00").getDay() === 1;
+  const pick = Object.keys(QPOOL).filter(k => !QPOOL[k][3]).map(k => [k, gap(k) + r() * 6]).sort((a, b) => b[1] - a[1]).slice(0, monday ? 2 : 3).map(x => x[0]);
+  D.dq[date] = monday ? ["bew", "plan", "wr", ...pick] : ["bew", "plan", ...pick]; dqDirty = true;
   return D.dq[date];
 }
 const dailyFor = (date, create) => dailyKeys(date, create).map(k => QPOOL[k] ? [QPOOL[k][0], QPOOL[k][1], QPOOL[k][2], !!QPOOL[k][3], k] : null).filter(Boolean);
@@ -659,14 +661,21 @@ const AREAS = {
   frei: ["Freizeit", "🎲", 6, a => /^(Podcast|Parfum|Cardistry|KI- oder|Marvel|Mentalist|Neues Brett)/.test(a)]
 };
 const BOSS_AREA = {Parfum: "frei", Cardistry: "frei", KI: "frei", Marvel: "frei", Mentalist: "frei", Brettspiel: "frei", Energizer: "auftritt", Gewicht: "koerper"};
-function curBoss(){ const b = D.ibosses.find(x => x.month === todayIso.slice(0, 7)); return b ? {...b, area: BOSS_AREA[b.type] || "frei"} : null; }
+const AREA_OF = {"Körper": "koerper", "Studium": "studium", "Auftreten": "auftritt", "Disziplin": "diszi", "Finanzen": "finanz", "Freizeit": "frei"};
+const profActive = () => (D.profile || []).filter(p => p.thema && !/geparkt/i.test(p.status || ""));
+const typeArea = () => Object.fromEntries(profActive().filter(p => p.type).map(p => [p.type, AREA_OF[p.bereich] || "frei"]));
+function bossPool(){
+  const pr = profActive().filter(p => p.boss).map(p => ({name: p.boss, ic: p.ic || "⚔️", type: p.type || p.thema, act: p.act || "", skill: p.skill || "Geist", xp: Number(p.xp) || 10, hp: p.type === "Gewicht" ? 4 : (Number(p.prio) === 1 ? 6 : Number(p.prio) === 3 ? 4 : 5), kind: p.type === "Gewicht" ? "gewicht" : "log", area: AREA_OF[p.bereich] || "frei"}));
+  return pr.length ? pr : IB_POOL;
+}
+function curBoss(){ const b = D.ibosses.find(x => x.month === todayIso.slice(0, 7)); return b ? {...b, area: b.area || typeArea()[b.type] || BOSS_AREA[b.type] || "frei"} : null; }
 function areaBalance(){
   const from = addDays(todayIso, -13), out = {};
   const log = state.extra ? state.extra.log.filter(x => x.d >= from && x.d <= todayIso) : [];
   for (const [k, [name, ic, goal, f]] of Object.entries(AREAS)) {
     let v;
     if (k === "finanz") v = (state.extra ? state.extra.days.filter(x => x.d >= from && x.kons).length : 0) + log.filter(x => x.a.startsWith("Impulskauf")).reduce((s, x) => s + x.qty, 0);
-    else v = log.filter(x => f(x.a)).reduce((s, x) => s + Math.min(x.qty, 3), 0);
+    else { const ta = typeArea(); v = log.filter(x => f(x.a) || ta[x.type] === k).reduce((s, x) => s + Math.min(x.qty, 3), 0); }
     out[k] = {name, ic, v, goal, pct: Math.min(100, Math.round(v / goal * 100))};
   }
   return out;
@@ -709,6 +718,10 @@ function renderEvents(){
     return `<div class="evc${done ? " done" : ""}"><div class="ei">${e.ic}</div><div><b>${esc(e.name)}</b> <small>${e.active ? (left ? `noch ${left + 1} Tage` : "letzter Tag") : "beendet"} · ${esc(AREAS[e.area][0])}</small><p>${esc(e.desc)}</p><div class="bar"><i style="width:${Math.min(100, e.n / e.need * 100)}%"></i></div><small>${e.n}/${e.need} · Belohnung: ${rw}</small><div class="eb">${e.claimed ? `<small style="color:var(--ok)">Belohnung abgeholt</small>` : done ? `<button class="btn sm main" data-evclaim="${esc(e.id)}">Belohnung abholen</button>` : e.act ? `<button class="btn sm" data-evact="${esc(e.act)}">${esc(e.act)}</button>` : ""}</div></div></div>`;
   }).join("") || `<p class="pnote">Gerade läuft kein Event.</p>`;
   $("#evNext").textContent = next ? `Nächstes Event: ${next.ic} ${next.name} ab ${deOf(next.from)}` : "";
+  // Interessen und Ziele
+  const P = D.profile || [];
+  $("#profil").innerHTML = P.length ? Object.keys(AREA_OF).map(bk => { const rows = P.filter(p => p.bereich === bk); if (!rows.length) return ""; return `<div class="pg"><b>${esc(AREAS[AREA_OF[bk]][1])} ${esc(bk)}</b>${rows.map(p => `<span class="pc${/geparkt/i.test(p.status || "") ? " park" : ""}" title="${esc(p.note || "")}">${"★".repeat(Math.max(1, 4 - (Number(p.prio) || 2)))} ${esc(p.thema)}${p.boss ? ` <small>${esc(p.ic || "")}</small>` : ""}</span>`).join("")}</div>`; }).join("") : `<p class="pnote">Kommt mit dem nächsten Abgleich.</p>`;
+  $("#profilN").textContent = P.length ? `${profActive().length} aktiv` : "";
   // Zielbalance
   const bal = areaBalance(), boss = curBoss(), wq = D.wq[weekStart(todayIso)];
   $("#balance").innerHTML = Object.entries(bal).map(([k, b]) => `<div class="bl" title="${b.v} von ${b.goal}"><span>${b.ic} ${esc(b.name)}</span><div class="bar"><i style="width:${Math.max(3, b.pct)}%;${b.pct < 34 ? "background:var(--red);box-shadow:none" : ""}"></i></div><small>${[boss && boss.area === k ? "Monatsboss" : "", wq && wq.area === k ? "Zusatzquest" : "", ev.some(e => e.active && e.area === k) ? "Event" : ""].filter(Boolean).join(" · ") || "&nbsp;"}</small></div>`).join("");
@@ -793,7 +806,7 @@ function renderIBoss(){
     lastIbDmg = null;
     const plan = D.sync.plan && D.sync.plan.month === month && D.sync.plan.boss ? D.sync.plan : null;
     const rec = plan ? `<div class="ibrec"><div class="tg">EMPFEHLUNG DES SYSTEMS</div><div class="ibname" style="color:var(--gold)">${esc(plan.boss.ic || "")} ${esc(plan.boss.name)}</div><ul>${(plan.why || []).map(w => `<li>${esc(w)}</li>`).join("")}</ul><button class="btn main" data-ibplan="1">Herausfordern (${plan.boss.hp} Lebenspunkte)</button></div>` : "";
-    $("#ibBody").innerHTML = rec + `<p class="ibnote">${plan ? "Oder wähle selbst." : "Wähle deinen Gegner für diesen Monat."} Jede Einheit zum Thema ist ein Treffer. Besiegt: Lootbox und Titel „Bezwinger“.</p><div class="ibgrid">${IB_POOL.map((b, i) => `<div class="ibc" data-ib="${i}" role="button" tabindex="0"><div class="e">${b.ic}</div><b>${esc(b.name)}</b><small>${esc(b.type)} · ${b.hp} Lebenspunkte</small></div>`).join("")}</div>`;
+    $("#ibBody").innerHTML = rec + `<p class="ibnote">${plan ? "Oder wähle selbst." : "Wähle deinen Gegner für diesen Monat."} Jede Einheit zum Thema ist ein Treffer. Besiegt: Lootbox und Titel „Bezwinger“.</p><div class="ibgrid">${bossPool().map((b, i) => `<div class="ibc" data-ib="${i}" role="button" tabindex="0"><div class="e">${b.ic}</div><b>${esc(b.name)}</b><small>${esc(b.type)} · ${b.hp} Lebenspunkte</small></div>`).join("")}</div>`;
     return;
   }
   const dmg = ibDamage(cur), left = Math.max(0, cur.hp - dmg), dead = left === 0;
@@ -803,9 +816,9 @@ function renderIBoss(){
 $("#ibBody").addEventListener("click", e => {
   const c = e.target.closest("[data-ib]"), pl = e.target.closest("[data-ibplan]");
   if (c || pl) {
-    const b = pl ? {kind: "log", ic: "⚔️", skill: "Geist", xp: 15, ...D.sync.plan.boss} : IB_POOL[+c.dataset.ib];
+    const b = pl ? {kind: "log", ic: "⚔️", skill: "Geist", xp: 15, ...D.sync.plan.boss} : bossPool()[+c.dataset.ib];
     if (!confirm(`${b.name} als Boss für diesen Monat herausfordern?`)) return;
-    D.ibosses.push({id: uid(), month: todayIso.slice(0, 7), name: b.name, ic: b.ic, type: b.type, act: b.act, hp: b.hp, xp: b.xp, kind: b.kind || "log"});
+    D.ibosses.push({id: uid(), month: todayIso.slice(0, 7), name: b.name, ic: b.ic, type: b.type, act: b.act, hp: b.hp, xp: b.xp, kind: b.kind || "log", area: b.area || typeArea()[b.type] || BOSS_AREA[b.type] || "frei"});
     if (b.kind !== "gewicht" && b.act && !D.actions.some(a => a.name === b.act)) D.actions.push({name: b.act, skill: b.skill, type: b.type, xp: b.xp, gold: 0, hint: "Interessen-Boss " + b.name, custom: true});
     save("Boss herausgefordert: " + b.name);
     return;
@@ -870,6 +883,10 @@ async function syncNow(manual){
         D.log.push({id: uid(), d: w.d, a: m[1], n: 1, note: `${w.name || w.type}, ${Math.round(w.min || 0)} Min (Garmin, automatisch)`}); added++;
       });
       S.seen = [...seen].slice(-500);
+      if (Array.isArray(r.data.profile) && r.data.profile.length) {
+        D.profile = r.data.profile;
+        profActive().forEach(p => { if (p.act && p.type !== "Gewicht" && !D.actions.some(a => a.name === p.act)) D.actions.push({name: p.act, skill: p.skill || "Geist", type: p.type || p.thema, xp: Number(p.xp) || 10, gold: 0, hint: "Interesse: " + p.thema, custom: true}); });
+      }
     }
     if (r.plan) S.plan = r.plan;
     S.at = new Date().toISOString(); S.err = "";
@@ -947,7 +964,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "14";
+const VERSION = "15";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();

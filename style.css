@@ -442,3 +442,12 @@ h3.sq{font-size:17px;color:var(--ice);margin:16px 0 8px}
 .bl .bar{margin:4px 0}
 .bl small{font-size:11px;color:var(--gold)}
 @media(max-width:640px){#balance{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#profilBox{margin-top:14px}
+#profilBox summary{cursor:pointer;color:var(--ice);font:600 16px Rajdhani,sans-serif}
+#profilBox summary small{color:var(--dim);font:500 13px Inter,sans-serif}
+.pg{margin:8px 0}
+.pg b{display:block;font:700 15px Rajdhani,sans-serif;color:var(--dim);margin-bottom:4px}
+.pc{display:inline-block;margin:0 6px 6px 0;padding:4px 10px;border:1px solid #1b4479;border-radius:14px;font-size:13px;background:#06101f}
+.pc.park{opacity:.45}
+.pc small{font-size:13px}
