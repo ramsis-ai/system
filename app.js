@@ -2,10 +2,10 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=11";
-import { renderBase, initBase } from "./base.js?v=11";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=11";
-import { makeKeys, fetchSync } from "./sync.js?v=11";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=12";
+import { renderBase, initBase } from "./base.js?v=12";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=12";
+import { makeKeys, fetchSync } from "./sync.js?v=12";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -19,7 +19,14 @@ let today = deOf(todayIso);
 
 const state = {ch: [], wo: [], he: [], lo: [], ta: [], au: [], extra: null, live: true, preview: false};
 let D = normalize({});
-let ref = null, user = null, loaded = false, showAllTasks = false;
+let ref = null, user = null, loaded = false, showAllTasks = false, serverLogs = 0, serverSeen = false;
+// Schutz vor Datenverlust: nie einen Stand speichern, der deutlich weniger Einträge hat als der letzte Server-Stand
+function safeToWrite(){
+  if (!ref || !loaded) return false;
+  if (!serverSeen) { toast("Noch keine Verbindung zum Server. Kurz warten, dann nochmal."); return false; }
+  if (serverLogs >= 10 && D.log.length < serverLogs * 0.8) { toast("Speichern gestoppt: Es würden viele Einträge verloren gehen. Seite neu laden."); return false; }
+  return true;
+}
 
 // ---------- Firebase ----------
 const app = initializeApp(firebaseConfig);
@@ -43,7 +50,7 @@ $("#outBtn").onclick = () => signOut(auth);
 
 let unsub = null;
 onAuthStateChanged(auth, u => {
-  user = u;
+  user = u; serverSeen = false; loaded = false;
   if (unsub) { unsub(); unsub = null; }
   if (!u) { $("#gate").hidden = false; $("#sync").textContent = "Nicht angemeldet"; return; }
   $("#gate").hidden = true;
@@ -51,12 +58,16 @@ onAuthStateChanged(auth, u => {
   ref = doc(db, "users", u.uid);
   $("#sync").textContent = "Lade Daten …";
   unsub = onSnapshot(ref, { includeMetadataChanges: true }, snap => {
+    const pend = snap.metadata.hasPendingWrites, cache = snap.metadata.fromCache;
+    // Schutz: Ein leerer Zwischenspeicher ist kein echter Stand. Erst auf den Server warten, sonst nichts speichern.
+    if (!snap.exists() && cache) { $("#sync").textContent = "Lade Daten vom Server …"; return; }
     if (snap.exists()) {
       const raw = snap.data();
-      try { D = normalize(typeof raw.data === "string" ? JSON.parse(raw.data) : raw.data); } catch (e) { D = normalize({}); }
+      try { D = normalize(typeof raw.data === "string" ? JSON.parse(raw.data) : raw.data); }
+      catch (e) { loaded = false; $("#sync").textContent = "Daten nicht lesbar, Speichern gesperrt"; return; }
     } else D = normalize({});
+    if (!cache) { serverLogs = D.log.length; serverSeen = true; }
     loaded = true;
-    const pend = snap.metadata.hasPendingWrites, cache = snap.metadata.fromCache;
     const t = new Date();
     $("#sync").innerHTML = pend ? "Speichere …" : cache ? "Offline · wird synchronisiert" : `<b>● Gespeichert</b> · ${pad(t.getHours())}:${pad(t.getMinutes())}`;
     if (!snap.exists() && !cache) toast("Noch keine Daten. Unten: Daten importieren.");
@@ -66,8 +77,9 @@ onAuthStateChanged(auth, u => {
   });
 });
 
-async function save(msg, xp) {
+async function save(msg, xp, force) {
   if (!ref) return;
+  if (!force && !safeToWrite()) { render(); return; }
   const before = snapFx();
   render();
   celebrate(before, snapFx(), xp);
@@ -297,7 +309,7 @@ function render(){
   renderBody();
   renderConn();
   if (!lastSync && loaded && D.sync.url) setTimeout(() => syncNow(false), 500);
-  if (dqDirty && ref && loaded) { dqDirty = false; setDoc(ref, { data: JSON.stringify(D), updated: serverTimestamp(), v: 1 }).catch(() => {}); }
+  if (dqDirty && serverSeen && safeToWrite()) { dqDirty = false; setDoc(ref, { data: JSON.stringify(D), updated: serverTimestamp(), v: 1 }).catch(() => {}); }
 }
 
 // ---------- Gewohnheitspfad und Errungenschaften ----------
@@ -810,12 +822,14 @@ $("#impFile").addEventListener("change", async e => {
     const j = JSON.parse(await f.text());
     const n = normalize(j);
     if (!confirm(`Import: ${n.log.length} Log-Einträge, ${n.tasks.length} Aufgaben, ${n.spend.length} Ausgaben.\nDas ersetzt alle aktuellen Daten in der App. Fortfahren?`)) return;
-    D = n; save("Import fertig");
+    const keep = D.sync;
+    if (!(j.sync && j.sync.priv) && keep && keep.priv) n.sync = keep;
+    D = n; serverLogs = n.log.length; save("Import fertig", 0, true);
   } catch (err) { toast("Datei nicht lesbar: " + err.message); }
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "11";
+const VERSION = "12";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
