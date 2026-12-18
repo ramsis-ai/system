@@ -12,7 +12,7 @@
 <title>System Statusfenster</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
 
@@ -180,6 +180,7 @@
       <input class="in t" type="text" id="tText" placeholder="Neue Aufgabe" required>
       <input class="in" type="date" id="tDue" aria-label="Frist">
       <label><input type="checkbox" id="tFrog"> Frosch</label>
+      <select class="in" id="tRep" aria-label="Wiederholen"><option value="">einmalig</option><option value="1d">täglich</option><option value="1w">wöchentlich</option><option value="2w">alle 2 Wochen</option><option value="1m">monatlich</option></select>
       <button class="btn" type="submit">Hinzufügen</button>
     </form>
     <ul id="taskList"></ul>
@@ -285,6 +286,6 @@
 </div>
 <div id="cele" role="dialog" aria-modal="true"><div class="rays"></div><div class="cbox"><div class="ck">[ SYSTEM ]</div><div class="ct" id="celeT"></div><div class="cs" id="celeS"></div><div class="tap">Antippen zum Schließen</div></div><div id="confetti"></div></div>
 
-<script type="module" src="app.js?v=20"></script>
+<script type="module" src="app.js?v=21"></script>
 </body>
 </html>

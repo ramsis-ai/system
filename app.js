@@ -2,10 +2,10 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=20";
-import { renderBase, initBase } from "./base.js?v=20";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=20";
-import { makeKeys, fetchSync } from "./sync.js?v=20";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=21";
+import { renderBase, initBase } from "./base.js?v=21";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=21";
+import { makeKeys, fetchSync } from "./sync.js?v=21";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -475,24 +475,64 @@ function renderTasks(){
   const frog = open.find(t => t.frog);
   $("#frog").innerHTML = frog ? `<b>Hauptquest (Frosch):</b> ${esc(frog.t)} <span style="color:var(--dim)">· Frist ${esc(deOf(frog.due) || "keine")}</span>` : `<b>Kein Frosch gesetzt.</b> <span style="color:var(--dim)">Wähl bei der Tagesplanung eine Hauptquest.</span>`;
   const shown = showAllTasks ? open : open.slice(0, 12);
-  $("#taskList").innerHTML = shown.map(t => `<li class="${t.status.startsWith("🔴") ? "od" : ""}"><div><div class="tt${t.frog ? " frog" : ""}">${esc(t.t)}</div><div class="m">${t.due ? "Frist " + deOf(t.due) : "ohne Frist"}${t.moved ? " · " + t.moved + "x verschoben" : ""} · ${esc(t.status)}</div></div><div class="acts"><button class="btn sm" data-t="done" data-id="${esc(t.id)}" title="Erledigt">✓</button><button class="btn sm" data-t="move" data-id="${esc(t.id)}" title="Auf morgen verschieben">+1 Tag</button><button class="x" data-t="del" data-id="${esc(t.id)}" title="Streichen" aria-label="Streichen">✕</button></div></li>`).join("") || `<li><div class="m">Keine offenen Aufgaben.</div></li>`;
+  const REPS = {"1d": "täglich", "1w": "wöchentlich", "2w": "alle 2 Wochen", "1m": "monatlich"};
+  const repSel = v => `<select class="in" data-rsel>${[["", "einmalig"], ...Object.entries(REPS)].map(([k, l]) => `<option value="${k}"${k === (v || "") ? " selected" : ""}>${l}</option>`).join("")}</select>`;
+  const panel = t => {
+    if (!taskUi || taskUi.id !== t.id) return "";
+    const i = esc(t.id);
+    if (taskUi.mode === "move") return `<div class="tui">Verschieben um <button class="btn sm" data-t="mv" data-n="1" data-id="${i}">1 Tag</button><button class="btn sm" data-t="mv" data-n="3" data-id="${i}">3</button><button class="btn sm" data-t="mv" data-n="7" data-id="${i}">7</button><input class="in qty" type="number" min="1" step="1" value="2" data-mvn aria-label="Anzahl Tage"><button class="btn sm" data-t="mv" data-id="${i}">Tage OK</button><button class="x" data-t="close" data-id="${i}" aria-label="Schließen">✕</button></div>`;
+    if (taskUi.mode === "rep") return `<div class="tui">Wiederholen: ${repSel(t.rep)}<button class="btn sm" data-t="setrep" data-id="${i}">Speichern</button><button class="x" data-t="close" data-id="${i}" aria-label="Schließen">✕</button></div>`;
+    if (taskUi.mode === "del") return `<div class="tui">Wiederkehrende Aufgabe: <button class="btn sm" data-t="skip" data-id="${i}">Nur diesmal auslassen</button><button class="btn sm" data-t="delall" data-id="${i}">Ganze Serie löschen</button><button class="x" data-t="close" data-id="${i}" aria-label="Schließen">✕</button></div>`;
+    return "";
+  };
+  $("#taskList").innerHTML = shown.map(t => `<li class="${t.status.startsWith("🔴") ? "od" : ""}"><div><div class="tt${t.frog ? " frog" : ""}">${esc(t.t)}${t.rep ? ` <small class="rep">🔁 ${REPS[t.rep] || ""}</small>` : ""}</div><div class="m">${t.due ? "Frist " + deOf(t.due) : "ohne Frist"}${t.moved ? " · " + t.moved + "x verschoben" : ""} · ${esc(t.status)}</div></div><div class="acts"><button class="btn sm" data-t="done" data-id="${esc(t.id)}" title="Erledigt">✓</button><button class="btn sm" data-t="move" data-id="${esc(t.id)}" title="Verschieben">Verschieben</button><button class="btn sm" data-t="rep" data-id="${esc(t.id)}" title="Wiederholen" aria-label="Wiederholen">🔁</button><button class="x" data-t="del" data-id="${esc(t.id)}" title="Streichen" aria-label="Streichen">✕</button></div>${panel(t)}</li>`).join("") || `<li><div class="m">Keine offenen Aufgaben.</div></li>`;
   $("#taskMore").hidden = open.length <= 12;
   $("#taskMore").textContent = showAllTasks ? "Weniger anzeigen" : `Alle ${open.length} anzeigen`;
 }
 $("#taskMore").onclick = () => { showAllTasks = !showAllTasks; renderTasks(); };
+let taskUi = null;
+const addMonths = (iso, n) => { const [y, m, d] = iso.split("-").map(Number); const last = new Date(y, m - 1 + n + 1, 0).getDate(); return isoOf(new Date(y, m - 1 + n, Math.min(d, last))); };
+const stepRep = (iso, rep) => { const n = parseInt(rep) || 1, u = rep.slice(-1); return u === "m" ? addMonths(iso, n) : addDays(iso, u === "w" ? 7 * n : n); };
+// Wiederkehrend: Es gibt immer nur die nächste Aufgabe. Beim Erledigen oder Auslassen entsteht die folgende.
+function nextOf(t){
+  if (!t.rep) return;
+  let d = stepRep(t.sched || t.due || todayIso, t.rep);
+  while (d <= todayIso) d = stepRep(d, t.rep);
+  D.tasks.push({id: uid(), t: t.t, due: d, sched: d, rep: t.rep, frog: false, moved: 0, done: ""});
+  t.rep = "";
+}
+function completeTask(t){
+  t.done = todayIso; nextOf(t);
+  save("Erledigt: " + t.t);
+  const nt = state.extra.tasks.find(x => x.id === t.id); if (nt) fly(`+${nt.xp} XP`);
+}
 $("#taskForm").addEventListener("submit", e => {
   e.preventDefault();
   const t = $("#tText").value.trim(); if (!t) return;
-  D.tasks.push({id: uid(), t, due: $("#tDue").value || "", frog: $("#tFrog").checked, moved: 0, done: ""});
-  $("#tText").value = ""; $("#tDue").value = ""; $("#tFrog").checked = false;
-  save("Aufgabe hinzugefügt");
+  const rep = $("#tRep").value, due = $("#tDue").value || (rep ? todayIso : "");
+  D.tasks.push({id: uid(), t, due, sched: rep ? due : "", rep, frog: $("#tFrog").checked, moved: 0, done: ""});
+  $("#tText").value = ""; $("#tDue").value = ""; $("#tFrog").checked = false; $("#tRep").value = "";
+  save(rep ? "Wiederkehrende Aufgabe angelegt" : "Aufgabe hinzugefügt");
 });
 $("#taskList").addEventListener("click", e => {
   const b = e.target.closest("[data-t]"); if (!b) return;
   const t = D.tasks.find(x => x.id === b.dataset.id); if (!t) return;
-  if (b.dataset.t === "done") { t.done = todayIso; save("Erledigt: " + t.t); const nt = state.extra.tasks.find(x => x.id === t.id); if (nt) fly(`+${nt.xp} XP`); }
-  else if (b.dataset.t === "move") { const base = t.due && t.due > todayIso ? t.due : todayIso; t.due = addDays(base, 1); t.moved = (t.moved || 0) + 1; save("Verschoben auf " + deOf(t.due)); }
-  else if (b.dataset.t === "del" && confirm(`„${t.t}“ streichen?`)) { D.tasks = D.tasks.filter(x => x.id !== t.id); save("Gestrichen"); }
+  const k = b.dataset.t, li = b.closest("li");
+  if (k === "done") { taskUi = null; completeTask(t); }
+  else if (k === "move" || k === "rep") { taskUi = taskUi && taskUi.id === t.id && taskUi.mode === k ? null : {id: t.id, mode: k}; renderTasks(); }
+  else if (k === "close") { taskUi = null; renderTasks(); }
+  else if (k === "mv") {
+    const n = parseInt(b.dataset.n || li.querySelector("[data-mvn]").value); if (!(n >= 1)) return;
+    const base = t.due && t.due > todayIso ? t.due : todayIso; t.due = addDays(base, n); t.moved = (t.moved || 0) + 1; taskUi = null;
+    save("Verschoben auf " + deOf(t.due));
+  }
+  else if (k === "setrep") { const v = li.querySelector("[data-rsel]").value; t.rep = v; if (v) { if (!t.due) t.due = todayIso; t.sched = t.due; } taskUi = null; save(v ? "Wird jetzt wiederholt" : "Wiederholung beendet"); }
+  else if (k === "del") {
+    if (t.rep) { taskUi = {id: t.id, mode: "del"}; renderTasks(); }
+    else if (confirm(`„${t.t}“ streichen?`)) { D.tasks = D.tasks.filter(x => x.id !== t.id); save("Gestrichen"); }
+  }
+  else if (k === "skip") { nextOf(t); D.tasks = D.tasks.filter(x => x.id !== t.id); taskUi = null; save("Diesmal ausgelassen"); }
+  else if (k === "delall") { D.tasks = D.tasks.filter(x => x.id !== t.id); taskUi = null; save("Serie gelöscht"); }
 });
 
 // ---------- Tagesplan (Morgenplanung und Tagesabschluss) ----------
@@ -534,7 +574,7 @@ function renderPlan(){
 }
 $("#dpBody").addEventListener("click", e => {
   const id = e.target.id, pd = e.target.dataset.pd;
-  if (pd) { const t = D.tasks.find(x => x.id === pd); if (!t) return; t.done = todayIso; save("Erledigt: " + t.t); const nt = state.extra.tasks.find(x => x.id === t.id); if (nt) fly(`+${nt.xp} XP`); return; }
+  if (pd) { const t = D.tasks.find(x => x.id === pd); if (t) completeTask(t); return; }
   if (id === "dpEditB") { dpEdit = true; renderPlan(); }
   else if (id === "dpCancel") { dpEdit = false; renderPlan(); }
   else if (id === "dpClose") { dpClose = true; renderPlan(); }
@@ -1207,7 +1247,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "20";
+const VERSION = "21";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();

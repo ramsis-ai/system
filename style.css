@@ -500,3 +500,6 @@ h3.sq{font-size:17px;color:var(--ice);margin:16px 0 8px}
 #dayplan ul.q li small{color:var(--dim)}
 #dayplan .in{min-width:0}
 @media (max-width:640px){#dayplan .dprow{grid-template-columns:1fr}#dayplan .dprow.sub{margin-left:0}#dayplan .dpclose .dprow{grid-template-columns:1fr}}
+#taskList li .tui{grid-column:1/-1;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--dim);padding-top:6px;border-top:1px solid #143763}
+#taskList li .tui .qty{width:64px}
+#taskList li .rep{color:var(--ice);font-size:12px}
