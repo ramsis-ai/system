@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=34";
-import { renderBase, initBase } from "./base.js?v=34";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=34";
-import { makeKeys, fetchSync } from "./sync.js?v=34";
-import { REIHEN } from "./reihen.js?v=34";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=34";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=35";
+import { renderBase, initBase } from "./base.js?v=35";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=35";
+import { makeKeys, fetchSync } from "./sync.js?v=35";
+import { REIHEN } from "./reihen.js?v=35";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=35";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -451,7 +451,9 @@ function renderEntry(){
   const list = ex ? ex.log.filter(r => r.d === d) : [];
   const xp = list.reduce((s, r) => s + r.xp, 0);
   $("#entryInfo").textContent = (d === todayIso ? "Heute" : deOf(d)) + ` · ${list.length} Einträge · +${Math.round(xp)} XP`;
-  $("#dayList").innerHTML = list.map(r => `<li><span>${esc(r.a)}${r.qty !== 1 ? " ×" + String(r.qty).replace(".", ",") : ""}${r.note ? ` <small>· ${esc(r.note)}</small>` : ""}</span><b>+${Math.round(r.xp*10)/10}</b><button class="x" data-del="${esc(r.id)}" title="Eintrag löschen" aria-label="Eintrag löschen">✕</button></li>`).join("");
+  $("#dayList").innerHTML = list.map(r => r.id === logEdit
+    ? `<li class="ed"><span>${esc(r.a)}</span><input class="in qty" type="number" min="0" step="0.5" value="${r.qty}" data-lq aria-label="Anzahl"><input class="in" data-ln value="${esc(r.note || "")}" placeholder="Notiz" aria-label="Notiz"><button class="btn sm" data-lsave="${esc(r.id)}">Speichern</button><button class="x" data-lcancel="1" aria-label="Abbrechen">✕</button></li>`
+    : `<li><span>${esc(r.a)}${r.qty !== 1 ? " ×" + String(r.qty).replace(".", ",") : ""}${r.note ? ` <small>· ${esc(r.note)}</small>` : ""}</span><b>+${Math.round(r.xp*10)/10}</b><span class="lacts"><button class="x" data-ledit="${esc(r.id)}" title="Bearbeiten" aria-label="Eintrag bearbeiten">✏️</button><button class="x" data-del="${esc(r.id)}" title="Eintrag löschen" aria-label="Eintrag löschen">✕</button></span></li>`).join("");
   $("#eJoker").checked = D.jokers.includes(d);
 }
 $("#actForm").addEventListener("submit", e => {
@@ -483,8 +485,18 @@ $("#agroups").addEventListener("click", e => {
   addLog(b.dataset.a, eDate(), n, $("#eNote").value.trim());
   $("#eQty").value = 1; $("#eNote").value = "";
 });
+let logEdit = null;
 $("#dayList").addEventListener("click", e => {
-  const id = e.target.dataset.del; if (!id) return;
+  const t = e.target;
+  if (t.dataset.ledit) { logEdit = t.dataset.ledit; renderEntry(); const q = document.querySelector("#dayList [data-ln]"); if (q) q.focus(); return; }
+  if (t.dataset.lcancel) { logEdit = null; renderEntry(); return; }
+  if (t.dataset.lsave) {
+    const r = D.log.find(x => x.id === t.dataset.lsave), li = t.closest("li"); if (!r) return;
+    const n = parseFloat(li.querySelector("[data-lq]").value.replace(",", ".")); if (!(n > 0)) { toast("Anzahl muss größer als 0 sein."); return; }
+    const snap = JSON.stringify(D); r.n = n; r.note = li.querySelector("[data-ln]").value.trim(); logEdit = null;
+    save(null); offerUndo("Eintrag geändert", snap); return;
+  }
+  const id = t.dataset.del; if (!id) return;
   const r = D.log.find(x => x.id === id);
   if (r && confirm(`Eintrag „${r.a}“ löschen?`)) { const snap = JSON.stringify(D); D.log = D.log.filter(x => x.id !== id); save(null); offerUndo("Eintrag gelöscht", snap); }
 });
@@ -529,11 +541,12 @@ function renderTasks(){
     if (!taskUi || taskUi.id !== t.id) return "";
     const i = esc(t.id);
     if (taskUi.mode === "move") return `<div class="tui">Verschieben um <button class="btn sm" data-t="mv" data-n="1" data-id="${i}">1 Tag</button><button class="btn sm" data-t="mv" data-n="3" data-id="${i}">3</button><button class="btn sm" data-t="mv" data-n="7" data-id="${i}">7</button><input class="in qty" type="number" min="1" step="1" value="2" data-mvn aria-label="Anzahl Tage"><button class="btn sm" data-t="mv" data-id="${i}">Tage OK</button><button class="x" data-t="close" data-id="${i}" aria-label="Schließen">✕</button></div>`;
+    if (taskUi.mode === "edit") return `<div class="tui"><input class="in t" data-et value="${esc(t.t)}" aria-label="Aufgabe"><input class="in" type="date" data-ed value="${esc(t.due || "")}" aria-label="Frist"><button class="btn sm" data-t="esave" data-id="${i}">Speichern</button><button class="x" data-t="close" data-id="${i}" aria-label="Schließen">✕</button></div>`;
     if (taskUi.mode === "rep") return `<div class="tui">Wiederholen: ${repSel(t.rep)}<button class="btn sm" data-t="setrep" data-id="${i}">Speichern</button><button class="x" data-t="close" data-id="${i}" aria-label="Schließen">✕</button></div>`;
     if (taskUi.mode === "del") return `<div class="tui">Wiederkehrende Aufgabe: <button class="btn sm" data-t="skip" data-id="${i}">Nur diesmal auslassen</button><button class="btn sm" data-t="delall" data-id="${i}">Ganze Serie löschen</button><button class="x" data-t="close" data-id="${i}" aria-label="Schließen">✕</button></div>`;
     return "";
   };
-  $("#taskList").innerHTML = shown.map(t => t.done ? `<li class="dn"><div><div class="tt">${esc(t.t)}</div><div class="m">erledigt am ${deOf(t.done)} · ${esc(t.status)}</div></div><div class="acts"><button class="btn sm" data-t="reopen" data-id="${esc(t.id)}" title="Wieder öffnen">↺ Wieder öffnen</button></div></li>` : `<li class="${t.status.startsWith("🔴") ? "od" : ""}"><div><div class="tt${t.frog ? " frog" : ""}">${esc(t.t)}${t.rep ? ` <small class="rep">🔁 ${REPS[t.rep] || ""}</small>` : ""}</div><div class="m">${t.due ? "Frist " + deOf(t.due) : "ohne Frist"}${t.moved ? " · " + t.moved + "x verschoben" : ""} · ${esc(t.status)}</div></div><div class="acts"><button class="btn sm" data-t="done" data-id="${esc(t.id)}" title="Erledigt">✓</button><button class="btn sm" data-t="move" data-id="${esc(t.id)}" title="Verschieben">Verschieben</button><button class="btn sm" data-t="rep" data-id="${esc(t.id)}" title="Wiederholen" aria-label="Wiederholen">🔁</button><button class="x" data-t="del" data-id="${esc(t.id)}" title="Streichen" aria-label="Streichen">✕</button></div>${panel(t)}</li>`).join("") || `<li><div class="m">${q ? "Keine Aufgabe gefunden." : "Keine offenen Aufgaben."}</div></li>`;
+  $("#taskList").innerHTML = shown.map(t => t.done ? `<li class="dn"><div><div class="tt">${esc(t.t)}</div><div class="m">erledigt am ${deOf(t.done)} · ${esc(t.status)}</div></div><div class="acts"><button class="btn sm" data-t="reopen" data-id="${esc(t.id)}" title="Wieder öffnen">↺ Wieder öffnen</button></div></li>` : `<li class="${t.status.startsWith("🔴") ? "od" : ""}"><div><div class="tt${t.frog ? " frog" : ""}">${esc(t.t)}${t.rep ? ` <small class="rep">🔁 ${REPS[t.rep] || ""}</small>` : ""}</div><div class="m">${t.due ? "Frist " + deOf(t.due) : "ohne Frist"}${t.moved ? " · " + t.moved + "x verschoben" : ""} · ${esc(t.status)}</div></div><div class="acts"><button class="btn sm" data-t="done" data-id="${esc(t.id)}" title="Erledigt">✓</button><button class="btn sm" data-t="move" data-id="${esc(t.id)}" title="Verschieben">Verschieben</button><button class="btn sm" data-t="rep" data-id="${esc(t.id)}" title="Wiederholen" aria-label="Wiederholen">🔁</button><button class="btn sm" data-t="edit" data-id="${esc(t.id)}" title="Bearbeiten" aria-label="Aufgabe bearbeiten">✏️</button><button class="x" data-t="del" data-id="${esc(t.id)}" title="Streichen" aria-label="Streichen">✕</button></div>${panel(t)}</li>`).join("") || `<li><div class="m">${q ? "Keine Aufgabe gefunden." : "Keine offenen Aufgaben."}</div></li>`;
   const nTidy = tidyGroups().length;
   $("#tidyBtn").hidden = !nTidy;
   $("#tidyBtn").textContent = `🧹 Aufräumen · ${nTidy} ${nTidy === 1 ? "Karte" : "Karten"}`;
@@ -573,7 +586,13 @@ $("#taskList").addEventListener("click", e => {
   const k = b.dataset.t, li = b.closest("li");
   if (k === "done") { taskUi = null; completeTask(t); }
   else if (k === "reopen") { t.done = ""; save("Wieder offen: " + t.t); }
-  else if (k === "move" || k === "rep") { taskUi = taskUi && taskUi.id === t.id && taskUi.mode === k ? null : {id: t.id, mode: k}; renderTasks(); }
+  else if (k === "esave") {
+    const txt = li.querySelector("[data-et]").value.trim(), due = li.querySelector("[data-ed]").value; if (!txt) { toast("Die Aufgabe braucht einen Text."); return; }
+    const snap = JSON.stringify(D); t.t = txt;
+    if (due !== (t.due || "")) { t.due = due; if (t.rep) t.sched = due; }
+    taskUi = null; save(null); offerUndo("Aufgabe geändert", snap);
+  }
+  else if (k === "move" || k === "rep" || k === "edit") { taskUi = taskUi && taskUi.id === t.id && taskUi.mode === k ? null : {id: t.id, mode: k}; renderTasks(); }
   else if (k === "close") { taskUi = null; renderTasks(); }
   else if (k === "mv") {
     const n = parseInt(b.dataset.n || li.querySelector("[data-mvn]").value); if (!(n >= 1)) return;
@@ -581,6 +600,7 @@ $("#taskList").addEventListener("click", e => {
     save("Verschoben auf " + deOf(t.due));
   }
   else if (k === "setrep") { const v = li.querySelector("[data-rsel]").value; t.rep = v; if (v) { if (!t.due) t.due = todayIso; t.sched = t.due; } taskUi = null; save(v ? "Wird jetzt wiederholt" : "Wiederholung beendet"); }
+  else if (k === "ren") { const c = w.custom.find(x => x.id === id), v = prompt("Neuer Name:", it.n); if (!c || v === null || !v.trim()) return; const snap = JSON.stringify(D); c.n = v.trim(); save(null); offerUndo("Umbenannt", snap); }
   else if (k === "del") {
     if (t.rep) { taskUi = {id: t.id, mode: "del"}; renderTasks(); }
     else if (confirm(`„${t.t}“ streichen?`)) { const snap = JSON.stringify(D); D.tasks = D.tasks.filter(x => x.id !== t.id); save(null); offerUndo("Gestrichen: " + t.t, snap); }
@@ -694,7 +714,7 @@ function wRow(it, extra){
     else if (t === "groß" && Date.now() - want < W48) acts += `<button class="btn sm" disabled>⏳ noch ${Math.ceil((W48 - (Date.now() - want)) / 3600e3)} h</button><button class="x" data-w="unwant" data-id="${id}" title="Kaufwunsch zurückziehen" aria-label="Kaufwunsch zurückziehen">✕</button>`;
     else acts += `<button class="btn sm" data-w="buy" data-id="${id}">✓ Gekauft</button>`;
   }
-  if (it.custom) acts += `<button class="x" data-w="del" data-id="${id}" aria-label="Entfernen">✕</button>`;
+  if (it.custom) acts += `<button class="x" data-w="ren" data-id="${id}" aria-label="Umbenennen" title="Umbenennen">✏️</button><button class="x" data-w="del" data-id="${id}" aria-label="Entfernen">✕</button>`;
   return `<li class="wi${star && !bought ? " st" : ""}${bought ? " bt" : ""}"><div class="wm${it.of ? " ex" : ""}"><b>${it.of ? "↳ " : ""}${esc(it.n)}</b><small>${esc(sub.filter(Boolean).join(" · "))}</small></div>
     <div class="wa"><span><button type="button" class="pr${p == null ? " none" : ""}" data-w="price" data-id="${id}">${p == null ? "Preis?" : eur2(p)}</button><span class="tier">${t}</span></span>${acts}</div>${extra || ""}</li>`;
 }
@@ -1660,7 +1680,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "34";
+const VERSION = "35";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
