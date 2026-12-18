@@ -40,12 +40,13 @@ export const REIHEN = [
       { name: "Der Hobbit (2012 bis 2014)", items: ["Der Hobbit: Eine unerwartete Reise", "Der Hobbit: Smaugs Einöde", "Der Hobbit: Die Schlacht der fünf Heere"] },
       { name: "Danach erschienen", items: ["Die Ringe der Macht (Staffel 1)", "Die Ringe der Macht (Staffel 2)", "Die Schlacht der Rohirrim (Animationsfilm)", "Die Ringe der Macht (Staffel 3)"] }
     ] },
-  { id: "hp", name: "Harry Potter", icon: "⚡", cats: ["film"], seq: true, order: "nach Erscheinen", act: "Reihen-Film oder -Staffel geschaut",
-    src: "Erscheinungsreihenfolge der Filme",
+  { id: "hp", name: "Harry Potter", icon: "⚡", cats: ["film", "serie"], seq: true, order: "nach Erscheinen", act: "Reihen-Film oder -Staffel geschaut",
+    src: "Erscheinungsreihenfolge; HBO-Serie Staffel 1 startet am 25.12.2026 bei HBO Max (Serienjunkies), weitere Staffeln werden ergänzt",
     seen: {"Harry Potter und der Stein der Weisen": "skip", "Harry Potter und die Kammer des Schreckens": "skip", "Harry Potter und der Gefangene von Askaban": "skip", "Harry Potter und der Feuerkelch": "skip", "Harry Potter und der Orden des Phönix": "skip", "Harry Potter und der Halbblutprinz": "skip", "Harry Potter und die Heiligtümer des Todes (Teil 1)": "skip", "Harry Potter und die Heiligtümer des Todes (Teil 2)": "skip"},
     strands: [
       { name: "Harry Potter (2001 bis 2011)", items: ["Harry Potter und der Stein der Weisen", "Harry Potter und die Kammer des Schreckens", "Harry Potter und der Gefangene von Askaban", "Harry Potter und der Feuerkelch", "Harry Potter und der Orden des Phönix", "Harry Potter und der Halbblutprinz", "Harry Potter und die Heiligtümer des Todes (Teil 1)", "Harry Potter und die Heiligtümer des Todes (Teil 2)"] },
-      { name: "Phantastische Tierwesen (2016 bis 2022)", items: ["Phantastische Tierwesen und wo sie zu finden sind", "Phantastische Tierwesen: Grindelwalds Verbrechen", "Phantastische Tierwesen: Dumbledores Geheimnisse"] }
+      { name: "Phantastische Tierwesen (2016 bis 2022)", items: ["Phantastische Tierwesen und wo sie zu finden sind", "Phantastische Tierwesen: Grindelwalds Verbrechen", "Phantastische Tierwesen: Dumbledores Geheimnisse"] },
+      { name: "HBO-Serie (ab 25.12.2026, je Buch eine Staffel)", items: ["Harry Potter – Serie (Staffel 1: Der Stein der Weisen)"] }
     ] },
   { id: "got", name: "Game of Thrones", icon: "🐉", cats: ["serie"], seq: true, order: "nach Erscheinen", act: "Reihen-Film oder -Staffel geschaut",
     src: "Erscheinungsdaten; House of the Dragon Staffel 3 seit 22.06.2026 (Netzwelt), A Knight of the Seven Kingdoms Anfang 2026 (Filmstarts)",
