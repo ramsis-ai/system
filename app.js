@@ -2,10 +2,10 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=19";
-import { renderBase, initBase } from "./base.js?v=19";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=19";
-import { makeKeys, fetchSync } from "./sync.js?v=19";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=20";
+import { renderBase, initBase } from "./base.js?v=20";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=20";
+import { makeKeys, fetchSync } from "./sync.js?v=20";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -317,6 +317,7 @@ function render(){
   renderBase({state, find, num, blocks, season, esc, $});
   renderPath();
   renderEntry();
+  renderPlan();
   renderTasks();
   renderForms();
   renderLoot();
@@ -458,6 +459,7 @@ $("#eJoker").addEventListener("change", e => {
 });
 const dailyHit = e => {
   const li = e.target.closest("li[data-a]"); if (!li || li.classList.contains("done")) return;
+  if (li.dataset.a === "Tagesplanung gemacht") { $("#dayplan").scrollIntoView({behavior: "smooth", block: "start"}); const f = $("#dpF0"); if (f) setTimeout(() => f.focus(), 400); return; }
   addLog(li.dataset.a, todayIso, 1, "");
 };
 $("#daily").addEventListener("click", dailyHit);
@@ -491,6 +493,80 @@ $("#taskList").addEventListener("click", e => {
   if (b.dataset.t === "done") { t.done = todayIso; save("Erledigt: " + t.t); const nt = state.extra.tasks.find(x => x.id === t.id); if (nt) fly(`+${nt.xp} XP`); }
   else if (b.dataset.t === "move") { const base = t.due && t.due > todayIso ? t.due : todayIso; t.due = addDays(base, 1); t.moved = (t.moved || 0) + 1; save("Verschoben auf " + deOf(t.due)); }
   else if (b.dataset.t === "del" && confirm(`„${t.t}“ streichen?`)) { D.tasks = D.tasks.filter(x => x.id !== t.id); save("Gestrichen"); }
+});
+
+// ---------- Tagesplan (Morgenplanung und Tagesabschluss) ----------
+let dpEdit = false, dpClose = false;
+const hasLog = (a, d) => D.log.some(x => x.a === a && x.d === d);
+function planOpts(sel){
+  const ex = state.extra; if (!ex) return "";
+  const rank = t => t.status.startsWith("⚠️") ? 0 : t.status.startsWith("🔴") ? 1 : t.due === todayIso ? 2 : 3;
+  const open = ex.tasks.filter(t => !t.done).sort((a, b) => rank(a) - rank(b) || (a.due || "9999").localeCompare(b.due || "9999"));
+  return `<option value="">aus Aufgaben wählen …</option>` + open.slice(0, 40).map(t => `<option value="${esc(t.id)}"${t.id === sel ? " selected" : ""}>${rank(t) === 0 ? "⚠️ " : rank(t) === 1 ? "🔴 " : ""}${esc(t.t)}${t.due ? " · " + deOf(t.due).slice(0, 6) : ""}</option>`).join("");
+}
+function renderPlan(){
+  const ex = state.extra; if (!ex) return;
+  const P = D.plans[todayIso], hour = new Date().getHours();
+  $("#dpDate").textContent = today;
+  if (!P || dpEdit) {
+    const ids = P ? P.ids : [], warn = ex.tasks.filter(t => !t.done && t.status.startsWith("⚠️")).length;
+    const row = (i, lbl) => `<div class="dprow"><b>${lbl}</b><select class="in" id="dpF${i}" aria-label="Priorität ${i + 1}">${planOpts(ids[i])}</select><input class="in" id="dpN${i}" placeholder="oder neue Aufgabe für heute"></div>`;
+    $("#dpBody").innerHTML = `<p class="pnote">${hour < 12 ? "Guten Morgen. " : ""}2 Minuten: ein Frosch reicht, zwei weitere Prioritäten sind optional.</p>
+      ${row(0, "🐸 Frosch")}
+      <div class="dprow sub"><input class="in" id="dpStep" placeholder="Mini-Startschritt, z. B. Datei öffnen und 1 Satz schreiben" value="${esc(P ? P.step : "")}"><label>um <input class="in" type="time" id="dpTime" value="${esc(P ? P.time : "")}"></label></div>
+      ${row(1, "2.")}${row(2, "3.")}
+      ${warn ? `<p class="pnote">⚠️ ${warn} ${warn === 1 ? "Aufgabe wurde" : "Aufgaben wurden"} 3x verschoben. Nimm eine als Frosch, zerleg sie oder streich sie.</p>` : ""}
+      <div class="dpbtns"><button class="btn main" type="button" id="dpGo">${P ? "Plan speichern" : "Plan festlegen"}</button>${P ? `<button class="btn sm" type="button" id="dpCancel">Abbrechen</button>` : ""}</div>`;
+    return;
+  }
+  const tk = P.ids.map(id => ex.tasks.find(t => t.id === id)).filter(Boolean);
+  const nDone = tk.filter(t => t.done).length;
+  const li = (t, i) => `<li class="${t.done ? "done" : ""}"><span class="c">${t.done ? "✓" : ""}</span><span class="t">${i === 0 ? "🐸 " : ""}${esc(t.t)}${i === 0 && (P.step || P.time) ? `<br><small>Start: ${esc(P.step || "anfangen")}${P.time ? " · " + esc(P.time) + " Uhr" : ""}</small>` : ""}</span>${t.done ? `<span class="n">+${t.xp} XP</span>` : P.closed ? `<span class="n">${t.due > todayIso ? "→ " + deOf(t.due).slice(0, 6) : "offen"}</span>` : `<button class="btn sm" data-pd="${esc(t.id)}">Erledigt</button>`}</li>`;
+  let html = `<ul class="q">${tk.map(li).join("") || `<li><span class="c"></span><span class="t">Die geplanten Aufgaben gibt es nicht mehr.</span></li>`}</ul>`;
+  if (P.closed) html += `<p class="reward"><b>Tag abgeschlossen.</b> ${nDone} von ${tk.length} erledigt.${P.review ? ` „${esc(P.review)}“` : ""}</p>`;
+  else if (dpClose) {
+    const rest = tk.filter(t => !t.done);
+    html += `<div class="dpclose"><h3 class="sq">Tagesabschluss (1 Minute)</h3>${rest.map(t => `<div class="dprow"><span>${esc(t.t)}</span><select class="in" data-pc="${esc(t.id)}"><option value="tom">morgen weiter</option><option value="keep">offen lassen</option><option value="del">streichen</option></select></div>`).join("")}
+      <input class="in wide" id="dpRev" placeholder="Was hat heute geklappt? (1 Satz)">
+      <div class="dpbtns"><button class="btn main" type="button" id="dpEnd">Tag abschließen</button><button class="btn sm" type="button" id="dpBack">Zurück</button></div></div>`;
+  } else html += `<p class="reward">${nDone} von ${tk.length} erledigt.</p><div class="dpbtns"><button class="btn${hour >= 17 ? " main" : ""}" type="button" id="dpClose">Tagesabschluss${hour >= 17 ? " (jetzt dran)" : ""}</button><button class="btn sm" type="button" id="dpEditB">Plan ändern</button></div>`;
+  $("#dpBody").innerHTML = html;
+}
+$("#dpBody").addEventListener("click", e => {
+  const id = e.target.id, pd = e.target.dataset.pd;
+  if (pd) { const t = D.tasks.find(x => x.id === pd); if (!t) return; t.done = todayIso; save("Erledigt: " + t.t); const nt = state.extra.tasks.find(x => x.id === t.id); if (nt) fly(`+${nt.xp} XP`); return; }
+  if (id === "dpEditB") { dpEdit = true; renderPlan(); }
+  else if (id === "dpCancel") { dpEdit = false; renderPlan(); }
+  else if (id === "dpClose") { dpClose = true; renderPlan(); }
+  else if (id === "dpBack") { dpClose = false; renderPlan(); }
+  else if (id === "dpGo") {
+    const ids = [];
+    for (let i = 0; i < 3; i++) {
+      const txt = $("#dpN" + i).value.trim(), sel = $("#dpF" + i).value;
+      if (txt) { const t = {id: uid(), t: txt, due: todayIso, frog: false, moved: 0, done: ""}; D.tasks.push(t); ids.push(t.id); }
+      else if (sel && !ids.includes(sel)) ids.push(sel);
+      if (i === 0 && !ids.length) { toast("Wähl zuerst einen Frosch."); $("#dpF0").focus(); return; }
+    }
+    D.tasks.forEach(t => { if (!t.done && t.frog && t.id !== ids[0]) t.frog = false; });
+    const f = D.tasks.find(t => t.id === ids[0]); if (f) f.frog = true;
+    const first = !D.plans[todayIso];
+    D.plans[todayIso] = {...(D.plans[todayIso] || {}), ids, step: $("#dpStep").value.trim(), time: $("#dpTime").value, at: new Date().toISOString()};
+    dpEdit = false;
+    if (!hasLog("Tagesplanung gemacht", todayIso)) { D.log.push({id: uid(), d: todayIso, a: "Tagesplanung gemacht", n: 1, note: "Tagesplan in der App"}); save("Tagesplan steht", 10); }
+    else save(first ? "Tagesplan steht" : "Plan gespeichert");
+  }
+  else if (id === "dpEnd") {
+    const P = D.plans[todayIso]; if (!P) return;
+    const tom = addDays(todayIso, 1);
+    document.querySelectorAll("[data-pc]").forEach(s => {
+      const t = D.tasks.find(x => x.id === s.dataset.pc); if (!t) return;
+      if (s.value === "del") D.tasks = D.tasks.filter(x => x.id !== t.id);
+      else if (s.value === "tom" && (!t.due || t.due <= todayIso)) { if (t.due) t.moved = (t.moved || 0) + 1; t.due = tom; }
+    });
+    P.closed = true; P.review = $("#dpRev").value.trim(); dpClose = false;
+    if (!hasLog("Tagesabschluss gemacht", todayIso)) { D.log.push({id: uid(), d: todayIso, a: "Tagesabschluss gemacht", n: 1, note: P.review}); save("Tag abgeschlossen", 10); }
+    else save("Tag abgeschlossen");
+  }
 });
 
 // ---------- Gold und Truhen ----------
@@ -657,7 +733,7 @@ const AREAS = {
   koerper: ["Körper", "💪", 6, a => /^(Krafttraining|Ausdauertraining|Dehnen|Beckenboden|Ernährungsgewohnheit|Treppe)/.test(a)],
   studium: ["Studium", "📚", 10, a => /^(Lernblock|Probefragen|Schritt Auslandssemester|Neue Strategie)/.test(a)],
   auftritt: ["Auftreten", "🎤", 4, a => /^(Vortrag|Position|Mundart|Energizer)/.test(a)],
-  diszi: ["Disziplin", "🥋", 8, a => /^(Tagesplanung|Pünktlich|Tag ohne Nägelkauen|Kau-Impuls|Abendroutine|Wochenrückblick)/.test(a)],
+  diszi: ["Disziplin", "🥋", 8, a => /^(Tagesplanung|Tagesabschluss|Pünktlich|Tag ohne Nägelkauen|Kau-Impuls|Abendroutine|Wochenrückblick)/.test(a)],
   finanz: ["Finanzen", "🪙", 10, null],
   frei: ["Freizeit", "🎲", 6, a => /^(Podcast|Parfum|Cardistry|KI- oder|Marvel|Mentalist|Neues Brett)/.test(a)]
 };
@@ -1131,7 +1207,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "19";
+const VERSION = "20";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();

@@ -489,3 +489,14 @@ h3.sq{font-size:17px;color:var(--ice);margin:16px 0 8px}
 .sepos label{display:grid;gap:3px;font-size:12px;color:var(--dim)}
 .sew{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .sew .in{width:90px}
+
+/* Tagesplan */
+#dayplan .dprow{display:grid;grid-template-columns:90px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;margin:8px 0}
+#dayplan .dprow.sub{grid-template-columns:minmax(0,1fr) auto;margin-left:98px}
+#dayplan .dprow.sub label{font-size:14px;color:var(--dim);display:flex;gap:6px;align-items:center}
+#dayplan .dpclose .dprow{grid-template-columns:minmax(0,1fr) 170px}
+#dayplan .in.wide{width:100%;box-sizing:border-box;margin:8px 0}
+#dayplan .dpbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#dayplan ul.q li small{color:var(--dim)}
+#dayplan .in{min-width:0}
+@media (max-width:640px){#dayplan .dprow{grid-template-columns:1fr}#dayplan .dprow.sub{margin-left:0}#dayplan .dpclose .dprow{grid-template-columns:1fr}}

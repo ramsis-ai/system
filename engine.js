@@ -24,6 +24,7 @@ export const DEFAULT_ACTIONS = [
   ["Position in Diskussion vertreten", "Auftreten", "Auftreten", 20, 0, ""],
   ["Vortrag / Referat gehalten", "Auftreten", "Referat", 100, 0, "Vor echtem Publikum"],
   ["Tagesplanung gemacht", "Disziplin", "Planung", 10, 0, "Zählt fürs Wochenziel und den Planungs-Streak"],
+  ["Tagesabschluss gemacht", "Disziplin", "Abschluss", 10, 0, "Abends Prioritäten abgehakt und 1 Satz Reflexion"],
   ["Treppe statt Rolltreppe/Lift", "Körper", "Treppe", 5, 0, "Pro Gelegenheit"],
   ["Pünktlich", "Disziplin", "Puenktlich", 5, 0, "Pro Termin"],
   ["Mundart (10 Min)", "Disziplin", "Mundart", 10, 0, "Zählt für den Mundart-Streak"],
@@ -122,7 +123,7 @@ export function normalize(D) {
     inv: { essenz: 0, seelen: 0, titles: [], skins: [], deko: [], rewards: [], ...(D.inv || {}) },
     activeTitle: D.activeTitle || "",
     equip: { umhang: "", waffe: "", aura: "", ...(D.equip || {}) },
-    dq: D.dq || {}, ibosses: D.ibosses || [], wq: D.wq || {}, evDyn: D.evDyn || {}, evClaim: D.evClaim || {}, profile: D.profile || [], lib: D.lib || [], libGone: D.libGone || [], libUndo: D.libUndo || null,
+    dq: D.dq || {}, ibosses: D.ibosses || [], wq: D.wq || {}, evDyn: D.evDyn || {}, evClaim: D.evClaim || {}, profile: D.profile || [], lib: D.lib || [], libGone: D.libGone || [], libUndo: D.libUndo || null, plans: D.plans || {},
     sync: { url: "", pub: "", priv: null, seen: [], plan: null, at: "", ...(D.sync || {}) },
     body: { weights: [], food: [], at: "", ...(D.body || {}) }
   };
