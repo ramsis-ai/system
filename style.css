@@ -552,3 +552,18 @@ h3.sq{font-size:17px;color:var(--ice);margin:16px 0 8px}
 #tSearch{width:100%;margin:8px 0}
 #taskList li.dn{opacity:.75}
 #taskList li.dn .tt{text-decoration:line-through}
+
+/* Shop */
+#shop{display:grid;gap:10px}
+#shop .sgrp h4{margin:4px 0 6px;font:600 15px Rajdhani,sans-serif;color:var(--ice);letter-spacing:.05em}
+#shop .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+#shop .si{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center;padding:8px;background:#06101f;border:1px solid #143763;border-radius:6px;text-align:left;color:inherit;font:inherit;cursor:pointer}
+#shop .si .ic{grid-row:1/3;font-size:24px}
+#shop .si b{font-size:14px}
+#shop .si small{font-size:12px;color:var(--dim)}
+#shop .si .pr{color:#ffd166}
+#shop .si:disabled{opacity:.45;cursor:default}
+#shop .si.own{border-color:#2f7d4f}
+#chrBox .pet,#chrBox .mount{position:absolute;bottom:8px;font-size:34px;filter:drop-shadow(0 0 8px #7fdcff88);pointer-events:none}
+#chrBox .pet{right:10px}
+#chrBox .mount{left:10px;font-size:40px}

@@ -2,11 +2,11 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=30";
-import { renderBase, initBase } from "./base.js?v=30";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=30";
-import { makeKeys, fetchSync } from "./sync.js?v=30";
-import { REIHEN } from "./reihen.js?v=30";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=31";
+import { renderBase, initBase } from "./base.js?v=31";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=31";
+import { makeKeys, fetchSync } from "./sync.js?v=31";
+import { REIHEN } from "./reihen.js?v=31";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -768,6 +768,65 @@ $("#spendForm").addEventListener("submit", e => {
   $("#sWhat").value = ""; $("#sAmt").value = "";
   save("Ausgabe gespeichert");
 });
+// ---------- Shop: Essenz und Seelensteine ausgeben ----------
+// Echte Belohnungen (Filmabend, Gaming) sind bewusst nicht kaufbar: die bleiben Lootbox-Glück.
+const SHOP = [
+  {id: "joker", grp: "Hilfen", cur: "essenz", p: 150, ic: "🃏", n: "Joker", d: "+1 Joker diesen Monat (max. 1 pro Monat)"},
+  {id: "box", grp: "Hilfen", cur: "essenz", p: 300, ic: "📦", n: "Extra-Lootbox", d: "zählt ins Limit von 5 pro Woche"},
+  {id: "d_laterne", grp: "Deko fürs Dorf", cur: "essenz", p: 50, ic: "🏮", n: "Laterne", deko: "Deko: Laterne"},
+  {id: "d_beet", grp: "Deko fürs Dorf", cur: "essenz", p: 50, ic: "🌷", n: "Blumenbeet", deko: "Deko: Blumenbeet"},
+  {id: "d_banner", grp: "Deko fürs Dorf", cur: "essenz", p: 80, ic: "🚩", n: "Banner", deko: "Deko: Banner"},
+  {id: "d_kirsch", grp: "Deko fürs Dorf", cur: "essenz", p: 120, ic: "🌸", n: "Kirschbaum", deko: "Deko: Kirschbaum"},
+  {id: "d_statue", grp: "Deko fürs Dorf", cur: "essenz", p: 200, ic: "🗿", n: "Jäger-Statue", deko: "Deko: Jäger-Statue"},
+  {id: "s_purpur", grp: "Skins", cur: "seelen", p: 3, ic: "🧥", n: "Umhang Purpurnacht", skin: "Umhang: Purpurnacht"},
+  {id: "s_eis", grp: "Skins", cur: "seelen", p: 4, ic: "🔥", n: "Aura Eisblau", skin: "Aura: Eisblau"},
+  {id: "s_kristall", grp: "Skins", cur: "seelen", p: 6, ic: "🗡️", n: "Kristallklinge", skin: "Waffe: Kristallklinge"},
+  {id: "s_koenig", grp: "Skins", cur: "seelen", p: 8, ic: "🧥", n: "Umhang Königsrot", skin: "Umhang: Königsrot"},
+  {id: "s_hoelle", grp: "Skins", cur: "seelen", p: 10, ic: "🔥", n: "Aura Höllenfeuer", skin: "Aura: Höllenfeuer"},
+  {id: "t_sammler", grp: "Titel", cur: "seelen", p: 3, ic: "👑", n: "Der Sammler", title: "Der Sammler"},
+  {id: "t_unermuedlich", grp: "Titel", cur: "seelen", p: 5, ic: "👑", n: "Der Unermüdliche", title: "Der Unermüdliche"},
+  {id: "t_monarch", grp: "Titel", cur: "seelen", p: 10, ic: "👑", n: "Schattenmonarch", title: "Schattenmonarch"},
+  {id: "p_katze", grp: "Haustiere", cur: "seelen", p: 4, ic: "🐈‍⬛", n: "Schattenkater", kind: "pet"},
+  {id: "p_eule", grp: "Haustiere", cur: "seelen", p: 5, ic: "🦉", n: "Weise Eule", kind: "pet"},
+  {id: "p_wolf", grp: "Haustiere", cur: "seelen", p: 7, ic: "🐺", n: "Schattenwolf", kind: "pet"},
+  {id: "p_drache", grp: "Haustiere", cur: "seelen", p: 10, ic: "🐉", n: "Babydrache", kind: "pet"},
+  {id: "m_pferd", grp: "Reittiere", cur: "seelen", p: 6, ic: "🐎", n: "Schattenross", kind: "mount"},
+  {id: "m_wolf", grp: "Reittiere", cur: "seelen", p: 9, ic: "🐺", n: "Riesenwolf", kind: "mount"},
+  {id: "m_greif", grp: "Reittiere", cur: "seelen", p: 12, ic: "🦅", n: "Greif", kind: "mount"}
+];
+const CUR = {essenz: "✦", seelen: "◆"};
+function shopOwned(it){
+  if (it.skin) return D.inv.skins.includes(it.skin);
+  if (it.title) return D.inv.titles.includes(it.title);
+  if (it.kind) return D.inv.pets.includes(it.id);
+  return false;
+}
+function shopBlock(it){
+  if (shopOwned(it)) return "hast du";
+  if (it.id === "joker" && D.buys.some(b => b.id === "joker" && b.d.slice(0, 7) === todayIso.slice(0, 7))) return "diesen Monat gekauft";
+  if (it.id === "box") { const b = boxState(); if (b.week + b.avail >= b.cap) return "Wochenlimit voll"; }
+  if (D.inv[it.cur] < it.p) return `noch ${it.p - D.inv[it.cur]} ${CUR[it.cur]}`;
+  return "";
+}
+function renderShop(){
+  $("#shopInfo").textContent = `✦ ${D.inv.essenz} · ◆ ${D.inv.seelen}`;
+  const grps = [...new Set(SHOP.map(x => x.grp))];
+  $("#shop").innerHTML = grps.map(g => `<div class="sgrp"><h4>${g}</h4><div class="sgrid">${SHOP.filter(x => x.grp === g).map(it => { const bl = shopBlock(it), own = bl === "hast du"; return `<button type="button" class="si${own ? " own" : ""}" data-buy="${it.id}"${bl ? " disabled" : ""}><span class="ic">${it.ic}</span><b>${esc(it.n)}</b><small>${own ? "✓ hast du" : `<span class="pr">${it.p} ${CUR[it.cur]}</span>${bl ? " · " + esc(bl) : it.d ? " · " + esc(it.d) : ""}`}</small></button>`; }).join("")}</div></div>`).join("")
+    + `<p class="pnote">Echte Belohnungen (Filmabend, Gaming) gibt es nur aus Lootboxen, damit Essenz kein echtes Geld wird. Deko erscheint im Dorf, sobald Dorf-Deko gebaut ist.</p>`;
+}
+$("#shop").addEventListener("click", e => {
+  const b = e.target.closest("[data-buy]"); if (!b || b.disabled) return;
+  const it = SHOP.find(x => x.id === b.dataset.buy); if (!it || shopBlock(it)) return;
+  if (!confirm(`${it.n} für ${it.p} ${CUR[it.cur]} kaufen?`)) return;
+  D.inv[it.cur] -= it.p;
+  D.buys.push({id: it.id, d: todayIso, p: it.p, cur: it.cur});
+  if (it.deko) D.inv.deko.push(it.deko);
+  if (it.skin) D.inv.skins.push(it.skin);
+  if (it.title) D.inv.titles.push(it.title);
+  if (it.kind) { D.inv.pets.push(it.id); if (!D.equip[it.kind]) D.equip[it.kind] = it.id; }
+  save(`Gekauft: ${it.n}${it.id === "box" ? " · jetzt oben öffnen" : it.kind ? " · ist jetzt bei dir" : ""}`);
+});
+
 // ---------- Lootbox ----------
 const RAR = {common: "Gewöhnlich", rare: "Selten", epic: "Episch", legendary: "Legendär"};
 const RORD = ["legendary", "epic", "rare", "common"];
@@ -779,7 +838,7 @@ function boxState(){
   const ex = state.extra; if (!ex) return {avail: 0, week: 0, cap: WEEK_CAP, full: 0};
   const byDay = {}; ex.log.forEach(r => (byDay[r.d] ||= []).push(r.a));
   const full = Object.entries(byDay).filter(([d, as]) => dailyFor(d, false).every(([, f]) => as.some(f))).length;
-  const earned = ex.boxEarned + Math.floor(full / 5) + ibossWon().length + evBoxes();
+  const earned = ex.boxEarned + Math.floor(full / 5) + ibossWon().length + evBoxes() + D.buys.filter(x => x.id === "box").length;
   const avail = Math.max(0, earned - D.chests.length - D.boxes.length);
   const week = D.boxes.filter(b => b.d >= weekStart(todayIso)).length;
   return {avail, week, cap: WEEK_CAP, full};
@@ -795,16 +854,19 @@ function renderLoot(){
   // Charakter
   const ex = state.extra, L = ex ? ex.level : 1, A = armorOf(L);
   for (const [k] of SLOTS) if (D.equip[k] && !D.inv.skins.includes(D.equip[k])) D.equip[k] = "";
-  $("#chrBox").innerHTML = drawChar(L, D.equip);
+  const petOf = id => (SHOP.find(x => x.id === id) || {}).ic || "";
+  $("#chrBox").innerHTML = drawChar(L, D.equip) + (D.equip.mount ? `<span class="mount" aria-hidden="true">${petOf(D.equip.mount)}</span>` : "") + (D.equip.pet ? `<span class="pet" aria-hidden="true">${petOf(D.equip.pet)}</span>` : "");
   const rank = RANKS[Math.min(5, Math.floor(L / 10))];
   $("#chrName").innerHTML = `<div class="nm">Ramsis</div><div class="tl">${esc(D.activeTitle || find(state.ch, "Gesamtlevel")[2] || "")}</div><div class="rk">Jäger Rang ${rank} · Level ${L}</div><div class="st">${STATS.map(([k, ab]) => `<span>${ab} <b>${esc(find(state.ch, k)[2] || "–")}</b></span>`).join("")}</div>`;
   $("#chrInfo").textContent = A.n;
-  $("#gear").innerHTML = `<div class="gslot"><div class="k">Rüstung (wächst mit Level)</div><div class="v">${esc(A.n)}</div></div>` + SLOTS.map(([k, l]) => `<div class="gslot${D.equip[k] ? " on" : ""}"><div class="k">${l}</div><div class="v">${esc(D.equip[k] ? D.equip[k].replace(/^[^:]*:\s*/, "") : "Standard")}</div></div>`).join("");
+  $("#gear").innerHTML = `<div class="gslot"><div class="k">Rüstung (wächst mit Level)</div><div class="v">${esc(A.n)}</div></div>` + SLOTS.map(([k, l]) => `<div class="gslot${D.equip[k] ? " on" : ""}"><div class="k">${l}</div><div class="v">${esc(D.equip[k] ? D.equip[k].replace(/^[^:]*:\s*/, "") : "Standard")}</div></div>`).join("")
+    + [["pet", "Haustier"], ["mount", "Reittier"]].filter(([k]) => D.inv.pets.some(id => (SHOP.find(x => x.id === id) || {}).kind === k)).map(([k, l]) => { const it = SHOP.find(x => x.id === D.equip[k]); return `<div class="gslot${it ? " on" : ""}"><div class="k">${l}</div><div class="v">${it ? it.ic + " " + esc(it.n) : "keins"}</div></div>`; }).join("");
   // Inventar
   const tiles = [];
   tiles.push({ic: "✦", nm: "Essenz", ct: D.inv.essenz, r: "rare", act: ""});
   tiles.push({ic: "◆", nm: "Seelensteine", ct: D.inv.seelen, r: "epic", act: ""});
   D.inv.skins.forEach(n => { const si = skinInfo(n), eq = si.slot !== "sonst" && D.equip[si.slot] === n; tiles.push({ic: si.slot === "waffe" ? "🗡️" : si.slot === "aura" ? "🔥" : si.slot === "umhang" ? "🧥" : "🎭", nm: n.replace(/^[^:]*:\s*/, ""), r: rarityOf(n), act: `data-skin="${esc(n)}"`, eq}); });
+  D.inv.pets.forEach(id => { const it = SHOP.find(x => x.id === id); if (it) tiles.push({ic: it.ic, nm: it.n, r: "epic", act: `data-pet="${it.id}"`, eq: D.equip[it.kind] === it.id}); });
   const dk = {}; D.inv.deko.forEach(n => dk[n] = (dk[n] || 0) + 1);
   Object.entries(dk).forEach(([n, c]) => tiles.push({ic: "🏮", nm: n.replace(/^Deko:\s*/, ""), ct: c > 1 ? c : "", r: "common", act: `data-deko="1"`}));
   D.inv.rewards.filter(r => !r.used).forEach(r => tiles.push({ic: "🎁", nm: r.name, r: rarityOf(r.name), act: `data-redeem="${esc(r.id)}"`}));
@@ -812,6 +874,7 @@ function renderLoot(){
   const minTiles = 8;
   while (tiles.length < minTiles) tiles.push({empty: true});
   $("#invGrid").innerHTML = tiles.map(t => t.empty ? `<div class="it empty"></div>` : `<div class="it ${t.r || ""}${t.eq ? " eq" : ""}" ${t.act} role="button" tabindex="0"><span class="ic">${t.ic}</span><span class="nm">${esc(t.nm)}</span>${t.ct !== undefined && t.ct !== "" ? `<span class="ct">${t.ct}</span>` : ""}</div>`).join("");
+  renderShop();
   $("#vaultInfo").textContent = `${D.boxes.length} Boxen geöffnet${used ? ` · ${used} Belohnungen eingelöst` : ""}`;
   if (!$("#lootEdit").contains(document.activeElement)) {
     $("#lootRows").innerHTML = D.loot.map((x, i) => `<div class="lrow" data-i="${i}"><input class="in" data-f="name" value="${esc(x.name)}" aria-label="Belohnung"><select class="in" data-f="rarity" aria-label="Seltenheit">${Object.entries(RAR).map(([k, v]) => `<option value="${k}"${x.rarity === k ? " selected" : ""}>${v}</option>`).join("")}</select><select class="in kd" data-f="kind" aria-label="Art">${Object.entries(KIND).map(([k, v]) => `<option value="${k}"${x.kind === k ? " selected" : ""}>${v[0]}</option>`).join("")}</select><input class="in am" data-f="amount" type="number" min="0" step="1" value="${x.amount}" aria-label="Menge"><button class="x" data-ldel="${i}" aria-label="Entfernen">✕</button></div>`).join("");
@@ -824,6 +887,10 @@ $("#invGrid").addEventListener("click", e => {
     if (si.slot === "sonst") { toast("Dieser Skin gilt fürs Dorf. Kommt mit den Gebäude-Skins."); return; }
     D.equip[si.slot] = D.equip[si.slot] === si.name ? "" : si.name;
     save(D.equip[si.slot] ? "Angelegt: " + si.name : "Abgelegt");
+  } else if (t.dataset.pet) {
+    const it = SHOP.find(x => x.id === t.dataset.pet); if (!it) return;
+    D.equip[it.kind] = D.equip[it.kind] === it.id ? "" : it.id;
+    save(D.equip[it.kind] ? `${it.kind === "pet" ? "Begleitet dich jetzt" : "Aufgesessen"}: ${it.n}` : "Abgelegt");
   } else if (t.dataset.redeem) {
     const r = D.inv.rewards.find(x => x.id === t.dataset.redeem);
     if (r && confirm(`„${r.name}“ jetzt einlösen?`)) { r.used = true; r.usedOn = todayIso; save("Eingelöst: " + r.name); }
@@ -1395,7 +1462,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "30";
+const VERSION = "31";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
