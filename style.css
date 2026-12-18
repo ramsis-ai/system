@@ -549,3 +549,6 @@ h3.sq{font-size:17px;color:var(--ice);margin:16px 0 8px}
 #tidy .tsub{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid #143763;font-size:14px;color:var(--dim)}
 #tidy .tfoot{display:flex;gap:6px;justify-content:space-between;flex-wrap:wrap;margin-top:14px}
 #tidy .tsum{list-style:none;padding:0;margin:8px 0;display:grid;gap:4px}
+#tSearch{width:100%;margin:8px 0}
+#taskList li.dn{opacity:.75}
+#taskList li.dn .tt{text-decoration:line-through}

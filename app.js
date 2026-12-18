@@ -2,11 +2,11 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=29";
-import { renderBase, initBase } from "./base.js?v=29";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=29";
-import { makeKeys, fetchSync } from "./sync.js?v=29";
-import { REIHEN } from "./reihen.js?v=29";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=30";
+import { renderBase, initBase } from "./base.js?v=30";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=30";
+import { makeKeys, fetchSync } from "./sync.js?v=30";
+import { REIHEN } from "./reihen.js?v=30";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -500,7 +500,9 @@ function renderTasks(){
   $("#odCount").textContent = `${open.length} offen · ${od.length} überfällig · heute ${doneToday} erledigt`;
   const frog = open.find(t => t.frog);
   $("#frog").innerHTML = frog ? `<b>Hauptquest (Frosch):</b> ${esc(frog.t)} <span style="color:var(--dim)">· Frist ${esc(deOf(frog.due) || "keine")}</span>` : `<b>Kein Frosch gesetzt.</b> <span style="color:var(--dim)">Wähl bei der Tagesplanung eine Hauptquest.</span>`;
-  const shown = showAllTasks ? open : open.slice(0, 12);
+  const q = $("#tSearch").value.trim().toLowerCase();
+  const hits = q ? [...open.filter(t => t.t.toLowerCase().includes(q)), ...ex.tasks.filter(t => t.done && t.t.toLowerCase().includes(q)).sort((a, b) => b.done.localeCompare(a.done))].slice(0, 40) : null;
+  const shown = hits || (showAllTasks ? open : open.slice(0, 12));
   const REPS = {"1d": "täglich", "1w": "wöchentlich", "2w": "alle 2 Wochen", "1m": "monatlich"};
   const repSel = v => `<select class="in" data-rsel>${[["", "einmalig"], ...Object.entries(REPS)].map(([k, l]) => `<option value="${k}"${k === (v || "") ? " selected" : ""}>${l}</option>`).join("")}</select>`;
   const panel = t => {
@@ -511,13 +513,14 @@ function renderTasks(){
     if (taskUi.mode === "del") return `<div class="tui">Wiederkehrende Aufgabe: <button class="btn sm" data-t="skip" data-id="${i}">Nur diesmal auslassen</button><button class="btn sm" data-t="delall" data-id="${i}">Ganze Serie löschen</button><button class="x" data-t="close" data-id="${i}" aria-label="Schließen">✕</button></div>`;
     return "";
   };
-  $("#taskList").innerHTML = shown.map(t => `<li class="${t.status.startsWith("🔴") ? "od" : ""}"><div><div class="tt${t.frog ? " frog" : ""}">${esc(t.t)}${t.rep ? ` <small class="rep">🔁 ${REPS[t.rep] || ""}</small>` : ""}</div><div class="m">${t.due ? "Frist " + deOf(t.due) : "ohne Frist"}${t.moved ? " · " + t.moved + "x verschoben" : ""} · ${esc(t.status)}</div></div><div class="acts"><button class="btn sm" data-t="done" data-id="${esc(t.id)}" title="Erledigt">✓</button><button class="btn sm" data-t="move" data-id="${esc(t.id)}" title="Verschieben">Verschieben</button><button class="btn sm" data-t="rep" data-id="${esc(t.id)}" title="Wiederholen" aria-label="Wiederholen">🔁</button><button class="x" data-t="del" data-id="${esc(t.id)}" title="Streichen" aria-label="Streichen">✕</button></div>${panel(t)}</li>`).join("") || `<li><div class="m">Keine offenen Aufgaben.</div></li>`;
+  $("#taskList").innerHTML = shown.map(t => t.done ? `<li class="dn"><div><div class="tt">${esc(t.t)}</div><div class="m">erledigt am ${deOf(t.done)} · ${esc(t.status)}</div></div><div class="acts"><button class="btn sm" data-t="reopen" data-id="${esc(t.id)}" title="Wieder öffnen">↺ Wieder öffnen</button></div></li>` : `<li class="${t.status.startsWith("🔴") ? "od" : ""}"><div><div class="tt${t.frog ? " frog" : ""}">${esc(t.t)}${t.rep ? ` <small class="rep">🔁 ${REPS[t.rep] || ""}</small>` : ""}</div><div class="m">${t.due ? "Frist " + deOf(t.due) : "ohne Frist"}${t.moved ? " · " + t.moved + "x verschoben" : ""} · ${esc(t.status)}</div></div><div class="acts"><button class="btn sm" data-t="done" data-id="${esc(t.id)}" title="Erledigt">✓</button><button class="btn sm" data-t="move" data-id="${esc(t.id)}" title="Verschieben">Verschieben</button><button class="btn sm" data-t="rep" data-id="${esc(t.id)}" title="Wiederholen" aria-label="Wiederholen">🔁</button><button class="x" data-t="del" data-id="${esc(t.id)}" title="Streichen" aria-label="Streichen">✕</button></div>${panel(t)}</li>`).join("") || `<li><div class="m">${q ? "Keine Aufgabe gefunden." : "Keine offenen Aufgaben."}</div></li>`;
   const nTidy = tidyGroups().length;
   $("#tidyBtn").hidden = !nTidy;
   $("#tidyBtn").textContent = `🧹 Aufräumen · ${nTidy} ${nTidy === 1 ? "Karte" : "Karten"}`;
-  $("#taskMore").hidden = open.length <= 12;
+  $("#taskMore").hidden = !!q || open.length <= 12;
   $("#taskMore").textContent = showAllTasks ? "Weniger anzeigen" : `Alle ${open.length} anzeigen`;
 }
+$("#tSearch").addEventListener("input", () => renderTasks());
 $("#taskMore").onclick = () => { showAllTasks = !showAllTasks; renderTasks(); };
 let taskUi = null;
 const addMonths = (iso, n) => { const [y, m, d] = iso.split("-").map(Number); const last = new Date(y, m - 1 + n + 1, 0).getDate(); return isoOf(new Date(y, m - 1 + n, Math.min(d, last))); };
@@ -548,6 +551,7 @@ $("#taskList").addEventListener("click", e => {
   const t = D.tasks.find(x => x.id === b.dataset.id); if (!t) return;
   const k = b.dataset.t, li = b.closest("li");
   if (k === "done") { taskUi = null; completeTask(t); }
+  else if (k === "reopen") { t.done = ""; save("Wieder offen: " + t.t); }
   else if (k === "move" || k === "rep") { taskUi = taskUi && taskUi.id === t.id && taskUi.mode === k ? null : {id: t.id, mode: k}; renderTasks(); }
   else if (k === "close") { taskUi = null; renderTasks(); }
   else if (k === "mv") {
@@ -1391,7 +1395,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "29";
+const VERSION = "30";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
