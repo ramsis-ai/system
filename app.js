@@ -2,11 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=31";
-import { renderBase, initBase } from "./base.js?v=31";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=31";
-import { makeKeys, fetchSync } from "./sync.js?v=31";
-import { REIHEN } from "./reihen.js?v=31";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=32";
+import { renderBase, initBase } from "./base.js?v=32";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=32";
+import { makeKeys, fetchSync } from "./sync.js?v=32";
+import { REIHEN } from "./reihen.js?v=32";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=32";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -324,7 +325,7 @@ function render(){
 
   // Inventar
   $("#gold").textContent = find(ch,"Restgold")[1] || "–";
-  $("#goldRows").innerHTML = [["Verdient","Verdient (max. Obergrenze)"],["Ausgegeben","Ausgegeben"],["Aus Streaks","Bonus aus Streaks"]].map(([l,k]) => `<div class="row"><span>${l}</span><b>${esc(find(ch,k)[1]||"–")}</b></div>`).join("");
+  $("#goldRows").innerHTML = [["Verdient","Verdient (max. Obergrenze)"],["Ausgegeben","Ausgegeben"],["Aus Streaks","Bonus aus Streaks"],["Gold-Konto","Gold-Konto"]].map(([l,k]) => `<div class="row"><span>${l}</span><b>${esc(find(ch,k)[1]||"–")}</b></div>`).join("");
   $("#streaks").innerHTML = [["Konsumfrei","Konsumfrei"],["Bewegung","Bewegung (Sport oder Dehnen)"],["Tagesplanung","Tagesplanung"],["Mundart","Mundart"]].map(([l,k]) => { const x = find(ch,k); return `<div class="row"><span>${l}</span><b>${esc(x[1]||0)} Tage <span style="font-size:14px">· Rekord ${esc(x[2]||0)}</span></b></div>`; }).join("") + `<div class="row"><span>Joker</span><b>${esc(find(ch,"Joker genutzt diesen Monat")[1]||"–")}</b></div>`;
   $("#items").innerHTML = `<div class="row"><span>Essenz</span><b>✦ ${D.inv.essenz}</b></div><div class="row"><span>Seelensteine</span><b>◆ ${D.inv.seelen}</b></div>` + [["Abzeichen","Abzeichen freigeschaltet"],["Bosskämpfe bestanden","Bosskämpfe bestanden"]].map(([l,k]) => `<div class="row"><span>${l}</span><b>${esc(find(ch,k)[1]||"–")}</b></div>`).join("");
 
@@ -345,6 +346,7 @@ function render(){
   renderEntry();
   renderPlan();
   renderTasks();
+  renderWish();
   renderForms();
   renderLoot();
   renderTitles();
@@ -642,6 +644,111 @@ $("#tidy").addEventListener("click", e => {
   save(msg);
   if (k === "done") { const nt = state.extra.tasks.find(x => x.id === t.id); if (nt) fly(`+${nt.xp} XP`); }
   renderTidy();
+});
+
+// ---------- Wunschliste mit Gold-Konto ----------
+// Kategorien: Parfums (kaufen), Proben (Merkliste: erst testen), Brettspiele (kaufen), Testen (erst anspielen), Erlebnisse und Eigenes.
+const WCAT = {star: ["Sparziele", "⭐"], parfum: ["Parfums", "🌸"], proben: ["Proben", "🧪"], brett: ["Brettspiele", "🎲"], testen: ["Testen", "🧩"], mehr: ["Erlebnisse & Eigenes", "🎿"]};
+const WBASE = {parfum: PARFUM, proben: PROBEN, brett: BRETT, testen: TESTEN, mehr: ERLEBNIS};
+let wishCat = "star", wishN = 60;
+const wItems = c => [...(WBASE[c] || []), ...D.wish.custom.filter(x => x.cat === c)];
+const wAll = () => Object.fromEntries(["parfum", "proben", "brett", "testen", "mehr"].flatMap(c => wItems(c).map(x => [x.id, {...x, cat: c}])));
+const wPrice = it => it.id in D.wish.price ? D.wish.price[it.id] : it.eur != null ? it.eur : it.chf != null ? Math.round(it.chf * EUR_PER_CHF * 100) / 100 : null;
+const wTier = p => p == null ? "" : p < 20 ? "klein" : p <= 60 ? "mittel" : "groß";
+const eur2 = v => (Math.round(v * 100) / 100).toLocaleString("de-DE", {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " €";
+const W48 = 48 * 3600e3;
+function wRow(it, extra){
+  const p = wPrice(it), t = wTier(p), w = D.wish, bought = w.bought[it.id], star = w.star.includes(it.id), id = esc(it.id);
+  const sub = it.cat === "brett" || it.cat === "testen"
+    ? [it.of ? "Erweiterung zu " + it.of : it.typ, it.chf != null ? "CHF " + it.chf.toFixed(2) : "", it.fit ? "Passung " + it.fit + "/5" : "", it.blind ? "blind kaufen" : ""]
+    : [it.b, it.y, it.sz, it.src && it.eur != null ? "Preis: " + it.src : it.src];
+  let acts = "";
+  if (bought) acts = `<small>✓ gekauft ${deOf(bought)}</small><button class="btn sm" data-w="unbuy" data-id="${id}" title="Kauf zurücknehmen">↺</button>`;
+  else if (it.cat === "proben" || it.cat === "testen") {
+    const st = w.st[it.id] || "", lbl = it.cat === "proben" ? {"": "Probe?", order: "📦 bestellt", up: "👍 getestet", down: "👎 getestet"} : {"": "Gespielt?", up: "👍 gespielt", down: "👎 gespielt"};
+    acts = `<button class="btn sm" data-w="st" data-id="${id}">${lbl[st]}</button>` + (st === "up" ? `<button class="btn sm" data-w="promote" data-id="${id}">→ ${it.cat === "proben" ? "Wunschliste" : "Kaufen"}</button>` : "");
+  } else {
+    acts = `<button class="btn sm" data-w="star" data-id="${id}" title="${star ? "Kein Sparziel mehr" : "Als Sparziel"}">${star ? "⭐" : "☆"}</button>`;
+    const want = w.want[it.id];
+    if (t === "groß" && !want) acts += `<button class="btn sm" data-w="want" data-id="${id}" title="48-Stunden-Regel starten">🛒 Kaufwunsch</button>`;
+    else if (t === "groß" && Date.now() - want < W48) acts += `<button class="btn sm" disabled>⏳ noch ${Math.ceil((W48 - (Date.now() - want)) / 3600e3)} h</button><button class="x" data-w="unwant" data-id="${id}" title="Kaufwunsch zurückziehen" aria-label="Kaufwunsch zurückziehen">✕</button>`;
+    else acts += `<button class="btn sm" data-w="buy" data-id="${id}">✓ Gekauft</button>`;
+  }
+  if (it.custom) acts += `<button class="x" data-w="del" data-id="${id}" aria-label="Entfernen">✕</button>`;
+  return `<li class="wi${star && !bought ? " st" : ""}${bought ? " bt" : ""}"><div class="wm${it.of ? " ex" : ""}"><b>${it.of ? "↳ " : ""}${esc(it.n)}</b><small>${esc(sub.filter(Boolean).join(" · "))}</small></div>
+    <div class="wa"><span><button type="button" class="pr${p == null ? " none" : ""}" data-w="price" data-id="${id}">${p == null ? "Preis?" : eur2(p)}</button><span class="tier">${t}</span></span>${acts}</div>${extra || ""}</li>`;
+}
+function renderWish(){
+  if (!state.extra) return;
+  const w = D.wish, all = wAll(), konto = state.extra.konto || 0;
+  const rest = find(state.ch, "Restgold")[1] || "–";
+  $("#wishKonto").innerHTML = `<span>🪙 Gold-Konto</span><span class="big2">${eur2(konto)}</span><span>Restgold diesen Monat: ${esc(rest)}</span><small>Übriges Gold sammelt sich ab Dezember 2026 hier an. Zusatz-Sparregel fürs Vermögen (je mehr ausgegeben, desto mehr sparen): noch offen, wird im Finanz-Chat festgelegt.</small>`;
+  const cnt = c => c === "star" ? w.star.filter(id => all[id] && !w.bought[id]).length : wItems(c).length;
+  $("#wishTabs").innerHTML = Object.entries(WCAT).map(([k, [n, ic]]) => `<button type="button" class="lt${k === wishCat ? " on" : ""}" data-wc="${k}">${ic} ${n} <small>${cnt(k)}</small></button>`).join("");
+  const q = $("#wishQ").value.trim().toLowerCase();
+  const match = it => !q || [it.n, it.b, it.of].filter(Boolean).join(" ").toLowerCase().includes(q);
+  let html = "";
+  if (wishCat === "star") {
+    let left = konto;
+    const goals = w.star.map(id => all[id]).filter(it => it && !w.bought[it.id] && match(it));
+    html = goals.map((it, i) => {
+      const p = wPrice(it), have = p ? Math.max(0, Math.min(p, left)) : 0; left -= have;
+      const bar = p ? `<div class="bar"><i style="width:${have / p * 100}%"></i></div><small>${have >= p ? "✓ Gold-Konto reicht" : `${eur2(have)} von ${eur2(p)} · fehlen ${eur2(p - have)}`} · Priorität ${i + 1} <button class="btn sm" data-w="up" data-id="${esc(it.id)}" aria-label="Höher priorisieren">▲</button><button class="btn sm" data-w="down" data-id="${esc(it.id)}" aria-label="Niedriger priorisieren">▼</button></small>` : `<small>Ohne Preis kein Balken: Preis antippen.</small>`;
+      return wRow(it, bar);
+    }).join("") || `<li class="wi"><div class="wm"><b>Noch keine Sparziele.</b><small>In den anderen Tabs mit ☆ markieren. Das Gold-Konto füllt die Ziele der Reihe nach.</small></div></li>`;
+    $("#wishMore").hidden = true;
+  } else {
+    const list = wItems(wishCat).map(x => ({...x, cat: wishCat})).filter(match).sort((a, b) => !!w.bought[a.id] - !!w.bought[b.id]);
+    html = list.slice(0, wishN).map(it => wRow(it)).join("") || `<li class="wi"><div class="wm"><b>Nichts gefunden.</b></div></li>`;
+    $("#wishMore").hidden = list.length <= wishN;
+    $("#wishMore").textContent = `Weitere ${Math.min(60, list.length - wishN)} anzeigen (${list.length} insgesamt)`;
+  }
+  $("#wishList").innerHTML = html;
+  const open = Object.values(all).filter(it => w.star.includes(it.id) && !w.bought[it.id]);
+  $("#wishInfo").textContent = `${open.length} Sparziele · ${Object.keys(w.bought).length} gekauft`;
+}
+$("#wishTabs").addEventListener("click", e => { const b = e.target.closest("[data-wc]"); if (!b) return; wishCat = b.dataset.wc; wishN = 60; renderWish(); });
+$("#wishQ").addEventListener("input", () => { wishN = 60; renderWish(); });
+$("#wishMore").onclick = () => { wishN += 60; renderWish(); };
+$("#wishAdd").addEventListener("submit", e => {
+  e.preventDefault();
+  const n = $("#waN").value.trim(); if (!n) return;
+  const p = parseFloat($("#waP").value), cat = $("#waC").value;
+  D.wish.custom.push({id: "c-" + uid(), cat, n, eur: p >= 0 ? p : null, src: "eigener Eintrag", custom: true});
+  $("#waN").value = ""; $("#waP").value = "";
+  wishCat = cat; save("Wunsch hinzugefügt");
+});
+$("#wishList").addEventListener("click", e => {
+  const b = e.target.closest("[data-w]"); if (!b || b.disabled) return;
+  const w = D.wish, it = wAll()[b.dataset.id]; if (!it) return;
+  const k = b.dataset.w, id = it.id;
+  if (k === "star") { w.star = w.star.includes(id) ? w.star.filter(x => x !== id) : [...w.star, id]; save(w.star.includes(id) ? "Sparziel: " + it.n : "Kein Sparziel mehr"); }
+  else if (k === "up" || k === "down") { const i = w.star.indexOf(id), j = k === "up" ? i - 1 : i + 1; if (i < 0 || j < 0 || j >= w.star.length) return; [w.star[i], w.star[j]] = [w.star[j], w.star[i]]; save(null); }
+  else if (k === "price") {
+    const cur = wPrice(it), v = prompt(`Preis für „${it.n}“ in Euro:`, cur != null ? String(cur).replace(".", ",") : ""); if (v === null) return;
+    const n = parseFloat(v.replace(",", ".")); if (v.trim() === "") delete w.price[id]; else if (n >= 0) w.price[id] = n; else return;
+    save("Preis gespeichert");
+  }
+  else if (k === "want") { w.want[id] = Date.now(); save("48 Stunden Bedenkzeit läuft. Danach kannst du kaufen."); }
+  else if (k === "unwant") { delete w.want[id]; save("Kaufwunsch zurückgezogen. Gut entschieden oder nur verschoben?"); }
+  else if (k === "buy") {
+    const p = wPrice(it), v = prompt(`Was hast du für „${it.n}“ bezahlt (€)?`, p != null ? String(p).replace(".", ",") : ""); if (v === null) return;
+    const amt = parseFloat(v.replace(",", ".")); if (!(amt >= 0)) return;
+    const konto = state.extra.konto || 0;
+    if (amt > konto && !confirm(`Dein Gold-Konto hat nur ${eur2(konto)}. Es fehlen ${eur2(amt - konto)}. Trotzdem als gekauft eintragen?`)) return;
+    D.spend.push({id: uid(), d: todayIso, what: it.n, cat: it.cat === "parfum" ? "Parfum" : "Sonstiges", amt, konto: true, wid: id});
+    w.bought[id] = todayIso; w.star = w.star.filter(x => x !== id); delete w.want[id];
+    save("Gekauft: " + it.n + " (vom Gold-Konto)");
+  }
+  else if (k === "unbuy") { if (!confirm(`Kauf von „${it.n}“ zurücknehmen? Das Geld geht zurück aufs Gold-Konto.`)) return; delete w.bought[id]; D.spend = D.spend.filter(s => s.wid !== id); save("Kauf zurückgenommen"); }
+  else if (k === "st") { const seq = it.cat === "proben" ? ["", "order", "up", "down"] : ["", "up", "down"], cur = w.st[id] || ""; w.st[id] = seq[(seq.indexOf(cur) + 1) % seq.length]; if (!w.st[id]) delete w.st[id]; save(null); }
+  else if (k === "promote") {
+    const cat = it.cat === "proben" ? "parfum" : "brett", nid = "c-" + id;
+    if (w.custom.some(x => x.id === nid)) { toast("Steht schon drauf."); return; }
+    w.custom.push({id: nid, cat, n: it.n, b: it.b, y: it.y, typ: it.typ, chf: it.chf, of: it.of, fit: it.fit, eur: null, src: it.cat === "proben" ? "von der Merkliste, Preis offen" : "", custom: true});
+    save(`„${it.n}“ steht jetzt bei ${cat === "parfum" ? "Parfums" : "Brettspiele"}`);
+  }
+  else if (k === "del") { if (!confirm(`„${it.n}“ entfernen?`)) return; w.custom = w.custom.filter(x => x.id !== id); w.star = w.star.filter(x => x !== id); save("Entfernt"); }
 });
 
 // ---------- Reihen (geordnete Listen, z. B. Marvel) ----------
@@ -1462,7 +1569,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "31";
+const VERSION = "32";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();

@@ -5,6 +5,7 @@ export const DEFAULT_SETTINGS = {
   baseGold: 25, cap: 150,
   goals: { Training: 2, Lernblock: 3, Vortrag: 1, Planung: 4 },
   jokerPerMonth: 2,
+  kontoStart: "2026-12", // ab diesem Monat sammelt sich Restgold im Gold-Konto
   streakGold: { konsum: 3, mundart: 1, planung: 1, bewegung: 1 },
   start: "2026-11-02", kombiXP: 15,
   dynFrom: "2026-12-21", goalMin: { Training: 1, Lernblock: 2, Vortrag: 1, Planung: 2 }, goalMax: { Training: 4, Lernblock: 6, Vortrag: 2, Planung: 7 },
@@ -124,6 +125,7 @@ export function normalize(D) {
     activeTitle: D.activeTitle || "",
     equip: { umhang: "", waffe: "", aura: "", pet: "", mount: "", ...(D.equip || {}) },
     buys: D.buys || [],
+    wish: { star: [], bought: {}, want: {}, price: {}, st: {}, custom: [], ...(D.wish || {}) },
     dq: D.dq || {}, ibosses: D.ibosses || [], wq: D.wq || {}, evDyn: D.evDyn || {}, evClaim: D.evClaim || {}, profile: D.profile || [], lib: D.lib || [], libGone: D.libGone || [], libUndo: D.libUndo || null, plans: D.plans || {}, reihen: D.reihen || {}, relics: D.relics || [],
     sync: { url: "", pub: "", priv: null, seen: [], plan: null, at: "", ...(D.sync || {}) },
     body: { weights: [], food: [], at: "", ...(D.body || {}) }
@@ -213,13 +215,21 @@ export function compute(Din, todayIso) {
   const skillRow = k => { const x = skillXP(k), l = Math.floor((1 + Math.sqrt(1 + 0.16 * x)) / 2); return [k, String(Math.round(x)), String(l), bar10((x - 25 * l * (l - 1)) / (50 * l))]; };
 
   // Gold im Monat
-  const gBase = weeks.filter(w => w.a >= monthStart && inMonth(w.a)).reduce((s, w) => s + w.gold, 0);
-  const gAct = log.filter(r => inMonth(r.d)).reduce((s, r) => s + r.gold, 0);
-  const gStreak = days.filter(x => inMonth(x.d)).reduce((s, x) => s + x.g, 0);
-  const gChest = D.chests.filter(c => inMonth(c.d)).reduce((s, c) => s + ((D.chestList.find(x => x.name === c.reward) || {}).gold || 0), 0)
-    + D.boxes.filter(b => inMonth(b.d)).reduce((s, b) => s + (Number(b.gold) || 0), 0);
-  const earned = Math.min(S.cap, gBase + gAct + gStreak + gChest);
-  const spent = spend.filter(s => inMonth(s.d)).reduce((s, x) => s + x.cost, 0);
+  // Gold eines Monats (ym = "2026-12"). Käufe aus dem Gold-Konto (Wunschliste, s.konto) zählen nicht ins Monatsbudget.
+  const goldOf = ym => {
+    const inM = d => d && d.slice(0, 7) === ym;
+    const gBase = weeks.filter(w => inM(w.a)).reduce((s, w) => s + w.gold, 0);
+    const gAct = log.filter(r => inM(r.d)).reduce((s, r) => s + r.gold, 0);
+    const gStreak = days.filter(x => inM(x.d)).reduce((s, x) => s + x.g, 0);
+    const gChest = D.chests.filter(c => inM(c.d)).reduce((s, c) => s + ((D.chestList.find(x => x.name === c.reward) || {}).gold || 0), 0)
+      + D.boxes.filter(b => inM(b.d)).reduce((s, b) => s + (Number(b.gold) || 0), 0);
+    return { gBase, gAct, gStreak, gChest, earned: Math.min(S.cap, gBase + gAct + gStreak + gChest), spent: spend.filter(s => inM(s.d) && !s.konto).reduce((s, x) => s + x.cost, 0) };
+  };
+  const { gBase, gAct, gStreak, gChest, earned, spent } = goldOf(today.slice(0, 7));
+  // Gold-Konto: Restgold aller Monate ab kontoStart sammelt sich an, minus Käufe aus dem Konto
+  let konto = 0;
+  for (let ym = S.kontoStart; ym <= today.slice(0, 7); ym = (([y, m]) => m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`)(ym.split("-").map(Number))) { const g = goldOf(ym); konto += g.earned - g.spent; }
+  konto -= spend.filter(s => s.konto).reduce((s, x) => s + x.cost, 0);
 
   // Streaks
   const td = dayOf[today] || {}, yd = dayOf[addDays(today, -1)] || {};
@@ -251,7 +261,7 @@ export function compute(Din, todayIso) {
     skillRow("Körper"), skillRow("Geist"), skillRow("Auftreten"), skillRow("Disziplin"),
     [], ["💰 Gold (Konsumbudget)"], ["Monat (änderbar)", today.slice(5, 7) + "." + today.slice(0, 4)],
     ["Basis-Gold aus Wochenzielen", eur(gBase)], ["Bonus aus Aktionen", eur(gAct)], ["Bonus aus Streaks", eur(gStreak)], ["Bonus aus Truhen", eur(gChest)],
-    ["Verdient (max. Obergrenze)", eur(earned)], ["Ausgegeben", eur(spent)], ["Restgold", eur(earned - spent), earned - spent < 0 ? "⚠️ Über Budget" : "✅ Im Rahmen"],
+    ["Verdient (max. Obergrenze)", eur(earned)], ["Ausgegeben", eur(spent)], ["Restgold", eur(earned - spent), earned - spent < 0 ? "⚠️ Über Budget" : "✅ Im Rahmen"], ["Gold-Konto", eur(konto)],
     [], ["🔥 Streaks"], ["", "Aktuell", "Rekord"],
     ["Konsumfrei", String(td.sk || 0), String(mx("sk"))],
     ["Mundart", String(curOr("sm")), String(mx("sm"))],
@@ -281,5 +291,5 @@ export function compute(Din, todayIso) {
   const ta = days.map(x => { const r = new Array(15).fill(""); r[0] = deOf(x.d); r[14] = fmt(x.kxp); return r; });
   const au = tasks.map(t => [t.t, deOf(t.due), t.frog ? "x" : "", String(t.moved || ""), deOf(t.done), fmt(t.xp), t.status]);
 
-  return { ch, wo, he, lo, ta, au, extra: { log, tasks, spend, days, weeks, badges, chestsAvail, boxEarned, bossWon: m.bossWon, totalXP, level: L, today } };
+  return { ch, wo, he, lo, ta, au, extra: { konto, log, tasks, spend, days, weeks, badges, chestsAvail, boxEarned, bossWon: m.bossWon, totalXP, level: L, today } };
 }
