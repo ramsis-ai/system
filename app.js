@@ -2,11 +2,11 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=24";
-import { renderBase, initBase } from "./base.js?v=24";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=24";
-import { makeKeys, fetchSync } from "./sync.js?v=24";
-import { REIHEN } from "./reihen.js?v=24";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=25";
+import { renderBase, initBase } from "./base.js?v=25";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=25";
+import { makeKeys, fetchSync } from "./sync.js?v=25";
+import { REIHEN } from "./reihen.js?v=25";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1276,7 +1276,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "24";
+const VERSION = "25";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
