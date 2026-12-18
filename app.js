@@ -2,11 +2,11 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=23";
-import { renderBase, initBase } from "./base.js?v=23";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=23";
-import { makeKeys, fetchSync } from "./sync.js?v=23";
-import { REIHEN } from "./reihen.js?v=23";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=24";
+import { renderBase, initBase } from "./base.js?v=24";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=24";
+import { makeKeys, fetchSync } from "./sync.js?v=24";
+import { REIHEN } from "./reihen.js?v=24";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -546,8 +546,8 @@ function renderReihen(){
   const R = list.find(x => x.id === reiheOpen);
   if (!R) { $("#reihen").innerHTML = chips; return; }
   const [done, all, n] = prog(R);
-  const main = R.strands.find(s => s.main) || R.strands[0], next = main.items.find(t => !done[t]);
-  $("#reihen").innerHTML = chips + `<div class="reihe"><div class="rh"><b>${R.icon} ${esc(R.name)}</b><span>${n}/${all.length}</span><div class="mini bar"><i style="width:${n / all.length * 100}%"></i></div><small>${next ? `Als Nächstes: <b>${esc(next)}</b> <button class="btn sm" data-rd="${esc(R.id)}" data-t="${esc(next)}">Geschaut ✓</button>` : "Hauptlinie geschafft!"}</small></div>
+  const main = R.strands.find(s => s.main) || R.strands[0], next = (R.seq ? all : main.items).find(t => !done[t]);
+  $("#reihen").innerHTML = chips + `<div class="reihe"><div class="rh"><b>${R.icon} ${esc(R.name)}</b><span>${n}/${all.length}</span><div class="mini bar"><i style="width:${n / all.length * 100}%"></i></div><small>${next ? `Als Nächstes: <b>${esc(next)}</b> <button class="btn sm" data-rd="${esc(R.id)}" data-t="${esc(next)}">${R.cats && R.cats.includes("buch") ? "Gelesen" : "Geschaut"} ✓</button>` : "Geschafft!"}</small></div>
     <p class="pnote">Reihenfolge: ${esc(R.order)}. Quelle: ${esc(R.src)}.</p>` + R.strands.map(s => `<h3 class="sq">${esc(s.name)} <small>${s.items.filter(t => done[t]).length}/${s.items.length}</small></h3><ol class="rl">${s.items.map(t => `<li class="${done[t] ? "done" : ""}${t === next ? " nx" : ""}" data-rd="${esc(R.id)}" data-t="${esc(t)}" role="button" tabindex="0"><span class="c">${done[t] ? "✓" : ""}</span>${esc(t)}</li>`).join("")}</ol>`).join("") + `</div>`;
 }
 $("#reihen").addEventListener("click", e => {
@@ -558,7 +558,7 @@ $("#reihen").addEventListener("click", e => {
     const st = D.reihen[R.id] ||= {done: {}};
     if (st.done[t]) { if (!confirm(`„${t}“ wieder als ungeschaut markieren?`)) return; delete st.done[t]; const i = D.log.findIndex(l => l.a === R.act && l.note === t); if (i >= 0) D.log.splice(i, 1); save("Zurückgesetzt"); return; }
     st.done[t] = todayIso; ensureAct(R.act); D.log.push({id: uid(), d: todayIso, a: R.act, n: 1, note: t});
-    const act = D.actions.find(a => a.name === R.act); save("Geschaut: " + t, act ? act.xp : 0); return;
+    const act = D.actions.find(a => a.name === R.act); save((R.cats && R.cats.includes("buch") ? "Gelesen: " : "Geschaut: ") + t, act ? act.xp : 0); return;
   }
   const h = e.target.closest("[data-ro]"); if (h) { reiheOpen = reiheOpen === h.dataset.ro ? null : h.dataset.ro; renderReihen(); }
 });
@@ -1058,7 +1058,7 @@ function libAct(it){
   if (it.cat === "spiel") return "Neues Brett- oder Kartenspiel gespielt";
   return null;
 }
-const LIBXP = {"Anime-Folge geschaut": ["Anime", 5, "Geist"], "Manga-Kapitel gelesen": ["Manga", 5, "Geist"], "Sachbuch gelesen (30 Min)": ["Lesen", 15, "Geist"], "Mentalist-Folge geschaut": ["Mentalist", 10, "Geist"], "Marvel-Film oder -Folge geschaut": ["Marvel", 10, "Geist"], "Neues Brett- oder Kartenspiel gespielt": ["Brettspiel", 15, "Geist"], "Parfum-Session (riechen, lernen, vergleichen)": ["Parfum", 15, "Geist"]};
+const LIBXP = {"Anime-Folge geschaut": ["Anime", 5, "Geist"], "Manga-Kapitel gelesen": ["Manga", 5, "Geist"], "Sachbuch gelesen (30 Min)": ["Lesen", 15, "Geist"], "Mentalist-Folge geschaut": ["Mentalist", 10, "Geist"], "Marvel-Film oder -Folge geschaut": ["Marvel", 10, "Geist"], "Warrior-Cats-Buch gelesen": ["Lesen", 30, "Geist"], "Neues Brett- oder Kartenspiel gespielt": ["Brettspiel", 15, "Geist"], "Parfum-Session (riechen, lernen, vergleichen)": ["Parfum", 15, "Geist"]};
 function ensureAct(a){ if (a && !D.actions.some(x => x.name === a) && LIBXP[a]) D.actions.push({name: a, skill: LIBXP[a][2], type: LIBXP[a][0], xp: LIBXP[a][1], gold: 0, hint: "Bibliothek", custom: true}); return a; }
 function mergeWatch(rows){
   const have = new Set([...D.lib.map(x => libKey(x.cat, x.title)), ...(D.libGone || [])]); let n = 0;
@@ -1276,7 +1276,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "23";
+const VERSION = "24";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
