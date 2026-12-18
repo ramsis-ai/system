@@ -2,11 +2,11 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=26";
-import { renderBase, initBase } from "./base.js?v=26";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=26";
-import { makeKeys, fetchSync } from "./sync.js?v=26";
-import { REIHEN } from "./reihen.js?v=26";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=27";
+import { renderBase, initBase } from "./base.js?v=27";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=27";
+import { makeKeys, fetchSync } from "./sync.js?v=27";
+import { REIHEN } from "./reihen.js?v=27";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -188,20 +188,45 @@ function renderSeason(){
   const stars = s.n;
   $("#pStars").innerHTML = "★".repeat(stars) + "<s>" + "★".repeat(Math.max(0, 3 - stars)) + "</s>";
   $("#pNote").textContent = s.on
-    ? `Prolog abgeschlossen mit Level ${s.prologLv}. Titel: „Der Erwachte“. Jedes Jahresende ein weiteres Erwachen.`
-    : `Prolog-Level jetzt: ${s.prologLv}. Am 01.01. wird es zu Prestige-Stern 1 und dem Titel „Der Erwachte“.`;
+    ? `Prolog abgeschlossen mit Level ${s.prologLv}. Titel: „Der Erwachte“. Jedes Jahresende ein weiteres Erwachen.${(D.relics || []).length ? " Relikte: " + relicLine() + "." : ""}`
+    : `Prolog-Level jetzt: ${s.prologLv}. Am 01.01. wird es zu Prestige-Stern 1 und dem Titel „Der Erwachte“, dazu wählst du ein erstes Relikt (dauerhafter Bonus).`;
   $("#pvBtn").hidden = s.real;
   $("#pvBtn").textContent = state.preview ? "Vorschau beenden" : "Vorschau: Erwachen ansehen";
   const key = "sys_awake_" + (2026 + s.n);
   let seen = false; try { seen = !!localStorage.getItem(key); } catch(e) {}
-  if (s.real && !seen) showAwake(s, key);
+  if (s.real && !$("#awake").classList.contains("on") && (!seen || !(D.relics || []).some(r => r.year === 2026 + s.n))) showAwake(s, key);
   return s;
 }
+// Relikte: dauerhafte Boni, je Erwachen eins wählbar
+const RELICS = {
+  joker: ["Relikt der Beständigkeit", "🕯️", "+1 Joker pro Monat für deine Streaks"],
+  gelehrt: ["Relikt des Gelehrten", "📜", "+10 % XP auf Lernblöcke"],
+  haendler: ["Relikt des Händlers", "⚖️", "+20 % Essenz aus allen Quellen"]
+};
+const relicN = id => (D.relics || []).filter(r => r.id === id).length;
+function addEssenz(n){ const got = Math.round(n * (1 + 0.2 * relicN("haendler"))); D.inv.essenz += got; return got; }
+function relicLine(){ return (D.relics || []).map(r => RELICS[r.id] ? `${RELICS[r.id][1]} ${RELICS[r.id][0]} (${r.year})` : "").filter(Boolean).join(" · "); }
 function showAwake(s, key){
-  $("#awBody").innerHTML = `<p class="sys" style="color:var(--ice);font-size:20px">[System] Saison ${2026 + s.n} beginnt.</p><p>Prolog abgeschlossen: <b>Level ${s.prologLv}</b>.</p><p>Belohnung: <b style="color:var(--gold)">Prestige-Stern ${s.n}</b> und der Titel <b>„Der Erwachte“</b>.</p><p style="color:var(--dim)">Deine Basis beginnt neu bei Rathaus 1. Gewohnheitstage, Errungenschaften und dein Gesamtlevel bleiben erhalten.</p>`;
+  const year = 2026 + s.n, has = (D.relics || []).some(r => r.year === year);
+  const offer = Object.keys(RELICS);
+  let pick = null;
+  $("#awBody").innerHTML = `<p class="sys" style="color:var(--ice);font-size:20px">[System] Saison ${year} beginnt.</p><p>Prolog abgeschlossen: <b>Level ${s.prologLv}</b>.</p><p>Belohnung: <b style="color:var(--gold)">Prestige-Stern ${s.n}</b> und der Titel <b>„Der Erwachte“</b>.</p>` +
+    (has ? `<p>Gewähltes Relikt: <b>${esc(relicLine())}</b></p>` : `<p><b>Wähle ein Relikt.</b> Es wirkt dauerhaft; mit jedem Erwachen kommt eins dazu.</p><div class="relics">${offer.map(id => `<button type="button" class="relic" data-relic="${id}"><span class="ri">${RELICS[id][1]}</span><b>${RELICS[id][0]}</b><small>${RELICS[id][2]}${relicN(id) ? " · hast du schon " + relicN(id) + "x" : ""}</small></button>`).join("")}</div>${key ? "" : `<p style="color:var(--dim)">Vorschau: Die Wahl wird erst am 01.01. gespeichert.</p>`}`) +
+    `<p style="color:var(--dim)">Deine Basis beginnt neu bei Rathaus 1. Gewohnheitstage, Errungenschaften und dein Gesamtlevel bleiben erhalten.</p>`;
+  const ok = $("#awOk");
+  ok.disabled = !has && !!key;
+  $("#awBody").querySelectorAll("[data-relic]").forEach(b => b.onclick = () => {
+    pick = b.dataset.relic;
+    $("#awBody").querySelectorAll("[data-relic]").forEach(x => x.classList.toggle("on", x === b));
+    ok.disabled = false;
+  });
   $("#awake").classList.add("on");
-  $("#awOk").onclick = () => { $("#awake").classList.remove("on"); if (key) { try { localStorage.setItem(key, "1"); } catch(e) {} } };
-  $("#awOk").focus();
+  ok.onclick = () => {
+    if (key && !has && pick) { D.relics = [...(D.relics || []), {id: pick, year, from: todayIso}]; save(RELICS[pick][0] + " gewählt"); }
+    $("#awake").classList.remove("on");
+    if (key && (has || pick)) { try { localStorage.setItem(key, "1"); } catch(e) {} }
+  };
+  ok.focus();
 }
 $("#pvBtn").addEventListener("click", () => {
   state.preview = !state.preview;
@@ -792,7 +817,7 @@ $("#cards").addEventListener("click", e => {
 function claim(x){
   const e = {id: uid(), d: todayIso, name: x.name, rarity: x.rarity, kind: x.kind, amount: x.amount};
   let note = x.name;
-  if (x.kind === "essenz") D.inv.essenz += Number(x.amount) || 0;
+  if (x.kind === "essenz") addEssenz(Number(x.amount) || 0);
   else if (x.kind === "seelen") D.inv.seelen += Number(x.amount) || 0;
   else if (x.kind === "gold") e.gold = Number(x.amount) || 0;
   else if (x.kind === "titel") { const t = titleName(x.name); if (D.inv.titles.includes(t)) { D.inv.seelen += 2; note = `${t} (doppelt, +2 Seelensteine)`; } else D.inv.titles.push(t); }
@@ -888,7 +913,7 @@ $("#evList").addEventListener("click", e => {
   if (!id) return;
   const ev = eventList().find(x => x.id === id); if (!ev || ev.claimed || ev.n < ev.need) return;
   D.evClaim[id] = {d: todayIso, ...ev.reward};
-  if (ev.reward.essenz) D.inv.essenz += ev.reward.essenz;
+  if (ev.reward.essenz) addEssenz(ev.reward.essenz);
   if (ev.reward.title && !D.inv.titles.includes(ev.reward.title)) D.inv.titles.push(ev.reward.title);
   save(null);
   celeQ.push([ev.name, "Event geschafft: " + [ev.reward.box ? ev.reward.box + " Lootbox" : "", ev.reward.essenz ? ev.reward.essenz + " Essenz" : "", ev.reward.title ? "Titel „" + ev.reward.title + "“" : ""].filter(Boolean).join(", "), true]);
@@ -927,7 +952,7 @@ function renderWeekly(){
 $("#wq").addEventListener("click", e => {
   if (!e.target.dataset.wqclaim) return;
   const w = weekQuest(); if (!w || !w.done || w.q.claimed) return;
-  w.q.claimed = true; D.inv.essenz += WQ_REWARD; save(null); fly(`+${WQ_REWARD} ✦ Essenz`, true);
+  w.q.claimed = true; const got = addEssenz(WQ_REWARD); save(null); fly(`+${got} ✦ Essenz`, true);
 });
 
 // ---------- Interessen-Boss des Monats ----------
@@ -1287,7 +1312,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "26";
+const VERSION = "27";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();

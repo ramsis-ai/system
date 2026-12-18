@@ -123,7 +123,7 @@ export function normalize(D) {
     inv: { essenz: 0, seelen: 0, titles: [], skins: [], deko: [], rewards: [], ...(D.inv || {}) },
     activeTitle: D.activeTitle || "",
     equip: { umhang: "", waffe: "", aura: "", ...(D.equip || {}) },
-    dq: D.dq || {}, ibosses: D.ibosses || [], wq: D.wq || {}, evDyn: D.evDyn || {}, evClaim: D.evClaim || {}, profile: D.profile || [], lib: D.lib || [], libGone: D.libGone || [], libUndo: D.libUndo || null, plans: D.plans || {}, reihen: D.reihen || {},
+    dq: D.dq || {}, ibosses: D.ibosses || [], wq: D.wq || {}, evDyn: D.evDyn || {}, evClaim: D.evClaim || {}, profile: D.profile || [], lib: D.lib || [], libGone: D.libGone || [], libUndo: D.libUndo || null, plans: D.plans || {}, reihen: D.reihen || {}, relics: D.relics || [],
     sync: { url: "", pub: "", priv: null, seen: [], plan: null, at: "", ...(D.sync || {}) },
     body: { weights: [], food: [], at: "", ...(D.body || {}) }
   };
@@ -139,7 +139,9 @@ export function compute(Din, todayIso) {
   // Log
   const log = D.log.filter(r => r.a).map(r => {
     const a = act[r.a], qty = (r.n === null || r.n === undefined || r.n === "") ? 1 : Number(r.n);
-    return { ...r, qty, skill: a ? a.skill : "?", type: a ? a.type : "", xp: a ? a.xp * qty : 0, gold: a ? a.gold * qty : 0 };
+    // Relikt des Gelehrten: +10 % XP auf Lernblöcke ab dem Tag der Wahl
+    const boost = a && a.type === "Lernblock" ? 1 + 0.1 * (D.relics || []).filter(x => x.id === "gelehrt" && r.d >= x.from).length : 1;
+    return { ...r, qty, skill: a ? a.skill : "?", type: a ? a.type : "", xp: a ? Math.round(a.xp * qty * boost) : 0, gold: a ? a.gold * qty : 0 };
   });
   const byDay = {};
   log.forEach(r => { (byDay[r.d] ||= []).push(r); });
@@ -254,7 +256,7 @@ export function compute(Din, todayIso) {
     ["Mundart", String(curOr("sm")), String(mx("sm"))],
     ["Tagesplanung", String(curOr("sp")), String(mx("sp"))],
     ["Bewegung (Sport oder Dehnen)", String(curOr("sb")), String(mx("sb"))],
-    ["Joker genutzt diesen Monat", `${days.filter(x => x.j && inMonth(x.d)).length} / ${S.jokerPerMonth}`],
+    ["Joker genutzt diesen Monat", `${days.filter(x => x.j && inMonth(x.d)).length} / ${S.jokerPerMonth + (D.relics || []).filter(x => x.id === "joker").length}`],
     ["🏆 Erfolge & Truhen"],
     ["Abzeichen freigeschaltet", `${badgeOk} / ${badges.length}`],
     ["Bosskämpfe bestanden", String(m.bossWon)],
