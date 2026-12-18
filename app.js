@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=33";
-import { renderBase, initBase } from "./base.js?v=33";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=33";
-import { makeKeys, fetchSync } from "./sync.js?v=33";
-import { REIHEN } from "./reihen.js?v=33";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=33";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=34";
+import { renderBase, initBase } from "./base.js?v=34";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=34";
+import { makeKeys, fetchSync } from "./sync.js?v=34";
+import { REIHEN } from "./reihen.js?v=34";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=34";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -816,40 +816,48 @@ $("#reihen").addEventListener("click", e => {
 });
 
 // ---------- Tagesplan (Morgenplanung und Tagesabschluss) ----------
-let dpEdit = false, dpClose = false;
+let dpEdit = false, dpClose = false, dpTom = false;
 const hasLog = (a, d) => D.log.some(x => x.a === a && x.d === d);
-function planOpts(sel){
+function planOpts(sel, day){
   const ex = state.extra; if (!ex) return "";
-  const rank = t => t.status.startsWith("⚠️") ? 0 : t.status.startsWith("🔴") ? 1 : t.due === todayIso ? 2 : 3;
+  const rank = t => t.status.startsWith("⚠️") ? 0 : t.status.startsWith("🔴") ? 1 : t.due === (day || todayIso) ? 2 : 3;
   const open = ex.tasks.filter(t => !t.done).sort((a, b) => rank(a) - rank(b) || (a.due || "9999").localeCompare(b.due || "9999"));
   return `<option value="">aus Aufgaben wählen …</option>` + open.slice(0, 40).map(t => `<option value="${esc(t.id)}"${t.id === sel ? " selected" : ""}>${rank(t) === 0 ? "⚠️ " : rank(t) === 1 ? "🔴 " : ""}${esc(t.t)}${t.due ? " · " + deOf(t.due).slice(0, 6) : ""}</option>`).join("");
 }
 function renderPlan(){
   const ex = state.extra; if (!ex) return;
-  const P = D.plans[todayIso], hour = new Date().getHours();
-  $("#dpDate").textContent = today;
-  if (!P || dpEdit) {
+  const hour = new Date().getHours(), tomIso = addDays(todayIso, 1), PT = D.plans[tomIso];
+  const day = dpTom ? tomIso : todayIso, P = D.plans[day];
+  $("#dpDate").textContent = dpTom ? "für morgen, " + deOf(tomIso) : today;
+  if (dpClose && !D.plans[todayIso]) {
+    $("#dpBody").innerHTML = `<div class="dpclose"><h3 class="sq">Tagesabschluss (1 Minute)</h3><p class="pnote">Heute gab es keinen Tagesplan. Ein Satz Rückblick reicht.</p><input class="in wide" id="dpRev" placeholder="Was hat heute geklappt? (1 Satz)"><div class="dpbtns"><button class="btn main" type="button" id="dpEnd">Tag abschließen</button><button class="btn sm" type="button" id="dpBack">Zurück</button></div></div>`;
+    return;
+  }
+  if (!P || dpEdit || dpTom) {
     const ids = P ? P.ids : [], warn = ex.tasks.filter(t => !t.done && t.status.startsWith("⚠️")).length;
-    const row = (i, lbl) => `<div class="dprow"><b>${lbl}</b><select class="in" id="dpF${i}" aria-label="Priorität ${i + 1}">${planOpts(ids[i])}</select><input class="in" id="dpN${i}" placeholder="oder neue Aufgabe für heute"></div>`;
-    $("#dpBody").innerHTML = `<p class="pnote">${hour < 12 ? "Guten Morgen. " : ""}2 Minuten: ein Frosch reicht, zwei weitere Prioritäten sind optional.</p>
+    const row = (i, lbl) => `<div class="dprow"><b>${lbl}</b><select class="in" id="dpF${i}" aria-label="Priorität ${i + 1}">${planOpts(ids[i], day)}</select><input class="in" id="dpN${i}" placeholder="oder neue Aufgabe für ${dpTom ? "morgen" : "heute"}"></div>`;
+    const closedToday = hasLog("Tagesabschluss gemacht", todayIso);
+    const extra = dpTom ? `<button class="btn sm" type="button" id="dpTomX">Abbrechen</button>`
+      : (P ? `<button class="btn sm" type="button" id="dpCancel">Abbrechen</button>` : "") + (!P && hour >= 15 ? (closedToday ? "" : `<button class="btn sm" type="button" id="dpClose">Tagesabschluss ohne Plan</button>`) + `<button class="btn sm" type="button" id="dpTomB">${PT ? "Plan für morgen ansehen" : "Morgen planen"}</button>` : "");
+    $("#dpBody").innerHTML = `<p class="pnote">${dpTom ? "Plan für morgen: Am Abend planen entlastet den Kopf. Morgen früh steht er hier und du startest direkt." : (hour < 12 ? "Guten Morgen. " : "") + "2 Minuten: ein Frosch reicht, zwei weitere Prioritäten sind optional."}</p>
       ${row(0, "🐸 Frosch")}
       <div class="dprow sub"><input class="in" id="dpStep" placeholder="Mini-Startschritt, z. B. Datei öffnen und 1 Satz schreiben" value="${esc(P ? P.step : "")}"><label>um <input class="in" type="time" id="dpTime" value="${esc(P ? P.time : "")}"></label></div>
       ${row(1, "2.")}${row(2, "3.")}
       ${warn ? `<p class="pnote">⚠️ ${warn} ${warn === 1 ? "Aufgabe wurde" : "Aufgaben wurden"} 3x verschoben. Nimm eine als Frosch, zerleg sie oder streich sie.</p>` : ""}
-      <div class="dpbtns"><button class="btn main" type="button" id="dpGo">${P ? "Plan speichern" : "Plan festlegen"}</button>${P ? `<button class="btn sm" type="button" id="dpCancel">Abbrechen</button>` : ""}</div>`;
+      <div class="dpbtns"><button class="btn main" type="button" id="dpGo">${P ? "Plan speichern" : dpTom ? "Plan für morgen festlegen" : "Plan festlegen"}</button>${extra}</div>`;
     return;
   }
   const tk = P.ids.map(id => ex.tasks.find(t => t.id === id)).filter(Boolean);
   const nDone = tk.filter(t => t.done).length;
   const li = (t, i) => `<li class="${t.done ? "done" : ""}"><span class="c">${t.done ? "✓" : ""}</span><span class="t">${i === 0 ? "🐸 " : ""}${esc(t.t)}${i === 0 && (P.step || P.time) ? `<br><small>Start: ${esc(P.step || "anfangen")}${P.time ? " · " + esc(P.time) + " Uhr" : ""}</small>` : ""}</span>${t.done ? `<span class="n">+${t.xp} XP</span>` : P.closed ? `<span class="n">${t.due > todayIso ? "→ " + deOf(t.due).slice(0, 6) : "offen"}</span>` : `<button class="btn sm" data-pd="${esc(t.id)}">Erledigt</button>`}</li>`;
-  let html = `<ul class="q">${tk.map(li).join("") || `<li><span class="c"></span><span class="t">Die geplanten Aufgaben gibt es nicht mehr.</span></li>`}</ul>`;
-  if (P.closed) html += `<p class="reward"><b>Tag abgeschlossen.</b> ${nDone} von ${tk.length} erledigt.${P.review ? ` „${esc(P.review)}“` : ""}</p>`;
+  let html = P.noPlan ? "" : `<ul class="q">${tk.map(li).join("") || `<li><span class="c"></span><span class="t">Die geplanten Aufgaben gibt es nicht mehr.</span></li>`}</ul>`;
+  if (P.closed) html += `<p class="reward"><b>Tag abgeschlossen.</b> ${P.noPlan ? "" : `${nDone} von ${tk.length} erledigt.`}${P.review ? ` „${esc(P.review)}“` : ""}</p><div class="dpbtns"><button class="btn${PT ? " sm" : " main"}" type="button" id="dpTomB">${PT ? "Plan für morgen ansehen" : "Morgen planen"}</button></div>`;
   else if (dpClose) {
     const rest = tk.filter(t => !t.done);
     html += `<div class="dpclose"><h3 class="sq">Tagesabschluss (1 Minute)</h3>${rest.map(t => `<div class="dprow"><span>${esc(t.t)}</span><select class="in" data-pc="${esc(t.id)}"><option value="tom">morgen weiter</option><option value="keep">offen lassen</option><option value="del">streichen</option></select></div>`).join("")}
       <input class="in wide" id="dpRev" placeholder="Was hat heute geklappt? (1 Satz)">
       <div class="dpbtns"><button class="btn main" type="button" id="dpEnd">Tag abschließen</button><button class="btn sm" type="button" id="dpBack">Zurück</button></div></div>`;
-  } else html += `<p class="reward">${nDone} von ${tk.length} erledigt.</p><div class="dpbtns"><button class="btn${hour >= 17 ? " main" : ""}" type="button" id="dpClose">Tagesabschluss${hour >= 17 ? " (jetzt dran)" : ""}</button><button class="btn sm" type="button" id="dpEditB">Plan ändern</button></div>`;
+  } else html += `<p class="reward">${nDone} von ${tk.length} erledigt.</p><div class="dpbtns"><button class="btn${hour >= 17 ? " main" : ""}" type="button" id="dpClose">Tagesabschluss${hour >= 17 ? " (jetzt dran)" : ""}</button><button class="btn sm" type="button" id="dpEditB">Plan ändern</button>${hour >= 15 ? `<button class="btn sm" type="button" id="dpTomB">${PT ? "Plan für morgen ansehen" : "Morgen planen"}</button>` : ""}</div>`;
   $("#dpBody").innerHTML = html;
 }
 $("#dpBody").addEventListener("click", e => {
@@ -859,21 +867,32 @@ $("#dpBody").addEventListener("click", e => {
   else if (id === "dpCancel") { dpEdit = false; renderPlan(); }
   else if (id === "dpClose") { dpClose = true; renderPlan(); }
   else if (id === "dpBack") { dpClose = false; renderPlan(); }
+  else if (id === "dpTomB") { dpTom = true; dpClose = false; renderPlan(); $("#dayplan").scrollIntoView({behavior: "smooth", block: "start"}); }
+  else if (id === "dpTomX") { dpTom = false; renderPlan(); }
   else if (id === "dpGo") {
-    const ids = [];
+    const ids = [], day = dpTom ? addDays(todayIso, 1) : todayIso;
     for (let i = 0; i < 3; i++) {
       const txt = $("#dpN" + i).value.trim(), sel = $("#dpF" + i).value;
-      if (txt) { const t = {id: uid(), t: txt, due: todayIso, frog: false, moved: 0, done: ""}; D.tasks.push(t); ids.push(t.id); }
+      if (txt) { const t = {id: uid(), t: txt, due: day, frog: false, moved: 0, done: ""}; D.tasks.push(t); ids.push(t.id); }
       else if (sel && !ids.includes(sel)) ids.push(sel);
       if (i === 0 && !ids.length) { toast("Wähl zuerst einen Frosch."); $("#dpF0").focus(); return; }
     }
     D.tasks.forEach(t => { if (!t.done && t.frog && t.id !== ids[0]) t.frog = false; });
     const f = D.tasks.find(t => t.id === ids[0]); if (f) f.frog = true;
-    const first = !D.plans[todayIso];
-    D.plans[todayIso] = {...(D.plans[todayIso] || {}), ids, step: $("#dpStep").value.trim(), time: $("#dpTime").value, at: new Date().toISOString()};
-    dpEdit = false;
-    if (!hasLog("Tagesplanung gemacht", todayIso)) { D.log.push({id: uid(), d: todayIso, a: "Tagesplanung gemacht", n: 1, note: "Tagesplan in der App"}); save("Tagesplan steht", 10); }
+    // Geplante Aufgaben ohne Frist (oder mit späterer) bekommen den Plantag als Frist
+    ids.forEach(x => { const t = D.tasks.find(y => y.id === x); if (t && (!t.due || t.due > day)) t.due = day; });
+    const first = !D.plans[day], wasTom = dpTom;
+    D.plans[day] = {...(D.plans[day] || {}), ids, step: $("#dpStep").value.trim(), time: $("#dpTime").value, at: new Date().toISOString()};
+    dpEdit = false; dpTom = false;
+    // Die Planung zählt für den geplanten Tag (Abendplanung = Tagesplanung für morgen)
+    if (!hasLog("Tagesplanung gemacht", day)) { D.log.push({id: uid(), d: day, a: "Tagesplanung gemacht", n: 1, note: wasTom ? "am Vorabend geplant" : "Tagesplan in der App"}); save(wasTom ? "Plan für morgen steht. Gute Nacht." : "Tagesplan steht", 10); }
     else save(first ? "Tagesplan steht" : "Plan gespeichert");
+  }
+  else if (id === "dpEnd" && !D.plans[todayIso]) {
+    const rev = $("#dpRev").value.trim(); dpClose = false;
+    D.plans[todayIso] = {ids: [], closed: true, review: rev, at: new Date().toISOString(), noPlan: true};
+    if (!hasLog("Tagesabschluss gemacht", todayIso)) { D.log.push({id: uid(), d: todayIso, a: "Tagesabschluss gemacht", n: 1, note: rev}); save("Tag abgeschlossen", 10); }
+    else save("Tag abgeschlossen");
   }
   else if (id === "dpEnd") {
     const P = D.plans[todayIso]; if (!P) return;
@@ -1641,7 +1660,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "33";
+const VERSION = "34";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
