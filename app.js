@@ -2,11 +2,11 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=28";
-import { renderBase, initBase } from "./base.js?v=28";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=28";
-import { makeKeys, fetchSync } from "./sync.js?v=28";
-import { REIHEN } from "./reihen.js?v=28";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=29";
+import { renderBase, initBase } from "./base.js?v=29";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=29";
+import { makeKeys, fetchSync } from "./sync.js?v=29";
+import { REIHEN } from "./reihen.js?v=29";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -512,6 +512,9 @@ function renderTasks(){
     return "";
   };
   $("#taskList").innerHTML = shown.map(t => `<li class="${t.status.startsWith("🔴") ? "od" : ""}"><div><div class="tt${t.frog ? " frog" : ""}">${esc(t.t)}${t.rep ? ` <small class="rep">🔁 ${REPS[t.rep] || ""}</small>` : ""}</div><div class="m">${t.due ? "Frist " + deOf(t.due) : "ohne Frist"}${t.moved ? " · " + t.moved + "x verschoben" : ""} · ${esc(t.status)}</div></div><div class="acts"><button class="btn sm" data-t="done" data-id="${esc(t.id)}" title="Erledigt">✓</button><button class="btn sm" data-t="move" data-id="${esc(t.id)}" title="Verschieben">Verschieben</button><button class="btn sm" data-t="rep" data-id="${esc(t.id)}" title="Wiederholen" aria-label="Wiederholen">🔁</button><button class="x" data-t="del" data-id="${esc(t.id)}" title="Streichen" aria-label="Streichen">✕</button></div>${panel(t)}</li>`).join("") || `<li><div class="m">Keine offenen Aufgaben.</div></li>`;
+  const nTidy = tidyGroups().length;
+  $("#tidyBtn").hidden = !nTidy;
+  $("#tidyBtn").textContent = `🧹 Aufräumen · ${nTidy} ${nTidy === 1 ? "Karte" : "Karten"}`;
   $("#taskMore").hidden = open.length <= 12;
   $("#taskMore").textContent = showAllTasks ? "Weniger anzeigen" : `Alle ${open.length} anzeigen`;
 }
@@ -559,6 +562,82 @@ $("#taskList").addEventListener("click", e => {
   }
   else if (k === "skip") { nextOf(t); D.tasks = D.tasks.filter(x => x.id !== t.id); taskUi = null; save("Diesmal ausgelassen"); }
   else if (k === "delall") { D.tasks = D.tasks.filter(x => x.id !== t.id); taskUi = null; save("Serie gelöscht"); }
+});
+
+// ---------- Aufräumen: überfällige Aufgaben als Karten ----------
+// Gleiche Aufgaben (gleicher Text) bilden eine Karte. Jede Wahl gilt für alle, danach bleibt höchstens eine.
+const REPL = {"1d": "täglich", "1w": "wöchentlich", "2w": "alle 2 Wochen", "1m": "monatlich"};
+let tidy = null; // {q: [[ids]], i, sub, undo: [], st: {done, due, rep, del, skip}}
+function tidyGroups(){
+  const ex = state.extra; if (!ex) return [];
+  const g = new Map();
+  ex.tasks.filter(t => !t.done && (t.due ? t.due < todayIso : t.status.startsWith("⚠️")))
+    .sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999"))
+    .forEach(t => { const k = t.t.trim().toLowerCase(); if (!g.has(k)) g.set(k, []); g.get(k).push(t.id); });
+  return [...g.values()].sort((a, b) => b.length - a.length);
+}
+const tidyTasks = ids => ids.map(id => D.tasks.find(t => t.id === id)).filter(t => t && !t.done);
+function openTidy(){
+  const q = tidyGroups(); if (!q.length) { toast("Nichts überfällig."); return; }
+  tidy = {q, i: 0, sub: "", undo: [], st: {done: 0, due: 0, rep: 0, del: 0, skip: 0}};
+  $("#tidy").classList.add("on"); renderTidy();
+}
+function closeTidy(){ tidy = null; $("#tidy").classList.remove("on"); renderTasks(); }
+function renderTidy(){
+  if (!tidy) return;
+  while (tidy.i < tidy.q.length && !tidyTasks(tidy.q[tidy.i]).length) tidy.i++;
+  const n = tidy.q.length, foot = (extra = "") => `<div class="tfoot">${tidy.undo.length ? `<button class="btn sm" data-ty="undo">↶ Rückgängig</button>` : "<span></span>"}${extra}<button class="btn sm" data-ty="close">Fertig</button></div>`;
+  if (tidy.i >= n) {
+    const s = tidy.st, left = tidyGroups().length;
+    $("#tidyCard").innerHTML = `<div class="tcard"><h3>Aufgeräumt ✓</h3><ul class="tsum">${[["✓ erledigt", s.done], ["📅 neue Frist", s.due], ["🔁 wiederkehrend", s.rep], ["✕ gestrichen", s.del], ["⏭ später", s.skip]].filter(x => x[1]).map(x => `<li>${x[0]}: <b>${x[1]}</b></li>`).join("")}</ul><p class="pnote">${left ? `Noch ${left} überfällig (übersprungen).` : "Keine überfälligen Aufgaben mehr. Die Frosch-Auswahl ist jetzt übersichtlich."}</p>${foot()}</div>`;
+    return;
+  }
+  const ts = tidyTasks(tidy.q[tidy.i]), t = ts[ts.length - 1], first = ts[0];
+  const since = first.due ? Math.round((new Date(todayIso) - new Date(first.due)) / 864e5) : 0;
+  const moved = Math.max(...ts.map(x => x.moved || 0)), anyRep = ts.some(x => x.rep);
+  const sub = tidy.sub === "due" ? `<div class="tsub">Neue Frist: <button class="btn sm" data-ty="due" data-n="1">Morgen</button><button class="btn sm" data-ty="due" data-n="3">In 3 Tagen</button><button class="btn sm" data-ty="due" data-n="7">In 1 Woche</button><input class="in" type="date" id="tyDate" min="${addDays(todayIso, 1)}" aria-label="Datum"><button class="btn sm" data-ty="due">OK</button></div>`
+    : tidy.sub === "rep" ? `<div class="tsub">Wiederholen: <select class="in" id="tyRep">${Object.entries(REPL).map(([k, l]) => `<option value="${k}"${k === (t.rep || "1d") ? " selected" : ""}>${l}</option>`).join("")}</select> ab <input class="in" type="date" id="tyStart" value="${todayIso}" aria-label="Start"><button class="btn sm" data-ty="rep">OK</button></div>`
+    : tidy.sub === "del" ? `<div class="tsub">Wiederkehrende Aufgabe: <button class="btn sm" data-ty="skipone">Nur diesmal auslassen</button><button class="btn sm" data-ty="delall">Ganze Serie löschen</button></div>` : "";
+  $("#tidyCard").innerHTML = `<div class="tcard">
+    <div class="tprog"><span>Karte ${tidy.i + 1} von ${n}</span><span>${tidy.st.done + tidy.st.due + tidy.st.rep + tidy.st.del} entschieden</span></div><div class="bar"><i style="width:${tidy.i / n * 100}%"></i></div>
+    <h3>${esc(t.t)}${t.rep ? ` <small class="rep">🔁 ${REPL[t.rep] || ""}</small>` : ""}</h3>
+    <p class="m">${first.due ? `Frist ${deOf(first.due)} · seit ${since} ${since === 1 ? "Tag" : "Tagen"} überfällig` : "ohne Frist"}${moved ? ` · ${moved}x verschoben` : ""}</p>
+    ${ts.length > 1 ? `<p class="pnote">⚠️ ${ts.length} gleiche Einträge. Deine Wahl gilt für alle, danach bleibt höchstens einer.${ts.length >= 3 && !anyRep ? " Tipp: wiederkehrend machen, dann staut sich das nicht mehr." : ""}</p>` : ""}
+    ${moved >= 3 ? `<p class="pnote">3x verschoben: Erledigen, kleiner machen oder streichen ist meist besser als noch eine Frist.</p>` : ""}
+    <div class="tacts"><button class="btn" data-ty="done">✓ Erledigt</button><button class="btn" data-ty="sub" data-s="due">📅 Neue Frist</button><button class="btn" data-ty="sub" data-s="rep">🔁 Wiederkehrend</button><button class="btn" data-ty="${anyRep ? "sub" : "del"}" data-s="del">✕ Streichen</button></div>
+    ${sub}${foot(`<button class="btn sm" data-ty="skip">⏭ Später</button>`)}</div>`;
+}
+$("#tidyBtn").onclick = openTidy;
+$("#tidy").addEventListener("keydown", e => { if (e.key === "Escape") closeTidy(); });
+$("#tidy").addEventListener("click", e => {
+  const b = e.target.closest("[data-ty]"); if (!b || !tidy) return;
+  const k = b.dataset.ty;
+  if (k === "close") return closeTidy();
+  if (k === "sub") { tidy.sub = tidy.sub === b.dataset.s ? "" : b.dataset.s; return renderTidy(); }
+  if (k === "skip") { tidy.st.skip++; tidy.i++; tidy.sub = ""; return renderTidy(); }
+  if (k === "undo") {
+    const u = tidy.undo.pop(); if (!u) return;
+    D.tasks = JSON.parse(u.tasks); tidy.i = u.i; tidy.st = u.st; tidy.sub = "";
+    save("Rückgängig"); return renderTidy();
+  }
+  const ts = tidyTasks(tidy.q[tidy.i]); if (!ts.length) return;
+  const t = ts[ts.length - 1], rest = new Set(ts.slice(0, -1).map(x => x.id));
+  let due = "";
+  if (k === "due") { const n = parseInt(b.dataset.n); due = n ? addDays(todayIso, n) : $("#tyDate").value; if (!due || due <= todayIso) { toast("Bitte ein Datum ab morgen wählen."); return; } }
+  if (k === "rep" && !$("#tyStart").value) { toast("Bitte ein Startdatum wählen."); return; }
+  tidy.undo.push({tasks: JSON.stringify(D.tasks), i: tidy.i, st: {...tidy.st}});
+  const drop = ids => { D.tasks = D.tasks.filter(x => !ids.has(x.id)); };
+  let msg = "", xp = 0;
+  if (k === "done") { t.done = todayIso; nextOf(t); drop(rest); tidy.st.done++; msg = "Erledigt: " + t.t; }
+  else if (k === "due") { t.due = due; t.moved = (t.moved || 0) + 1; drop(rest); tidy.st.due++; msg = "Neue Frist " + deOf(due); }
+  else if (k === "rep") { const v = $("#tyRep").value, st = $("#tyStart").value; t.rep = v; t.due = st; t.sched = st; t.moved = 0; drop(rest); tidy.st.rep++; msg = `Jetzt ${REPL[v]} ab ${deOf(st)}`; }
+  else if (k === "del" || k === "delall") { rest.add(t.id); drop(rest); tidy.st.del++; msg = k === "delall" ? "Serie gelöscht" : "Gestrichen"; }
+  else if (k === "skipone") { nextOf(t); rest.add(t.id); drop(rest); tidy.st.del++; msg = "Diesmal ausgelassen"; }
+  else return;
+  tidy.i++; tidy.sub = "";
+  save(msg);
+  if (k === "done") { const nt = state.extra.tasks.find(x => x.id === t.id); if (nt) fly(`+${nt.xp} XP`); }
+  renderTidy();
 });
 
 // ---------- Reihen (geordnete Listen, z. B. Marvel) ----------
@@ -1312,7 +1391,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "28";
+const VERSION = "29";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();

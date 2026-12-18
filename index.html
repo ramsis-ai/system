@@ -12,7 +12,7 @@
 <title>System Statusfenster</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=28">
+<link rel="stylesheet" href="style.css?v=29">
 </head>
 <body>
 
@@ -177,6 +177,7 @@
   <div class="panel">
     <h2>Aufgaben <small id="odCount"></small></h2>
     <div id="frog"></div>
+    <button class="btn" type="button" id="tidyBtn" hidden></button>
     <form id="taskForm" autocomplete="off">
       <input class="in t" type="text" id="tText" placeholder="Neue Aufgabe" required>
       <input class="in" type="date" id="tDue" aria-label="Frist">
@@ -271,6 +272,9 @@
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="fx" aria-live="polite"></div>
+<div id="tidy" role="dialog" aria-modal="true" aria-labelledby="tidyT">
+  <div class="tin"><div class="ck" id="tidyT">[ SYSTEM ] Aufräumen</div><div id="tidyCard"></div></div>
+</div>
 <div id="loot" role="dialog" aria-modal="true" aria-labelledby="lootT">
   <div class="lrays"></div><div id="lflash"></div>
   <div class="lin">
@@ -287,6 +291,6 @@
 </div>
 <div id="cele" role="dialog" aria-modal="true"><div class="rays"></div><div class="cbox"><div class="ck">[ SYSTEM ]</div><div class="ct" id="celeT"></div><div class="cs" id="celeS"></div><div class="tap">Antippen zum Schließen</div></div><div id="confetti"></div></div>
 
-<script type="module" src="app.js?v=28"></script>
+<script type="module" src="app.js?v=29"></script>
 </body>
 </html>

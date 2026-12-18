@@ -531,3 +531,21 @@ h3.sq{font-size:17px;color:var(--ice);margin:16px 0 8px}
 #awake .relic.on{border-color:var(--gold);box-shadow:0 0 12px rgba(255,200,80,.35)}
 #awOk:disabled{opacity:.4;cursor:not-allowed}
 @media (max-width:640px){#awake .relics{grid-template-columns:1fr}}
+
+/* Aufräumen (Karten für überfällige Aufgaben) */
+#tidyBtn{margin:6px 0 10px;border-color:#7a2335}
+#tidy{position:fixed;inset:0;z-index:95;display:none;place-items:center;background:radial-gradient(circle at 50% 35%,#10306acc,#02050cf2 70%);padding:16px}
+#tidy.on{display:grid}
+#tidy .tin{width:min(520px,100%)}
+#tidy .ck{font:700 18px Rajdhani,sans-serif;color:var(--dim);letter-spacing:.25em;margin-bottom:12px;text-align:center}
+#tidy .tcard{background:#06101f;border:1px solid #2a6bd0;border-radius:8px;padding:16px;box-shadow:0 0 24px #3fa9ff33;animation:tcin .25s ease-out}
+@keyframes tcin{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+#tidy .tprog{display:flex;justify-content:space-between;font-size:13px;color:var(--dim)}
+#tidy .tprog + .bar{margin:6px 0 12px}
+#tidy h3{margin:0 0 4px;font-size:20px;overflow-wrap:anywhere}
+#tidy .m{color:var(--red);font-size:14px;margin:0 0 10px}
+#tidy .tacts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+#tidy .tacts .btn{padding:12px 8px;font-size:16px}
+#tidy .tsub{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid #143763;font-size:14px;color:var(--dim)}
+#tidy .tfoot{display:flex;gap:6px;justify-content:space-between;flex-wrap:wrap;margin-top:14px}
+#tidy .tsum{list-style:none;padding:0;margin:8px 0;display:grid;gap:4px}
