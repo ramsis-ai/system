@@ -2,11 +2,11 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=25";
-import { renderBase, initBase } from "./base.js?v=25";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=25";
-import { makeKeys, fetchSync } from "./sync.js?v=25";
-import { REIHEN } from "./reihen.js?v=25";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=26";
+import { renderBase, initBase } from "./base.js?v=26";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=26";
+import { makeKeys, fetchSync } from "./sync.js?v=26";
+import { REIHEN } from "./reihen.js?v=26";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -538,24 +538,35 @@ $("#taskList").addEventListener("click", e => {
 
 // ---------- Reihen (geordnete Listen, z. B. Marvel) ----------
 let reiheOpen = null;
+// Gesehen-Status je Titel: "re" = schon gesehen, nochmal schauen; "skip" = schon gesehen, überspringen
+const SEEN = {"": ["", ""], re: ["🔁", "nochmal"], skip: ["⏭", "gesehen"]};
+const seenOf = (R, t) => { const st = (D.reihen[R.id] || {}).seen || {}; return t in st ? st[t] : (R.seen || {})[t] || ""; };
 function renderReihen(){
   const list = REIHEN.filter(R => (R.cats || ["film", "serie"]).includes(libCat));
   if (!list.length) { $("#reihen").innerHTML = ""; return; }
-  const prog = R => { const done = (D.reihen[R.id] || {}).done || {}, all = R.strands.flatMap(s => s.items); return [done, all, all.filter(t => done[t]).length]; };
-  const chips = `<div class="rchips"><span>Reihen:</span>${list.map(R => { const [, all, n] = prog(R); return `<button type="button" class="ls${reiheOpen === R.id ? " on" : ""}" data-ro="${R.id}">${R.icon} ${esc(R.name)} <small>${n}/${all.length}</small></button>`; }).join("")}</div>`;
+  const prog = R => { const done = (D.reihen[R.id] || {}).done || {}, all = R.strands.flatMap(s => s.items), act = all.filter(t => seenOf(R, t) !== "skip"); return [done, all, act, act.filter(t => done[t]).length]; };
+  const chips = `<div class="rchips"><span>Reihen:</span>${list.map(R => { const [, , act, n] = prog(R); return `<button type="button" class="ls${reiheOpen === R.id ? " on" : ""}" data-ro="${R.id}">${R.icon} ${esc(R.name)} <small>${n}/${act.length}</small></button>`; }).join("")}</div>`;
   const R = list.find(x => x.id === reiheOpen);
   if (!R) { $("#reihen").innerHTML = chips; return; }
-  const [done, all, n] = prog(R);
-  const main = R.strands.find(s => s.main) || R.strands[0], next = (R.seq ? all : main.items).find(t => !done[t]);
-  $("#reihen").innerHTML = chips + `<div class="reihe"><div class="rh"><b>${R.icon} ${esc(R.name)}</b><span>${n}/${all.length}</span><div class="mini bar"><i style="width:${n / all.length * 100}%"></i></div><small>${next ? `Als Nächstes: <b>${esc(next)}</b> <button class="btn sm" data-rd="${esc(R.id)}" data-t="${esc(next)}">${R.cats && R.cats.includes("buch") ? "Gelesen" : "Geschaut"} ✓</button>` : "Geschafft!"}</small></div>
-    <p class="pnote">Reihenfolge: ${esc(R.order)}. Quelle: ${esc(R.src)}.</p>` + R.strands.map(s => `<h3 class="sq">${esc(s.name)} <small>${s.items.filter(t => done[t]).length}/${s.items.length}</small></h3><ol class="rl">${s.items.map(t => `<li class="${done[t] ? "done" : ""}${t === next ? " nx" : ""}" data-rd="${esc(R.id)}" data-t="${esc(t)}" role="button" tabindex="0"><span class="c">${done[t] ? "✓" : ""}</span>${esc(t)}</li>`).join("")}</ol>`).join("") + `</div>`;
+  const [done, all, act, n] = prog(R);
+  const main = R.strands.find(s => s.main) || R.strands[0], next = (R.seq ? act : main.items.filter(t => act.includes(t))).find(t => !done[t]);
+  const verb = R.cats && R.cats.includes("buch") ? "Gelesen" : "Geschaut";
+  $("#reihen").innerHTML = chips + `<div class="reihe"><div class="rh"><b>${R.icon} ${esc(R.name)}</b><span>${n}/${act.length}</span><div class="mini bar"><i style="width:${act.length ? n / act.length * 100 : 100}%"></i></div><small>${next ? `Als Nächstes: <b>${esc(next)}</b>${seenOf(R, next) === "re" ? " <em>(nochmal)</em>" : ""} <button class="btn sm" data-rd="${esc(R.id)}" data-t="${esc(next)}">${verb} ✓</button>` : "Geschafft!"}</small></div>
+    <p class="pnote">Reihenfolge: ${esc(R.order)}. Quelle: ${esc(R.src)}. Mit dem kleinen Knopf rechts markierst du, was du schon kennst: 🔁 nochmal schauen, ⏭ überspringen.</p>` + R.strands.map(s => `<h3 class="sq">${esc(s.name)} <small>${s.items.filter(t => done[t]).length}/${s.items.length}</small></h3><ol class="rl">${s.items.map(t => { const sv = seenOf(R, t); return `<li class="${done[t] ? "done" : ""}${sv === "skip" && !done[t] ? " skip" : ""}${t === next ? " nx" : ""}" data-rd="${esc(R.id)}" data-t="${esc(t)}" role="button" tabindex="0"><span class="c">${done[t] ? "✓" : ""}</span><span class="rt">${esc(t)}</span><button type="button" class="rs" data-rs="${esc(R.id)}" data-t="${esc(t)}" title="Schon gesehen?" aria-label="Gesehen-Status ändern">${SEEN[sv][0] ? SEEN[sv][0] + " " + SEEN[sv][1] : "👁"}</button></li>`; }).join("")}</ol>`).join("") + `</div>`;
 }
 $("#reihen").addEventListener("click", e => {
+  const r = e.target.closest("[data-rs]");
+  if (r) {
+    e.stopPropagation();
+    const R = REIHEN.find(x => x.id === r.dataset.rs), t = r.dataset.t, st = D.reihen[R.id] ||= {done: {}};
+    st.seen ||= {}; const cur = seenOf(R, t); st.seen[t] = cur === "" ? "re" : cur === "re" ? "skip" : "";
+    save(st.seen[t] === "re" ? "Schon gesehen, kommt nochmal dran" : st.seen[t] === "skip" ? "Schon gesehen, wird übersprungen" : "Als neu markiert"); return;
+  }
   const d = e.target.closest("[data-rd]");
   if (d) {
     e.stopPropagation();
     const R = REIHEN.find(x => x.id === d.dataset.rd), t = d.dataset.t;
-    const st = D.reihen[R.id] ||= {done: {}};
+    const st = D.reihen[R.id] ||= {done: {}}; st.done ||= {};
     if (st.done[t]) { if (!confirm(`„${t}“ wieder als ungeschaut markieren?`)) return; delete st.done[t]; const i = D.log.findIndex(l => l.a === R.act && l.note === t); if (i >= 0) D.log.splice(i, 1); save("Zurückgesetzt"); return; }
     st.done[t] = todayIso; ensureAct(R.act); D.log.push({id: uid(), d: todayIso, a: R.act, n: 1, note: t});
     const act = D.actions.find(a => a.name === R.act); save((R.cats && R.cats.includes("buch") ? "Gelesen: " : "Geschaut: ") + t, act ? act.xp : 0); return;
@@ -1058,7 +1069,7 @@ function libAct(it){
   if (it.cat === "spiel") return "Neues Brett- oder Kartenspiel gespielt";
   return null;
 }
-const LIBXP = {"Anime-Folge geschaut": ["Anime", 5, "Geist"], "Manga-Kapitel gelesen": ["Manga", 5, "Geist"], "Sachbuch gelesen (30 Min)": ["Lesen", 15, "Geist"], "Mentalist-Folge geschaut": ["Mentalist", 10, "Geist"], "Marvel-Film oder -Folge geschaut": ["Marvel", 10, "Geist"], "Warrior-Cats-Buch gelesen": ["Lesen", 30, "Geist"], "Neues Brett- oder Kartenspiel gespielt": ["Brettspiel", 15, "Geist"], "Parfum-Session (riechen, lernen, vergleichen)": ["Parfum", 15, "Geist"]};
+const LIBXP = {"Anime-Folge geschaut": ["Anime", 5, "Geist"], "Manga-Kapitel gelesen": ["Manga", 5, "Geist"], "Sachbuch gelesen (30 Min)": ["Lesen", 15, "Geist"], "Mentalist-Folge geschaut": ["Mentalist", 10, "Geist"], "Marvel-Film oder -Folge geschaut": ["Marvel", 10, "Geist"], "Warrior-Cats-Buch gelesen": ["Lesen", 30, "Geist"], "Reihen-Film oder -Staffel geschaut": ["Film", 10, "Geist"], "Neues Brett- oder Kartenspiel gespielt": ["Brettspiel", 15, "Geist"], "Parfum-Session (riechen, lernen, vergleichen)": ["Parfum", 15, "Geist"]};
 function ensureAct(a){ if (a && !D.actions.some(x => x.name === a) && LIBXP[a]) D.actions.push({name: a, skill: LIBXP[a][2], type: LIBXP[a][0], xp: LIBXP[a][1], gold: 0, hint: "Bibliothek", custom: true}); return a; }
 function mergeWatch(rows){
   const have = new Set([...D.lib.map(x => libKey(x.cat, x.title)), ...(D.libGone || [])]); let n = 0;
@@ -1276,7 +1287,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "25";
+const VERSION = "26";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
