@@ -503,3 +503,18 @@ h3.sq{font-size:17px;color:var(--ice);margin:16px 0 8px}
 #taskList li .tui{grid-column:1/-1;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--dim);padding-top:6px;border-top:1px solid #143763}
 #taskList li .tui .qty{width:64px}
 #taskList li .rep{color:var(--ice);font-size:12px}
+/* Reihen */
+#reihen{margin:0 0 14px}
+#reihen .reihe{border:1px solid #143763;background:#06101f;border-radius:4px;padding:10px 12px;margin-bottom:8px}
+#reihen .rh{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;cursor:pointer}
+#reihen .rh b{font-family:Rajdhani,sans-serif;font-size:18px}
+#reihen .rh .mini,#reihen .rh small{grid-column:1/-1}
+#reihen .rh small{color:var(--dim);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#reihen .rh small b{color:var(--ink);font-size:15px;font-family:Inter,sans-serif}
+#reihen ol.rl{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:4px}
+#reihen ol.rl li{display:flex;gap:10px;align-items:center;padding:5px 8px;border-radius:3px;cursor:pointer;font-size:14px}
+#reihen ol.rl li:hover{background:#0a1a33}
+#reihen ol.rl li .c{width:18px;height:18px;border:2px solid var(--blue);border-radius:3px;display:grid;place-items:center;font-size:12px;color:var(--bg);flex:none}
+#reihen ol.rl li.done{color:var(--dim)}
+#reihen ol.rl li.done .c{background:var(--ok);border-color:var(--ok)}
+#reihen ol.rl li.nx{border:1px solid var(--ice)}

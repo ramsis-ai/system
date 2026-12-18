@@ -2,10 +2,11 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=21";
-import { renderBase, initBase } from "./base.js?v=21";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=21";
-import { makeKeys, fetchSync } from "./sync.js?v=21";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=22";
+import { renderBase, initBase } from "./base.js?v=22";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=22";
+import { makeKeys, fetchSync } from "./sync.js?v=22";
+import { REIHEN } from "./reihen.js?v=22";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -326,6 +327,7 @@ function render(){
   renderConn();
   renderRestore();
   renderLib();
+  renderReihen();
   if (!lastSync && loaded && D.sync.url) setTimeout(() => syncNow(false), 500);
   if (dqDirty && serverSeen && safeToWrite()) { dqDirty = false; setDoc(ref, { data: JSON.stringify(D), updated: serverTimestamp(), v: 1 }, { merge: true }).catch(() => {}); }
 }
@@ -533,6 +535,31 @@ $("#taskList").addEventListener("click", e => {
   }
   else if (k === "skip") { nextOf(t); D.tasks = D.tasks.filter(x => x.id !== t.id); taskUi = null; save("Diesmal ausgelassen"); }
   else if (k === "delall") { D.tasks = D.tasks.filter(x => x.id !== t.id); taskUi = null; save("Serie gelöscht"); }
+});
+
+// ---------- Reihen (geordnete Listen, z. B. Marvel) ----------
+let reiheOpen = null;
+function renderReihen(){
+  $("#reihen").innerHTML = REIHEN.map(R => {
+    const done = (D.reihen[R.id] || {}).done || {};
+    const all = R.strands.flatMap(s => s.items), n = all.filter(t => done[t]).length;
+    const main = R.strands.find(s => s.main) || R.strands[0], next = main.items.find(t => !done[t]);
+    const open = reiheOpen === R.id;
+    return `<div class="reihe${open ? " open" : ""}"><div class="rh" data-ro="${R.id}" role="button" tabindex="0"><b>${R.icon} ${esc(R.name)}</b><span>${n}/${all.length}</span><div class="mini bar"><i style="width:${n / all.length * 100}%"></i></div><small>${next ? `Als Nächstes: <b>${esc(next)}</b>` : "Hauptlinie geschafft!"}${next ? ` <button class="btn sm" data-rd="${esc(R.id)}" data-t="${esc(next)}">Geschaut ✓</button>` : ""}</small></div>
+      ${open ? `<p class="pnote">Reihenfolge: ${esc(R.order)}. Quelle: ${esc(R.src)}.</p>` + R.strands.map(s => `<h3 class="sq">${esc(s.name)} <small>${s.items.filter(t => done[t]).length}/${s.items.length}</small></h3><ol class="rl">${s.items.map(t => `<li class="${done[t] ? "done" : ""}${t === next ? " nx" : ""}" data-rd="${esc(R.id)}" data-t="${esc(t)}" role="button" tabindex="0"><span class="c">${done[t] ? "✓" : ""}</span>${esc(t)}</li>`).join("")}</ol>`).join("") : ""}</div>`;
+  }).join("");
+}
+$("#reihen").addEventListener("click", e => {
+  const d = e.target.closest("[data-rd]");
+  if (d) {
+    e.stopPropagation();
+    const R = REIHEN.find(x => x.id === d.dataset.rd), t = d.dataset.t;
+    const st = D.reihen[R.id] ||= {done: {}};
+    if (st.done[t]) { if (!confirm(`„${t}“ wieder als ungeschaut markieren?`)) return; delete st.done[t]; const i = D.log.findIndex(l => l.a === R.act && l.note === t); if (i >= 0) D.log.splice(i, 1); save("Zurückgesetzt"); return; }
+    st.done[t] = todayIso; ensureAct(R.act); D.log.push({id: uid(), d: todayIso, a: R.act, n: 1, note: t});
+    const act = D.actions.find(a => a.name === R.act); save("Geschaut: " + t, act ? act.xp : 0); return;
+  }
+  const h = e.target.closest("[data-ro]"); if (h) { reiheOpen = reiheOpen === h.dataset.ro ? null : h.dataset.ro; renderReihen(); }
 });
 
 // ---------- Tagesplan (Morgenplanung und Tagesabschluss) ----------
@@ -1247,7 +1274,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "21";
+const VERSION = "22";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
