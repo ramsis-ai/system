@@ -518,3 +518,5 @@ h3.sq{font-size:17px;color:var(--ice);margin:16px 0 8px}
 #reihen ol.rl li.done{color:var(--dim)}
 #reihen ol.rl li.done .c{background:var(--ok);border-color:var(--ok)}
 #reihen ol.rl li.nx{border:1px solid var(--ice)}
+#reihen .rchips{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0;font-size:14px;color:var(--dim)}
+#reihen .rh{cursor:default}

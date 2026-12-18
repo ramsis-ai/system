@@ -2,11 +2,11 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=22";
-import { renderBase, initBase } from "./base.js?v=22";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=22";
-import { makeKeys, fetchSync } from "./sync.js?v=22";
-import { REIHEN } from "./reihen.js?v=22";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=23";
+import { renderBase, initBase } from "./base.js?v=23";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=23";
+import { makeKeys, fetchSync } from "./sync.js?v=23";
+import { REIHEN } from "./reihen.js?v=23";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -327,7 +327,6 @@ function render(){
   renderConn();
   renderRestore();
   renderLib();
-  renderReihen();
   if (!lastSync && loaded && D.sync.url) setTimeout(() => syncNow(false), 500);
   if (dqDirty && serverSeen && safeToWrite()) { dqDirty = false; setDoc(ref, { data: JSON.stringify(D), updated: serverTimestamp(), v: 1 }, { merge: true }).catch(() => {}); }
 }
@@ -540,14 +539,16 @@ $("#taskList").addEventListener("click", e => {
 // ---------- Reihen (geordnete Listen, z. B. Marvel) ----------
 let reiheOpen = null;
 function renderReihen(){
-  $("#reihen").innerHTML = REIHEN.map(R => {
-    const done = (D.reihen[R.id] || {}).done || {};
-    const all = R.strands.flatMap(s => s.items), n = all.filter(t => done[t]).length;
-    const main = R.strands.find(s => s.main) || R.strands[0], next = main.items.find(t => !done[t]);
-    const open = reiheOpen === R.id;
-    return `<div class="reihe${open ? " open" : ""}"><div class="rh" data-ro="${R.id}" role="button" tabindex="0"><b>${R.icon} ${esc(R.name)}</b><span>${n}/${all.length}</span><div class="mini bar"><i style="width:${n / all.length * 100}%"></i></div><small>${next ? `Als Nächstes: <b>${esc(next)}</b>` : "Hauptlinie geschafft!"}${next ? ` <button class="btn sm" data-rd="${esc(R.id)}" data-t="${esc(next)}">Geschaut ✓</button>` : ""}</small></div>
-      ${open ? `<p class="pnote">Reihenfolge: ${esc(R.order)}. Quelle: ${esc(R.src)}.</p>` + R.strands.map(s => `<h3 class="sq">${esc(s.name)} <small>${s.items.filter(t => done[t]).length}/${s.items.length}</small></h3><ol class="rl">${s.items.map(t => `<li class="${done[t] ? "done" : ""}${t === next ? " nx" : ""}" data-rd="${esc(R.id)}" data-t="${esc(t)}" role="button" tabindex="0"><span class="c">${done[t] ? "✓" : ""}</span>${esc(t)}</li>`).join("")}</ol>`).join("") : ""}</div>`;
-  }).join("");
+  const list = REIHEN.filter(R => (R.cats || ["film", "serie"]).includes(libCat));
+  if (!list.length) { $("#reihen").innerHTML = ""; return; }
+  const prog = R => { const done = (D.reihen[R.id] || {}).done || {}, all = R.strands.flatMap(s => s.items); return [done, all, all.filter(t => done[t]).length]; };
+  const chips = `<div class="rchips"><span>Reihen:</span>${list.map(R => { const [, all, n] = prog(R); return `<button type="button" class="ls${reiheOpen === R.id ? " on" : ""}" data-ro="${R.id}">${R.icon} ${esc(R.name)} <small>${n}/${all.length}</small></button>`; }).join("")}</div>`;
+  const R = list.find(x => x.id === reiheOpen);
+  if (!R) { $("#reihen").innerHTML = chips; return; }
+  const [done, all, n] = prog(R);
+  const main = R.strands.find(s => s.main) || R.strands[0], next = main.items.find(t => !done[t]);
+  $("#reihen").innerHTML = chips + `<div class="reihe"><div class="rh"><b>${R.icon} ${esc(R.name)}</b><span>${n}/${all.length}</span><div class="mini bar"><i style="width:${n / all.length * 100}%"></i></div><small>${next ? `Als Nächstes: <b>${esc(next)}</b> <button class="btn sm" data-rd="${esc(R.id)}" data-t="${esc(next)}">Geschaut ✓</button>` : "Hauptlinie geschafft!"}</small></div>
+    <p class="pnote">Reihenfolge: ${esc(R.order)}. Quelle: ${esc(R.src)}.</p>` + R.strands.map(s => `<h3 class="sq">${esc(s.name)} <small>${s.items.filter(t => done[t]).length}/${s.items.length}</small></h3><ol class="rl">${s.items.map(t => `<li class="${done[t] ? "done" : ""}${t === next ? " nx" : ""}" data-rd="${esc(R.id)}" data-t="${esc(t)}" role="button" tabindex="0"><span class="c">${done[t] ? "✓" : ""}</span>${esc(t)}</li>`).join("")}</ol>`).join("") + `</div>`;
 }
 $("#reihen").addEventListener("click", e => {
   const d = e.target.closest("[data-rd]");
@@ -1097,6 +1098,7 @@ function renderLib(){
       </div>` : ""}</li>`;
   }).join("") || `<li class="li"><small class="pnote">Nichts gefunden.</small></li>`;
   const done = all.filter(x => x.cat === libCat && x.status === "fertig").length, dabei = all.filter(x => x.cat === libCat && x.status === "dabei").length;
+  renderReihen();
   $("#libInfo").textContent = `${all.length} Einträge · ${LIBCAT[libCat][0]}: ${dabei} dabei, ${done} fertig`;
 }
 const seCat = x => x.cat === "anime" || x.cat === "serie";
@@ -1274,7 +1276,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "22";
+const VERSION = "23";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
