@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=32";
-import { renderBase, initBase } from "./base.js?v=32";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=32";
-import { makeKeys, fetchSync } from "./sync.js?v=32";
-import { REIHEN } from "./reihen.js?v=32";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=32";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=33";
+import { renderBase, initBase } from "./base.js?v=33";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=33";
+import { makeKeys, fetchSync } from "./sync.js?v=33";
+import { REIHEN } from "./reihen.js?v=33";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=33";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -103,8 +103,17 @@ async function save(msg, xp, force) {
   catch (e) { toast("Speichern fehlgeschlagen: " + (e.code || e.message)); }
 }
 
-let tt = null;
-function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => el.classList.remove("on"), 2200); }
+let tt = null, undoFn = null;
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.remove("act"); undoFn = null; el.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => el.classList.remove("on"), 2200); }
+// Rückgängig: Stand vor der Änderung (snap = JSON von D) wird 6 Sekunden lang angeboten.
+function offerUndo(msg, snap){
+  const el = $("#toast");
+  el.innerHTML = `<span>${esc(msg)}</span> <button type="button" class="btn sm" id="undoBtn">↶ Rückgängig</button>`;
+  el.classList.add("on", "act"); clearTimeout(tt);
+  undoFn = () => { D = normalize(JSON.parse(snap)); save("Rückgängig gemacht"); };
+  tt = setTimeout(() => { el.classList.remove("on", "act"); undoFn = null; }, 6000);
+}
+$("#toast").addEventListener("click", e => { if (e.target.id === "undoBtn" && undoFn) { const f = undoFn; undoFn = null; f(); } });
 
 // ---------- Erfolgs-Animationen ----------
 let lastDaily = null;
@@ -299,14 +308,14 @@ function render(){
   // Tägliche Quest (antippen = eintragen)
   const todays = state.lo.filter(x => (x[0]||"").trim() === today).map(x => (x[1]||"").trim());
   const DQ = dailyFor(todayIso, loaded);
-  const dq = DQ.map(([t,f,a,fix,k]) => [t, todays.some(f), a, fix]);
+  const dq = DQ.map(([t,f,a,fix,k]) => [t, todays.some(f), a, fix]); dqNow = DQ;
   const dDone = dq.filter(d => d[1]).length;
   const just = new Set(dq.filter((d, i) => d[1] && lastDaily && !lastDaily[i]).map(d => d[0]));
   lastDaily = dq.map(d => d[1]);
   state.dDone = dDone;
   $("#dqDate").textContent = today;
-  $("#daily").innerHTML = dq.map(([t,ok,a,fix]) => `<li class="${ok?"done":""}${just.has(t)?" just":""}" data-a="${esc(a)}" ${ok?"":`role="button" tabindex="0" title="Antippen zum Abhaken"`}><span class="c">${ok?"✓":""}</span><span class="t">${esc(t)}${fix ? "" : ` <small class="rot">heute</small>`}</span><span class="n">${ok?"1/1":"0/1"}</span></li>`).join("");
-  $("#dqNote").innerHTML = dDone === DAILY_N ? "<b>Quest abgeschlossen.</b> Alle täglichen Aufgaben erledigt." : `${dDone} von ${DAILY_N} erledigt. Zwei Quests sind fest, drei wechseln täglich (bevorzugt, was länger liegen geblieben ist). Antippen zum Abhaken.`;
+  $("#daily").innerHTML = dq.map(([t,ok,a,fix], i) => `<li class="${ok?"done":""}${just.has(t)?" just":""}" data-a="${esc(a)}" data-i="${i}" role="button" tabindex="0" title="${ok ? "Antippen zum Zurücknehmen" : "Antippen zum Abhaken"}"><span class="c">${ok?"✓":""}</span><span class="t">${esc(t)}${fix ? "" : ` <small class="rot">heute</small>`}</span><span class="n">${ok?"1/1":"0/1"}</span></li>`).join("");
+  $("#dqNote").innerHTML = dDone === DAILY_N ? "<b>Quest abgeschlossen.</b> Alle täglichen Aufgaben erledigt." : `${dDone} von ${DAILY_N} erledigt. Zwei Quests sind fest, drei wechseln täglich (bevorzugt, was länger liegen geblieben ist). Antippen zum Abhaken, Erledigtes antippen zum Zurücknehmen.`;
 
   // Bosskampf
   const wk = state.wo.slice(1).find(x => { const a = toDate(x[0]), b = toDate(x[1]); const d = new Date(now.getFullYear(), now.getMonth(), now.getDate()); return a && b && d >= a && d <= b; }) || [];
@@ -464,9 +473,9 @@ $("#actRows").addEventListener("click", e => {
 });
 function addLog(a, d, n, note){
   const act = D.actions.find(x => x.name === a);
-  const xp = Math.round((act ? act.xp : 0) * (n || 1) * 10) / 10;
+  const xp = Math.round((act ? act.xp : 0) * (n || 1) * 10) / 10, snap = JSON.stringify(D);
   D.log.push({id: uid(), d, a, n, note: note || ""});
-  save(a, xp);
+  save(null, xp); offerUndo(a + " eingetragen", snap);
 }
 $("#agroups").addEventListener("click", e => {
   const b = e.target.closest(".abtn"); if (!b) return;
@@ -477,7 +486,7 @@ $("#agroups").addEventListener("click", e => {
 $("#dayList").addEventListener("click", e => {
   const id = e.target.dataset.del; if (!id) return;
   const r = D.log.find(x => x.id === id);
-  if (r && confirm(`Eintrag „${r.a}“ löschen?`)) { D.log = D.log.filter(x => x.id !== id); save("Eintrag gelöscht"); }
+  if (r && confirm(`Eintrag „${r.a}“ löschen?`)) { const snap = JSON.stringify(D); D.log = D.log.filter(x => x.id !== id); save(null); offerUndo("Eintrag gelöscht", snap); }
 });
 $("#eDate").addEventListener("change", renderEntry);
 $("#eJoker").addEventListener("change", e => {
@@ -485,8 +494,17 @@ $("#eJoker").addEventListener("change", e => {
   D.jokers = e.target.checked ? [...new Set([...D.jokers, d])] : D.jokers.filter(x => x !== d);
   save(e.target.checked ? "Joker gesetzt" : "Joker entfernt");
 });
+let dqNow = [];
 const dailyHit = e => {
-  const li = e.target.closest("li[data-a]"); if (!li || li.classList.contains("done")) return;
+  const li = e.target.closest("li[data-a]"); if (!li) return;
+  if (li.classList.contains("done")) {
+    const q = dqNow[+li.dataset.i]; if (!q) return;
+    const hits = D.log.filter(l => l.d === todayIso && q[1](l.a));
+    if (!hits.length) { toast("Kein Eintrag von heute gefunden. Im Tagesprotokoll unter „Eintragen“ prüfen."); return; }
+    const last = hits[hits.length - 1];
+    if (!confirm(`„${q[0]}“ zurücknehmen?\nGelöscht wird der Eintrag „${last.a}“ von heute.`)) return;
+    const snap = JSON.stringify(D); D.log = D.log.filter(l => l.id !== last.id); save(null); offerUndo("Zurückgenommen: " + last.a, snap); return;
+  }
   if (li.dataset.a === "Tagesplanung gemacht") { $("#dayplan").scrollIntoView({behavior: "smooth", block: "start"}); const f = $("#dpF0"); if (f) setTimeout(() => f.focus(), 400); return; }
   addLog(li.dataset.a, todayIso, 1, "");
 };
@@ -536,8 +554,9 @@ function nextOf(t){
   t.rep = "";
 }
 function completeTask(t){
+  const snap = JSON.stringify(D);
   t.done = todayIso; nextOf(t);
-  save("Erledigt: " + t.t);
+  save(null); offerUndo("Erledigt: " + t.t, snap);
   const nt = state.extra.tasks.find(x => x.id === t.id); if (nt) fly(`+${nt.xp} XP`);
 }
 $("#taskForm").addEventListener("submit", e => {
@@ -564,7 +583,7 @@ $("#taskList").addEventListener("click", e => {
   else if (k === "setrep") { const v = li.querySelector("[data-rsel]").value; t.rep = v; if (v) { if (!t.due) t.due = todayIso; t.sched = t.due; } taskUi = null; save(v ? "Wird jetzt wiederholt" : "Wiederholung beendet"); }
   else if (k === "del") {
     if (t.rep) { taskUi = {id: t.id, mode: "del"}; renderTasks(); }
-    else if (confirm(`„${t.t}“ streichen?`)) { D.tasks = D.tasks.filter(x => x.id !== t.id); save("Gestrichen"); }
+    else if (confirm(`„${t.t}“ streichen?`)) { const snap = JSON.stringify(D); D.tasks = D.tasks.filter(x => x.id !== t.id); save(null); offerUndo("Gestrichen: " + t.t, snap); }
   }
   else if (k === "skip") { nextOf(t); D.tasks = D.tasks.filter(x => x.id !== t.id); taskUi = null; save("Diesmal ausgelassen"); }
   else if (k === "delall") { D.tasks = D.tasks.filter(x => x.id !== t.id); taskUi = null; save("Serie gelöscht"); }
@@ -650,7 +669,8 @@ $("#tidy").addEventListener("click", e => {
 // Kategorien: Parfums (kaufen), Proben (Merkliste: erst testen), Brettspiele (kaufen), Testen (erst anspielen), Erlebnisse und Eigenes.
 const WCAT = {star: ["Sparziele", "⭐"], parfum: ["Parfums", "🌸"], proben: ["Proben", "🧪"], brett: ["Brettspiele", "🎲"], testen: ["Testen", "🧩"], mehr: ["Erlebnisse & Eigenes", "🎿"]};
 const WBASE = {parfum: PARFUM, proben: PROBEN, brett: BRETT, testen: TESTEN, mehr: ERLEBNIS};
-let wishCat = "star", wishN = 60;
+let wishCat = "star", wishN = 60, wishSort = "";
+const WSORT = {"": "Standard", name: "Name A–Z", brand: "Marke/Firma A–Z", pa: "Preis ↑", pd: "Preis ↓"};
 const wItems = c => [...(WBASE[c] || []), ...D.wish.custom.filter(x => x.cat === c)];
 const wAll = () => Object.fromEntries(["parfum", "proben", "brett", "testen", "mehr"].flatMap(c => wItems(c).map(x => [x.id, {...x, cat: c}])));
 const wPrice = it => it.id in D.wish.price ? D.wish.price[it.id] : it.eur != null ? it.eur : it.chf != null ? Math.round(it.chf * EUR_PER_CHF * 100) / 100 : null;
@@ -685,6 +705,8 @@ function renderWish(){
   $("#wishKonto").innerHTML = `<span>🪙 Gold-Konto</span><span class="big2">${eur2(konto)}</span><span>Restgold diesen Monat: ${esc(rest)}</span><small>Übriges Gold sammelt sich ab Dezember 2026 hier an. Zusatz-Sparregel fürs Vermögen (je mehr ausgegeben, desto mehr sparen): noch offen, wird im Finanz-Chat festgelegt.</small>`;
   const cnt = c => c === "star" ? w.star.filter(id => all[id] && !w.bought[id]).length : wItems(c).length;
   $("#wishTabs").innerHTML = Object.entries(WCAT).map(([k, [n, ic]]) => `<button type="button" class="lt${k === wishCat ? " on" : ""}" data-wc="${k}">${ic} ${n} <small>${cnt(k)}</small></button>`).join("");
+  $("#wishSort").hidden = wishCat === "star";
+  if (!$("#wishSort").options.length) $("#wishSort").innerHTML = Object.entries(WSORT).map(([k, l]) => `<option value="${k}">${l}</option>`).join("");
   const q = $("#wishQ").value.trim().toLowerCase();
   const match = it => !q || [it.n, it.b, it.of].filter(Boolean).join(" ").toLowerCase().includes(q);
   let html = "";
@@ -698,7 +720,9 @@ function renderWish(){
     }).join("") || `<li class="wi"><div class="wm"><b>Noch keine Sparziele.</b><small>In den anderen Tabs mit ☆ markieren. Das Gold-Konto füllt die Ziele der Reihe nach.</small></div></li>`;
     $("#wishMore").hidden = true;
   } else {
-    const list = wItems(wishCat).map(x => ({...x, cat: wishCat})).filter(match).sort((a, b) => !!w.bought[a.id] - !!w.bought[b.id]);
+    const col = new Intl.Collator("de"), pk = (it, hi) => { const p = wPrice(it); return p == null ? (hi ? -1 : Infinity) : p; };
+    const cmp = {name: (a, b) => col.compare(a.n, b.n), brand: (a, b) => col.compare(a.b || a.of || a.n, b.b || b.of || b.n) || col.compare(a.n, b.n), pa: (a, b) => pk(a) - pk(b), pd: (a, b) => pk(b, 1) - pk(a, 1)}[wishSort] || (() => 0);
+    const list = wItems(wishCat).map(x => ({...x, cat: wishCat})).filter(match).sort((a, b) => (!!w.bought[a.id] - !!w.bought[b.id]) || cmp(a, b));
     html = list.slice(0, wishN).map(it => wRow(it)).join("") || `<li class="wi"><div class="wm"><b>Nichts gefunden.</b></div></li>`;
     $("#wishMore").hidden = list.length <= wishN;
     $("#wishMore").textContent = `Weitere ${Math.min(60, list.length - wishN)} anzeigen (${list.length} insgesamt)`;
@@ -709,6 +733,7 @@ function renderWish(){
 }
 $("#wishTabs").addEventListener("click", e => { const b = e.target.closest("[data-wc]"); if (!b) return; wishCat = b.dataset.wc; wishN = 60; renderWish(); });
 $("#wishQ").addEventListener("input", () => { wishN = 60; renderWish(); });
+$("#wishSort").addEventListener("change", e => { wishSort = e.target.value; wishN = 60; renderWish(); });
 $("#wishMore").onclick = () => { wishN += 60; renderWish(); };
 $("#wishAdd").addEventListener("submit", e => {
   e.preventDefault();
@@ -736,9 +761,10 @@ $("#wishList").addEventListener("click", e => {
     const amt = parseFloat(v.replace(",", ".")); if (!(amt >= 0)) return;
     const konto = state.extra.konto || 0;
     if (amt > konto && !confirm(`Dein Gold-Konto hat nur ${eur2(konto)}. Es fehlen ${eur2(amt - konto)}. Trotzdem als gekauft eintragen?`)) return;
+    const snap = JSON.stringify(D);
     D.spend.push({id: uid(), d: todayIso, what: it.n, cat: it.cat === "parfum" ? "Parfum" : "Sonstiges", amt, konto: true, wid: id});
     w.bought[id] = todayIso; w.star = w.star.filter(x => x !== id); delete w.want[id];
-    save("Gekauft: " + it.n + " (vom Gold-Konto)");
+    save(null); offerUndo("Gekauft: " + it.n + " (vom Gold-Konto)", snap);
   }
   else if (k === "unbuy") { if (!confirm(`Kauf von „${it.n}“ zurücknehmen? Das Geld geht zurück aufs Gold-Konto.`)) return; delete w.bought[id]; D.spend = D.spend.filter(s => s.wid !== id); save("Kauf zurückgenommen"); }
   else if (k === "st") { const seq = it.cat === "proben" ? ["", "order", "up", "down"] : ["", "up", "down"], cur = w.st[id] || ""; w.st[id] = seq[(seq.indexOf(cur) + 1) % seq.length]; if (!w.st[id]) delete w.st[id]; save(null); }
@@ -748,7 +774,7 @@ $("#wishList").addEventListener("click", e => {
     w.custom.push({id: nid, cat, n: it.n, b: it.b, y: it.y, typ: it.typ, chf: it.chf, of: it.of, fit: it.fit, eur: null, src: it.cat === "proben" ? "von der Merkliste, Preis offen" : "", custom: true});
     save(`„${it.n}“ steht jetzt bei ${cat === "parfum" ? "Parfums" : "Brettspiele"}`);
   }
-  else if (k === "del") { if (!confirm(`„${it.n}“ entfernen?`)) return; w.custom = w.custom.filter(x => x.id !== id); w.star = w.star.filter(x => x !== id); save("Entfernt"); }
+  else if (k === "del") { if (!confirm(`„${it.n}“ entfernen?`)) return; const snap = JSON.stringify(D); w.custom = w.custom.filter(x => x.id !== id); w.star = w.star.filter(x => x !== id); save(null); offerUndo("Entfernt", snap); }
 });
 
 // ---------- Reihen (geordnete Listen, z. B. Marvel) ----------
@@ -871,9 +897,10 @@ function renderForms(){
 $("#spendForm").addEventListener("submit", e => {
   e.preventDefault();
   const amt = parseFloat($("#sAmt").value); if (!(amt >= 0)) return;
+  const snap = JSON.stringify(D);
   D.spend.push({id: uid(), d: todayIso, what: $("#sWhat").value.trim(), cat: $("#sCat").value, amt});
   $("#sWhat").value = ""; $("#sAmt").value = "";
-  save("Ausgabe gespeichert");
+  save(null); offerUndo("Ausgabe gespeichert", snap);
 });
 // ---------- Shop: Essenz und Seelensteine ausgeben ----------
 // Echte Belohnungen (Filmabend, Gaming) sind bewusst nicht kaufbar: die bleiben Lootbox-Glück.
@@ -925,13 +952,14 @@ $("#shop").addEventListener("click", e => {
   const b = e.target.closest("[data-buy]"); if (!b || b.disabled) return;
   const it = SHOP.find(x => x.id === b.dataset.buy); if (!it || shopBlock(it)) return;
   if (!confirm(`${it.n} für ${it.p} ${CUR[it.cur]} kaufen?`)) return;
+  const snap = JSON.stringify(D);
   D.inv[it.cur] -= it.p;
   D.buys.push({id: it.id, d: todayIso, p: it.p, cur: it.cur});
   if (it.deko) D.inv.deko.push(it.deko);
   if (it.skin) D.inv.skins.push(it.skin);
   if (it.title) D.inv.titles.push(it.title);
   if (it.kind) { D.inv.pets.push(it.id); if (!D.equip[it.kind]) D.equip[it.kind] = it.id; }
-  save(`Gekauft: ${it.n}${it.id === "box" ? " · jetzt oben öffnen" : it.kind ? " · ist jetzt bei dir" : ""}`);
+  save(null); offerUndo(`Gekauft: ${it.n}`, snap);
 });
 
 // ---------- Lootbox ----------
@@ -1235,6 +1263,37 @@ function weightDamage(b){
 }
 const ibDamage = b => b.kind === "gewicht" ? weightDamage(b) : (state.extra ? state.extra.log : []).filter(x => x.d.slice(0, 7) === b.month && x.type === b.type).reduce((s, x) => s + x.qty, 0);
 const ibossWon = () => D.ibosses.filter(b => ibDamage(b) >= b.hp);
+// Vorschläge: 3 Bosse mit Begründung, aus Zielbalance, letzter Aktivität, Profil-Priorität und bisherigen Kämpfen
+const MNAME = ym => new Date(ym + "-15").toLocaleDateString("de-DE", {month: "long"});
+function ibSuggest(ym){
+  const bal = areaBalance(), log = state.extra ? state.extra.log : [], prevYm = (([y, m]) => m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`)(ym.split("-").map(Number));
+  const r = seeded("ib" + ym);
+  return bossPool().map((b, i) => {
+    const area = b.area || typeArea()[b.type] || BOSS_AREA[b.type] || "frei", why = []; let sc = r() * 0.5;
+    const bl = bal[area];
+    if (bl && bl.pct < 50) { sc += 3; why.push(`${bl.ic} ${bl.name} lag in den letzten 14 Tagen nur bei ${bl.pct} %, der Boss zieht den Bereich hoch.`); }
+    const past = D.ibosses.filter(x => x.name === b.name), last = past[past.length - 1];
+    if (!past.length) { sc += 2; why.push("Gegen ihn hast du noch nie gekämpft."); }
+    else if (last.month === prevYm) { sc -= 5; why.push(`War schon im ${MNAME(prevYm)} dran, Abwechslung hält die Motivation.`); }
+    if (last && last.month < ym && ibDamage(last) < last.hp && last.month !== prevYm) { sc += 1; why.push(`Revanche: im ${MNAME(last.month)} nicht besiegt.`); }
+    if (b.kind === "gewicht") {
+      const recent = D.body.weights.some(w => w.d >= addDays(todayIso, -14));
+      if (recent) { sc += 1; why.push("Zählt automatisch über die Renpho-Waage, du musst nichts eintragen."); } else { sc -= 3; why.push("Ohne aktuelle Waagedaten macht er keinen Schaden."); }
+    } else {
+      const hits = log.filter(x => x.type === b.type), lastD = hits.length ? hits[hits.length - 1].d : null, n14 = hits.filter(x => x.d >= addDays(todayIso, -13)).length;
+      if (!lastD) { sc += 1.5; why.push("Noch nie eingetragen: ein guter Anlass, das Thema anzufangen."); }
+      else if (lastD < addDays(todayIso, -21)) { sc += 2; why.push(`Zuletzt am ${deOf(lastD)} dabei, das Thema ist eingeschlafen.`); }
+      else if (n14 >= 3) { sc += 1; why.push(`Läuft gerade (${n14}× in 14 Tagen): realistischer Sieg, gut für Schwung.`); }
+    }
+    const pr = profActive().find(p => p.boss === b.name || p.type === b.type || p.thema === b.type);
+    if (pr && Number(pr.prio) === 1) { sc += 2; why.push("Im Profil hohe Priorität."); }
+    return {b, i, sc, why: why.slice(0, 3)};
+  }).sort((x, y) => y.sc - x.sc).slice(0, 3);
+}
+const ibPreview = b => b.kind === "gewicht"
+  ? `Zählt: 0,5 kg weniger im Wochenschnitt (Renpho), max. 1 Treffer pro Woche · ${b.hp} Lebenspunkte · Belohnung: Lootbox + Titel „Bezwinger“`
+  : `Zählt: „${b.act || b.type}“ (+${b.xp} XP je Treffer) · ${b.hp} Lebenspunkte, also etwa ${Math.ceil(b.hp / 4)}× pro Woche · Belohnung: Lootbox + Titel „Bezwinger“`;
+let ibPick = null;
 let lastIbDmg = null;
 function renderIBoss(){
   const month = todayIso.slice(0, 7), cur = D.ibosses.find(b => b.month === month);
@@ -1244,21 +1303,34 @@ function renderIBoss(){
     lastIbDmg = null;
     const plan = D.sync.plan && D.sync.plan.month === month && D.sync.plan.boss ? D.sync.plan : null;
     const rec = plan ? `<div class="ibrec"><div class="tg">EMPFEHLUNG DES SYSTEMS</div><div class="ibname" style="color:var(--gold)">${esc(plan.boss.ic || "")} ${esc(plan.boss.name)}</div><ul>${(plan.why || []).map(w => `<li>${esc(w)}</li>`).join("")}</ul><button class="btn main" data-ibplan="1">Herausfordern (${plan.boss.hp} Lebenspunkte)</button></div>` : "";
-    $("#ibBody").innerHTML = rec + `<p class="ibnote">${plan ? "Oder wähle selbst." : "Wähle deinen Gegner für diesen Monat."} Jede Einheit zum Thema ist ein Treffer. Besiegt: Lootbox und Titel „Bezwinger“.</p><div class="ibgrid">${bossPool().map((b, i) => `<div class="ibc" data-ib="${i}" role="button" tabindex="0"><div class="e">${b.ic}</div><b>${esc(b.name)}</b><small>${esc(b.type)} · ${b.hp} Lebenspunkte</small></div>`).join("")}</div>`;
+    const sug = ibSuggest(month), pool = bossPool(), pk = ibPick !== null ? pool[ibPick] : null;
+    $("#ibBody").innerHTML = rec + `<div class="ibsug"><div class="tg">3 VORSCHLÄGE FÜR ${MNAME(month).toUpperCase()}</div>${sug.map(x => `<div class="ibs"><div class="e">${x.b.ic}</div><div><b>${esc(x.b.name)}</b><small>${esc(ibPreview(x.b))}</small><ul>${x.why.map(w => `<li>${esc(w)}</li>`).join("")}</ul><button class="btn sm main" data-ib="${x.i}" data-go="1">${esc(x.b.name)} wählen</button></div></div>`).join("")}</div>
+      <details class="iball"${pk ? " open" : ""}><summary>Alle Bosse ansehen</summary><div class="ibgrid">${pool.map((b, i) => `<div class="ibc${i === ibPick ? " on" : ""}" data-ib="${i}" role="button" tabindex="0"><div class="e">${b.ic}</div><b>${esc(b.name)}</b><small>${esc(b.type)} · ${b.hp} Lebenspunkte</small></div>`).join("")}</div>
+      ${pk ? `<div class="ibprev"><b>${pk.ic} ${esc(pk.name)}</b><small>${esc(ibPreview(pk))}</small><button class="btn sm main" data-ib="${ibPick}" data-go="1">Herausfordern</button></div>` : `<p class="ibnote">Antippen für eine Vorschau.</p>`}</details>`;
     return;
   }
   const dmg = ibDamage(cur), left = Math.max(0, cur.hp - dmg), dead = left === 0;
   const hit = lastIbDmg !== null && dmg > lastIbDmg; lastIbDmg = dmg;
-  $("#ibBody").innerHTML = `<div class="ibfight"><div class="ibmon${dead ? " dead" : hit ? " hit" : ""}">${cur.ic}</div><div><div class="ibname">${esc(cur.name)}</div><div class="hp">${Array.from({length: cur.hp}, (_, i) => `<i class="${i < left ? "" : "off"}"></i>`).join("")}</div><p class="ibnote">${dead ? `Besiegt. Titel „Bezwinger: ${esc(cur.name)}“ freigeschaltet und eine Lootbox verdient.` : cur.kind === "gewicht" ? `Noch ${left} von ${cur.hp} Lebenspunkten. Jeder Punkt sind 0,5 kg weniger im Wochenschnitt (Renpho), höchstens ein Punkt pro Woche. Schneller abnehmen bringt hier nichts extra.` : `Noch ${left} von ${cur.hp} Lebenspunkten. Jede „${esc(cur.act)}“ ist ein Treffer (+${cur.xp} XP).`}</p>${dead || cur.kind === "gewicht" ? "" : `<button class="btn main" data-ibhit="1">Treffer: ${esc(cur.act)}</button>`}</div></div>`;
+  $("#ibBody").innerHTML = `<div class="ibfight"><div class="ibmon${dead ? " dead" : hit ? " hit" : ""}">${cur.ic}</div><div><div class="ibname">${esc(cur.name)}</div><div class="hp">${Array.from({length: cur.hp}, (_, i) => `<i class="${i < left ? "" : "off"}"></i>`).join("")}</div><p class="ibnote">${dead ? `Besiegt. Titel „Bezwinger: ${esc(cur.name)}“ freigeschaltet und eine Lootbox verdient.` : cur.kind === "gewicht" ? `Noch ${left} von ${cur.hp} Lebenspunkten. Jeder Punkt sind 0,5 kg weniger im Wochenschnitt (Renpho), höchstens ein Punkt pro Woche. Schneller abnehmen bringt hier nichts extra.` : `Noch ${left} von ${cur.hp} Lebenspunkten. Jede „${esc(cur.act)}“ ist ein Treffer (+${cur.xp} XP).`}</p>${dead || cur.kind === "gewicht" ? "" : `<button class="btn main" data-ibhit="1">Treffer: ${esc(cur.act)}</button>`}${dmg === 0 ? ` <button class="btn sm" data-ibswap="1">Anderen Boss wählen</button>` : ""}</div></div>` + (() => {
+    const [y, m] = month.split("-").map(Number), nx = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
+    if (todayIso < addDays(nx + "-01", -5)) return "";
+    return `<div class="ibsug small"><div class="tg">VORSCHAU ${MNAME(nx).toUpperCase()}</div>${ibSuggest(nx).map(x => `<div class="ibs"><div class="e">${x.b.ic}</div><div><b>${esc(x.b.name)}</b><small>${esc(x.why[0] || ibPreview(x.b))}</small></div></div>`).join("")}<p class="ibnote">Am 1. wählst du aus diesen Vorschlägen (Stand der Daten von heute).</p></div>`;
+  })();
 }
 $("#ibBody").addEventListener("click", e => {
   const c = e.target.closest("[data-ib]"), pl = e.target.closest("[data-ibplan]");
+  if (e.target.closest("[data-ibswap]")) {
+    const cur = D.ibosses.find(x => x.month === todayIso.slice(0, 7)); if (!cur || ibDamage(cur) > 0) return;
+    if (!confirm(`${cur.name} abwählen und einen anderen Boss aussuchen?`)) return;
+    const snap = JSON.stringify(D); D.ibosses = D.ibosses.filter(x => x.id !== cur.id); ibPick = null; save(null); offerUndo("Boss abgewählt", snap); return;
+  }
+  if (c && !c.dataset.go) { ibPick = ibPick === +c.dataset.ib ? null : +c.dataset.ib; renderIBoss(); return; }
   if (c || pl) {
     const b = pl ? {kind: "log", ic: "⚔️", skill: "Geist", xp: 15, ...D.sync.plan.boss} : bossPool()[+c.dataset.ib];
     if (!confirm(`${b.name} als Boss für diesen Monat herausfordern?`)) return;
     D.ibosses.push({id: uid(), month: todayIso.slice(0, 7), name: b.name, ic: b.ic, type: b.type, act: b.act, hp: b.hp, xp: b.xp, kind: b.kind || "log", area: b.area || typeArea()[b.type] || BOSS_AREA[b.type] || "frei"});
     if (b.kind !== "gewicht" && b.act && !D.actions.some(a => a.name === b.act)) D.actions.push({name: b.act, skill: b.skill, type: b.type, xp: b.xp, gold: 0, hint: "Interessen-Boss " + b.name, custom: true});
-    save("Boss herausgefordert: " + b.name);
+    ibPick = null; save("Boss herausgefordert: " + b.name);
     return;
   }
   if (e.target.dataset.ibhit) { const cur = D.ibosses.find(x => x.month === todayIso.slice(0, 7)); if (cur) addLog(cur.act, todayIso, 1, ""); }
@@ -1569,7 +1641,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "32";
+const VERSION = "33";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
