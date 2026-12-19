@@ -6,6 +6,8 @@ export const DEFAULT_SETTINGS = {
   goals: { Training: 2, Lernblock: 3, Vortrag: 1, Planung: 4 },
   jokerPerMonth: 2,
   kontoStart: "2026-12", // ab diesem Monat sammelt sich Restgold im Gold-Konto
+  carryStart: "2027-01", // Finanz-Chat 19.12.: Überziehung wird ab hier übertragen (Test)
+  carryMax: 0.5,         // pro Monat höchstens 50 % des Monatsbudgets (cap) als Übertrag
   streakGold: { konsum: 3, mundart: 1, planung: 1, bewegung: 1 },
   start: "2026-11-02", kombiXP: 15,
   dynFrom: "2026-12-21", goalMin: { Training: 1, Lernblock: 2, Vortrag: 1, Planung: 2 }, goalMax: { Training: 4, Lernblock: 6, Vortrag: 2, Planung: 7 },
@@ -234,6 +236,19 @@ export function compute(Din, todayIso) {
   let konto = 0;
   for (let ym = S.kontoStart; ym <= today.slice(0, 7); ym = (([y, m]) => m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`)(ym.split("-").map(Number))) { const g = goldOf(ym); konto += g.earned - g.spent; }
   konto -= spend.filter(s => s.konto).reduce((s, x) => s + x.cost, 0);
+  // Übertrag (Finanz-Chat 19.12., Test ab carryStart): Überziehung eines Monats wird in die Folgemonate übertragen,
+  // pro Monat höchstens carryMax × cap, der Rest verteilt sich auf die Monate danach. Das Gold-Konto bleibt unberührt (sonst doppelt gezählt).
+  // Serie „Monate im Budget“: abgeschlossene Monate in Folge, in denen die eigenen Ausgaben im verdienten Gold blieben (ohne Übertrag).
+  const nextYm = ym => (([y, m]) => m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`)(ym.split("-").map(Number));
+  const curYm = today.slice(0, 7), carryOn = curYm >= S.carryStart, perMonth = (S.carryMax ?? 0.5) * S.cap;
+  let debt = 0, budgetSerie = 0, carryIn = 0;
+  for (let ym = S.carryStart; ym < curYm; ym = nextYm(ym)) {
+    const g = goldOf(ym), cin = Math.min(debt, perMonth); debt -= cin;
+    const rest = g.earned - g.spent - cin; if (rest < 0) debt += -rest;
+    budgetSerie = g.earned - g.spent >= 0 ? budgetSerie + 1 : 0;
+  }
+  if (carryOn) { carryIn = Math.min(debt, perMonth); debt -= carryIn; }
+  const restGold = earned - spent - carryIn;
 
   // Streaks
   const td = dayOf[today] || {}, yd = dayOf[addDays(today, -1)] || {};
@@ -265,7 +280,8 @@ export function compute(Din, todayIso) {
     skillRow("Körper"), skillRow("Geist"), skillRow("Auftreten"), skillRow("Disziplin"),
     [], ["💰 Gold (Konsumbudget)"], ["Monat (änderbar)", today.slice(5, 7) + "." + today.slice(0, 4)],
     ["Basis-Gold aus Wochenzielen", eur(gBase)], ["Bonus aus Aktionen", eur(gAct)], ["Bonus aus Streaks", eur(gStreak)], ["Bonus aus Truhen", eur(gChest)],
-    ["Verdient (max. Obergrenze)", eur(earned)], ["Ausgegeben", eur(spent)], ["Restgold", eur(earned - spent), earned - spent < 0 ? "⚠️ Über Budget" : "✅ Im Rahmen"], ["Gold-Konto", eur(konto)],
+    ["Verdient (max. Obergrenze)", eur(earned)], ["Ausgegeben", eur(spent)], ["Restgold", eur(restGold), restGold < 0 ? (carryOn ? "⚠️ Über Budget: geht in den nächsten Monat" : "⚠️ Über Budget") : "✅ Im Rahmen"], ["Gold-Konto", eur(konto)],
+    ...(carryOn ? [["Übertrag aus Vormonaten", carryIn ? eur(-carryIn) : eur(0)], ["Noch offener Übertrag", eur(debt)], ["Serie: Monate im Budget", String(budgetSerie)]] : []),
     [], ["🔥 Streaks"], ["", "Aktuell", "Rekord"],
     ["Konsumfrei", String(td.sk || 0), String(mx("sk"))],
     ["Mundart", String(curOr("sm")), String(mx("sm"))],
@@ -295,5 +311,5 @@ export function compute(Din, todayIso) {
   const ta = days.map(x => { const r = new Array(15).fill(""); r[0] = deOf(x.d); r[14] = fmt(x.kxp); return r; });
   const au = tasks.map(t => [t.t, deOf(t.due), t.frog ? "x" : "", String(t.moved || ""), deOf(t.done), fmt(t.xp), t.status]);
 
-  return { ch, wo, he, lo, ta, au, extra: { konto, log, tasks, spend, days, weeks, badges, chestsAvail, boxEarned, bossWon: m.bossWon, totalXP, level: L, today } };
+  return { ch, wo, he, lo, ta, au, extra: { konto, carryIn, carryLeft: debt, budgetSerie, carryOn, log, tasks, spend, days, weeks, badges, chestsAvail, boxEarned, bossWon: m.bossWon, totalXP, level: L, today } };
 }

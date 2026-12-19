@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=40";
-import { renderBase, initBase } from "./base.js?v=40";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=40";
-import { makeKeys, fetchSync } from "./sync.js?v=40";
-import { REIHEN } from "./reihen.js?v=40";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=40";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=41";
+import { renderBase, initBase } from "./base.js?v=41";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=41";
+import { makeKeys, fetchSync } from "./sync.js?v=41";
+import { REIHEN } from "./reihen.js?v=41";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=41";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -334,7 +334,7 @@ function render(){
 
   // Inventar
   $("#gold").textContent = find(ch,"Restgold")[1] || "–";
-  $("#goldRows").innerHTML = [["Verdient","Verdient (max. Obergrenze)"],["Ausgegeben","Ausgegeben"],["Aus Streaks","Bonus aus Streaks"],["Gold-Konto","Gold-Konto"]].map(([l,k]) => `<div class="row"><span>${l}</span><b>${esc(find(ch,k)[1]||"–")}</b></div>`).join("");
+  $("#goldRows").innerHTML = [["Verdient","Verdient (max. Obergrenze)"],["Ausgegeben","Ausgegeben"],["Aus Streaks","Bonus aus Streaks"],["Gold-Konto","Gold-Konto"],["Übertrag","Übertrag aus Vormonaten"],["Noch offen","Noch offener Übertrag"],["Serie: Monate im Budget","Serie: Monate im Budget"]].filter(([l,k]) => find(ch,k)[1] != null).map(([l,k]) => `<div class="row"><span>${l}</span><b>${esc(find(ch,k)[1]||"–")}</b></div>`).join("");
   $("#streaks").innerHTML = [["Konsumfrei","Konsumfrei"],["Bewegung","Bewegung (Sport oder Dehnen)"],["Tagesplanung","Tagesplanung"],["Mundart","Mundart"]].map(([l,k]) => { const x = find(ch,k); return `<div class="row"><span>${l}</span><b>${esc(x[1]||0)} Tage <span style="font-size:14px">· Rekord ${esc(x[2]||0)}</span></b></div>`; }).join("") + `<div class="row"><span>Joker</span><b>${esc(find(ch,"Joker genutzt diesen Monat")[1]||"–")}</b></div>`;
   $("#items").innerHTML = `<div class="row"><span>Essenz</span><b>✦ ${D.inv.essenz}</b></div><div class="row"><span>Seelensteine</span><b>◆ ${D.inv.seelen}</b></div>` + [["Abzeichen","Abzeichen freigeschaltet"],["Bosskämpfe bestanden","Bosskämpfe bestanden"]].map(([l,k]) => `<div class="row"><span>${l}</span><b>${esc(find(ch,k)[1]||"–")}</b></div>`).join("");
 
@@ -1777,7 +1777,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "40";
+const VERSION = "41";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
