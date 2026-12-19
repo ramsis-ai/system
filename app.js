@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=50";
-import { renderBase, initBase } from "./base.js?v=50";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=50";
-import { makeKeys, fetchSync } from "./sync.js?v=50";
-import { REIHEN } from "./reihen.js?v=50";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=50";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=51";
+import { renderBase, initBase } from "./base.js?v=51";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=51";
+import { makeKeys, fetchSync } from "./sync.js?v=51";
+import { REIHEN } from "./reihen.js?v=51";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=51";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -25,12 +25,34 @@ let ref = null, user = null, loaded = false, showAllTasks = false, serverLogs = 
 // ---------- Sicherungskopien ----------
 // 1) Im Konto: zwei Plätze (bak0/bak1), einmal pro Tag abwechselnd. Normales Speichern fasst sie nie an.
 // 2) Auf jedem Gerät: letzte gute Kopie im Browser.
-function dailyBackup(){
+// Sicherungen im Konto werden gzip-komprimiert (Feld z, Base64), damit Daten + 2 Sicherungen lange unter der 1-MB-Grenze eines Firestore-Dokuments bleiben.
+async function gz(str){
+  if (typeof CompressionStream === "undefined") return null;
+  const buf = await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
+  let bin = ""; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 32768) bin += String.fromCharCode.apply(null, u.subarray(i, i + 32768));
+  return btoa(bin);
+}
+async function ungz(b64){
+  const u = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+}
+async function bakRaw(b){ return b ? (b.z ? await ungz(b.z) : b.data || null) : null; }
+const bakSize = b => b ? (b.z || b.data || "").length : 0;
+async function dailyBackup(){
   if (!ref || D.log.length < 10) return;
   const day = Math.floor(Date.now() / 864e5), slot = "bak" + (day % 2), today = isoOf(new Date());
   if (remoteBaks.some(b => b.d === today)) return;
-  setDoc(ref, { [slot]: { d: today, n: D.log.length, data: JSON.stringify(D) } }, { merge: true }).catch(() => {});
-  remoteBaks = [...remoteBaks.filter(b => b.d !== today), { d: today, n: D.log.length }];
+  const raw = JSON.stringify(D); let z = null;
+  try { z = await gz(raw); } catch(e) {}
+  const b = z ? { d: today, n: D.log.length, z } : { d: today, n: D.log.length, data: raw };
+  setDoc(ref, { [slot]: b }, { merge: true }).catch(() => {});
+  remoteBaks = [...remoteBaks.filter(x => x.d !== today).sort((a, c) => (c.d || "").localeCompare(a.d || "")).slice(0, 1), b];
+}
+let sizeWarned = false;
+function storeInfo(){
+  const main = JSON.stringify(D).length, baks = remoteBaks.reduce((a, b) => a + bakSize(b), 0), tot = main + baks, kb = Math.round(tot / 1024);
+  if (tot > 750 * 1024 && !sizeWarned) { sizeWarned = true; toast(`Speicher fast voll (${kb} KB von 1.024 KB). Bitte Datei exportieren und Claude Bescheid geben.`); }
+  return { main, baks, tot, kb, pct: Math.min(100, Math.round(tot / 1048576 * 100)) };
 }
 function backupLocal(){
   try { const old = JSON.parse(localStorage.getItem("sys_bak") || "null"); if (!old || D.log.length >= old.n * 0.8) localStorage.setItem("sys_bak", JSON.stringify({ d: new Date().toISOString(), n: D.log.length, data: JSON.stringify(D) })); } catch(e) {}
@@ -1968,13 +1990,14 @@ $("#libAsk").onclick = async () => {
 function renderRestore(){
   let loc = null; try { loc = JSON.parse(localStorage.getItem("sys_bak") || "null"); } catch(e) {}
   const list = [...remoteBaks.map((b, i) => ({src: "Konto", d: b.d, n: b.n, k: "r" + i})), ...(loc ? [{src: "dieses Gerät", d: loc.d.slice(0, 10), n: loc.n, k: "l"}] : [])];
-  $("#restore").innerHTML = list.length ? list.map(b => `<div class="connrow"><span style="flex:1">${esc(b.src)}: ${deOf(b.d)} · ${b.n} Einträge</span><button class="btn sm" type="button" data-rest="${b.k}">Wiederherstellen</button></div>`).join("") : `<p class="pnote">Noch keine Sicherung. Die erste entsteht beim nächsten Öffnen mit Daten.</p>`;
+  const si = storeInfo();
+  $("#restore").innerHTML = `<div class="stinfo${si.pct >= 70 ? " warn" : ""}"><span>Speicher im Konto: ${si.kb} KB von 1.024 KB (${si.pct} %) · Daten ${Math.round(si.main / 1024)} KB, Sicherungen ${Math.round(si.baks / 1024)} KB</span><i style="width:${si.pct}%"></i></div>` + (list.length ? list.map(b => `<div class="connrow"><span style="flex:1">${esc(b.src)}: ${deOf(b.d)} · ${b.n} Einträge</span><button class="btn sm" type="button" data-rest="${b.k}">Wiederherstellen</button></div>`).join("") : `<p class="pnote">Noch keine Sicherung. Die erste entsteht beim nächsten Öffnen mit Daten.</p>`);
 }
 $("#restore").addEventListener("click", async e => {
   const k = e.target.dataset.rest; if (!k) return;
   let raw = null;
   if (k === "l") { try { raw = JSON.parse(localStorage.getItem("sys_bak")).data; } catch(err) {} }
-  else { const b = remoteBaks[+k.slice(1)]; raw = b && b.data; if (!raw) { toast("Sicherung lädt erst nach dem nächsten Öffnen vollständig"); return; } }
+  else { const b = remoteBaks[+k.slice(1)]; try { raw = await bakRaw(b); } catch(err) { raw = null; } if (!raw) { toast("Sicherung lädt erst nach dem nächsten Öffnen vollständig"); return; } }
   if (!raw) return;
   const n = normalize(JSON.parse(raw));
   if (!confirm(`Diese Sicherung mit ${n.log.length} Einträgen wiederherstellen? Der aktuelle Stand (${D.log.length} Einträge) wird ersetzt.`)) return;
@@ -2031,7 +2054,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "50";
+const VERSION = "51";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
