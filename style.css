@@ -648,3 +648,5 @@ h3.sq{font-size:17px;color:var(--ice);margin:16px 0 8px}
 .srs{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .srs button{padding:8px 0;border:1px solid #1b4479;background:#0b1a33;color:var(--txt,#e6f1ff);border-radius:4px;font:600 15px Inter,sans-serif;cursor:pointer}
 .srs button.on{background:var(--ice);color:#02050c;border-color:var(--ice)}
+.srd{margin-top:2px}.srd b{color:var(--gold);font-weight:600}
+.srd b{font-size:13px;display:block;margin-top:2px}
