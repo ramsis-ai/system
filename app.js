@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=51";
-import { renderBase, initBase } from "./base.js?v=51";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=51";
-import { makeKeys, fetchSync } from "./sync.js?v=51";
-import { REIHEN } from "./reihen.js?v=51";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=51";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=52";
+import { renderBase, initBase } from "./base.js?v=52";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=52";
+import { makeKeys, fetchSync } from "./sync.js?v=52";
+import { REIHEN } from "./reihen.js?v=52";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=52";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -103,7 +103,7 @@ onAuthStateChanged(auth, u => {
       try { D = normalize(typeof raw.data === "string" ? JSON.parse(raw.data) : raw.data); }
       catch (e) { loaded = false; $("#sync").textContent = "Daten nicht lesbar, Speichern gesperrt"; return; }
     } else D = normalize({});
-    if (!cache) { serverLogs = D.log.length; serverSeen = true; remoteBaks = snap.exists() ? [snap.data().bak0, snap.data().bak1].filter(Boolean) : []; dailyBackup(); }
+    if (!cache) { serverLogs = D.log.length; serverSeen = true; remoteBaks = snap.exists() ? [snap.data().bak0, snap.data().bak1].filter(Boolean) : []; dailyBackup(); kinoNotice(); }
     loaded = true;
     const t = new Date();
     $("#sync").innerHTML = pend ? "Speichere …" : cache ? "Offline · wird synchronisiert" : `<b>● Gespeichert</b> · ${pad(t.getHours())}:${pad(t.getMinutes())}`;
@@ -1830,7 +1830,7 @@ function libAct(it){
   if (it.cat === "spiel") return "Neues Brett- oder Kartenspiel gespielt";
   return null;
 }
-const LIBXP = {"Anime-Folge geschaut": ["Anime", 5, "Geist"], "Manga-Kapitel gelesen": ["Manga", 5, "Geist"], "Sachbuch gelesen (30 Min)": ["Lesen", 15, "Geist"], "Mentalist-Folge geschaut": ["Mentalist", 10, "Geist"], "Marvel-Film oder -Folge geschaut": ["Marvel", 10, "Geist"], "Warrior-Cats-Buch gelesen": ["Lesen", 30, "Geist"], "Reihen-Film oder -Staffel geschaut": ["Film", 10, "Geist"], "Neues Brett- oder Kartenspiel gespielt": ["Brettspiel", 15, "Geist"], "Parfum-Session (riechen, lernen, vergleichen)": ["Parfum", 15, "Geist"]};
+const LIBXP = {"Im Kino gewesen": ["Kino", 15, "Geist"], "Anime-Folge geschaut": ["Anime", 5, "Geist"], "Manga-Kapitel gelesen": ["Manga", 5, "Geist"], "Sachbuch gelesen (30 Min)": ["Lesen", 15, "Geist"], "Mentalist-Folge geschaut": ["Mentalist", 10, "Geist"], "Marvel-Film oder -Folge geschaut": ["Marvel", 10, "Geist"], "Warrior-Cats-Buch gelesen": ["Lesen", 30, "Geist"], "Reihen-Film oder -Staffel geschaut": ["Film", 10, "Geist"], "Neues Brett- oder Kartenspiel gespielt": ["Brettspiel", 15, "Geist"], "Parfum-Session (riechen, lernen, vergleichen)": ["Parfum", 15, "Geist"]};
 function ensureAct(a){ if (a && !D.actions.some(x => x.name === a) && LIBXP[a]) D.actions.push({name: a, skill: LIBXP[a][2], type: LIBXP[a][0], xp: LIBXP[a][1], gold: 0, hint: "Bibliothek", custom: true}); return a; }
 function mergeWatch(rows){
   const have = new Set([...D.lib.map(x => libKey(x.cat, x.title)), ...(D.libGone || [])]); let n = 0;
@@ -1865,13 +1865,30 @@ function renderLib(){
           : unit ? `<label>${unit} <input class="in" type="number" min="0" data-f="prog" value="${x.prog || 0}"></label><label>Gesamt <input class="in" type="number" min="0" data-f="total" value="${x.total || ""}"></label>` : ""}
         <label>Bewertung <select class="in" data-f="rating"><option value="0">–</option>${[10,9,8,7,6,5,4,3,2,1].map(r => `<option${x.rating === r ? " selected" : ""}>${r}</option>`).join("")}</select></label>
         ${x.cat === "parfum" ? `<label>Haus <input class="in" data-f="house" value="${esc(x.house || "")}"></label><label>Duftnoten <input class="in" data-f="notes" value="${esc(x.notes || "")}"></label><label>Besitz <select class="in" data-f="own">${["Wunsch", "Probe", "Besitz"].map(o => `<option${x.own === o ? " selected" : ""}>${o}</option>`).join("")}</select></label>` : `<label>Wo <input class="in" data-f="where" value="${esc(x.where || "")}"></label>`}
+        ${x.cat === "film" ? `<label>Kinostart <input class="in" type="date" data-f="kino" value="${esc(x.kino || "")}"></label>` : ""}
         <label class="full">Notiz <input class="in" data-f="note" value="${esc(x.note || "")}"></label>
         <div class="full ledb">${(libAct(x) && !seCat(x)) || x.cat === "parfum" ? `<button type="button" class="btn sm" data-sess="1">${x.cat === "parfum" ? "Parfum-Session eintragen" : "Session eintragen ohne Fortschritt"}</button>` : ""}<button type="button" class="x" data-libdel="1">Entfernen</button></div>
       </div>` : ""}</li>`;
   }).join("") || `<li class="li"><small class="pnote">Nichts gefunden.</small></li>`;
   const done = all.filter(x => x.cat === libCat && x.status === "fertig").length, dabei = all.filter(x => x.cat === libCat && x.status === "dabei").length;
-  renderReihen();
+  renderReihen(); renderKino();
   $("#libInfo").textContent = `${all.length} Einträge · ${LIBCAT[libCat][0]}: ${dabei} dabei, ${done} fertig`;
+}
+// ---------- Kino: Filme mit Kinostart (Feld kino), Leiste im Tab Filme, Hinweis 1x am Tag ----------
+const kinoList = () => D.lib.filter(x => x.cat === "film" && x.kino && x.status !== "fertig" && x.status !== "ab" && x.kino >= addDays(todayIso, -60)).sort((a, b) => a.kino.localeCompare(b.kino));
+const dDiff = (a, b) => Math.round((new Date(a) - new Date(b)) / 864e5);
+function kinoTxt(x){ const d = dDiff(x.kino, todayIso); return d > 1 ? `in ${d} Tagen (${deOf(x.kino)})` : d === 1 ? "ab morgen" : d === 0 ? "ab heute im Kino" : `läuft seit ${-d} Tag${d === -1 ? "" : "en"}`; }
+function renderKino(){
+  const el = $("#libKino"); if (!el) return;
+  const L = kinoList();
+  if (libCat !== "film") { el.innerHTML = ""; return; }
+  el.innerHTML = `<div class="kino"><div class="kh">🎟️ Kino <small>${L.length ? "" : "Kinostart beim Film eintragen (antippen → Kinostart), dann erscheint er hier."}</small></div>${L.map(x => { const d = dDiff(x.kino, todayIso); return `<div class="kr${d <= 0 ? " now" : d <= 7 ? " soon" : ""}" data-id="${esc(x.id)}"><span><b>${esc(x.title)}</b><small>${kinoTxt(x)}</small></span>${d <= 0 ? `<button type="button" class="btn sm main" data-kseen="${esc(x.id)}">Im Kino gesehen</button>` : ""}</div>`; }).join("")}</div>`;
+}
+function kinoNotice(){
+  const soon = kinoList().filter(x => { const d = dDiff(x.kino, todayIso); return d >= 0 && d <= 7; });
+  if (!soon.length) return;
+  try { if (localStorage.getItem("sys_kino") === todayIso) return; localStorage.setItem("sys_kino", todayIso); } catch(e) {}
+  const x = soon[0]; setTimeout(() => toast(`🎟️ ${x.title}: ${kinoTxt(x)}`), 2500);
 }
 const seCat = x => x.cat === "anime" || x.cat === "serie";
 const hasSE = x => seCat(x) && (x.season || x.ep || x.seasons);
@@ -1927,6 +1944,17 @@ function watchEps(it, n){
   if (fin) { libOpen = it.id; toast("Fertig! Vergib eine Bewertung."); }
 }
 function libItem(el){ const li = el.closest(".li"); return li ? D.lib.find(x => x.id === li.dataset.id) : null; }
+$("#libKino").addEventListener("click", e => {
+  const b = e.target.closest("[data-kseen]");
+  if (!b) { const r = e.target.closest(".kr"); if (r) { libOpen = r.dataset.id; libSt = ""; renderLib(); const li = document.querySelector(`#libList .li[data-id="${r.dataset.id}"]`); if (li) li.scrollIntoView({block: "center", behavior: "smooth"}); } return; }
+  const it = D.lib.find(x => x.id === b.dataset.kseen); if (!it) return;
+  const snap = JSON.stringify(D), a = ensureAct("Im Kino gewesen");
+  it.status = "fertig"; it.seenKino = todayIso; libOpen = it.id;
+  D.log.push({id: uid(), d: todayIso, a, n: 1, note: it.title});
+  const m = libAct(it); if (m && m !== a) { ensureAct(m); D.log.push({id: uid(), d: todayIso, a: m, n: 1, note: it.title + " (Kino)"}); }
+  const xp = (D.actions.find(x => x.name === a) || {}).xp + (m ? (D.actions.find(x => x.name === m) || {}).xp || 0 : 0);
+  save(null, xp); offerUndo(`${it.title}: gesehen! Vergib unten eine Bewertung.`, snap);
+});
 $("#libTabs").addEventListener("click", e => { const b = e.target.closest("[data-lc]"); if (b) { libCat = b.dataset.lc; libOpen = null; renderLib(); } });
 $("#libSt").addEventListener("click", e => { const b = e.target.closest("[data-ls]"); if (b) { libSt = b.dataset.ls; renderLib(); } });
 $("#libQ").addEventListener("input", e => { libQ = e.target.value.trim().toLowerCase(); renderLib(); });
@@ -2054,7 +2082,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "51";
+const VERSION = "52";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();

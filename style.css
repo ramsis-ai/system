@@ -687,3 +687,9 @@ h3.sq{font-size:17px;color:var(--ice);margin:16px 0 8px}
 .stinfo{position:relative;font-size:12px;color:var(--dim);padding-bottom:7px;margin-bottom:8px}
 .stinfo i{position:absolute;left:0;bottom:0;height:4px;background:var(--ice);border-radius:2px}
 .stinfo.warn{color:#ffd166}.stinfo.warn i{background:#ffd166}
+/* Kino */
+.kino{margin:6px 0 10px;padding:8px 10px;border:1px solid #1b4479;border-radius:6px;background:#06101f;display:grid;gap:6px}
+.kh{font:700 15px Rajdhani,sans-serif;color:var(--ice)}.kh small{font:400 12px Inter,sans-serif;color:var(--dim);margin-left:6px}
+.kr{display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;padding:4px 0;border-top:1px solid #10264a}
+.kr span{display:grid}.kr small{color:var(--dim);font-size:12px}
+.kr.soon small{color:#ffd166}.kr.now small{color:#7dffb0}
