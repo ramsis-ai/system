@@ -40,6 +40,7 @@ export const DEFAULT_ACTIONS = [
   ["Scroll-Impuls abgefangen", "Disziplin", "Handy", 5, 0, "Handy weggelegt statt zu scrollen"],
   ["Impuls nachgegeben", "Disziplin", "Rueckfall", 0, 0, "Ehrlich notiert, keine Strafe. Danach die Recovery-Quest"],
   ["Recovery-Quest erledigt", "Disziplin", "Recovery", 10, 0, "Nach einem Rückfall direkt wieder eingestiegen"],
+  ["Arztbericht-Session (30 Min)", "Geist", "Arbeit", 20, 0, "30 Minuten am Arztbericht (Nebenjob) gearbeitet"],
   ["WOOP-Briefing gemacht", "Disziplin", "WOOP", 5, 0, "Vor einem Block: Wunsch, Ergebnis, Hindernis, Wenn-Dann-Plan"],
   ["Automatik-Check gemacht", "Disziplin", "SRBAI", 10, 0, "4 Fragen zu einer Gewohnheit (alle 2 bis 4 Wochen)"],
   ["Pünktlich aufgestanden", "Disziplin", "Aufstehen", 10, 0, "Bis 15 Min nach deiner Zielzeit"],

@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=48";
-import { renderBase, initBase } from "./base.js?v=48";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=48";
-import { makeKeys, fetchSync } from "./sync.js?v=48";
-import { REIHEN } from "./reihen.js?v=48";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=48";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=49";
+import { renderBase, initBase } from "./base.js?v=49";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=49";
+import { makeKeys, fetchSync } from "./sync.js?v=49";
+import { REIHEN } from "./reihen.js?v=49";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=49";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -884,7 +884,9 @@ const WOOP_OB = {
   "Perfektionismus": "schreibe ich bewusst eine schlechte erste Version",
   "Keine Lust": "stelle ich einen 10-Minuten-Timer und fange einfach an"
 };
-const WOOP_KIND = { lern: ["📚 Lernblock", "Lernblock (30 Min)"], vort: ["🎤 Vortrag", "Vortrag geübt + aufgenommen"], sonst: ["✦ Anderes", ""] };
+const WOOP_KIND = { lern: ["📚 Lernblock", "Lernblock (30 Min)"], arzt: ["🩺 Arztbericht", "Arztbericht-Session (30 Min)"], vort: ["🎤 Vortrag", "Vortrag geübt + aufgenommen"], sonst: ["✦ Anderes", ""] };
+const WOOP_PH = { lern: "z. B. Statistik Übung 3 lösen", arzt: "z. B. 1 Arztbericht fertig", vort: "z. B. Referat einmal laut durchsprechen", sonst: "z. B. Steuerunterlagen sortieren" };
+let woK = "lern";
 let woForm = false, woDeb = null;
 function renderWoop(){
   if (!state.extra) return;
@@ -893,12 +895,12 @@ function renderWoop(){
   const obc = {}; last.forEach(w => { if (w.ob) obc[w.ob] = (obc[w.ob] || 0) + 1; });
   const top = Object.entries(obc).sort((a, b) => b[1] - a[1])[0];
   const came = last.filter(w => w.res === "half" || w.res === "nicht"), helped = came.filter(w => w.res === "half").length;
-  $("#woInfo").textContent = last.length ? `14 Tage: ${last.length} Briefing${last.length === 1 ? "" : "s"}${top ? " · häufigstes Hindernis: " + top[0] : ""}${came.length ? ` · Plan half ${helped}/${came.length}` : ""}` : "";
+  $("#woInfo").textContent = last.length ? `14 Tage: ${last.length} Session${last.length === 1 ? "" : "s"}${top ? " · häufigstes Hindernis: " + top[0] : ""}${came.length ? ` · Plan half ${helped}/${came.length}` : ""}` : "";
   let h = "";
   if (act) {
-    h = `<div class="wocard"><div class="tg">AKTIVE QUEST · ${esc(WOOP_KIND[act.k] ? WOOP_KIND[act.k][0] : "")} · seit ${esc(act.t || "")}</div>
-      <div class="worow"><b>Wunsch</b><span>${esc(act.w)}</span></div>
-      ${act.o ? `<div class="worow"><b>Ergebnis</b><span>${esc(act.o)}</span></div>` : ""}
+    h = `<div class="wocard"><div class="tg">LAUFENDE SESSION · ${esc(WOOP_KIND[act.k] ? WOOP_KIND[act.k][0] : "")} · seit ${esc(act.t || "")}</div>
+      <div class="worow"><b>Ziel</b><span>${esc(act.w)}</span></div>
+      ${act.o ? `<div class="worow"><b>Davon hast du</b><span>${esc(act.o)}</span></div>` : ""}
       <div class="worow"><b>Hindernis</b><span>${esc(act.ob)}</span></div>
       <div class="worow plan"><b>Plan</b><span>Wenn ${esc(act.ob.toLowerCase().startsWith("weiß") ? "ich nicht weiß, wo ich anfangen soll" : act.ob)} kommt, dann ${esc(act.p)}.</span></div>`;
     h += woDeb ? `<div class="woq"><span>Kam das Hindernis?</span><div class="trch"><button class="btn sm" data-wores="nein">Nein</button><button class="btn sm main" data-wores="half">Ja, Plan half</button><button class="btn sm" data-wores="nicht">Ja, Plan half nicht</button><button class="x" data-wox="1" aria-label="Zurück">✕</button></div></div>`
@@ -906,23 +908,25 @@ function renderWoop(){
     h += `</div>`;
   } else if (woForm) {
     const frog = (D.tasks.find(t => !t.done && t.frog) || {}).t || "";
-    h = `<div class="woform"><div class="trch">${Object.entries(WOOP_KIND).map(([k, v], i) => `<label class="wok"><input type="radio" name="woK" value="${k}"${i ? "" : " checked"}> ${v[0]}</label>`).join("")}</div>
-      <label>Wunsch: Was willst du in diesem Block schaffen?<input class="in" id="woW" value="${esc(frog)}" placeholder="z. B. Statistik Übung 3 lösen"></label>
-      <label>Bestes Ergebnis: Wie fühlt es sich danach an? <small>(optional)</small><input class="in" id="woO" placeholder="z. B. Thema verstanden, Abend frei"></label>
+    h = `<div class="woform"><div>Wofür ist die Session?</div><div class="trch" id="woKs">${Object.entries(WOOP_KIND).map(([k, v]) => `<button class="btn sm${woK === k ? " main" : ""}" data-wok="${k}">${v[0]}</button>`).join("")}</div>
+      <label>Ziel: Was willst du in dieser Session schaffen?<input class="in" id="woW" placeholder="${WOOP_PH[woK]}"></label>${frog ? `<div class="trch"><button class="btn sm" data-wofrog="1">🐸 Frosch übernehmen: ${esc(frog.length > 40 ? frog.slice(0, 40) + "…" : frog)}</button></div>` : ""}
+      <label>Was hast du davon? <small>(optional)</small><input class="in" id="woO" placeholder="z. B. Thema verstanden, Abend frei"></label>
       <div>Hindernis: Was in <b>dir</b> könnte dich aufhalten?</div>
       <div class="trch" id="woObs">${Object.keys(WOOP_OB).map(o => `<button class="btn sm" data-woob="${esc(o)}">${esc(o)}</button>`).join("")}</div>
       <input class="in" id="woOb" placeholder="oder eigenes Hindernis">
       <label>Plan: Wenn das Hindernis kommt, dann …<input class="in" id="woP" placeholder="z. B. lege ich das Handy weg"></label>
-      <div class="trb"><button class="btn sm main" data-wosave="1">Quest starten +5 XP</button><button class="btn sm" data-wox="1">Abbrechen</button></div></div>`;
+      <div class="trb"><button class="btn sm main" data-wosave="1">Session starten +5 XP</button><button class="btn sm" data-wox="1">Abbrechen</button></div></div>`;
   } else {
-    h = `<p class="pnote">Vor einem Lernblock 1 Minute: Wunsch, bestes Ergebnis, inneres Hindernis, Wenn-Dann-Plan. Wirkt besser als nur positiv denken (WOOP, Oettingen).</p><div class="trb"><button class="btn sm main" data-wonew="1">🎯 Briefing starten</button></div>`;
+    h = `<p class="pnote">Bevor du loslegst, 1 Minute: Wofür ist die Session, was willst du schaffen, was könnte dich aufhalten, was machst du dann? Am Ende trägt die App die Session automatisch ein.</p><div class="trb">${Object.entries(WOOP_KIND).map(([k, v]) => `<button class="btn sm${k === "lern" ? " main" : ""}" data-wonew="${k}">${v[0]}</button>`).join("")}</div>`;
   }
   $("#woBody").innerHTML = h;
 }
 $("#woBody").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.wonew) { woForm = true; renderWoop(); $("#woW").focus(); return; }
+  if (b.dataset.wonew) { woK = b.dataset.wonew; woForm = true; renderWoop(); $("#woW").focus(); return; }
+  if (b.dataset.wok) { const w = $("#woW").value, o = $("#woO").value, ob = $("#woOb").value, p = $("#woP").value; woK = b.dataset.wok; renderWoop(); $("#woW").value = w; $("#woO").value = o; $("#woOb").value = ob; $("#woP").value = p; return; }
   if (b.dataset.wox) { woForm = false; woDeb = null; renderWoop(); return; }
+  if (b.dataset.wofrog) { $("#woW").value = (D.tasks.find(t => !t.done && t.frog) || {}).t || ""; return; }
   if (b.dataset.woob) {
     $("#woOb").value = b.dataset.woob;
     document.querySelectorAll("#woObs button").forEach(x => x.classList.toggle("main", x === b));
@@ -931,17 +935,17 @@ $("#woBody").addEventListener("click", e => {
   }
   if (b.dataset.wosave) {
     const w = $("#woW").value.trim(), ob = $("#woOb").value.trim(), p = $("#woP").value.trim().replace(/\.$/, "");
-    if (!w) { toast("Was ist dein Wunsch für diesen Block?"); return; }
+    if (!w) { toast("Was willst du in dieser Session schaffen?"); return; }
     if (!ob || !p) { toast("Hindernis und Plan fehlen noch."); return; }
-    const k = (document.querySelector('input[name="woK"]:checked') || {}).value || "lern";
+    const k = woK;
     const snap = JSON.stringify(D), now = new Date();
     D.woop.push({id: uid(), d: todayIso, t: String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0"), k, w, o: $("#woO").value.trim(), ob, p, res: ""});
     D.log.push({id: uid(), d: todayIso, a: "WOOP-Briefing gemacht", n: 1, note: w});
-    woForm = false; save(null, 5); offerUndo("Quest gestartet. +5 XP", snap); return;
+    woForm = false; save(null, 5); offerUndo("Session gestartet. +5 XP", snap); return;
   }
   const act = D.woop.find(w => !w.res && w.d === todayIso); if (!act) return;
   if (b.dataset.wodone) { woDeb = act.id; renderWoop(); return; }
-  if (b.dataset.wodrop) { const snap = JSON.stringify(D); act.res = "ab"; save(null); offerUndo("Briefing geschlossen. Nächstes Mal klappt's.", snap); return; }
+  if (b.dataset.wodrop) { const snap = JSON.stringify(D); act.res = "ab"; save(null); offerUndo("Session geschlossen. Nächstes Mal klappt's.", snap); return; }
   if (b.dataset.wores) {
     const snap = JSON.stringify(D), kind = WOOP_KIND[act.k], a = kind && kind[1];
     act.res = b.dataset.wores; woDeb = null;
@@ -2013,7 +2017,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "48";
+const VERSION = "49";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();

@@ -678,7 +678,7 @@ h3.sq{font-size:17px;color:var(--ice);margin:16px 0 8px}
 .wok{display:inline-flex;gap:4px;align-items:center;padding:3px 8px;border:1px solid #1b4479;border-radius:12px;font-size:13px}
 .wocard{border:1px solid var(--ice);border-radius:6px;padding:10px;background:linear-gradient(90deg,#071a30,#06101f);display:grid;gap:6px}
 .wocard .tg{font:700 12px Rajdhani,sans-serif;letter-spacing:.15em;color:var(--ice)}
-.worow{display:grid;grid-template-columns:84px 1fr;gap:8px;font-size:14px}
+.worow{display:grid;grid-template-columns:104px 1fr;gap:8px;font-size:14px}
 .worow b{color:var(--dim);font-weight:600}
 .worow.plan span{color:#ffd166}
 .woq{display:grid;gap:6px;font-size:14px}
