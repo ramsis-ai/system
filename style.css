@@ -660,3 +660,4 @@ h3.sq{font-size:17px;color:var(--ice);margin:16px 0 8px}
 .slstat b{font:700 20px Rajdhani,sans-serif}
 .slset{display:flex;gap:10px;flex-wrap:wrap}
 .slset label{display:grid;gap:4px;font-size:13px;color:var(--dim)}
+#slMan{font-size:13px;color:var(--dim);text-decoration:underline;width:auto;padding:4px}

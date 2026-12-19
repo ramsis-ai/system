@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=45";
-import { renderBase, initBase } from "./base.js?v=45";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=45";
-import { makeKeys, fetchSync } from "./sync.js?v=45";
-import { REIHEN } from "./reihen.js?v=45";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=45";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=46";
+import { renderBase, initBase } from "./base.js?v=46";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=46";
+import { makeKeys, fetchSync } from "./sync.js?v=46";
+import { REIHEN } from "./reihen.js?v=46";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=46";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -766,7 +766,7 @@ $("#habits").addEventListener("click", e => {
 // Knöpfe speichern die echte Uhrzeit (D.sleep.days[d] = {wake, bed}); „Ins Bett“ vor 5 Uhr zählt zum Vortag.
 // Dauer: Garmin-Schlaf (D.body.sleep, echte Schlafzeit) hat Vorrang, sonst Zeit im Bett aus den Knöpfen (Bett Vortag → Aufstehen).
 // Schlafziel erreicht ab Zielstunden minus 15 Min. Pünktlich-Aktionen nur, wenn Zielzeiten gesetzt sind.
-let slEdit = false;
+let slEdit = false, slManual = false;
 const hm2m = t => t ? (+t.slice(0, 2)) * 60 + (+t.slice(3, 5)) : null;
 const m2hm = m => m == null ? "–" : String(Math.floor(((m % 1440) + 1440) % 1440 / 60)).padStart(2, "0") + ":" + String(Math.round(((m % 60) + 60) % 60)).padStart(2, "0");
 const bedM = t => { const m = hm2m(t); return m != null && m < 300 ? m + 1440 : m; };
@@ -798,18 +798,22 @@ function renderSleep(){
   }
   const t = days[todayIso] || {}, h = new Date().getHours(), bedDay = h < 5 ? addDays(todayIso, -1) : todayIso, bedDone = (days[bedDay] || {}).bed;
   const phone = hasLog("Handyfrei vor dem Schlafen (30 Min)", bedDay), last = sleepMin(todayIso);
+  // Mit Garmin-Daten der letzten 3 Tage sind die Knöpfe überflüssig: eingeklappt, für Nächte ohne Uhr per Link
+  const garminOn = (D.body.sleep || []).some(x => x.d >= addDays(todayIso, -2) && x.min), showBtns = !garminOn || slManual;
   $("#slBody").innerHTML = `<div class="slbtns">
-      <button class="btn${t.wake ? "" : " main"}" id="slWake" type="button"${t.wake ? " disabled" : ""}>☀️ ${t.wake ? "Aufgestanden " + t.wake : "Jetzt aufgestanden"}</button>
-      <button class="btn${bedDone ? "" : " main"}" id="slBed" type="button"${bedDone ? " disabled" : ""}>🌙 ${bedDone ? "Ins Bett " + bedDone : "Jetzt ins Bett"}</button>
-      <button class="btn sm" id="slPhone" type="button"${phone ? " disabled" : ""}>📵 ${phone ? "Handyfrei ✓" : "Handyfrei vor dem Schlafen"}</button></div>
+      ${showBtns ? `<button class="btn${t.wake ? "" : " main"}" id="slWake" type="button"${t.wake ? " disabled" : ""}>☀️ ${t.wake ? "Aufgestanden " + t.wake : "Jetzt aufgestanden"}</button>
+      <button class="btn${bedDone ? "" : " main"}" id="slBed" type="button"${bedDone ? " disabled" : ""}>🌙 ${bedDone ? "Ins Bett " + bedDone : "Jetzt ins Bett"}</button>` : ""}
+      <button class="btn sm" id="slPhone" type="button"${phone ? " disabled" : ""}>📵 ${phone ? "Handyfrei ✓" : "Handyfrei vor dem Schlafen"}</button>
+      ${garminOn && !slManual ? `<button class="x" id="slMan" type="button" title="Ohne Uhr geschlafen? Zeiten selbst eintragen">Ohne Uhr geschlafen?</button>` : ""}</div>
     <div class="slstat"><div><span>Letzte Nacht</span><b>${durTxt(last ? last.min : null)}</b><small>${last ? last.src : "noch keine Daten"}</small></div>
       <div><span>Schlaf Ø 7 Tage</span><b>${durTxt(avgDur)}</b><small>${nights.length ? `${okN} von ${nights.length} Nächten im Ziel · ${src}` : "kommt mit Garmin oder den Knöpfen"}${gSc ? " · Score Ø " + gSc : ""}</small></div>
       <div><span>Rhythmus Ø 7 Tage</span><b>${m2hm(avg(bd))} → ${m2hm(avg(wk))}</b><small>Bett → Aufstehen</small></div></div>
-    <p class="pnote">Die Schlafdauer kommt von Garmin, sobald die Synchronisation sie liefert, sonst aus „Ins Bett“ und „Aufgestanden“. <button class="x" id="slEditB" type="button" title="Ziele ändern" aria-label="Schlafziele ändern">⚙️</button></p>`;
+    <p class="pnote">${garminOn ? "Die Schlafdauer kommt automatisch von deiner Garmin-Uhr." : "Die Schlafdauer kommt von Garmin, sobald die Synchronisation sie liefert, sonst aus „Ins Bett“ und „Aufgestanden“."} <button class="x" id="slEditB" type="button" title="Ziele ändern" aria-label="Schlafziele ändern">⚙️</button></p>`;
 }
 $("#slBody").addEventListener("click", e => {
   const id = e.target.id, now = new Date(), hm = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
   if (id === "slEditB") { slEdit = true; renderSleep(); return; }
+  if (id === "slMan") { slManual = true; renderSleep(); return; }
   if (id === "slCancel") { slEdit = false; renderSleep(); return; }
   if (id === "slSave") { const hrs = parseFloat($("#slH").value); if (!(hrs >= 5 && hrs <= 11)) { toast("Schlafdauer zwischen 5 und 11 Stunden."); return; } const snap = JSON.stringify(D); D.sleep.goal = {hours: hrs, wake: $("#slW").value, bed: $("#slB").value}; slEdit = false; save(null); offerUndo("Schlafziele gespeichert", snap); return; }
   if (id === "slWake") {
@@ -1929,7 +1933,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "45";
+const VERSION = "46";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
