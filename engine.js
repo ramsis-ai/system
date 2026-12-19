@@ -41,6 +41,9 @@ export const DEFAULT_ACTIONS = [
   ["Impuls nachgegeben", "Disziplin", "Rueckfall", 0, 0, "Ehrlich notiert, keine Strafe. Danach die Recovery-Quest"],
   ["Recovery-Quest erledigt", "Disziplin", "Recovery", 10, 0, "Nach einem Rückfall direkt wieder eingestiegen"],
   ["Automatik-Check gemacht", "Disziplin", "SRBAI", 10, 0, "4 Fragen zu einer Gewohnheit (alle 2 bis 4 Wochen)"],
+  ["Pünktlich aufgestanden", "Disziplin", "Aufstehen", 10, 0, "Bis 15 Min nach deiner Zielzeit"],
+  ["Pünktlich ins Bett", "Körper", "Schlaf", 10, 0, "Bis 15 Min nach deiner Zielzeit"],
+  ["Handyfrei vor dem Schlafen (30 Min)", "Disziplin", "Handy", 10, 0, "Letzte 30 Min vor dem Schlafen ohne Handy"],
   ["Neue Strategie ausprobiert", "Geist", "Strategie", 15, 0, "Neue Lern-, Vortrags- oder Gewohnheitsstrategie getestet"],
   ["Podcast gehört", "Geist", "Podcast", 10, 0, "Pro Folge. Baut das Radio aus"]
 ].map(([name, skill, type, xp, gold, hint]) => ({ name, skill, type, xp, gold, hint }));
@@ -133,6 +136,7 @@ export function normalize(D) {
     equip: { umhang: "", waffe: "", aura: "", pet: "", mount: "", ...(D.equip || {}) },
     buys: D.buys || [],
     recov: D.recov || [],
+    sleep: { goal: {}, days: {}, ...(D.sleep || {}) },
     wish: { star: [], bought: {}, want: {}, price: {}, st: {}, custom: [], ...(D.wish || {}) },
     dq: D.dq || {}, ibosses: D.ibosses || [], wq: D.wq || {}, evDyn: D.evDyn || {}, evClaim: D.evClaim || {}, profile: D.profile || [], lib: D.lib || [], libGone: D.libGone || [], libUndo: D.libUndo || null, plans: D.plans || {}, reihen: D.reihen || {}, relics: D.relics || [],
     sync: { url: "", pub: "", priv: null, seen: [], plan: null, at: "", ...(D.sync || {}) },
