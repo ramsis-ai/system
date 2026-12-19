@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=47";
-import { renderBase, initBase } from "./base.js?v=47";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=47";
-import { makeKeys, fetchSync } from "./sync.js?v=47";
-import { REIHEN } from "./reihen.js?v=47";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=47";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=48";
+import { renderBase, initBase } from "./base.js?v=48";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=48";
+import { makeKeys, fetchSync } from "./sync.js?v=48";
+import { REIHEN } from "./reihen.js?v=48";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=48";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -359,6 +359,7 @@ function render(){
   renderWish();
   renderSpend();
   renderTrig();
+  renderWoop();
   renderSleep();
   renderForms();
   renderLoot();
@@ -872,6 +873,81 @@ $("#trBody").addEventListener("click", e => {
     const snap = JSON.stringify(D); r.done = todayIso;
     D.log.push({id: uid(), d: todayIso, a: "Recovery-Quest erledigt", n: 1, note: TRIG[r.k].rec});
     save(null, 10); offerUndo("Zurück im Spiel. +10 XP", snap);
+  }
+});
+// ---------- Quest-Briefing (WOOP, Oettingen: Wunsch, Ergebnis, Hindernis, Plan) ----------
+const WOOP_OB = {
+  "Handy": "lege ich es in einen anderen Raum",
+  "Müdigkeit": "stehe ich auf, trinke Wasser und bewege mich 2 Minuten",
+  "Weiß nicht, wo anfangen": "mache ich nur den kleinsten ersten Schritt (5 Minuten)",
+  "Gedanken schweifen ab": "schreibe ich den Gedanken auf und mache weiter",
+  "Perfektionismus": "schreibe ich bewusst eine schlechte erste Version",
+  "Keine Lust": "stelle ich einen 10-Minuten-Timer und fange einfach an"
+};
+const WOOP_KIND = { lern: ["📚 Lernblock", "Lernblock (30 Min)"], vort: ["🎤 Vortrag", "Vortrag geübt + aufgenommen"], sonst: ["✦ Anderes", ""] };
+let woForm = false, woDeb = null;
+function renderWoop(){
+  if (!state.extra) return;
+  const act = D.woop.find(w => !w.res && w.d === todayIso);
+  const from = addDays(todayIso, -13), last = D.woop.filter(w => w.d >= from);
+  const obc = {}; last.forEach(w => { if (w.ob) obc[w.ob] = (obc[w.ob] || 0) + 1; });
+  const top = Object.entries(obc).sort((a, b) => b[1] - a[1])[0];
+  const came = last.filter(w => w.res === "half" || w.res === "nicht"), helped = came.filter(w => w.res === "half").length;
+  $("#woInfo").textContent = last.length ? `14 Tage: ${last.length} Briefing${last.length === 1 ? "" : "s"}${top ? " · häufigstes Hindernis: " + top[0] : ""}${came.length ? ` · Plan half ${helped}/${came.length}` : ""}` : "";
+  let h = "";
+  if (act) {
+    h = `<div class="wocard"><div class="tg">AKTIVE QUEST · ${esc(WOOP_KIND[act.k] ? WOOP_KIND[act.k][0] : "")} · seit ${esc(act.t || "")}</div>
+      <div class="worow"><b>Wunsch</b><span>${esc(act.w)}</span></div>
+      ${act.o ? `<div class="worow"><b>Ergebnis</b><span>${esc(act.o)}</span></div>` : ""}
+      <div class="worow"><b>Hindernis</b><span>${esc(act.ob)}</span></div>
+      <div class="worow plan"><b>Plan</b><span>Wenn ${esc(act.ob.toLowerCase().startsWith("weiß") ? "ich nicht weiß, wo ich anfangen soll" : act.ob)} kommt, dann ${esc(act.p)}.</span></div>`;
+    h += woDeb ? `<div class="woq"><span>Kam das Hindernis?</span><div class="trch"><button class="btn sm" data-wores="nein">Nein</button><button class="btn sm main" data-wores="half">Ja, Plan half</button><button class="btn sm" data-wores="nicht">Ja, Plan half nicht</button><button class="x" data-wox="1" aria-label="Zurück">✕</button></div></div>`
+      : `<div class="trb"><button class="btn sm main" data-wodone="1">✓ Geschafft${WOOP_KIND[act.k] && WOOP_KIND[act.k][1] ? " (trägt " + esc(WOOP_KIND[act.k][0].slice(2)) + " ein)" : ""}</button><button class="btn sm" data-wodrop="1">Abgebrochen</button></div>`;
+    h += `</div>`;
+  } else if (woForm) {
+    const frog = (D.tasks.find(t => !t.done && t.frog) || {}).t || "";
+    h = `<div class="woform"><div class="trch">${Object.entries(WOOP_KIND).map(([k, v], i) => `<label class="wok"><input type="radio" name="woK" value="${k}"${i ? "" : " checked"}> ${v[0]}</label>`).join("")}</div>
+      <label>Wunsch: Was willst du in diesem Block schaffen?<input class="in" id="woW" value="${esc(frog)}" placeholder="z. B. Statistik Übung 3 lösen"></label>
+      <label>Bestes Ergebnis: Wie fühlt es sich danach an? <small>(optional)</small><input class="in" id="woO" placeholder="z. B. Thema verstanden, Abend frei"></label>
+      <div>Hindernis: Was in <b>dir</b> könnte dich aufhalten?</div>
+      <div class="trch" id="woObs">${Object.keys(WOOP_OB).map(o => `<button class="btn sm" data-woob="${esc(o)}">${esc(o)}</button>`).join("")}</div>
+      <input class="in" id="woOb" placeholder="oder eigenes Hindernis">
+      <label>Plan: Wenn das Hindernis kommt, dann …<input class="in" id="woP" placeholder="z. B. lege ich das Handy weg"></label>
+      <div class="trb"><button class="btn sm main" data-wosave="1">Quest starten +5 XP</button><button class="btn sm" data-wox="1">Abbrechen</button></div></div>`;
+  } else {
+    h = `<p class="pnote">Vor einem Lernblock 1 Minute: Wunsch, bestes Ergebnis, inneres Hindernis, Wenn-Dann-Plan. Wirkt besser als nur positiv denken (WOOP, Oettingen).</p><div class="trb"><button class="btn sm main" data-wonew="1">🎯 Briefing starten</button></div>`;
+  }
+  $("#woBody").innerHTML = h;
+}
+$("#woBody").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.wonew) { woForm = true; renderWoop(); $("#woW").focus(); return; }
+  if (b.dataset.wox) { woForm = false; woDeb = null; renderWoop(); return; }
+  if (b.dataset.woob) {
+    $("#woOb").value = b.dataset.woob;
+    document.querySelectorAll("#woObs button").forEach(x => x.classList.toggle("main", x === b));
+    if (!$("#woP").value || Object.values(WOOP_OB).includes($("#woP").value)) $("#woP").value = WOOP_OB[b.dataset.woob];
+    return;
+  }
+  if (b.dataset.wosave) {
+    const w = $("#woW").value.trim(), ob = $("#woOb").value.trim(), p = $("#woP").value.trim().replace(/\.$/, "");
+    if (!w) { toast("Was ist dein Wunsch für diesen Block?"); return; }
+    if (!ob || !p) { toast("Hindernis und Plan fehlen noch."); return; }
+    const k = (document.querySelector('input[name="woK"]:checked') || {}).value || "lern";
+    const snap = JSON.stringify(D), now = new Date();
+    D.woop.push({id: uid(), d: todayIso, t: String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0"), k, w, o: $("#woO").value.trim(), ob, p, res: ""});
+    D.log.push({id: uid(), d: todayIso, a: "WOOP-Briefing gemacht", n: 1, note: w});
+    woForm = false; save(null, 5); offerUndo("Quest gestartet. +5 XP", snap); return;
+  }
+  const act = D.woop.find(w => !w.res && w.d === todayIso); if (!act) return;
+  if (b.dataset.wodone) { woDeb = act.id; renderWoop(); return; }
+  if (b.dataset.wodrop) { const snap = JSON.stringify(D); act.res = "ab"; save(null); offerUndo("Briefing geschlossen. Nächstes Mal klappt's.", snap); return; }
+  if (b.dataset.wores) {
+    const snap = JSON.stringify(D), kind = WOOP_KIND[act.k], a = kind && kind[1];
+    act.res = b.dataset.wores; woDeb = null;
+    let xp = 0;
+    if (a) { const ac = D.actions.find(x => x.name === a); xp = ac ? ac.xp : 0; D.log.push({id: uid(), d: todayIso, a, n: 1, note: "WOOP: " + act.w}); }
+    save(null, xp); offerUndo(a ? a + " eingetragen" : "Quest abgeschlossen", snap);
   }
 });
 // ---------- Ausgabenliste (bearbeiten, löschen) ----------
@@ -1937,7 +2013,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "47";
+const VERSION = "48";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
