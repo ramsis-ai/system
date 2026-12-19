@@ -611,3 +611,10 @@ h3.sq{font-size:17px;color:var(--ice);margin:16px 0 8px}
 #dayList li .lacts{display:flex;gap:2px}
 #dayList li.ed{grid-template-columns:minmax(0,1fr) 70px minmax(0,1.2fr) auto auto}
 #taskList li .tui .t{flex:1 1 180px}
+#spList{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px;max-height:320px;overflow-y:auto}
+#spList li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 10px;background:#06101f;border:1px solid #143763;border-radius:4px;font-size:14px}
+#spList li small{color:var(--dim)}
+#spList li b{font:700 15px Rajdhani,sans-serif;color:#ffd166}
+#spList li .lacts{display:flex;gap:2px}
+#spList li.ed{grid-template-columns:1fr 1fr;}
+#spList li.ed [data-sw]{grid-column:1/-1}

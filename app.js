@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=35";
-import { renderBase, initBase } from "./base.js?v=35";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=35";
-import { makeKeys, fetchSync } from "./sync.js?v=35";
-import { REIHEN } from "./reihen.js?v=35";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=35";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=36";
+import { renderBase, initBase } from "./base.js?v=36";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=36";
+import { makeKeys, fetchSync } from "./sync.js?v=36";
+import { REIHEN } from "./reihen.js?v=36";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=36";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -356,6 +356,7 @@ function render(){
   renderPlan();
   renderTasks();
   renderWish();
+  renderSpend();
   renderForms();
   renderLoot();
   renderTitles();
@@ -685,14 +686,50 @@ $("#tidy").addEventListener("click", e => {
   renderTidy();
 });
 
+// ---------- Ausgabenliste (bearbeiten, löschen) ----------
+let spEdit = null, spAll = false;
+function renderSpend(){
+  const ym = todayIso.slice(0, 7), cats = Object.keys(D.spendFactors);
+  const rows = D.spend.slice().sort((a, b) => (b.d || "").localeCompare(a.d || ""));
+  const list = spAll ? rows : rows.filter(x => (x.d || "").slice(0, 7) === ym);
+  const sum = rows.filter(x => (x.d || "").slice(0, 7) === ym && !x.konto).reduce((a, x) => a + (Number(x.amt) || 0), 0);
+  $("#spSum").textContent = `${eur2(sum)} bezahlt (ohne Gold-Konto)`;
+  $("#spList").innerHTML = list.map(x => x.id === spEdit
+    ? `<li class="ed"><input class="in" type="date" data-sd value="${esc(x.d)}" aria-label="Datum"><input class="in" data-sw value="${esc(x.what || "")}" aria-label="Was"><select class="in" data-sc aria-label="Kategorie">${cats.map(c => `<option${c === x.cat ? " selected" : ""}>${esc(c)}</option>`).join("")}</select><input class="in" type="number" step="0.01" min="0" data-sa value="${x.amt}" aria-label="Betrag"><button class="btn sm" data-ssave="${esc(x.id)}">Speichern</button><button class="x" data-scancel="1" aria-label="Abbrechen">✕</button></li>`
+    : `<li><span>${esc(x.what || "–")} <small>· ${deOf(x.d)} · ${esc(x.cat || "")}${x.konto ? " · vom Gold-Konto" : ""}</small></span><b>${eur2(Number(x.amt) || 0)}</b><span class="lacts">${x.wid ? "" : `<button class="x" data-sedit="${esc(x.id)}" aria-label="Bearbeiten" title="Bearbeiten">✏️</button>`}<button class="x" data-sdel="${esc(x.id)}" aria-label="Löschen" title="Löschen">✕</button></span></li>`).join("")
+    || `<li><span><small>${spAll ? "Noch keine Ausgaben." : "Diesen Monat noch keine Ausgaben."}</small></span></li>`;
+  $("#spMore").hidden = rows.length === list.length && !spAll;
+  $("#spMore").textContent = spAll ? "Nur diesen Monat" : `Ältere anzeigen (${rows.length - list.length})`;
+}
+$("#spMore").onclick = () => { spAll = !spAll; renderSpend(); };
+$("#spList").addEventListener("click", e => {
+  const t = e.target;
+  if (t.dataset.sedit) { spEdit = t.dataset.sedit; renderSpend(); return; }
+  if (t.dataset.scancel) { spEdit = null; renderSpend(); return; }
+  if (t.dataset.ssave) {
+    const x = D.spend.find(y => y.id === t.dataset.ssave), li = t.closest("li"); if (!x) return;
+    const amt = parseFloat(li.querySelector("[data-sa]").value), d = li.querySelector("[data-sd]").value;
+    if (!(amt >= 0) || !d) { toast("Bitte Datum und Betrag angeben."); return; }
+    const snap = JSON.stringify(D);
+    x.d = d; x.what = li.querySelector("[data-sw]").value.trim(); x.cat = li.querySelector("[data-sc]").value; x.amt = amt; spEdit = null;
+    save(null); offerUndo("Ausgabe geändert", snap); return;
+  }
+  if (t.dataset.sdel) {
+    const x = D.spend.find(y => y.id === t.dataset.sdel); if (!x) return;
+    if (!confirm(`Ausgabe „${x.what || "–"}“ (${eur2(Number(x.amt) || 0)}) löschen?${x.wid ? "\nDer Wunsch gilt dann wieder als nicht gekauft." : ""}`)) return;
+    const snap = JSON.stringify(D);
+    D.spend = D.spend.filter(y => y.id !== x.id); if (x.wid) delete D.wish.bought[x.wid];
+    save(null); offerUndo("Ausgabe gelöscht", snap);
+  }
+});
 // ---------- Wunschliste mit Gold-Konto ----------
 // Kategorien: Parfums (kaufen), Proben (Merkliste: erst testen), Brettspiele (kaufen), Testen (erst anspielen), Erlebnisse und Eigenes.
-const WCAT = {star: ["Sparziele", "⭐"], parfum: ["Parfums", "🌸"], proben: ["Proben", "🧪"], brett: ["Brettspiele", "🎲"], testen: ["Testen", "🧩"], mehr: ["Erlebnisse & Eigenes", "🎿"]};
+const WCAT = {star: ["Sparziele", "⭐"], parfum: ["Parfums", "🌸"], proben: ["Proben", "🧪"], brett: ["Brettspiele", "🎲"], testen: ["Testen", "🧩"], manga: ["Mangas", "📚"], kleidung: ["Kleidung", "🧥"], mehr: ["Erlebnisse & Eigenes", "🎿"]};
 const WBASE = {parfum: PARFUM, proben: PROBEN, brett: BRETT, testen: TESTEN, mehr: ERLEBNIS};
 let wishCat = "star", wishN = 60, wishSort = "";
 const WSORT = {"": "Standard", name: "Name A–Z", brand: "Marke/Firma A–Z", pa: "Preis ↑", pd: "Preis ↓"};
 const wItems = c => [...(WBASE[c] || []), ...D.wish.custom.filter(x => x.cat === c)];
-const wAll = () => Object.fromEntries(["parfum", "proben", "brett", "testen", "mehr"].flatMap(c => wItems(c).map(x => [x.id, {...x, cat: c}])));
+const wAll = () => Object.fromEntries(["parfum", "proben", "brett", "testen", "manga", "kleidung", "mehr"].flatMap(c => wItems(c).map(x => [x.id, {...x, cat: c}])));
 const wPrice = it => it.id in D.wish.price ? D.wish.price[it.id] : it.eur != null ? it.eur : it.chf != null ? Math.round(it.chf * EUR_PER_CHF * 100) / 100 : null;
 const wTier = p => p == null ? "" : p < 20 ? "klein" : p <= 60 ? "mittel" : "groß";
 const eur2 = v => (Math.round(v * 100) / 100).toLocaleString("de-DE", {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " €";
@@ -1680,7 +1717,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "35";
+const VERSION = "36";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();

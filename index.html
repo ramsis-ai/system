@@ -12,7 +12,7 @@
 <title>System Statusfenster</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=35">
+<link rel="stylesheet" href="style.css?v=36">
 </head>
 <body>
 
@@ -241,6 +241,9 @@
       <div class="two"><select class="in" id="sCat"></select><input class="in" id="sAmt" type="number" step="0.01" min="0" placeholder="€" required></div>
       <button class="btn" type="submit">Ausgabe speichern</button>
     </form>
+    <h3 class="sq" style="margin-top:14px">Ausgaben diesen Monat <small id="spSum"></small></h3>
+    <ul id="spList"></ul>
+    <button class="btn sm" type="button" id="spMore" hidden>Ältere anzeigen</button>
   </div>
   <div class="panel"><h2>Streaks</h2><div id="streaks"></div></div>
   <div class="panel"><h2>Erfolge</h2><div id="items"></div></div>
@@ -258,7 +261,7 @@
     <form id="wishAdd" class="wadd" autocomplete="off">
       <input class="in" id="waN" placeholder="Eigener Wunsch (z. B. Jacke)" required>
       <input class="in" id="waP" type="number" min="0" step="0.01" placeholder="€" aria-label="Preis in Euro">
-      <select class="in" id="waC" aria-label="Kategorie"><option value="mehr">Erlebnis/Sonstiges</option><option value="parfum">Parfum</option><option value="brett">Brettspiel</option></select>
+      <select class="in" id="waC" aria-label="Kategorie"><option value="mehr">Erlebnis/Sonstiges</option><option value="manga">Manga</option><option value="kleidung">Kleidung</option><option value="parfum">Parfum</option><option value="brett">Brettspiel</option></select>
       <button class="btn sm" type="submit">+</button>
     </form>
     <p class="pnote">Stufen: klein unter 20 €, mittel 20 bis 60 €, groß über 60 €. Bei „groß“ gilt die 48-Stunden-Regel. Käufe von der Wunschliste gehen vom Gold-Konto ab, nicht vom Monatsbudget. Preis antippen, um ihn zu ändern.</p>
@@ -312,6 +315,6 @@
 </div>
 <div id="cele" role="dialog" aria-modal="true"><div class="rays"></div><div class="cbox"><div class="ck">[ SYSTEM ]</div><div class="ct" id="celeT"></div><div class="cs" id="celeS"></div><div class="tap">Antippen zum Schließen</div></div><div id="confetti"></div></div>
 
-<script type="module" src="app.js?v=35"></script>
+<script type="module" src="app.js?v=36"></script>
 </body>
 </html>
