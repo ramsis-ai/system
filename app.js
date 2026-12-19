@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=41";
-import { renderBase, initBase } from "./base.js?v=41";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=41";
-import { makeKeys, fetchSync } from "./sync.js?v=41";
-import { REIHEN } from "./reihen.js?v=41";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=41";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=42";
+import { renderBase, initBase } from "./base.js?v=42";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=42";
+import { makeKeys, fetchSync } from "./sync.js?v=42";
+import { REIHEN } from "./reihen.js?v=42";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=42";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -417,10 +417,11 @@ function renderPath(){
     const label = s.k >= 0 ? STAGES[s.k][0] + (s.stars ? " " + "★".repeat(Math.min(s.stars,5)) + (s.stars > 5 ? "+" : "") : "") : "Noch kein Funke";
     const pct = Math.min(100, (n - s.lo) / (s.hi - s.lo) * 100);
     const pips = STAGES.map((st,i) => `<i class="${i <= s.k ? "on" : ""}" style="--c:${st[2]}" title="${st[0]} ab ${st[1]} Tagen"></i>`).join("");
-    const auto = s.k >= 3 ? " · Automatik-Check (SRBAI) noch nicht erfasst" : "";
-    return `<div class="hb"><div class="t"><b>${esc(name)}</b><span class="st" style="color:${col}">${esc(label)} · ${n} Tage</span></div><div class="pips">${pips}</div><div class="bar"><i style="width:${Math.max(2,pct)}%"></i></div><div class="h">${esc(desc)} · noch ${s.hi - n} Tage bis ${esc(s.nextName)}${streak ? " · Serie " + streak + " Tage" : ""}${auto}</div></div>`;
+    return `<div class="hb"><div class="t"><b>${esc(name)}</b><span class="st" style="color:${col}">${esc(label)} · ${n} Tage</span></div><div class="pips">${pips}</div><div class="bar"><i style="width:${Math.max(2,pct)}%"></i></div><div class="h">${esc(desc)} · noch ${s.hi - n} Tage bis ${esc(s.nextName)}${streak ? " · Serie " + streak + " Tage" : ""}</div>${srbaiBox(name, n)}</div>`;
   }).join("");
-  $("#hNote").textContent = "Stufen: Funke 7, Flamme 21, Glut 40, Automatik 66, Meister 100, Legende 180, Mythos 254 Tage, danach alle 100 Tage ein Stern. Die Serie ist nur ein Extra: Ein Aussetzer kostet keine Tage.";
+  const due = HABITS.filter(([h]) => srbaiDue(h, habitDays(h))).length;
+  $("#srbaiDue").textContent = due ? `🧠 ${due} Automatik-Check${due > 1 ? "s" : ""} fällig` : "";
+  $("#hNote").textContent = "Automatik-Check (SRBAI, Gardner et al. 2012): 4 Fragen, alle 2 bis 4 Wochen, sobald eine Gewohnheit 7 Tage hat. Stufen: Funke 7, Flamme 21, Glut 40, Automatik 66, Meister 100, Legende 180, Mythos 254 Tage, danach alle 100 Tage ein Stern. Die Serie ist nur ein Extra: Ein Aussetzer kostet keine Tage.";
   const c = re => rows.filter(r => re.test(r[1])).reduce((s,r) => s + (num(r[2]) || 1), 0);
   let tot = 0;
   $("#achs").innerHTML = ACH.map(([name, desc, t, f]) => {
@@ -687,6 +688,39 @@ $("#tidy").addEventListener("click", e => {
   renderTidy();
 });
 
+// ---------- Automatik-Check (SRBAI: Self-Report Behavioural Automaticity Index, Gardner et al. 2012) ----------
+// 4 Aussagen, Zustimmung 1 bis 7. Die Grenzen 5,5 / 4 sind eine App-Regel zur Orientierung, kein offizieller Schwellenwert.
+const SRBAI_Q = ["mache ich automatisch.", "mache ich, ohne bewusst daran denken zu müssen.", "mache ich, ohne nachzudenken.", "habe ich schon angefangen, bevor mir klar wird, dass ich es tue."];
+let srbaiOpen = null, srbaiAns = [];
+const habitDays = h => { const x = HABITS.find(y => y[0] === h); return x ? new Set(state.lo.filter(r => x[2]((r[1] || "").trim())).map(r => r[0])).size : 0; };
+const srbaiLast = h => D.srbaiLog.filter(x => x.h === h).sort((a, b) => a.d.localeCompare(b.d));
+const srbaiDue = (h, n) => { const l = srbaiLast(h); return n >= 7 && (!l.length || l[l.length - 1].d <= addDays(todayIso, -14)); };
+const srbaiTxt = a => a >= 5.5 ? ["läuft weitgehend automatisch", "#5dffc2"] : a >= 4 ? ["auf dem Weg", "#ffd27a"] : ["braucht noch Aufmerksamkeit", "#ff9a3c"];
+function srbaiBox(h, n){
+  const l = srbaiLast(h), last = l[l.length - 1], prev = l[l.length - 2], due = srbaiDue(h, n);
+  if (srbaiOpen === h) {
+    return `<div class="srb"><div class="tg">AUTOMATIK-CHECK · ${esc(h).toUpperCase()}</div><small>1 = stimme gar nicht zu, 7 = stimme voll zu</small>${SRBAI_Q.map((q, i) => `<div class="srq"><span>${esc(h)}: ${esc(q)}</span><div class="srs">${[1,2,3,4,5,6,7].map(v => `<button type="button" class="${srbaiAns[i] === v ? "on" : ""}" data-srq="${i}" data-srv="${v}">${v}</button>`).join("")}</div></div>`).join("")}
+      <div class="dpbtns"><button class="btn sm main" data-srsave="${esc(h)}"${srbaiAns.filter(Boolean).length === 4 ? "" : " disabled"}>Auswerten</button><button class="btn sm" data-srx="1">Abbrechen</button></div></div>`;
+  }
+  if (!last && !due) return n >= 1 ? `<div class="h srh">🧠 Automatik-Check ab 7 Tagen (noch ${Math.max(0, 7 - n)})</div>` : "";
+  const res = last ? srbaiTxt(last.avg) : null, tr = last && prev ? (last.avg > prev.avg ? " ↑" : last.avg < prev.avg ? " ↓" : " →") : "";
+  return `<div class="h srh">${last ? `🧠 Automatik Ø <b style="color:${res[1]}">${String(last.avg).replace(".", ",")}</b>${tr} · ${res[0]} (${deOf(last.d)})` : "🧠 Noch kein Automatik-Check"}${due ? ` <button class="btn sm" data-sropen="${esc(h)}">Check jetzt (1 Min)</button>` : ` <button class="x" data-sropen="${esc(h)}" title="Check vorziehen" aria-label="Automatik-Check vorziehen">↻</button>`}</div>`;
+}
+$("#habits").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.sropen) { srbaiOpen = b.dataset.sropen; srbaiAns = []; renderPath(); return; }
+  if (b.dataset.srx) { srbaiOpen = null; renderPath(); return; }
+  if (b.dataset.srq) { srbaiAns[+b.dataset.srq] = +b.dataset.srv; renderPath(); return; }
+  if (b.dataset.srsave) {
+    const h = b.dataset.srsave, avg = Math.round(srbaiAns.reduce((a, v) => a + v, 0) / 4 * 10) / 10, snap = JSON.stringify(D);
+    D.srbaiLog.push({d: todayIso, h, s: srbaiAns.slice(), avg});
+    D.srbai = Math.max(D.srbai || 0, avg);
+    D.log.push({id: uid(), d: todayIso, a: "Automatik-Check gemacht", n: 1, note: `${h}: Ø ${String(avg).replace(".", ",")}`});
+    srbaiOpen = null; srbaiAns = [];
+    const [txt] = srbaiTxt(avg);
+    save(null, 10); offerUndo(`${h}: Ø ${String(avg).replace(".", ",")}, ${txt}${avg >= 5.5 && h === "Ernährung" ? ". Die nächste Ernährungsgewohnheit kann starten." : avg < 4 ? ". Tipp: Wenn-Dann-Plan prüfen." : ""}`, snap);
+  }
+});
 // ---------- Trigger-Quests (Impuls abgefangen = Sieg, nachgegeben = Recovery-Quest statt Strafe) ----------
 const TRIG = {
   nagel: {ic: "💅", n: "Nägelkauen", ok: "Kau-Impuls abgefangen", tip: "Faust machen, Ball kneten oder Cardistry", rec: "Hände eincremen und Nägel feilen (2 Min)"},
@@ -1777,7 +1811,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "41";
+const VERSION = "42";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();

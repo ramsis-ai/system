@@ -40,6 +40,7 @@ export const DEFAULT_ACTIONS = [
   ["Scroll-Impuls abgefangen", "Disziplin", "Handy", 5, 0, "Handy weggelegt statt zu scrollen"],
   ["Impuls nachgegeben", "Disziplin", "Rueckfall", 0, 0, "Ehrlich notiert, keine Strafe. Danach die Recovery-Quest"],
   ["Recovery-Quest erledigt", "Disziplin", "Recovery", 10, 0, "Nach einem Rückfall direkt wieder eingestiegen"],
+  ["Automatik-Check gemacht", "Disziplin", "SRBAI", 10, 0, "4 Fragen zu einer Gewohnheit (alle 2 bis 4 Wochen)"],
   ["Neue Strategie ausprobiert", "Geist", "Strategie", 15, 0, "Neue Lern-, Vortrags- oder Gewohnheitsstrategie getestet"],
   ["Podcast gehört", "Geist", "Podcast", 10, 0, "Pro Folge. Baut das Radio aus"]
 ].map(([name, skill, type, xp, gold, hint]) => ({ name, skill, type, xp, gold, hint }));
@@ -122,6 +123,7 @@ export function normalize(D) {
     spendFactors: { ...DEFAULT_FACTORS, ...(D.spendFactors || {}) },
     identity: D.identity || "… dranbleibt, sich bewegt und bewusst konsumiert.",
     srbai: D.srbai || 0,
+    srbaiLog: D.srbaiLog || [],
     loot: !(D.loot && D.loot.length) ? DEFAULT_LOOT.map((x, i) => ({id: "d" + i, ...x}))
       : (D.lootV || 1) < 2 ? [...D.loot, ...DEFAULT_LOOT.filter(x => x.kind === "skin" && !D.loot.some(y => y.name === x.name)).map((x, i) => ({id: "v2" + i, ...x}))] : D.loot,
     lootV: 2,
