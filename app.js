@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=37";
-import { renderBase, initBase } from "./base.js?v=37";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=37";
-import { makeKeys, fetchSync } from "./sync.js?v=37";
-import { REIHEN } from "./reihen.js?v=37";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=37";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=38";
+import { renderBase, initBase } from "./base.js?v=38";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=38";
+import { makeKeys, fetchSync } from "./sync.js?v=38";
+import { REIHEN } from "./reihen.js?v=38";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=38";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1563,7 +1563,8 @@ function sePanel(x){
   const pos = e ? `<label>Staffel <select class="in" data-pos="season">${e.map((n, k) => `<option value="${k + 1}"${s === k + 1 ? " selected" : ""}>Staffel ${k + 1} (${n} Folgen)</option>`).join("")}</select></label>
       <label>Zuletzt gesehene Folge <select class="in" data-pos="ep">${Array.from({length: (e[s - 1] || 0) + 1}, (_, k) => `<option value="${k}"${(x.ep || 0) === k ? " selected" : ""}>${k ? "Folge " + k : "noch keine"}</option>`).join("")}</select></label>`
     : `<label>Staffel <input class="in" type="number" min="1" data-pos="season" value="${s}"></label><label>Zuletzt gesehene Folge <input class="in" type="number" min="0" data-pos="ep" value="${x.ep || 0}"></label>`;
-  const src = x.meta ? `<a href="${esc(x.meta.url || "#")}" target="_blank" rel="noopener">${esc(x.meta.src)}</a>` : (x.metaTried ? "keine Daten gefunden" : "lade Staffeldaten …");
+  const src = (x.meta ? `<a href="${esc(x.meta.url || "#")}" target="_blank" rel="noopener">${esc(x.meta.src)}: ${esc(x.meta.name || "")}</a>` : (x.metaTried ? "keine Daten gefunden" : "lade Staffeldaten …"))
+    + (x.meta || x.metaTried ? ` <button type="button" class="btn sm" data-research="1" title="Mit anderem Suchtitel neu suchen">🔍 ${x.meta ? "Falsche Serie?" : "Nochmal suchen"}</button>` : "");
   return `<div class="full sebox"><div class="seh">Wo bist du gerade? <small>${tot ? `Folge ${idx} von ${tot}` : ""} · Quelle: ${src}</small></div>${tot ? `<div class="bar"><i style="width:${Math.min(100, idx / tot * 100)}%"></i></div>` : ""}<div class="sepos">${pos}</div><small class="pnote">Stand einstellen gibt keine XP. Nutze es, wenn du ungezählt weitergeschaut hast.</small></div>
     <div class="full sebox"><div class="seh">Geschaut <small>gibt XP</small></div><div class="sew"><button type="button" class="btn sm main" data-watch="1">+1 Folge</button><button type="button" class="btn sm" data-watch="2">+2</button><button type="button" class="btn sm" data-watch="3">+3</button><input class="in" type="number" min="1" placeholder="Anzahl" data-many="1"><button type="button" class="btn sm" data-addmany="1">Eintragen</button></div></div>
     ${D.libUndo && D.libUndo.id === x.id ? `<div class="full"><button type="button" class="btn sm" data-undo="1">↶ Letzte Änderung rückgängig</button></div>` : ""}`;
@@ -1572,7 +1573,7 @@ async function libMeta(it){
   if (!seCat(it) || it.meta || it.metaTried === todayIso) return;
   it.metaTried = todayIso;
   try {
-    const q = encodeURIComponent(it.title.replace(/\(.*?\)/g, "").trim());
+    const q = encodeURIComponent((it.metaQ || it.title).replace(/\(.*?\)/g, "").trim());
     if (it.cat === "serie") {
       const j = await (await fetch(`https://api.tvmaze.com/singlesearch/shows?q=${q}&embed=episodes`)).json();
       const eps = (j._embedded && j._embedded.episodes || []).filter(x => x.number), per = {};
@@ -1609,6 +1610,10 @@ $("#libQ").addEventListener("input", e => { libQ = e.target.value.trim().toLower
 $("#libList").addEventListener("click", e => {
   const it = libItem(e.target); if (!it) return;
   if (e.target.dataset.plus) { watchEps(it, 1); return; }
+  if (e.target.dataset.research) {
+    const v = prompt("Suchtitel (am besten der englische Originaltitel):", it.metaQ || it.title); if (v === null || !v.trim()) return;
+    it.metaQ = v.trim(); delete it.meta; it.metaTried = null; libMeta(it); return;
+  }
   if (e.target.dataset.watch) { watchEps(it, +e.target.dataset.watch); return; }
   if (e.target.dataset.undo) {
     const u = D.libUndo; if (!u || u.id !== it.id) return;
@@ -1725,7 +1730,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "37";
+const VERSION = "38";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
