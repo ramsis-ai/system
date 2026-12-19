@@ -12,7 +12,7 @@
 <title>System Statusfenster</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=38">
+<link rel="stylesheet" href="style.css?v=39">
 </head>
 <body>
 
@@ -237,7 +237,7 @@
   <div class="panel"><h2>Gold</h2><div class="big" id="gold">–</div><div id="goldRows" style="margin-top:10px"></div>
     <form class="mform" id="spendForm" autocomplete="off">
       <h3>Ausgabe eintragen</h3>
-      <input class="in" id="sWhat" placeholder="Was?" required>
+      <div class="two sdrow"><input class="in" id="sWhat" placeholder="Was?" required><input class="in" id="sDate" type="date" aria-label="Datum der Ausgabe"></div>
       <div class="two"><select class="in" id="sCat"></select><input class="in" id="sAmt" type="number" step="0.01" min="0" placeholder="€" required></div>
       <button class="btn" type="submit">Ausgabe speichern</button>
     </form>
@@ -316,6 +316,6 @@
 </div>
 <div id="cele" role="dialog" aria-modal="true"><div class="rays"></div><div class="cbox"><div class="ck">[ SYSTEM ]</div><div class="ct" id="celeT"></div><div class="cs" id="celeS"></div><div class="tap">Antippen zum Schließen</div></div><div id="confetti"></div></div>
 
-<script type="module" src="app.js?v=38"></script>
+<script type="module" src="app.js?v=39"></script>
 </body>
 </html>

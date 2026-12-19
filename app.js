@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=38";
-import { renderBase, initBase } from "./base.js?v=38";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=38";
-import { makeKeys, fetchSync } from "./sync.js?v=38";
-import { REIHEN } from "./reihen.js?v=38";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=38";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=39";
+import { renderBase, initBase } from "./base.js?v=39";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=39";
+import { makeKeys, fetchSync } from "./sync.js?v=39";
+import { REIHEN } from "./reihen.js?v=39";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=39";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -970,6 +970,7 @@ $("#dpBody").addEventListener("click", e => {
 // ---------- Gold und Truhen ----------
 function renderForms(){
   const cats = Object.keys(D.spendFactors);
+  if (!$("#sDate").value) $("#sDate").value = todayIso;
   if ($("#sCat").options.length !== cats.length + 1) $("#sCat").innerHTML = cats.map(c => `<option>${esc(c)}</option>`).join("") + `<option value="__neu">+ Neue Kategorie …</option>`;
 }
 $("#sCat").addEventListener("change", e => {
@@ -982,7 +983,10 @@ $("#spendForm").addEventListener("submit", e => {
   e.preventDefault();
   const amt = parseFloat($("#sAmt").value); if (!(amt >= 0)) return;
   const snap = JSON.stringify(D);
-  D.spend.push({id: uid(), d: todayIso, what: $("#sWhat").value.trim(), cat: $("#sCat").value, amt});
+  const d = $("#sDate").value || todayIso;
+  if (d > todayIso && !confirm("Das Datum liegt in der Zukunft. Trotzdem speichern?")) return;
+  D.spend.push({id: uid(), d, what: $("#sWhat").value.trim(), cat: $("#sCat").value, amt});
+  $("#sDate").value = todayIso;
   $("#sWhat").value = ""; $("#sAmt").value = "";
   save(null); offerUndo("Ausgabe gespeichert", snap);
 });
@@ -1730,7 +1734,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "38";
+const VERSION = "39";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
