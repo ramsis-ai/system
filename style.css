@@ -682,3 +682,5 @@ h3.sq{font-size:17px;color:var(--ice);margin:16px 0 8px}
 .worow b{color:var(--dim);font-weight:600}
 .worow.plan span{color:#ffd166}
 .woq{display:grid;gap:6px;font-size:14px}
+.wotime{position:relative;font:600 13px Rajdhani,sans-serif;color:var(--ice);padding-bottom:6px}
+.wotime i{position:absolute;left:0;bottom:0;height:3px;background:var(--ice);border-radius:2px;transition:width .5s}
