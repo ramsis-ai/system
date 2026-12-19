@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=39";
-import { renderBase, initBase } from "./base.js?v=39";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=39";
-import { makeKeys, fetchSync } from "./sync.js?v=39";
-import { REIHEN } from "./reihen.js?v=39";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=39";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=40";
+import { renderBase, initBase } from "./base.js?v=40";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=40";
+import { makeKeys, fetchSync } from "./sync.js?v=40";
+import { REIHEN } from "./reihen.js?v=40";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=40";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -357,6 +357,7 @@ function render(){
   renderTasks();
   renderWish();
   renderSpend();
+  renderTrig();
   renderForms();
   renderLoot();
   renderTitles();
@@ -686,6 +687,48 @@ $("#tidy").addEventListener("click", e => {
   renderTidy();
 });
 
+// ---------- Trigger-Quests (Impuls abgefangen = Sieg, nachgegeben = Recovery-Quest statt Strafe) ----------
+const TRIG = {
+  nagel: {ic: "💅", n: "Nägelkauen", ok: "Kau-Impuls abgefangen", tip: "Faust machen, Ball kneten oder Cardistry", rec: "Hände eincremen und Nägel feilen (2 Min)"},
+  handy: {ic: "📱", n: "Handy/Scrollen", ok: "Scroll-Impuls abgefangen", tip: "Handy umdrehen oder in einen anderen Raum legen", rec: "Handy 30 Min in einen anderen Raum legen"},
+  kauf: {ic: "🛒", n: "Kaufimpuls", ok: "Impulskauf widerstanden", tip: "48-Stunden-Regel: auf die Wunschliste statt kaufen", rec: "Kauf unter Gold eintragen und nächstes Mal zuerst auf die Wunschliste setzen"}
+};
+const TRIGGERS = ["Stress", "Langeweile", "Müdigkeit", "Nervosität", "Gewohnheit"];
+let trSel = null; // {k, ok}
+function renderTrig(){
+  if (!state.extra) return;
+  const wk = addDays(todayIso, -((new Date(todayIso).getDay() + 6) % 7)), from14 = addDays(todayIso, -13);
+  const okN = k => D.log.filter(l => l.d >= wk && l.a === TRIG[k].ok).reduce((a, l) => a + (Number(l.n) || 1), 0);
+  const failN = k => D.log.filter(l => l.d >= wk && l.a === "Impuls nachgegeben" && (l.note || "").startsWith(TRIG[k].n)).length;
+  const trig = {}; D.log.filter(l => l.d >= from14 && /Auslöser: /.test(l.note || "")).forEach(l => { const t = l.note.split("Auslöser: ")[1]; trig[t] = (trig[t] || 0) + 1; });
+  const top = Object.entries(trig).sort((a, b) => b[1] - a[1])[0];
+  const open = D.recov.filter(r => !r.done && r.d >= addDays(todayIso, -1));
+  $("#trInfo").textContent = top ? `häufigster Auslöser (14 Tage): ${top[0]}` : "";
+  $("#trBody").innerHTML = (open.length ? `<div class="trrec"><div class="tg">RECOVERY-QUEST</div>${open.map(r => `<div class="trrow"><span>${TRIG[r.k].ic} ${esc(TRIG[r.k].rec)}</span><button class="btn sm main" data-trrec="${esc(r.id)}">Erledigt +10 XP</button></div>`).join("")}</div>` : "")
+    + Object.entries(TRIG).map(([k, t]) => `<div class="trc${trSel && trSel.k === k ? " on" : ""}"><div class="trh"><span class="e">${t.ic}</span><b>${t.n}</b><small>diese Woche: ${okN(k)} abgefangen · ${failN(k)} nachgegeben</small></div>
+      ${trSel && trSel.k === k
+        ? `<div class="trq"><span>${trSel.ok ? "Stark! Was war der Auslöser?" : "Ehrlich, gut. Was war der Auslöser?"}</span><div class="trch">${TRIGGERS.map(x => `<button class="btn sm" data-trlog="${x}">${x}</button>`).join("")}<button class="btn sm" data-trlog="">ohne Angabe</button><button class="x" data-trx="1" aria-label="Abbrechen">✕</button></div>${trSel.ok ? "" : `<small>Danach wartet eine Recovery-Quest: ${esc(t.rec)}.</small>`}</div>`
+        : `<div class="trb"><button class="btn sm main" data-trk="${k}" data-tok="1">✓ Abgefangen</button><button class="btn sm" data-trk="${k}" data-tok="0">Nachgegeben</button></div><small class="tip">Tipp: ${esc(t.tip)}</small>`}</div>`).join("");
+}
+$("#trBody").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.trk) { trSel = {k: b.dataset.trk, ok: b.dataset.tok === "1"}; renderTrig(); return; }
+  if (b.dataset.trx) { trSel = null; renderTrig(); return; }
+  if (b.dataset.trlog !== undefined && trSel) {
+    const t = TRIG[trSel.k], why = b.dataset.trlog, note = why ? "Auslöser: " + why : "";
+    if (trSel.ok) { trSel = null; addLog(t.ok, todayIso, 1, note); return; }
+    const snap = JSON.stringify(D);
+    D.log.push({id: uid(), d: todayIso, a: "Impuls nachgegeben", n: 1, note: t.n + (why ? " · Auslöser: " + why : "")});
+    D.recov.push({id: uid(), d: todayIso, k: trSel.k, done: false});
+    trSel = null; save(null); offerUndo("Notiert. Recovery-Quest wartet.", snap); return;
+  }
+  if (b.dataset.trrec) {
+    const r = D.recov.find(x => x.id === b.dataset.trrec); if (!r) return;
+    const snap = JSON.stringify(D); r.done = todayIso;
+    D.log.push({id: uid(), d: todayIso, a: "Recovery-Quest erledigt", n: 1, note: TRIG[r.k].rec});
+    save(null, 10); offerUndo("Zurück im Spiel. +10 XP", snap);
+  }
+});
 // ---------- Ausgabenliste (bearbeiten, löschen) ----------
 let spEdit = null, spAll = false;
 function renderSpend(){
@@ -1210,7 +1253,7 @@ const AREAS = {
   koerper: ["Körper", "💪", 6, a => /^(Krafttraining|Ausdauertraining|Dehnen|Beckenboden|Ernährungsgewohnheit|Treppe)/.test(a)],
   studium: ["Studium", "📚", 10, a => /^(Lernblock|Probefragen|Schritt Auslandssemester|Neue Strategie)/.test(a)],
   auftritt: ["Auftreten", "🎤", 4, a => /^(Vortrag|Position|Mundart|Energizer)/.test(a)],
-  diszi: ["Disziplin", "🥋", 8, a => /^(Tagesplanung|Tagesabschluss|Pünktlich|Tag ohne Nägelkauen|Kau-Impuls|Abendroutine|Wochenrückblick)/.test(a)],
+  diszi: ["Disziplin", "🥋", 8, a => /^(Tagesplanung|Tagesabschluss|Pünktlich|Tag ohne Nägelkauen|Kau-Impuls|Scroll-Impuls|Recovery-Quest|Abendroutine|Wochenrückblick)/.test(a)],
   finanz: ["Finanzen", "🪙", 10, null],
   frei: ["Freizeit", "🎲", 6, a => /^(Podcast|Parfum|Cardistry|KI- oder|Marvel|Mentalist|Neues Brett)/.test(a)]
 };
@@ -1734,7 +1777,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "39";
+const VERSION = "40";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();

@@ -35,6 +35,9 @@ export const DEFAULT_ACTIONS = [
   ["Abendroutine (Zähne, Zwischenräume, Gesicht)", "Körper", "Pflege", 10, 0, "Alles erledigt"],
   ["Kau-Impuls abgefangen", "Disziplin", "Naegel", 5, 0, "Gegenreaktion gemacht (Faust, Ball kneten, Cardistry)"],
   ["Tag ohne Nägelkauen", "Disziplin", "Naegelfrei", 15, 0, "Abends ehrlich eintragen"],
+  ["Scroll-Impuls abgefangen", "Disziplin", "Handy", 5, 0, "Handy weggelegt statt zu scrollen"],
+  ["Impuls nachgegeben", "Disziplin", "Rueckfall", 0, 0, "Ehrlich notiert, keine Strafe. Danach die Recovery-Quest"],
+  ["Recovery-Quest erledigt", "Disziplin", "Recovery", 10, 0, "Nach einem Rückfall direkt wieder eingestiegen"],
   ["Neue Strategie ausprobiert", "Geist", "Strategie", 15, 0, "Neue Lern-, Vortrags- oder Gewohnheitsstrategie getestet"],
   ["Podcast gehört", "Geist", "Podcast", 10, 0, "Pro Folge. Baut das Radio aus"]
 ].map(([name, skill, type, xp, gold, hint]) => ({ name, skill, type, xp, gold, hint }));
@@ -125,6 +128,7 @@ export function normalize(D) {
     activeTitle: D.activeTitle || "",
     equip: { umhang: "", waffe: "", aura: "", pet: "", mount: "", ...(D.equip || {}) },
     buys: D.buys || [],
+    recov: D.recov || [],
     wish: { star: [], bought: {}, want: {}, price: {}, st: {}, custom: [], ...(D.wish || {}) },
     dq: D.dq || {}, ibosses: D.ibosses || [], wq: D.wq || {}, evDyn: D.evDyn || {}, evClaim: D.evClaim || {}, profile: D.profile || [], lib: D.lib || [], libGone: D.libGone || [], libUndo: D.libUndo || null, plans: D.plans || {}, reihen: D.reihen || {}, relics: D.relics || [],
     sync: { url: "", pub: "", priv: null, seen: [], plan: null, at: "", ...(D.sync || {}) },
