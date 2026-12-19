@@ -1,7 +1,18 @@
 // Basis (isometrisches Dorf). Übernommen aus dem Artefakt „System Statusfenster“ (Basis v3).
 let ctx = null;
-let state, find, num, blocks, season, esc, $;
-const use = c => { ctx = c; ({state, find, num, blocks, season, esc, $} = c); };
+let state, find, num, blocks, season, esc, $, deko = [], bskin = "";
+const use = c => { ctx = c; ({state, find, num, blocks, season, esc, $} = c); deko = c.deko || []; bskin = c.bskin || ""; };
+// Deko aus Shop und Lootboxen: feste Plätze an den Wegrändern, in Kaufreihenfolge belegt (Rasterkoordinaten i, j)
+const DEKO_SPOTS = [[1.68,1.32],[1.32,1.68],[1.68,0.2],[0.2,1.68],[1.32,2.8],[2.8,1.32],[1.68,3.3],[3.3,1.68],[0.68,0.32],[0.32,0.68],[2.68,2.3],[2.32,3.2],[1.32,0.6],[0.6,1.32],[1.68,2.4],[2.4,1.68]];
+function dekoSprite(n, x, y){
+  const sh = (rx, ry) => `<ellipse cx="${x+3}" cy="${y+2}" rx="${rx}" ry="${ry}" fill="#00000050"/>`;
+  if (/Laterne/.test(n)) return sh(7,3) + `<rect x="${x-1.5}" y="${y-30}" width="3" height="30" fill="#2a2a2a"/><rect x="${x-6}" y="${y-40}" width="12" height="11" rx="2" fill="#3a3a3a"/><rect x="${x-4}" y="${y-38}" width="8" height="7" fill="#ffd27a" class="flick"/><circle cx="${x}" cy="${y-34}" r="16" fill="url(#lamp)" pointer-events="none"/>`;
+  if (/Blumenbeet/.test(n)) return `<ellipse cx="${x}" cy="${y}" rx="20" ry="9" fill="#6e4c2e"/><ellipse cx="${x}" cy="${y-1}" rx="17" ry="7" fill="#4f3420"/>` + [[-10,-3,"#ff8fa3"],[-4,1,"#ffd166"],[3,-4,"#ffffff"],[9,0,"#b18cff"],[0,-1,"#ff5a5a"],[-8,2,"#ffd166"],[12,-3,"#ff8fa3"]].map(([dx,dy,c]) => `<circle cx="${x+dx}" cy="${y+dy-3}" r="3" fill="${c}"/><circle cx="${x+dx}" cy="${y+dy-3}" r="1" fill="#7a4a10"/>`).join("");
+  if (/Banner/.test(n)) return sh(6,3) + `<rect x="${x-1.5}" y="${y-52}" width="3" height="52" fill="#6b4226"/><circle cx="${x}" cy="${y-53}" r="3" fill="#e0b03a"/><path class="flag" d="M${x+1.5},${y-50} q12,4 24,0 l-4,9 l4,9 q-12,4 -24,0 Z" fill="#2f6fd0" stroke="#0d2a5a" stroke-width="1"/><path d="M${x+8},${y-44} l5,4 l5,-4 l-2,7 h-6 Z" fill="#ffd166"/>`;
+  if (/Kirschbaum/.test(n)) return sh(16,7) + `<rect x="${x-3}" y="${y-16}" width="6" height="18" rx="2" fill="#5a3324"/><circle cx="${x}" cy="${y-28}" r="16" fill="#f29bb8"/><circle cx="${x-10}" cy="${y-33}" r="11" fill="#f7b7cb"/><circle cx="${x+9}" cy="${y-38}" r="11" fill="#f7b7cb"/><circle cx="${x-2}" cy="${y-42}" r="7" fill="#ffd6e2"/>` + [[-14,-6],[10,-2],[2,4]].map(([dx,dy]) => `<ellipse cx="${x+dx}" cy="${y+dy}" rx="2" ry="1.2" fill="#f7b7cb"/>`).join("");
+  if (/Statue/.test(n)) return sh(14,6) + `<rect x="${x-12}" y="${y-10}" width="24" height="12" fill="#8b949e"/><rect x="${x-12}" y="${y-12}" width="24" height="3" fill="#b9c1ca"/><g class="gl2"><path d="M${x-5},${y-12} l-2,-20 l3,-8 h8 l3,8 l-2,20 Z" fill="#1d2a3a"/><circle cx="${x}" cy="${y-45}" r="5" fill="#1d2a3a"/><path d="M${x+6},${y-38} l10,-14" stroke="#7fdcff" stroke-width="2.5"/><circle cx="${x}" cy="${y-30}" r="18" fill="#7fdcff22"/></g>`;
+  return sh(6,3) + `<circle cx="${x}" cy="${y-8}" r="7" fill="#e0b03a"/>`;
+}
 
 const TW = 240, TH = 120, OX = 600, OY = 290;
 const P = (i, j) => [(i - j) * TW / 2 + OX, (i + j) * TH / 2 + OY];
@@ -274,10 +285,12 @@ export function renderBase(c){
   const free = []; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if (!used.has(i+","+j)) free.push([i,j]);
   let prev = {}; try { prev = JSON.parse(localStorage.getItem("sys_base") || "{}"); } catch(e) {}
   const nowL = {};
-  const items = [...bs, ...free.map((f,k) => ({deco:k, ij:f}))].sort((a,b) => (a.ij[0]+a.ij[1]) - (b.ij[0]+b.ij[1]) || a.ij[0]-b.ij[0]);
+  const dk = deko.slice(0, DEKO_SPOTS.length).map((n, k) => ({dk: n, ij: DEKO_SPOTS[k]}));
+  const items = [...bs, ...free.map((f,k) => ({deco:k, ij:f})), ...dk].sort((a,b) => (a.ij[0]+a.ij[1]) - (b.ij[0]+b.ij[1]) || a.ij[0]-b.ij[0]);
   let lbl = "", bub = "";
   items.forEach(b => {
     const [x,y] = P(b.ij[0], b.ij[1]);
+    if (b.dk){ g += `<g class="dk"><title>${esc(b.dk.replace(/^Deko:\s*/, ""))}</title>${dekoSprite(b.dk, x, y)}</g>`; return; }
     if (b.deco !== undefined){
       const kind = (b.ij[0]*3 + b.ij[1]) % 4;
       if (kind === 0){
@@ -300,7 +313,8 @@ export function renderBase(c){
     nowL[b.id] = b.lvl;
     const up = prev[b.id] && b.lvl > prev[b.id] ? " up" : "";
     const glow = `<ellipse class="gl" cx="${x}" cy="${y}" rx="112" ry="56" fill="#7fdcff22" stroke="#bff0ff" stroke-width="3"/>`;
-    const body = b.lock ? `<g opacity=".25">${DRAW[b.id](x,y,1)}</g>${scaffold(x,y)}${builder(x-34,y+20)}` : DRAW[b.id](x,y,b.lvl);
+    const skin = !b.lock && b.id === "rathaus" && /Obsidian/.test(bskin);
+    const body = b.lock ? `<g opacity=".25">${DRAW[b.id](x,y,1)}</g>${scaffold(x,y)}${builder(x-34,y+20)}` : (skin ? `<g class="obsidian">${DRAW[b.id](x,y,b.lvl)}</g><ellipse class="gl2" cx="${x}" cy="${y-30}" rx="90" ry="70" fill="#b18cff18" pointer-events="none"/>` : DRAW[b.id](x,y,b.lvl));
     g += `<g class="b${up}${selB===b.id?" sel":""}" data-id="${b.id}" tabindex="0" role="button" aria-label="${esc(b.name)}${b.lock?"":", Stufe "+b.lvl}">${glow}<g class="bd" style="transform-origin:${x}px ${y+20}px"><g transform="translate(${x} ${y}) scale(0.96) translate(${-x} ${-y})">${body}</g></g></g>`;
     lbl += plate(x, y + 40, b.name, b.lvl, b.lock, selB === b.id);
     if (!b.lock && b.raw > b.lvl) bub += bubble(x, y - 120, "cap");

@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=46";
-import { renderBase, initBase } from "./base.js?v=46";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=46";
-import { makeKeys, fetchSync } from "./sync.js?v=46";
-import { REIHEN } from "./reihen.js?v=46";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=46";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=47";
+import { renderBase, initBase } from "./base.js?v=47";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=47";
+import { makeKeys, fetchSync } from "./sync.js?v=47";
+import { REIHEN } from "./reihen.js?v=47";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=47";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -351,7 +351,7 @@ function render(){
   $("#msg").textContent = "[System] " + m;
 
   renderSeason();
-  renderBase({state, find, num, blocks, season, esc, $});
+  renderBase({state, find, num, blocks, season, esc, $, deko: D.inv.deko, bskin: D.equip.bskin || ""});
   renderPath();
   renderEntry();
   renderPlan();
@@ -1276,7 +1276,7 @@ function renderLoot(){
   const tiles = [];
   tiles.push({ic: "✦", nm: "Essenz", ct: D.inv.essenz, r: "rare", act: ""});
   tiles.push({ic: "◆", nm: "Seelensteine", ct: D.inv.seelen, r: "epic", act: ""});
-  D.inv.skins.forEach(n => { const si = skinInfo(n), eq = si.slot !== "sonst" && D.equip[si.slot] === n; tiles.push({ic: si.slot === "waffe" ? "🗡️" : si.slot === "aura" ? "🔥" : si.slot === "umhang" ? "🧥" : "🎭", nm: n.replace(/^[^:]*:\s*/, ""), r: rarityOf(n), act: `data-skin="${esc(n)}"`, eq}); });
+  D.inv.skins.forEach(n => { const si = skinInfo(n), eq = si.slot !== "sonst" ? D.equip[si.slot] === n : D.equip.bskin === n; tiles.push({ic: si.slot === "waffe" ? "🗡️" : si.slot === "aura" ? "🔥" : si.slot === "umhang" ? "🧥" : "🎭", nm: n.replace(/^[^:]*:\s*/, ""), r: rarityOf(n), act: `data-skin="${esc(n)}"`, eq}); });
   D.inv.pets.forEach(id => { const it = SHOP.find(x => x.id === id); if (it) tiles.push({ic: it.ic, nm: it.n, r: "epic", act: `data-pet="${it.id}"`, eq: D.equip[it.kind] === it.id}); });
   const dk = {}; D.inv.deko.forEach(n => dk[n] = (dk[n] || 0) + 1);
   Object.entries(dk).forEach(([n, c]) => tiles.push({ic: "🏮", nm: n.replace(/^Deko:\s*/, ""), ct: c > 1 ? c : "", r: "common", act: `data-deko="1"`}));
@@ -1295,7 +1295,11 @@ $("#invGrid").addEventListener("click", e => {
   const t = e.target.closest(".it"); if (!t) return;
   if (t.dataset.skin) {
     const si = skinInfo(t.dataset.skin);
-    if (si.slot === "sonst") { toast("Dieser Skin gilt fürs Dorf. Kommt mit den Gebäude-Skins."); return; }
+    if (si.slot === "sonst") {
+      if (!/^Gebäude-Skin/.test(t.dataset.skin)) { toast("Dieser Skin kommt mit dem Feinschliff."); return; }
+      D.equip.bskin = D.equip.bskin === t.dataset.skin ? "" : t.dataset.skin;
+      save(D.equip.bskin ? "Im Dorf angewendet: " + t.dataset.skin.replace(/^[^:]*:\s*/, "") : "Gebäude-Skin abgelegt"); return;
+    }
     D.equip[si.slot] = D.equip[si.slot] === si.name ? "" : si.name;
     save(D.equip[si.slot] ? "Angelegt: " + si.name : "Abgelegt");
   } else if (t.dataset.pet) {
@@ -1305,7 +1309,7 @@ $("#invGrid").addEventListener("click", e => {
   } else if (t.dataset.redeem) {
     const r = D.inv.rewards.find(x => x.id === t.dataset.redeem);
     if (r && confirm(`„${r.name}“ jetzt einlösen?`)) { r.used = true; r.usedOn = todayIso; save("Eingelöst: " + r.name); }
-  } else if (t.dataset.deko) toast("Deko kommt bald in dein Dorf.");
+  } else if (t.dataset.deko) { toast("Steht in deinem Dorf an den Wegen."); $("#village").scrollIntoView({behavior: "smooth", block: "center"}); }
 });
 $("#lootRows").addEventListener("change", e => {
   const row = e.target.closest(".lrow"), f = e.target.dataset.f; if (!row || !f) return;
@@ -1933,7 +1937,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "46";
+const VERSION = "47";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
