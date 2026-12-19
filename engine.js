@@ -43,6 +43,7 @@ export const DEFAULT_ACTIONS = [
   ["Automatik-Check gemacht", "Disziplin", "SRBAI", 10, 0, "4 Fragen zu einer Gewohnheit (alle 2 bis 4 Wochen)"],
   ["Pünktlich aufgestanden", "Disziplin", "Aufstehen", 10, 0, "Bis 15 Min nach deiner Zielzeit"],
   ["Pünktlich ins Bett", "Körper", "Schlaf", 10, 0, "Bis 15 Min nach deiner Zielzeit"],
+  ["Schlafziel erreicht", "Körper", "Schlafziel", 10, 0, "Mindestens deine Ziel-Schlafdauer (Standard 8 Stunden)"],
   ["Handyfrei vor dem Schlafen (30 Min)", "Disziplin", "Handy", 10, 0, "Letzte 30 Min vor dem Schlafen ohne Handy"],
   ["Neue Strategie ausprobiert", "Geist", "Strategie", 15, 0, "Neue Lern-, Vortrags- oder Gewohnheitsstrategie getestet"],
   ["Podcast gehört", "Geist", "Podcast", 10, 0, "Pro Folge. Baut das Radio aus"]
@@ -136,7 +137,7 @@ export function normalize(D) {
     equip: { umhang: "", waffe: "", aura: "", pet: "", mount: "", ...(D.equip || {}) },
     buys: D.buys || [],
     recov: D.recov || [],
-    sleep: { goal: {}, days: {}, ...(D.sleep || {}) },
+    sleep: { days: {}, ...(D.sleep || {}), goal: { hours: 8, ...((D.sleep || {}).goal || {}) } },
     wish: { star: [], bought: {}, want: {}, price: {}, st: {}, custom: [], ...(D.wish || {}) },
     dq: D.dq || {}, ibosses: D.ibosses || [], wq: D.wq || {}, evDyn: D.evDyn || {}, evClaim: D.evClaim || {}, profile: D.profile || [], lib: D.lib || [], libGone: D.libGone || [], libUndo: D.libUndo || null, plans: D.plans || {}, reihen: D.reihen || {}, relics: D.relics || [],
     sync: { url: "", pub: "", priv: null, seen: [], plan: null, at: "", ...(D.sync || {}) },

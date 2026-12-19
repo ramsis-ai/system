@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=44";
-import { renderBase, initBase } from "./base.js?v=44";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=44";
-import { makeKeys, fetchSync } from "./sync.js?v=44";
-import { REIHEN } from "./reihen.js?v=44";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=44";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=45";
+import { renderBase, initBase } from "./base.js?v=45";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=45";
+import { makeKeys, fetchSync } from "./sync.js?v=45";
+import { REIHEN } from "./reihen.js?v=45";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=45";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -380,7 +380,7 @@ const HABITS = [
   ["Ernährung","Ernährungsgewohnheit gehalten", a => a.startsWith("Ernährungsgewohnheit")],
   ["Abendroutine","Abendroutine erledigt", a => a.startsWith("Abendroutine")],
   ["Nägel","Tag ohne Nägelkauen", a => a.startsWith("Tag ohne Nägelkauen")],
-  ["Aufstehen","Pünktlich aufgestanden", a => a.startsWith("Pünktlich aufgestanden")]
+  ["Schlaf","Schlafziel erreicht", a => a.startsWith("Schlafziel erreicht")]
 ];
 function habitStage(name){
   const h = HABITS.find(x => x[0] === name); if (!h) return -1;
@@ -762,54 +762,69 @@ $("#habits").addEventListener("click", e => {
   }
 });
 // ---------- Schlaf & Aufstehen ----------
-// Zielzeiten in D.sleep.goal {wake, bed}. Knöpfe speichern die echte Uhrzeit (D.sleep.days[d] = {wake, bed}).
-// Pünktlich = bis 15 Min nach Zielzeit. „Ins Bett“ nach Mitternacht (vor 5 Uhr) zählt zum Vortag.
-// Garmin-Schlaf (falls die Synchronisation r.data.sleep liefert: [{d, start, end, min, score}]) landet in D.body.sleep.
+// Hauptziel: Schlafdauer (D.sleep.goal.hours, Standard 8, Wunsch Ramsis: flexible Tage). Feste Zeiten (goal.wake/goal.bed) sind optional.
+// Knöpfe speichern die echte Uhrzeit (D.sleep.days[d] = {wake, bed}); „Ins Bett“ vor 5 Uhr zählt zum Vortag.
+// Dauer: Garmin-Schlaf (D.body.sleep, echte Schlafzeit) hat Vorrang, sonst Zeit im Bett aus den Knöpfen (Bett Vortag → Aufstehen).
+// Schlafziel erreicht ab Zielstunden minus 15 Min. Pünktlich-Aktionen nur, wenn Zielzeiten gesetzt sind.
 let slEdit = false;
 const hm2m = t => t ? (+t.slice(0, 2)) * 60 + (+t.slice(3, 5)) : null;
 const m2hm = m => m == null ? "–" : String(Math.floor(((m % 1440) + 1440) % 1440 / 60)).padStart(2, "0") + ":" + String(Math.round(((m % 60) + 60) % 60)).padStart(2, "0");
-const bedM = t => { const m = hm2m(t); return m != null && m < 300 ? m + 1440 : m; }; // nach Mitternacht weiterzählen
+const bedM = t => { const m = hm2m(t); return m != null && m < 300 ? m + 1440 : m; };
+const durTxt = m => m == null ? "–" : `${Math.floor(m / 60)} h ${String(Math.round(m % 60)).padStart(2, "0")}`;
+function sleepMin(d){ // Schlafdauer der Nacht, die am Tag d endet (Aufwachtag)
+  const g = (D.body.sleep || []).find(x => x.d === d && x.min); if (g) return {min: g.min, src: "Garmin"};
+  const w = (D.sleep.days[d] || {}).wake, bd = (D.sleep.days[addDays(d, -1)] || {}).bed;
+  if (w && bd) { const m = hm2m(w) + 1440 - bedM(bd); if (m > 120 && m < 1000) return {min: m, src: "im Bett"}; }
+  return null;
+}
+function checkSleepGoal(d, note){
+  const x = sleepMin(d), need = D.sleep.goal.hours * 60 - 15;
+  if (x && x.min >= need && !D.log.some(l => l.d === d && l.a === "Schlafziel erreicht")) { D.log.push({id: uid(), d, a: "Schlafziel erreicht", n: 1, note: `${durTxt(x.min)} (${x.src}${note ? ", " + note : ""})`}); return true; }
+  return false;
+}
 function renderSleep(){
   if (!state.extra) return;
   const G = D.sleep.goal, days = D.sleep.days, from7 = addDays(todayIso, -6);
-  const last7 = Object.entries(days).filter(([d]) => d >= from7);
-  const avg = (arr) => arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : null;
+  const nights = Array.from({length: 7}, (_, i) => addDays(todayIso, -i)).map(sleepMin).filter(Boolean);
+  const avgDur = nights.length ? Math.round(nights.reduce((a, x) => a + x.min, 0) / nights.length) : null;
+  const okN = nights.filter(x => x.min >= G.hours * 60 - 15).length, src = nights.some(x => x.src === "Garmin") ? "Garmin" : "Zeit im Bett";
+  const last7 = Object.entries(days).filter(([d]) => d >= from7), avg = arr => arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : null;
   const wk = last7.map(([, x]) => hm2m(x.wake)).filter(x => x != null), bd = last7.map(([, x]) => bedM(x.bed)).filter(x => x != null);
-  const onW = G.wake ? wk.filter(m => m <= hm2m(G.wake) + 15).length : 0, onB = G.bed ? bd.filter(m => m <= bedM(G.bed) + 15).length : 0;
-  const gs = (D.body.sleep || []).filter(x => x.d >= from7), gMin = avg(gs.map(x => x.min).filter(Boolean)), gSc = avg(gs.map(x => x.score).filter(Boolean));
-  $("#slInfo").textContent = G.wake || G.bed ? `Ziel: ${G.wake ? "auf " + G.wake : ""}${G.wake && G.bed ? " · " : ""}${G.bed ? "Bett " + G.bed : ""}` : "";
-  if (slEdit || (!G.wake && !G.bed)) {
-    $("#slBody").innerHTML = `<p class="pnote">Lege deine Zielzeiten fest. Pünktlich heißt: bis 15 Minuten danach.</p><div class="slset"><label>☀️ Aufstehen <input class="in" type="time" id="slW" value="${esc(G.wake || "")}"></label><label>🌙 Ins Bett <input class="in" type="time" id="slB" value="${esc(G.bed || "")}"></label></div><div class="dpbtns"><button class="btn sm main" id="slSave" type="button">Speichern</button>${G.wake || G.bed ? `<button class="btn sm" id="slCancel" type="button">Abbrechen</button>` : ""}</div>`;
+  const gSc = avg((D.body.sleep || []).filter(x => x.d >= from7).map(x => x.score).filter(Boolean));
+  $("#slInfo").textContent = `Ziel: ${String(G.hours).replace(".", ",")} h Schlaf${G.wake ? " · auf " + G.wake : ""}${G.bed ? " · Bett " + G.bed : ""}`;
+  if (slEdit) {
+    $("#slBody").innerHTML = `<div class="slset"><label>😴 Schlafdauer (Stunden) <input class="in" type="number" min="5" max="11" step="0.5" id="slH" value="${G.hours}"></label><label>☀️ Aufstehen (optional) <input class="in" type="time" id="slW" value="${esc(G.wake || "")}"></label><label>🌙 Ins Bett (optional) <input class="in" type="time" id="slB" value="${esc(G.bed || "")}"></label></div><p class="pnote">Feste Zeiten nur, wenn du sie willst. Bei flexiblen Tagen reicht die Schlafdauer.</p><div class="dpbtns"><button class="btn sm main" id="slSave" type="button">Speichern</button><button class="btn sm" id="slCancel" type="button">Abbrechen</button></div>`;
     return;
   }
-  const t = days[todayIso] || {}, y = days[addDays(todayIso, -1)] || {}, h = new Date().getHours();
-  const bedDay = h < 5 ? addDays(todayIso, -1) : todayIso, bedDone = (days[bedDay] || {}).bed;
-  const phone = hasLog("Handyfrei vor dem Schlafen (30 Min)", bedDay);
+  const t = days[todayIso] || {}, h = new Date().getHours(), bedDay = h < 5 ? addDays(todayIso, -1) : todayIso, bedDone = (days[bedDay] || {}).bed;
+  const phone = hasLog("Handyfrei vor dem Schlafen (30 Min)", bedDay), last = sleepMin(todayIso);
   $("#slBody").innerHTML = `<div class="slbtns">
       <button class="btn${t.wake ? "" : " main"}" id="slWake" type="button"${t.wake ? " disabled" : ""}>☀️ ${t.wake ? "Aufgestanden " + t.wake : "Jetzt aufgestanden"}</button>
       <button class="btn${bedDone ? "" : " main"}" id="slBed" type="button"${bedDone ? " disabled" : ""}>🌙 ${bedDone ? "Ins Bett " + bedDone : "Jetzt ins Bett"}</button>
       <button class="btn sm" id="slPhone" type="button"${phone ? " disabled" : ""}>📵 ${phone ? "Handyfrei ✓" : "Handyfrei vor dem Schlafen"}</button></div>
-    <div class="slstat"><div><span>Aufstehen (7 Tage)</span><b>Ø ${m2hm(avg(wk))}</b><small>${G.wake ? `${onW} von ${wk.length} pünktlich` : "kein Ziel"}</small></div>
-      <div><span>Ins Bett (7 Tage)</span><b>Ø ${m2hm(avg(bd))}</b><small>${G.bed ? `${onB} von ${bd.length} pünktlich` : "kein Ziel"}</small></div>
-      <div><span>Schlaf (Garmin)</span><b>${gMin ? Math.floor(gMin / 60) + " h " + String(gMin % 60).padStart(2, "0") : "–"}</b><small>${gSc ? "Score Ø " + gSc : gs.length ? "" : "kommt mit der Synchronisation"}</small></div></div>
-    <p class="pnote">Uhrzeit vergessen? Unten unter „Eintragen“ kannst du „Pünktlich aufgestanden“ auch nachtragen. <button class="x" id="slEditB" type="button" title="Zielzeiten ändern" aria-label="Zielzeiten ändern">⚙️</button></p>`;
+    <div class="slstat"><div><span>Letzte Nacht</span><b>${durTxt(last ? last.min : null)}</b><small>${last ? last.src : "noch keine Daten"}</small></div>
+      <div><span>Schlaf Ø 7 Tage</span><b>${durTxt(avgDur)}</b><small>${nights.length ? `${okN} von ${nights.length} Nächten im Ziel · ${src}` : "kommt mit Garmin oder den Knöpfen"}${gSc ? " · Score Ø " + gSc : ""}</small></div>
+      <div><span>Rhythmus Ø 7 Tage</span><b>${m2hm(avg(bd))} → ${m2hm(avg(wk))}</b><small>Bett → Aufstehen</small></div></div>
+    <p class="pnote">Die Schlafdauer kommt von Garmin, sobald die Synchronisation sie liefert, sonst aus „Ins Bett“ und „Aufgestanden“. <button class="x" id="slEditB" type="button" title="Ziele ändern" aria-label="Schlafziele ändern">⚙️</button></p>`;
 }
 $("#slBody").addEventListener("click", e => {
   const id = e.target.id, now = new Date(), hm = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
   if (id === "slEditB") { slEdit = true; renderSleep(); return; }
   if (id === "slCancel") { slEdit = false; renderSleep(); return; }
-  if (id === "slSave") { const snap = JSON.stringify(D); D.sleep.goal = {wake: $("#slW").value, bed: $("#slB").value}; slEdit = false; save(null); offerUndo("Zielzeiten gespeichert", snap); return; }
+  if (id === "slSave") { const hrs = parseFloat($("#slH").value); if (!(hrs >= 5 && hrs <= 11)) { toast("Schlafdauer zwischen 5 und 11 Stunden."); return; } const snap = JSON.stringify(D); D.sleep.goal = {hours: hrs, wake: $("#slW").value, bed: $("#slB").value}; slEdit = false; save(null); offerUndo("Schlafziele gespeichert", snap); return; }
   if (id === "slWake") {
     const snap = JSON.stringify(D); (D.sleep.days[todayIso] ||= {}).wake = hm;
-    const ok = D.sleep.goal.wake && hm2m(hm) <= hm2m(D.sleep.goal.wake) + 15;
-    if (ok && !hasLog("Pünktlich aufgestanden", todayIso)) D.log.push({id: uid(), d: todayIso, a: "Pünktlich aufgestanden", n: 1, note: hm});
-    save(null, ok ? 10 : 0); offerUndo(ok ? `Guten Morgen, pünktlich (${hm})` : `Guten Morgen (${hm}). Morgen klappt die Zielzeit.`, snap); return;
+    const goal = checkSleepGoal(todayIso, ""), on = D.sleep.goal.wake && hm2m(hm) <= hm2m(D.sleep.goal.wake) + 15;
+    if (on && !hasLog("Pünktlich aufgestanden", todayIso)) D.log.push({id: uid(), d: todayIso, a: "Pünktlich aufgestanden", n: 1, note: hm});
+    const x = sleepMin(todayIso);
+    save(null, (goal ? 10 : 0) + (on ? 10 : 0)); offerUndo(`Guten Morgen (${hm})${x ? ", " + durTxt(x.min) + " Schlaf" : ""}${goal ? ". Schlafziel erreicht!" : ""}`, snap); return;
   }
   if (id === "slBed") {
     const d = now.getHours() < 5 ? addDays(todayIso, -1) : todayIso, snap = JSON.stringify(D); (D.sleep.days[d] ||= {}).bed = hm;
-    const ok = D.sleep.goal.bed && bedM(hm) <= bedM(D.sleep.goal.bed) + 15;
-    if (ok && !hasLog("Pünktlich ins Bett", d)) D.log.push({id: uid(), d, a: "Pünktlich ins Bett", n: 1, note: hm});
-    save(null, ok ? 10 : 0); offerUndo(ok ? `Gute Nacht, pünktlich (${hm})` : `Gute Nacht (${hm})`, snap); return;
+    const on = D.sleep.goal.bed && bedM(hm) <= bedM(D.sleep.goal.bed) + 15;
+    if (on && !hasLog("Pünktlich ins Bett", d)) D.log.push({id: uid(), d, a: "Pünktlich ins Bett", n: 1, note: hm});
+    const wake = m2hm(bedM(hm) + D.sleep.goal.hours * 60);
+    save(null, on ? 10 : 0); offerUndo(`Gute Nacht (${hm}). Für ${String(D.sleep.goal.hours).replace(".", ",")} h: Wecker auf ${wake}`, snap); return;
   }
   if (id === "slPhone") { const d = now.getHours() < 5 ? addDays(todayIso, -1) : todayIso; addLog("Handyfrei vor dem Schlafen (30 Min)", d, 1, ""); }
 });
@@ -1646,9 +1661,11 @@ async function syncNow(manual){
         const byS = {}; [...(D.body.sleep || []), ...r.data.sleep].forEach(x => byS[x.d] = x);
         D.body.sleep = Object.values(byS).sort((a, b) => a.d < b.d ? -1 : 1).slice(-400);
         r.data.sleep.forEach(x => {
-          if (!x.d || !x.end) return; const day = D.sleep.days[x.d] ||= {};
-          if (!day.wake) day.wake = x.end.slice(0, 5);
-          if (D.sleep.goal.wake && hm2m(day.wake) <= hm2m(D.sleep.goal.wake) + 15 && !D.log.some(l => l.d === x.d && l.a === "Pünktlich aufgestanden")) { D.log.push({id: uid(), d: x.d, a: "Pünktlich aufgestanden", n: 1, note: day.wake + " (Garmin, automatisch)"}); added++; }
+          if (!x.d) return; const day = D.sleep.days[x.d] ||= {};
+          if (!day.wake && x.end) day.wake = x.end.slice(0, 5);
+          if (x.start) { const pd = addDays(x.d, -1), pday = D.sleep.days[pd] ||= {}; if (!pday.bed) pday.bed = x.start.slice(0, 5); }
+          if (checkSleepGoal(x.d, "automatisch")) added++;
+          if (D.sleep.goal.wake && day.wake && hm2m(day.wake) <= hm2m(D.sleep.goal.wake) + 15 && !D.log.some(l => l.d === x.d && l.a === "Pünktlich aufgestanden")) { D.log.push({id: uid(), d: x.d, a: "Pünktlich aufgestanden", n: 1, note: day.wake + " (Garmin, automatisch)"}); added++; }
         });
       }
       const seen = new Set(S.seen);
@@ -1667,7 +1684,7 @@ async function syncNow(manual){
     }
     if (r.plan) S.plan = r.plan;
     S.at = new Date().toISOString(); S.err = "";
-    save(added ? `Garmin: ${added} Training${added > 1 ? "s" : ""} eingetragen` : manual ? "Daten aktualisiert" : null);
+    save(added ? `Garmin: ${added} ${added > 1 ? "Einträge" : "Eintrag"} übernommen` : manual ? "Daten aktualisiert" : null);
   } catch (err) { S.err = err.message; if (manual) toast(err.message); renderConn(); }
   syncing = false;
 }
@@ -1912,7 +1929,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "44";
+const VERSION = "45";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
