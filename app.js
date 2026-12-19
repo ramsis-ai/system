@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=52";
-import { renderBase, initBase } from "./base.js?v=52";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=52";
-import { makeKeys, fetchSync } from "./sync.js?v=52";
-import { REIHEN } from "./reihen.js?v=52";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=52";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=53";
+import { renderBase, initBase } from "./base.js?v=53";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=53";
+import { makeKeys, fetchSync } from "./sync.js?v=53";
+import { REIHEN } from "./reihen.js?v=53";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=53";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -909,7 +909,35 @@ const WOOP_OB = {
 const WOOP_KIND = { lern: ["📚 Lernblock", "Lernblock (30 Min)"], arzt: ["🩺 Arztbericht", "Arztbericht-Session (30 Min)"], vort: ["🎤 Vortrag", "Vortrag geübt + aufgenommen"], sonst: ["✦ Anderes", ""] };
 const WOOP_PH = { lern: "z. B. Statistik Übung 3 lösen", arzt: "z. B. 1 Arztbericht fertig", vort: "z. B. Referat einmal laut durchsprechen", sonst: "z. B. Steuerunterlagen sortieren" };
 let woK = "lern";
-let woForm = false, woDeb = null, woN = null;
+let woForm = false, woDeb = null, woN = null, woRev = null;
+// Session-Rückblick je Woche (Mo bis So)
+function woWeek(mon){
+  const end = addDays(mon, 6), L = D.woop.filter(w => w.d >= mon && w.d <= end && w.res);
+  const done = L.filter(w => w.res !== "ab"), per = {};
+  done.forEach(w => { per[w.k] = per[w.k] || {s: 0, n: 0}; per[w.k].s++; per[w.k].n += w.n || 1; });
+  const obc = {}; L.forEach(w => { if (w.ob) obc[w.ob] = (obc[w.ob] || 0) + 1; });
+  const came = done.filter(w => w.res === "half" || w.res === "nicht");
+  return {mon, end, all: L.length, done: done.length, ab: L.length - done.length, per, min: done.reduce((a, w) => a + (w.n || 1) * 30, 0),
+    top: Object.entries(obc).sort((a, b) => b[1] - a[1]).slice(0, 2), came: came.length, helped: came.filter(w => w.res === "half").length,
+    noOb: done.filter(w => w.res === "nein").length};
+}
+function woRevHtml(W, P){
+  const kinds = Object.entries(WOOP_KIND).filter(([k]) => W.per[k] || (P && P.per[k]));
+  const diff = (a, b) => b === undefined ? "" : a > b ? ` <span class="up">▲${a - b}</span>` : a < b ? ` <span class="dn">▼${b - a}</span>` : "";
+  if (!W.all) return `<p class="pnote">Noch keine abgeschlossene Session in dieser Woche.</p>`;
+  return `<div class="worev"><div class="wrh">${deOf(W.mon)} bis ${deOf(W.end)}</div>
+    ${kinds.map(([k, v]) => { const c = W.per[k] || {s: 0, n: 0}; return `<div class="wrr"><span>${v[0]}</span><b>${c.n} × 30 Min${diff(c.n, P && P.per[k] ? P.per[k].n : (P ? 0 : undefined))}</b></div>`; }).join("")}
+    <div class="wrr"><span>⏱ Gesamt</span><b>${Math.floor(W.min / 60)} h ${W.min % 60} Min${P ? (W.min > P.min ? ` <span class="up">▲${W.min - P.min} Min</span>` : W.min < P.min ? ` <span class="dn">▼${P.min - W.min} Min</span>` : "") : ""}</b></div>
+    ${W.ab ? `<div class="wrr"><span>Abgebrochen</span><b>${W.ab}</b></div>` : ""}
+    <div class="wrr"><span>Hindernis</span><b>${W.top.length ? W.top.map(([o, c]) => `${esc(o)} (${c}×)`).join(", ") : "–"}</b></div>
+    <div class="wrr"><span>Plan half</span><b>${W.came ? `${W.helped} von ${W.came}` : "Hindernis kam nie"}${W.noOb ? ` · ${W.noOb}× ohne Hindernis` : ""}</b></div>
+    ${W.came >= 2 && W.helped / W.came < 0.5 && W.top[0] ? `<p class="pnote">Der Plan gegen „${esc(W.top[0][0])}“ hilft selten. Ein anderer Wenn-Dann-Plan könnte besser passen.</p>` : ""}
+    <div class="trb"><button class="btn sm" data-wocopy="${W.mon}">Für den Wochenrückblick kopieren</button></div></div>`;
+}
+function woRevText(W){
+  const k = Object.entries(WOOP_KIND).filter(([x]) => W.per[x]).map(([x, v]) => `${v[0].replace(/^\S+\s/, "")} ${W.per[x].n}×30 Min`).join(", ");
+  return `Sessions ${deOf(W.mon)} bis ${deOf(W.end)}: ${W.done} abgeschlossen${W.ab ? ", " + W.ab + " abgebrochen" : ""} (${k || "keine"}), gesamt ${Math.floor(W.min / 60)} h ${W.min % 60} Min. Häufigstes Hindernis: ${W.top.length ? W.top.map(([o, c]) => o + " " + c + "×").join(", ") : "keins"}. Plan half ${W.came ? W.helped + " von " + W.came + " Mal" : "–"}.`;
+}
 function woTick(){
   const el = document.getElementById("woTime"); if (!el) return;
   const act = D.woop.find(w => !w.res && w.d === todayIso); if (!act || !act.ts) { el.textContent = ""; return; }
@@ -952,11 +980,19 @@ function renderWoop(){
   } else {
     h = `<p class="pnote">Bevor du loslegst, 1 Minute: Wofür ist die Session, was willst du schaffen, was könnte dich aufhalten, was machst du dann? Am Ende trägt die App die Session automatisch ein.</p><div class="trb">${Object.entries(WOOP_KIND).map(([k, v]) => `<button class="btn sm${k === "lern" ? " main" : ""}" data-wonew="${k}">${v[0]}</button>`).join("")}</div>`;
   }
+  const mon = addDays(todayIso, -((new Date(todayIso).getDay() + 6) % 7)), lastMon = addDays(mon, -7);
+  if (woRev === null && new Date(todayIso).getDay() === 1 && D.woop.some(w => w.d >= lastMon && w.d < mon)) woRev = "last";
+  if (D.woop.some(w => w.res)) {
+    const W = woRev === "last" ? woWeek(lastMon) : woWeek(mon), P = woRev === "last" ? woWeek(addDays(lastMon, -7)) : woWeek(lastMon);
+    h += `<div class="wotabs"><button class="ls${woRev === "this" ? " on" : ""}" data-worev="this">📊 Diese Woche</button><button class="ls${woRev === "last" ? " on" : ""}" data-worev="last">Letzte Woche</button>${woRev ? `<button class="ls" data-worev="">✕</button>` : ""}</div>` + (woRev ? woRevHtml(W, P.all ? P : null) : "");
+  }
   $("#woBody").innerHTML = h;
   woTick();
 }
 $("#woBody").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.worev !== undefined) { woRev = b.dataset.worev || false; renderWoop(); return; }
+  if (b.dataset.wocopy) { const t = woRevText(woWeek(b.dataset.wocopy)); navigator.clipboard.writeText(t).then(() => toast("Kopiert. Im Planungs-Chat beim Wochenrückblick einfügen."), () => prompt("Kopieren:", t)); return; }
   if (b.dataset.wonew) { woK = b.dataset.wonew; woForm = true; renderWoop(); $("#woW").focus(); return; }
   if (b.dataset.wok) { const w = $("#woW").value, o = $("#woO").value, ob = $("#woOb").value, p = $("#woP").value; woK = b.dataset.wok; renderWoop(); $("#woW").value = w; $("#woO").value = o; $("#woOb").value = ob; $("#woP").value = p; return; }
   if (b.dataset.wox) { woForm = false; woDeb = null; renderWoop(); return; }
@@ -2082,7 +2118,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "52";
+const VERSION = "53";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
