@@ -618,3 +618,6 @@ h3.sq{font-size:17px;color:var(--ice);margin:16px 0 8px}
 #spList li .lacts{display:flex;gap:2px}
 #spList li.ed{grid-template-columns:1fr 1fr;}
 #spList li.ed [data-sw]{grid-column:1/-1}
+.spcats{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+.spcats .chip{font-size:12px;padding:2px 8px;border:1px solid #1b4479;border-radius:12px;background:#0b1a33;color:var(--dim)}
+.spcats .chip b{color:#ffd166}

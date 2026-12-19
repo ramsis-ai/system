@@ -60,7 +60,7 @@ export const DEFAULT_LOOT = [
   ["Aura: Höllenfeuer", "epic", "skin", 1], ["Waffe: Kristallklinge", "rare", "skin", 1], ["Umhang: Königsrot", "epic", "skin", 1]
 ].map(([name, rarity, kind, amount]) => ({ name, rarity, kind, amount }));
 
-export const DEFAULT_FACTORS = { "In-App-Kauf": 1.5, "Parfum": 1, "Auswärts essen": 1, "Sonstiges": 1 };
+export const DEFAULT_FACTORS = { "Energy & Getränke": 1, "Auswärts essen": 1, "Brettspiele": 1, "Kleidung": 1, "Parfum": 1, "Technik & Zubehör": 1, "In-App-Kauf": 1.5, "Sonstiges": 1 };
 
 // Abzeichen wie im Tab "Erfolge": [Name, Bedingung, Messgröße, Ziel]
 const BADGES = [

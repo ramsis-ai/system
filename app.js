@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=36";
-import { renderBase, initBase } from "./base.js?v=36";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=36";
-import { makeKeys, fetchSync } from "./sync.js?v=36";
-import { REIHEN } from "./reihen.js?v=36";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=36";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=37";
+import { renderBase, initBase } from "./base.js?v=37";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=37";
+import { makeKeys, fetchSync } from "./sync.js?v=37";
+import { REIHEN } from "./reihen.js?v=37";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=37";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -693,9 +693,11 @@ function renderSpend(){
   const rows = D.spend.slice().sort((a, b) => (b.d || "").localeCompare(a.d || ""));
   const list = spAll ? rows : rows.filter(x => (x.d || "").slice(0, 7) === ym);
   const sum = rows.filter(x => (x.d || "").slice(0, 7) === ym && !x.konto).reduce((a, x) => a + (Number(x.amt) || 0), 0);
+  const byCat = {}; rows.filter(x => (x.d || "").slice(0, 7) === ym && !x.konto).forEach(x => byCat[x.cat || "Sonstiges"] = (byCat[x.cat || "Sonstiges"] || 0) + (Number(x.amt) || 0));
   $("#spSum").textContent = `${eur2(sum)} bezahlt (ohne Gold-Konto)`;
+  $("#spCats").innerHTML = Object.entries(byCat).sort((a, b) => b[1] - a[1]).map(([c, v]) => `<span class="chip">${esc(c)} <b>${eur2(v)}</b></span>`).join("");
   $("#spList").innerHTML = list.map(x => x.id === spEdit
-    ? `<li class="ed"><input class="in" type="date" data-sd value="${esc(x.d)}" aria-label="Datum"><input class="in" data-sw value="${esc(x.what || "")}" aria-label="Was"><select class="in" data-sc aria-label="Kategorie">${cats.map(c => `<option${c === x.cat ? " selected" : ""}>${esc(c)}</option>`).join("")}</select><input class="in" type="number" step="0.01" min="0" data-sa value="${x.amt}" aria-label="Betrag"><button class="btn sm" data-ssave="${esc(x.id)}">Speichern</button><button class="x" data-scancel="1" aria-label="Abbrechen">✕</button></li>`
+    ? `<li class="ed"><input class="in" type="date" data-sd value="${esc(x.d)}" aria-label="Datum"><input class="in" data-sw value="${esc(x.what || "")}" aria-label="Was"><select class="in" data-sc aria-label="Kategorie">${[...new Set([...cats, x.cat || "Sonstiges"])].map(c => `<option${c === x.cat ? " selected" : ""}>${esc(c)}</option>`).join("")}</select><input class="in" type="number" step="0.01" min="0" data-sa value="${x.amt}" aria-label="Betrag"><button class="btn sm" data-ssave="${esc(x.id)}">Speichern</button><button class="x" data-scancel="1" aria-label="Abbrechen">✕</button></li>`
     : `<li><span>${esc(x.what || "–")} <small>· ${deOf(x.d)} · ${esc(x.cat || "")}${x.konto ? " · vom Gold-Konto" : ""}</small></span><b>${eur2(Number(x.amt) || 0)}</b><span class="lacts">${x.wid ? "" : `<button class="x" data-sedit="${esc(x.id)}" aria-label="Bearbeiten" title="Bearbeiten">✏️</button>`}<button class="x" data-sdel="${esc(x.id)}" aria-label="Löschen" title="Löschen">✕</button></span></li>`).join("")
     || `<li><span><small>${spAll ? "Noch keine Ausgaben." : "Diesen Monat noch keine Ausgaben."}</small></span></li>`;
   $("#spMore").hidden = rows.length === list.length && !spAll;
@@ -819,7 +821,7 @@ $("#wishList").addEventListener("click", e => {
     const konto = state.extra.konto || 0;
     if (amt > konto && !confirm(`Dein Gold-Konto hat nur ${eur2(konto)}. Es fehlen ${eur2(amt - konto)}. Trotzdem als gekauft eintragen?`)) return;
     const snap = JSON.stringify(D);
-    D.spend.push({id: uid(), d: todayIso, what: it.n, cat: it.cat === "parfum" ? "Parfum" : "Sonstiges", amt, konto: true, wid: id});
+    D.spend.push({id: uid(), d: todayIso, what: it.n, cat: {parfum: "Parfum", brett: "Brettspiele", kleidung: "Kleidung"}[it.cat] || "Sonstiges", amt, konto: true, wid: id});
     w.bought[id] = todayIso; w.star = w.star.filter(x => x !== id); delete w.want[id];
     save(null); offerUndo("Gekauft: " + it.n + " (vom Gold-Konto)", snap);
   }
@@ -968,8 +970,14 @@ $("#dpBody").addEventListener("click", e => {
 // ---------- Gold und Truhen ----------
 function renderForms(){
   const cats = Object.keys(D.spendFactors);
-  if ($("#sCat").options.length !== cats.length) $("#sCat").innerHTML = cats.map(c => `<option>${esc(c)}</option>`).join("");
+  if ($("#sCat").options.length !== cats.length + 1) $("#sCat").innerHTML = cats.map(c => `<option>${esc(c)}</option>`).join("") + `<option value="__neu">+ Neue Kategorie …</option>`;
 }
+$("#sCat").addEventListener("change", e => {
+  if (e.target.value !== "__neu") return;
+  const n = (prompt("Name der neuen Kategorie (z. B. Bücher):") || "").trim();
+  if (!n || D.spendFactors[n] != null) { e.target.value = n && D.spendFactors[n] != null ? n : "Sonstiges"; return; }
+  D.spendFactors[n] = 1; save("Kategorie „" + n + "“ angelegt"); renderForms(); $("#sCat").value = n;
+});
 $("#spendForm").addEventListener("submit", e => {
   e.preventDefault();
   const amt = parseFloat($("#sAmt").value); if (!(amt >= 0)) return;
@@ -1717,7 +1725,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "36";
+const VERSION = "37";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
