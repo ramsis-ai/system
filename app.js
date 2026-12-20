@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=56";
-import { renderBase, initBase } from "./base.js?v=56";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=56";
-import { makeKeys, fetchSync } from "./sync.js?v=56";
-import { REIHEN } from "./reihen.js?v=56";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=56";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=57";
+import { renderBase, initBase } from "./base.js?v=57";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=57";
+import { makeKeys, fetchSync } from "./sync.js?v=57";
+import { REIHEN } from "./reihen.js?v=57";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=57";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -564,8 +564,7 @@ function renderTasks(){
   const q = $("#tSearch").value.trim().toLowerCase();
   const hits = q ? [...open.filter(t => t.t.toLowerCase().includes(q)), ...ex.tasks.filter(t => t.done && t.t.toLowerCase().includes(q)).sort((a, b) => b.done.localeCompare(a.done))].slice(0, 40) : null;
   const shown = hits || (showAllTasks ? open : open.slice(0, 12));
-  const REPS = {"1d": "täglich", "1w": "wöchentlich", "2w": "alle 2 Wochen", "1m": "monatlich"};
-  const repSel = v => `<select class="in" data-rsel>${[["", "einmalig"], ...Object.entries(REPS)].map(([k, l]) => `<option value="${k}"${k === (v || "") ? " selected" : ""}>${l}</option>`).join("")}</select>`;
+  const repSel = v => `<span class="rp">${repPicker(v)}</span>`;
   const panel = t => {
     if (!taskUi || taskUi.id !== t.id) return "";
     const i = esc(t.id);
@@ -575,7 +574,7 @@ function renderTasks(){
     if (taskUi.mode === "del") return `<div class="tui">Wiederkehrende Aufgabe: <button class="btn sm" data-t="skip" data-id="${i}">Nur diesmal auslassen</button><button class="btn sm" data-t="delall" data-id="${i}">Ganze Serie löschen</button><button class="x" data-t="close" data-id="${i}" aria-label="Schließen">✕</button></div>`;
     return "";
   };
-  $("#taskList").innerHTML = shown.map(t => t.done ? `<li class="dn"><div><div class="tt">${esc(t.t)}</div><div class="m">erledigt am ${deOf(t.done)} · ${esc(t.status)}${t.subs && t.subs.length ? ` · ${t.subs.filter(x => x.d).length}/${t.subs.length} Unterziele` : ""}</div></div><div class="acts"><button class="btn sm" data-t="reopen" data-id="${esc(t.id)}" title="Wieder öffnen">↺ Wieder öffnen</button></div></li>` : `<li class="${t.status.startsWith("🔴") ? "od" : ""}"><div><div class="tt${t.frog ? " frog" : ""}">${esc(t.t)}${t.rep ? ` <small class="rep">🔁 ${REPS[t.rep] || ""}</small>` : ""}</div><div class="m">${t.due ? "Frist " + deOf(t.due) : "ohne Frist"}${t.moved ? " · " + t.moved + "x verschoben" : ""} · ${esc(t.status)}</div></div><div class="acts"><button class="btn sm" data-t="done" data-id="${esc(t.id)}" title="Erledigt">✓</button><button class="btn sm" data-sesstask="${esc(t.id)}" title="Session dafür starten" aria-label="Session starten">▶</button><button class="btn sm" data-t="move" data-id="${esc(t.id)}" title="Verschieben">Verschieben</button><button class="btn sm" data-t="rep" data-id="${esc(t.id)}" title="Wiederholen" aria-label="Wiederholen">🔁</button><button class="btn sm" data-t="edit" data-id="${esc(t.id)}" title="Bearbeiten" aria-label="Aufgabe bearbeiten">✏️</button><button class="x" data-t="del" data-id="${esc(t.id)}" title="Streichen" aria-label="Streichen">✕</button></div>${subsHtml(t, taskUi && taskUi.id === t.id && taskUi.mode === "edit")}${panel(t)}</li>`).join("") || `<li><div class="m">${q ? "Keine Aufgabe gefunden." : "Keine offenen Aufgaben."}</div></li>`;
+  $("#taskList").innerHTML = shown.map(t => t.done ? `<li class="dn"><div><div class="tt">${esc(t.t)}</div><div class="m">erledigt am ${deOf(t.done)} · ${esc(t.status)}${t.subs && t.subs.length ? ` · ${t.subs.filter(x => x.d).length}/${t.subs.length} Unterziele` : ""}</div></div><div class="acts"><button class="btn sm" data-t="reopen" data-id="${esc(t.id)}" title="Wieder öffnen">↺ Wieder öffnen</button></div></li>` : `<li class="${t.status.startsWith("🔴") ? "od" : ""}"><div><div class="tt${t.frog ? " frog" : ""}">${esc(t.t)}${t.rep ? ` <small class="rep">🔁 ${esc(repLabel(t.rep))}</small>` : ""}</div><div class="m">${t.due ? "Frist " + deOf(t.due) : "ohne Frist"}${t.moved ? " · " + t.moved + "x verschoben" : ""} · ${esc(t.status)}</div></div><div class="acts"><button class="btn sm" data-t="done" data-id="${esc(t.id)}" title="Erledigt">✓</button><button class="btn sm" data-sesstask="${esc(t.id)}" title="Session dafür starten" aria-label="Session starten">▶</button><button class="btn sm" data-t="move" data-id="${esc(t.id)}" title="Verschieben">Verschieben</button><button class="btn sm" data-t="rep" data-id="${esc(t.id)}" title="Wiederholen" aria-label="Wiederholen">🔁</button><button class="btn sm" data-t="edit" data-id="${esc(t.id)}" title="Bearbeiten" aria-label="Aufgabe bearbeiten">✏️</button><button class="x" data-t="del" data-id="${esc(t.id)}" title="Streichen" aria-label="Streichen">✕</button></div>${subsHtml(t, taskUi && taskUi.id === t.id && taskUi.mode === "edit")}${panel(t)}</li>`).join("") || `<li><div class="m">${q ? "Keine Aufgabe gefunden." : "Keine offenen Aufgaben."}</div></li>`;
   const nTidy = tidyGroups().length;
   $("#tidyBtn").hidden = !nTidy;
   $("#tidyBtn").textContent = `🧹 Aufräumen · ${nTidy} ${nTidy === 1 ? "Karte" : "Karten"}`;
@@ -586,7 +585,51 @@ $("#tSearch").addEventListener("input", () => renderTasks());
 $("#taskMore").onclick = () => { showAllTasks = !showAllTasks; renderTasks(); };
 let taskUi = null;
 const addMonths = (iso, n) => { const [y, m, d] = iso.split("-").map(Number); const last = new Date(y, m - 1 + n + 1, 0).getDate(); return isoOf(new Date(y, m - 1 + n, Math.min(d, last))); };
-const stepRep = (iso, rep) => { const n = parseInt(rep) || 1, u = rep.slice(-1); return u === "m" ? addMonths(iso, n) : addDays(iso, u === "w" ? 7 * n : n); };
+// Wiederholung wie im Kalender: „Nd“, „Nw“, „Nm“, „Ny“, Wochentage „Nw:1,3,5“ (0 = So … 6 = Sa)
+const dowOf = iso => new Date(iso + "T12:00:00").getDay();
+const monOf = iso => addDays(iso, -((dowOf(iso) + 6) % 7));
+const stepRep = (iso, rep) => {
+  const [base, days] = String(rep).split(":"), n = parseInt(base) || 1, u = base.slice(-1);
+  if (days) {
+    const set = days.split(",").map(Number), m0 = monOf(iso);
+    for (let k = 1; k <= 7 * n + 7; k++) { const d = addDays(iso, k), w = Math.round((new Date(monOf(d)) - new Date(m0)) / 6048e5); if (w % n === 0 && set.includes(dowOf(d))) return d; }
+    return addDays(iso, 7 * n);
+  }
+  return u === "y" ? addMonths(iso, 12 * n) : u === "m" ? addMonths(iso, n) : addDays(iso, u === "w" ? 7 * n : n);
+};
+const firstRep = (iso, rep) => { const days = String(rep).split(":")[1]; if (!days) return iso; const set = days.split(",").map(Number); for (let k = 0; k < 7; k++) { const d = addDays(iso, k); if (set.includes(dowOf(d))) return d; } return iso; };
+const WD = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+const REP_PRESETS = [["", "einmalig"], ["1d", "täglich"], ["2d", "jeden 2. Tag"], ["1w:1,2,3,4,5", "werktags (Mo–Fr)"], ["1w", "wöchentlich"], ["2w", "alle 2 Wochen"], ["1m", "monatlich"], ["1y", "jährlich"]];
+function repLabel(rep){
+  if (!rep) return "";
+  const p = REP_PRESETS.find(x => x[0] === rep); if (p) return p[1];
+  const [base, days] = String(rep).split(":"), n = parseInt(base) || 1, u = base.slice(-1);
+  const U = {d: ["täglich", `alle ${n} Tage`], w: ["wöchentlich", `alle ${n} Wochen`], m: ["monatlich", `alle ${n} Monate`], y: ["jährlich", `alle ${n} Jahre`]}[u] || ["", ""];
+  if (days) { const dl = days.split(",").map(Number).sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(d => WD[d]).join(", "); return n > 1 ? `alle ${n} Wochen: ${dl}` : dl; }
+  return n === 1 ? U[0] : U[1];
+}
+function repPicker(v){
+  v = v || ""; const pre = REP_PRESETS.some(x => x[0] === v), custom = !pre;
+  const [base, days] = (custom ? v : "1w").split(":"), n = parseInt(base) || 1, u = base.slice(-1), set = days ? days.split(",").map(Number) : [];
+  return `<select class="in" data-rp aria-label="Wiederholen">${REP_PRESETS.map(([k, l]) => `<option value="${k}"${k === v ? " selected" : ""}>${l}</option>`).join("")}<option value="custom"${custom ? " selected" : ""}>${custom ? "🔧 " + esc(repLabel(v)) : "Benutzerdefiniert …"}</option></select>
+    <span class="rpc"${custom ? "" : " hidden"}>alle <input class="in qty" type="number" min="1" max="99" data-rn value="${n}" aria-label="Anzahl"> <select class="in" data-ru aria-label="Einheit">${[["d", "Tage"], ["w", "Wochen"], ["m", "Monate"], ["y", "Jahre"]].map(([k, l]) => `<option value="${k}"${k === u ? " selected" : ""}>${l}</option>`).join("")}</select>
+    <span class="rpd"${u === "w" ? "" : " hidden"}>${[1, 2, 3, 4, 5, 6, 0].map(d => `<button type="button" class="rday${set.includes(d) ? " on" : ""}" data-rday="${d}">${WD[d]}</button>`).join("")}</span></span>`;
+}
+function readRep(root){
+  const sel = root.querySelector("[data-rp]"); if (!sel) return "";
+  if (sel.value !== "custom") return sel.value;
+  const n = Math.max(1, Math.min(99, parseInt(root.querySelector("[data-rn]").value) || 1)), u = root.querySelector("[data-ru]").value;
+  const days = u === "w" ? [...root.querySelectorAll(".rday.on")].map(b => b.dataset.rday) : [];
+  return `${n}${u}${days.length ? ":" + days.join(",") : ""}`;
+}
+document.addEventListener("change", e => {
+  const r = e.target.closest(".rp"); if (!r) return;
+  if (e.target.matches("[data-rp]")) r.querySelector(".rpc").hidden = e.target.value !== "custom";
+  if (e.target.matches("[data-ru]")) r.querySelector(".rpd").hidden = e.target.value !== "w";
+});
+document.addEventListener("click", e => { const b = e.target.closest("[data-rday]"); if (b) b.classList.toggle("on"); });
+const resetRepBox = () => { $("#tRepBox").innerHTML = repPicker(""); };
+resetRepBox();
 // Wiederkehrend: Es gibt immer nur die nächste Aufgabe. Beim Erledigen oder Auslassen entsteht die folgende.
 // Unterziele: „Name x8“ / „8x Name“ ergibt Name 1 bis 8
 function parseSubs(txt){
@@ -621,10 +664,10 @@ function completeTask(t){
 $("#taskForm").addEventListener("submit", e => {
   e.preventDefault();
   const t = $("#tText").value.trim(); if (!t) return;
-  const rep = $("#tRep").value, due = $("#tDue").value || (rep ? todayIso : "");
+  const rep = readRep($("#tRepBox")), due = $("#tDue").value || (rep ? firstRep(todayIso, rep) : "");
   const subs = parseSubs($("#tSubs").value);
   D.tasks.push({id: uid(), t, due, sched: rep ? due : "", rep, frog: $("#tFrog").checked, moved: 0, done: "", ...(subs.length ? {subs} : {})});
-  $("#tSubs").value = ""; $("#tSubs").hidden = true; $("#tText").value = ""; $("#tDue").value = ""; $("#tFrog").checked = false; $("#tRep").value = "";
+  $("#tSubs").value = ""; $("#tSubs").hidden = true; $("#tText").value = ""; $("#tDue").value = ""; $("#tFrog").checked = false; resetRepBox();
   save(subs.length ? `Aufgabe mit ${subs.length} Unterzielen angelegt` : rep ? "Wiederkehrende Aufgabe angelegt" : "Aufgabe hinzugefügt");
 });
 $("#tSubBtn").onclick = () => { $("#tSubs").hidden = !$("#tSubs").hidden; if (!$("#tSubs").hidden) $("#tSubs").focus(); };
@@ -668,7 +711,7 @@ $("#taskList").addEventListener("click", e => {
     const base = t.due && t.due > todayIso ? t.due : todayIso; t.due = addDays(base, n); t.moved = (t.moved || 0) + 1; taskUi = null;
     save("Verschoben auf " + deOf(t.due));
   }
-  else if (k === "setrep") { const v = li.querySelector("[data-rsel]").value; t.rep = v; if (v) { if (!t.due) t.due = todayIso; t.sched = t.due; } taskUi = null; save(v ? "Wird jetzt wiederholt" : "Wiederholung beendet"); }
+  else if (k === "setrep") { const v = readRep(li.querySelector(".rp")); t.rep = v; if (v) { if (!t.due) t.due = firstRep(todayIso, v); t.sched = t.due; } taskUi = null; save(v ? "Wird jetzt wiederholt" : "Wiederholung beendet"); }
   else if (k === "ren") { const c = w.custom.find(x => x.id === id), v = prompt("Neuer Name:", it.n); if (!c || v === null || !v.trim()) return; const snap = JSON.stringify(D); c.n = v.trim(); save(null); offerUndo("Umbenannt", snap); }
   else if (k === "del") {
     if (t.rep) { taskUi = {id: t.id, mode: "del"}; renderTasks(); }
@@ -710,11 +753,11 @@ function renderTidy(){
   const since = first.due ? Math.round((new Date(todayIso) - new Date(first.due)) / 864e5) : 0;
   const moved = Math.max(...ts.map(x => x.moved || 0)), anyRep = ts.some(x => x.rep);
   const sub = tidy.sub === "due" ? `<div class="tsub">Neue Frist: <button class="btn sm" data-ty="due" data-n="1">Morgen</button><button class="btn sm" data-ty="due" data-n="3">In 3 Tagen</button><button class="btn sm" data-ty="due" data-n="7">In 1 Woche</button><input class="in" type="date" id="tyDate" min="${addDays(todayIso, 1)}" aria-label="Datum"><button class="btn sm" data-ty="due">OK</button></div>`
-    : tidy.sub === "rep" ? `<div class="tsub">Wiederholen: <select class="in" id="tyRep">${Object.entries(REPL).map(([k, l]) => `<option value="${k}"${k === (t.rep || "1d") ? " selected" : ""}>${l}</option>`).join("")}</select> ab <input class="in" type="date" id="tyStart" value="${todayIso}" aria-label="Start"><button class="btn sm" data-ty="rep">OK</button></div>`
+    : tidy.sub === "rep" ? `<div class="tsub">Wiederholen: <span class="rp" id="tyRep">${repPicker(t.rep || "1d").replace('<option value="" selected>einmalig</option>', "").replace('<option value="">einmalig</option>', "")}</span> ab <input class="in" type="date" id="tyStart" value="${todayIso}" aria-label="Start"><button class="btn sm" data-ty="rep">OK</button></div>`
     : tidy.sub === "del" ? `<div class="tsub">Wiederkehrende Aufgabe: <button class="btn sm" data-ty="skipone">Nur diesmal auslassen</button><button class="btn sm" data-ty="delall">Ganze Serie löschen</button></div>` : "";
   $("#tidyCard").innerHTML = `<div class="tcard">
     <div class="tprog"><span>Karte ${tidy.i + 1} von ${n}</span><span>${tidy.st.done + tidy.st.due + tidy.st.rep + tidy.st.del} entschieden</span></div><div class="bar"><i style="width:${tidy.i / n * 100}%"></i></div>
-    <h3>${esc(t.t)}${t.rep ? ` <small class="rep">🔁 ${REPL[t.rep] || ""}</small>` : ""}</h3>
+    <h3>${esc(t.t)}${t.rep ? ` <small class="rep">🔁 ${esc(repLabel(t.rep))}</small>` : ""}</h3>
     <p class="m">${first.due ? `Frist ${deOf(first.due)} · seit ${since} ${since === 1 ? "Tag" : "Tagen"} überfällig` : "ohne Frist"}${moved ? ` · ${moved}x verschoben` : ""}</p>
     ${ts.length > 1 ? `<p class="pnote">⚠️ ${ts.length} gleiche Einträge. Deine Wahl gilt für alle, danach bleibt höchstens einer.${ts.length >= 3 && !anyRep ? " Tipp: wiederkehrend machen, dann staut sich das nicht mehr." : ""}</p>` : ""}
     ${moved >= 3 ? `<p class="pnote">3x verschoben: Erledigen, kleiner machen oder streichen ist meist besser als noch eine Frist.</p>` : ""}
@@ -744,7 +787,7 @@ $("#tidy").addEventListener("click", e => {
   let msg = "", xp = 0;
   if (k === "done") { t.done = todayIso; nextOf(t); drop(rest); tidy.st.done++; msg = "Erledigt: " + t.t; }
   else if (k === "due") { t.due = due; t.moved = (t.moved || 0) + 1; drop(rest); tidy.st.due++; msg = "Neue Frist " + deOf(due); }
-  else if (k === "rep") { const v = $("#tyRep").value, st = $("#tyStart").value; t.rep = v; t.due = st; t.sched = st; t.moved = 0; drop(rest); tidy.st.rep++; msg = `Jetzt ${REPL[v]} ab ${deOf(st)}`; }
+  else if (k === "rep") { const v = readRep($("#tyRep")) || "1d", st0 = $("#tyStart").value || todayIso, st = firstRep(st0, v); t.rep = v; t.due = st; t.sched = st; t.moved = 0; drop(rest); tidy.st.rep++; msg = `Jetzt ${repLabel(v)} ab ${deOf(st)}`; }
   else if (k === "del" || k === "delall") { rest.add(t.id); drop(rest); tidy.st.del++; msg = k === "delall" ? "Serie gelöscht" : "Gestrichen"; }
   else if (k === "skipone") { nextOf(t); rest.add(t.id); drop(rest); tidy.st.del++; msg = "Diesmal ausgelassen"; }
   else return;
@@ -2189,7 +2232,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "56";
+const VERSION = "57";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
