@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=53";
-import { renderBase, initBase } from "./base.js?v=53";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=53";
-import { makeKeys, fetchSync } from "./sync.js?v=53";
-import { REIHEN } from "./reihen.js?v=53";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=53";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=54";
+import { renderBase, initBase } from "./base.js?v=54";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=54";
+import { makeKeys, fetchSync } from "./sync.js?v=54";
+import { REIHEN } from "./reihen.js?v=54";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=54";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1836,6 +1836,12 @@ async function syncNow(manual){
         D.log.push({id: uid(), d: w.d, a: m[1], n: 1, note: `${w.name || w.type}, ${Math.round(w.min || 0)} Min (Garmin, automatisch)`}); added++;
       });
       S.seen = [...seen].slice(-500);
+      if (Array.isArray(r.data.kino) && r.data.kino.length) {
+        const seen = new Set([...(D.kinoSeen || []), ...D.lib.filter(x => x.cat === "film").map(x => x.title.trim().toLowerCase())]);
+        D.kinoNew = D.kinoNew || []; let nk = 0;
+        r.data.kino.forEach(k => { const key = String(k.title || "").trim().toLowerCase(); if (!key || seen.has(key) || D.kinoNew.some(x => x.title.toLowerCase() === key)) return; D.kinoNew.push({title: k.title.trim(), start: k.start || "", genre: k.genre || "", info: k.info || "", url: k.url || ""}); nk++; });
+        if (nk) toast(`🎟️ ${nk} neue Kinostarts zum Durchsehen`);
+      }
       if (Array.isArray(r.data.watch) && r.data.watch.length) { const nw = mergeWatch(r.data.watch); if (nw) added += 0, toast(nw + " Titel in die Bibliothek übernommen"); }
       if (Array.isArray(r.data.profile) && r.data.profile.length) {
         D.profile = r.data.profile;
@@ -1911,16 +1917,27 @@ function renderLib(){
   $("#libInfo").textContent = `${all.length} Einträge · ${LIBCAT[libCat][0]}: ${dabei} dabei, ${done} fertig`;
 }
 // ---------- Kino: Filme mit Kinostart (Feld kino), Leiste im Tab Filme, Hinweis 1x am Tag ----------
-const kinoList = () => D.lib.filter(x => x.cat === "film" && x.kino && x.status !== "fertig" && x.status !== "ab" && x.kino >= addDays(todayIso, -60)).sort((a, b) => a.kino.localeCompare(b.kino));
+const kinoList = () => D.lib.filter(x => x.cat === "film" && x.kino && x.status !== "fertig" && x.status !== "ab" && x.kino >= addDays(todayIso, -KINO_RUN)).sort((a, b) => a.kino.localeCompare(b.kino));
+const KINO_RUN = 42; // so lange läuft ein Film in Basel meist im Kino, danach gilt er als verpasst
+function kinoMissed(){
+  let n = 0;
+  D.lib.forEach(x => { if (x.cat === "film" && x.kino && x.status === "plan" && !x.kinoMissed && x.kino < addDays(todayIso, -KINO_RUN)) { x.kinoMissed = true; x.note = [x.note, "im Kino verpasst, später streamen"].filter(Boolean).join(" · "); n++; } });
+  if (D.kinoNew && D.kinoNew.some(k => k.start && k.start < addDays(todayIso, -21))) { D.kinoNew = D.kinoNew.filter(k => !k.start || k.start >= addDays(todayIso, -21)); n = n || 0.5; }
+  return n;
+}
 const dDiff = (a, b) => Math.round((new Date(a) - new Date(b)) / 864e5);
 function kinoTxt(x){ const d = dDiff(x.kino, todayIso); return d > 1 ? `in ${d} Tagen (${deOf(x.kino)})` : d === 1 ? "ab morgen" : d === 0 ? "ab heute im Kino" : `läuft seit ${-d} Tag${d === -1 ? "" : "en"}`; }
 function renderKino(){
   const el = $("#libKino"); if (!el) return;
   const L = kinoList();
   if (libCat !== "film") { el.innerHTML = ""; return; }
-  el.innerHTML = `<div class="kino"><div class="kh">🎟️ Kino <small>${L.length ? "" : "Kinostart beim Film eintragen (antippen → Kinostart), dann erscheint er hier."}</small></div>${L.map(x => { const d = dDiff(x.kino, todayIso); return `<div class="kr${d <= 0 ? " now" : d <= 7 ? " soon" : ""}" data-id="${esc(x.id)}"><span><b>${esc(x.title)}</b><small>${kinoTxt(x)}</small></span>${d <= 0 ? `<button type="button" class="btn sm main" data-kseen="${esc(x.id)}">Im Kino gesehen</button>` : ""}</div>`; }).join("")}</div>`;
+  const N = (D.kinoNew || []).slice().sort((a, b) => (a.start || "").localeCompare(b.start || ""));
+  const newH = N.length ? `<div class="kh">Neu im Kino (Basel) <small>${N.length} zum Durchsehen</small></div>${N.map((k, i) => `<div class="kn"><span><b>${esc(k.title)}</b><small>${k.start ? "ab " + deOf(k.start) : ""}${k.genre ? " · " + esc(k.genre) : ""}${k.info ? " · " + esc(k.info) : ""}${k.url ? ` · <a href="${esc(k.url)}" target="_blank" rel="noopener">Info</a>` : ""}</small></span><span class="knb"><button type="button" class="btn sm main" data-kwant="${esc(k.title)}">👍 Will ich sehen</button><button type="button" class="x" data-kno="${esc(k.title)}" aria-label="Nicht interessiert">✕</button></span></div>`).join("")}` : "";
+  el.innerHTML = `<div class="kino">${newH}<div class="kh">🎟️ Meine Kinoliste <small>${L.length ? "" : "Antippen bei „Neu im Kino“ oder Kinostart beim Film eintragen."}</small></div>${L.map(x => { const d = dDiff(x.kino, todayIso); return `<div class="kr${d <= 0 ? " now" : d <= 7 ? " soon" : ""}" data-id="${esc(x.id)}"><span><b>${esc(x.title)}</b><small>${kinoTxt(x)}</small></span>${d <= 0 ? `<button type="button" class="btn sm main" data-kseen="${esc(x.id)}">Im Kino gesehen</button>` : ""}</div>`; }).join("")}</div>`;
 }
 function kinoNotice(){
+  const m0 = kinoMissed(), m = Math.floor(m0); if (m0) save(null); if (m) { setTimeout(() => toast(`${m} Film${m > 1 ? "e" : ""} im Kino verpasst, jetzt unter Filme → Möchte`), 4500); }
+  const nn = (D.kinoNew || []).length; if (nn && new Date(todayIso).getDay() === 4) setTimeout(() => toast(`🎟️ Donnerstag: ${nn} neue Kinostarts in der Bibliothek`), 2500);
   const soon = kinoList().filter(x => { const d = dDiff(x.kino, todayIso); return d >= 0 && d <= 7; });
   if (!soon.length) return;
   try { if (localStorage.getItem("sys_kino") === todayIso) return; localStorage.setItem("sys_kino", todayIso); } catch(e) {}
@@ -1981,6 +1998,17 @@ function watchEps(it, n){
 }
 function libItem(el){ const li = el.closest(".li"); return li ? D.lib.find(x => x.id === li.dataset.id) : null; }
 $("#libKino").addEventListener("click", e => {
+  const kw = e.target.closest("[data-kwant],[data-kno]");
+  if (kw) {
+    const t = kw.dataset.kwant || kw.dataset.kno, k = (D.kinoNew || []).find(x => x.title === t); if (!k) return;
+    const snap = JSON.stringify(D);
+    D.kinoNew = D.kinoNew.filter(x => x !== k); D.kinoSeen = [...(D.kinoSeen || []), t.toLowerCase()].slice(-500);
+    if (kw.dataset.kwant) {
+      if (!D.lib.some(x => libKey(x.cat, x.title) === libKey("film", t))) D.lib.push({id: uid(), cat: "film", title: t, status: "plan", prog: 0, total: 0, rating: 0, kino: k.start || todayIso, note: k.genre || "", added: todayIso});
+      save(null); offerUndo(`${t} auf deiner Kinoliste`, snap);
+    } else { save(null); offerUndo(`${t} ausgeblendet`, snap); }
+    return;
+  }
   const b = e.target.closest("[data-kseen]");
   if (!b) { const r = e.target.closest(".kr"); if (r) { libOpen = r.dataset.id; libSt = ""; renderLib(); const li = document.querySelector(`#libList .li[data-id="${r.dataset.id}"]`); if (li) li.scrollIntoView({block: "center", behavior: "smooth"}); } return; }
   const it = D.lib.find(x => x.id === b.dataset.kseen); if (!it) return;
@@ -2118,7 +2146,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "53";
+const VERSION = "54";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
