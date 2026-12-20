@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=54";
-import { renderBase, initBase } from "./base.js?v=54";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=54";
-import { makeKeys, fetchSync } from "./sync.js?v=54";
-import { REIHEN } from "./reihen.js?v=54";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=54";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=55";
+import { renderBase, initBase } from "./base.js?v=55";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=55";
+import { makeKeys, fetchSync } from "./sync.js?v=55";
+import { REIHEN } from "./reihen.js?v=55";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=55";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -560,7 +560,7 @@ function renderTasks(){
   const doneToday = ex.tasks.filter(t => t.done === todayIso).length;
   $("#odCount").textContent = `${open.length} offen · ${od.length} überfällig · heute ${doneToday} erledigt`;
   const frog = open.find(t => t.frog);
-  $("#frog").innerHTML = frog ? `<b>Hauptquest (Frosch):</b> ${esc(frog.t)} <span style="color:var(--dim)">· Frist ${esc(deOf(frog.due) || "keine")}</span>` : `<b>Kein Frosch gesetzt.</b> <span style="color:var(--dim)">Wähl bei der Tagesplanung eine Hauptquest.</span>`;
+  $("#frog").innerHTML = frog ? `<b>Hauptquest (Frosch):</b> ${esc(frog.t)} <span style="color:var(--dim)">· Frist ${esc(deOf(frog.due) || "keine")}</span> <button class="btn sm main" data-sesstask="${esc(frog.id)}">▶ Session</button>` : `<b>Kein Frosch gesetzt.</b> <span style="color:var(--dim)">Wähl bei der Tagesplanung eine Hauptquest.</span>`;
   const q = $("#tSearch").value.trim().toLowerCase();
   const hits = q ? [...open.filter(t => t.t.toLowerCase().includes(q)), ...ex.tasks.filter(t => t.done && t.t.toLowerCase().includes(q)).sort((a, b) => b.done.localeCompare(a.done))].slice(0, 40) : null;
   const shown = hits || (showAllTasks ? open : open.slice(0, 12));
@@ -575,7 +575,7 @@ function renderTasks(){
     if (taskUi.mode === "del") return `<div class="tui">Wiederkehrende Aufgabe: <button class="btn sm" data-t="skip" data-id="${i}">Nur diesmal auslassen</button><button class="btn sm" data-t="delall" data-id="${i}">Ganze Serie löschen</button><button class="x" data-t="close" data-id="${i}" aria-label="Schließen">✕</button></div>`;
     return "";
   };
-  $("#taskList").innerHTML = shown.map(t => t.done ? `<li class="dn"><div><div class="tt">${esc(t.t)}</div><div class="m">erledigt am ${deOf(t.done)} · ${esc(t.status)}</div></div><div class="acts"><button class="btn sm" data-t="reopen" data-id="${esc(t.id)}" title="Wieder öffnen">↺ Wieder öffnen</button></div></li>` : `<li class="${t.status.startsWith("🔴") ? "od" : ""}"><div><div class="tt${t.frog ? " frog" : ""}">${esc(t.t)}${t.rep ? ` <small class="rep">🔁 ${REPS[t.rep] || ""}</small>` : ""}</div><div class="m">${t.due ? "Frist " + deOf(t.due) : "ohne Frist"}${t.moved ? " · " + t.moved + "x verschoben" : ""} · ${esc(t.status)}</div></div><div class="acts"><button class="btn sm" data-t="done" data-id="${esc(t.id)}" title="Erledigt">✓</button><button class="btn sm" data-t="move" data-id="${esc(t.id)}" title="Verschieben">Verschieben</button><button class="btn sm" data-t="rep" data-id="${esc(t.id)}" title="Wiederholen" aria-label="Wiederholen">🔁</button><button class="btn sm" data-t="edit" data-id="${esc(t.id)}" title="Bearbeiten" aria-label="Aufgabe bearbeiten">✏️</button><button class="x" data-t="del" data-id="${esc(t.id)}" title="Streichen" aria-label="Streichen">✕</button></div>${panel(t)}</li>`).join("") || `<li><div class="m">${q ? "Keine Aufgabe gefunden." : "Keine offenen Aufgaben."}</div></li>`;
+  $("#taskList").innerHTML = shown.map(t => t.done ? `<li class="dn"><div><div class="tt">${esc(t.t)}</div><div class="m">erledigt am ${deOf(t.done)} · ${esc(t.status)}</div></div><div class="acts"><button class="btn sm" data-t="reopen" data-id="${esc(t.id)}" title="Wieder öffnen">↺ Wieder öffnen</button></div></li>` : `<li class="${t.status.startsWith("🔴") ? "od" : ""}"><div><div class="tt${t.frog ? " frog" : ""}">${esc(t.t)}${t.rep ? ` <small class="rep">🔁 ${REPS[t.rep] || ""}</small>` : ""}</div><div class="m">${t.due ? "Frist " + deOf(t.due) : "ohne Frist"}${t.moved ? " · " + t.moved + "x verschoben" : ""} · ${esc(t.status)}</div></div><div class="acts"><button class="btn sm" data-t="done" data-id="${esc(t.id)}" title="Erledigt">✓</button><button class="btn sm" data-sesstask="${esc(t.id)}" title="Session dafür starten" aria-label="Session starten">▶</button><button class="btn sm" data-t="move" data-id="${esc(t.id)}" title="Verschieben">Verschieben</button><button class="btn sm" data-t="rep" data-id="${esc(t.id)}" title="Wiederholen" aria-label="Wiederholen">🔁</button><button class="btn sm" data-t="edit" data-id="${esc(t.id)}" title="Bearbeiten" aria-label="Aufgabe bearbeiten">✏️</button><button class="x" data-t="del" data-id="${esc(t.id)}" title="Streichen" aria-label="Streichen">✕</button></div>${panel(t)}</li>`).join("") || `<li><div class="m">${q ? "Keine Aufgabe gefunden." : "Keine offenen Aufgaben."}</div></li>`;
   const nTidy = tidyGroups().length;
   $("#tidyBtn").hidden = !nTidy;
   $("#tidyBtn").textContent = `🧹 Aufräumen · ${nTidy} ${nTidy === 1 ? "Karte" : "Karten"}`;
@@ -608,6 +608,15 @@ $("#taskForm").addEventListener("submit", e => {
   D.tasks.push({id: uid(), t, due, sched: rep ? due : "", rep, frog: $("#tFrog").checked, moved: 0, done: ""});
   $("#tText").value = ""; $("#tDue").value = ""; $("#tFrog").checked = false; $("#tRep").value = "";
   save(rep ? "Wiederkehrende Aufgabe angelegt" : "Aufgabe hinzugefügt");
+});
+// Session direkt aus einer Aufgabe oder dem Frosch starten
+function guessKind(t){ return /arzt|bericht/i.test(t) ? "arzt" : /vortrag|referat|präsentation|praesentation/i.test(t) ? "vort" : /lern|statistik|vorlesung|übung|uebung|prüfung|pruefung|lesen|kapitel|anki|zusammenfass|modul|seminar|studium/i.test(t) ? "lern" : "sonst"; }
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-sesstask]"); if (!b) return;
+  const t = D.tasks.find(x => x.id === b.dataset.sesstask); if (!t) return;
+  if (D.woop.some(w => !w.res && w.d === todayIso)) { toast("Es läuft schon eine Session."); $("#woop").scrollIntoView({behavior: "smooth", block: "center"}); return; }
+  woK = guessKind(t.t); woForm = true; woTask = t.id; renderWoop();
+  $("#woW").value = t.t; $("#woop").scrollIntoView({behavior: "smooth", block: "start"});
 });
 $("#taskList").addEventListener("click", e => {
   const b = e.target.closest("[data-t]"); if (!b) return;
@@ -909,7 +918,7 @@ const WOOP_OB = {
 const WOOP_KIND = { lern: ["📚 Lernblock", "Lernblock (30 Min)"], arzt: ["🩺 Arztbericht", "Arztbericht-Session (30 Min)"], vort: ["🎤 Vortrag", "Vortrag geübt + aufgenommen"], sonst: ["✦ Anderes", ""] };
 const WOOP_PH = { lern: "z. B. Statistik Übung 3 lösen", arzt: "z. B. 1 Arztbericht fertig", vort: "z. B. Referat einmal laut durchsprechen", sonst: "z. B. Steuerunterlagen sortieren" };
 let woK = "lern";
-let woForm = false, woDeb = null, woN = null, woRev = null;
+let woForm = false, woDeb = null, woN = null, woRev = null, woTask = null, woTaskDone = true;
 // Session-Rückblick je Woche (Mo bis So)
 function woWeek(mon){
   const end = addDays(mon, 6), L = D.woop.filter(w => w.d >= mon && w.d <= end && w.res);
@@ -964,7 +973,7 @@ function renderWoop(){
       <div class="worow plan"><b>Plan</b><span>Wenn ${esc(act.ob.toLowerCase().startsWith("weiß") ? "ich nicht weiß, wo ich anfangen soll" : act.ob)} kommt, dann ${esc(act.p)}.</span></div>`;
     const mins = act.ts ? Math.round((Date.now() - act.ts) / 60000) : 30, units = WOOP_KIND[act.k] && WOOP_KIND[act.k][1] ? Math.min(6, Math.max(1, Math.round(mins / 30))) : 0;
     if (woDeb && woN === null) woN = units;
-    h += woDeb ? `<div class="woq">${units ? `<span>Wie lange warst du dran?</span><div class="trch">${[1,2,3,4].map(n => `<button class="btn sm${woN === n ? " main" : ""}" data-won="${n}">${n * 30} Min</button>`).join("")}</div>` : ""}<span>Kam das Hindernis?</span><div class="trch"><button class="btn sm" data-wores="nein">Nein</button><button class="btn sm main" data-wores="half">Ja, Plan half</button><button class="btn sm" data-wores="nicht">Ja, Plan half nicht</button><button class="x" data-wox="1" aria-label="Zurück">✕</button></div></div>`
+    h += woDeb ? `<div class="woq">${units ? `<span>Wie lange warst du dran?</span><div class="trch">${[1,2,3,4].map(n => `<button class="btn sm${woN === n ? " main" : ""}" data-won="${n}">${n * 30} Min</button>`).join("")}</div>` : ""}${act.task && D.tasks.some(t => t.id === act.task && !t.done) ? `<label class="wok"><input type="checkbox" id="woTD"${woTaskDone ? " checked" : ""}> Aufgabe „${esc(D.tasks.find(t => t.id === act.task).t)}“ ist damit erledigt</label>` : ""}<span>Kam das Hindernis?</span><div class="trch"><button class="btn sm" data-wores="nein">Nein</button><button class="btn sm main" data-wores="half">Ja, Plan half</button><button class="btn sm" data-wores="nicht">Ja, Plan half nicht</button><button class="x" data-wox="1" aria-label="Zurück">✕</button></div></div>`
       : `<div class="trb"><button class="btn sm main" data-wodone="1">✓ Geschafft${WOOP_KIND[act.k] && WOOP_KIND[act.k][1] ? " (trägt " + esc(WOOP_KIND[act.k][0].slice(2)) + " ein)" : ""}</button><button class="btn sm" data-wodrop="1">Abgebrochen</button></div>`;
     h += `</div>`;
   } else if (woForm) {
@@ -976,6 +985,7 @@ function renderWoop(){
       <div class="trch" id="woObs">${Object.keys(WOOP_OB).map(o => `<button class="btn sm" data-woob="${esc(o)}">${esc(o)}</button>`).join("")}</div>
       <input class="in" id="woOb" placeholder="oder eigenes Hindernis">
       <label>Plan: Wenn das Hindernis kommt, dann …<input class="in" id="woP" placeholder="z. B. lege ich das Handy weg"></label>
+      ${woTask && D.tasks.some(t => t.id === woTask && !t.done) ? `<small class="pnote">Verknüpft mit Aufgabe: ${esc(D.tasks.find(t => t.id === woTask).t)}</small>` : ""}
       <div class="trb"><button class="btn sm main" data-wosave="1">Session starten +5 XP</button><button class="btn sm" data-wox="1">Abbrechen</button></div></div>`;
   } else {
     h = `<p class="pnote">Bevor du loslegst, 1 Minute: Wofür ist die Session, was willst du schaffen, was könnte dich aufhalten, was machst du dann? Am Ende trägt die App die Session automatisch ein.</p><div class="trb">${Object.entries(WOOP_KIND).map(([k, v]) => `<button class="btn sm${k === "lern" ? " main" : ""}" data-wonew="${k}">${v[0]}</button>`).join("")}</div>`;
@@ -995,7 +1005,7 @@ $("#woBody").addEventListener("click", e => {
   if (b.dataset.wocopy) { const t = woRevText(woWeek(b.dataset.wocopy)); navigator.clipboard.writeText(t).then(() => toast("Kopiert. Im Planungs-Chat beim Wochenrückblick einfügen."), () => prompt("Kopieren:", t)); return; }
   if (b.dataset.wonew) { woK = b.dataset.wonew; woForm = true; renderWoop(); $("#woW").focus(); return; }
   if (b.dataset.wok) { const w = $("#woW").value, o = $("#woO").value, ob = $("#woOb").value, p = $("#woP").value; woK = b.dataset.wok; renderWoop(); $("#woW").value = w; $("#woO").value = o; $("#woOb").value = ob; $("#woP").value = p; return; }
-  if (b.dataset.wox) { woForm = false; woDeb = null; renderWoop(); return; }
+  if (b.dataset.wox) { woForm = false; woDeb = null; woTask = null; renderWoop(); return; }
   if (b.dataset.wofrog) { $("#woW").value = (D.tasks.find(t => !t.done && t.frog) || {}).t || ""; return; }
   if (b.dataset.woob) {
     $("#woOb").value = b.dataset.woob;
@@ -1009,21 +1019,23 @@ $("#woBody").addEventListener("click", e => {
     if (!ob || !p) { toast("Hindernis und Plan fehlen noch."); return; }
     const k = woK;
     const snap = JSON.stringify(D), now = new Date();
-    D.woop.push({id: uid(), ts: now.getTime(), d: todayIso, t: String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0"), k, w, o: $("#woO").value.trim(), ob, p, res: ""});
+    D.woop.push({id: uid(), task: woTask && D.tasks.some(t => t.id === woTask && !t.done) ? woTask : "", ts: now.getTime(), d: todayIso, t: String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0"), k, w, o: $("#woO").value.trim(), ob, p, res: ""});
     D.log.push({id: uid(), d: todayIso, a: "WOOP-Briefing gemacht", n: 1, note: w});
-    woForm = false; save(null, 5); offerUndo("Session gestartet. +5 XP", snap); return;
+    woForm = false; woTask = null; save(null, 5); offerUndo("Session gestartet. +5 XP", snap); return;
   }
   const act = D.woop.find(w => !w.res && w.d === todayIso); if (!act) return;
   if (b.dataset.wodone) { woDeb = act.id; woN = null; renderWoop(); return; }
-  if (b.dataset.won) { woN = Number(b.dataset.won); renderWoop(); return; }
+  if (b.dataset.won) { const c = document.getElementById("woTD"); if (c) woTaskDone = c.checked; woN = Number(b.dataset.won); renderWoop(); return; }
   if (b.dataset.wodrop) { const snap = JSON.stringify(D); act.res = "ab"; save(null); offerUndo("Session geschlossen. Nächstes Mal klappt's.", snap); return; }
   if (b.dataset.wores) {
     const snap = JSON.stringify(D), kind = WOOP_KIND[act.k], a = kind && kind[1];
     act.res = b.dataset.wores; woDeb = null;
     let xp = 0;
     const n = woN || 1; act.n = n; woN = null;
+    const tk = act.task && document.getElementById("woTD") && document.getElementById("woTD").checked ? D.tasks.find(t => t.id === act.task && !t.done) : null;
+    if (tk) { tk.done = todayIso; nextOf(tk); act.taskDone = true; }
     if (a) { const ac = D.actions.find(x => x.name === a); xp = (ac ? ac.xp : 0) * n; D.log.push({id: uid(), d: todayIso, a, n, note: "Session: " + act.w}); }
-    save(null, xp); offerUndo(a ? (n > 1 ? n + " × " : "") + a + " eingetragen" : "Session abgeschlossen", snap);
+    save(null, xp); offerUndo((a ? (n > 1 ? n + " × " : "") + a + " eingetragen" : "Session abgeschlossen") + (tk ? " · Aufgabe erledigt" : ""), snap);
   }
 });
 // ---------- Ausgabenliste (bearbeiten, löschen) ----------
@@ -2146,7 +2158,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "54";
+const VERSION = "55";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
