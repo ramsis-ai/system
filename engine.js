@@ -11,7 +11,7 @@ export const DEFAULT_SETTINGS = {
   streakGold: { konsum: 3, mundart: 1, planung: 1, bewegung: 1 },
   start: "2026-11-02", kombiXP: 15,
   dynFrom: "2026-12-21", goalMin: { Training: 1, Lernblock: 2, Vortrag: 1, Planung: 2 }, goalMax: { Training: 4, Lernblock: 6, Vortrag: 2, Planung: 7 },
-  task: { ontime: 20, late: 5, early: 30, frog: 2, moved: 5, min: 5 }
+  task: { ontime: 20, late: 5, early: 30, frog: 2, moved: 5, min: 5, sub: 5, subBonus: 2, subBonusMax: 20 }
 };
 
 export const DEFAULT_ACTIONS = [
@@ -173,12 +173,15 @@ export function compute(Din, todayIso) {
     if (t.done) {
       const base = !t.due ? T.ontime : t.done < t.due ? T.early : t.done === t.due ? T.ontime : T.late;
       xp = Math.max(T.min, base - (t.moved || 0) * T.moved) * (t.frog ? T.frog : 1);
+      if (t.subs && t.subs.length) xp += Math.min(T.subBonusMax ?? 20, (T.subBonus ?? 2) * t.subs.length); // Abschluss-Bonus für Aufgaben mit Unterzielen
       status = !t.due ? "✅ erledigt" : t.done < t.due ? "✅ früh ⭐" : t.done === t.due ? "✅ rechtzeitig" : "☑️ verspätet";
     } else if ((t.moved || 0) >= 3) status = "⚠️ zerlegen, terminieren oder streichen";
     else if (t.due && t.due < today) status = "🔴 überfällig";
     else status = "offen";
-    return { ...t, xp, status };
+    const subDone = (t.subs || []).filter(x => x.d), subxp = subDone.length * (T.sub ?? 5);
+    return { ...t, xp, status, subxp, subDone: subDone.map(x => x.d) };
   });
+  const subXPin = f => tasks.reduce((s, t) => s + t.subDone.filter(f).length * (T.sub ?? 5), 0);
 
   // Ausgaben
   const spend = D.spend.map(s => ({ ...s, cost: (Number(s.amt) || 0) * (D.spendFactors[s.cat] ?? 1) }));
@@ -217,13 +220,13 @@ export function compute(Din, todayIso) {
       goals = Object.fromEntries(Object.keys(S.goals).map(k => [k, Math.min(S.goalMax[k] ?? 99, Math.max(S.goalMin[k] ?? 1, Math.round(prev.reduce((s, w) => s + w[k], 0) / prev.length * 1.1)))]));
     }
     const met = Object.keys(goals).filter(k => c[k] >= goals[k]).length;
-    const xp = log.filter(r => inW(r.d)).reduce((s, r) => s + r.xp, 0) + tasks.filter(t => t.done && inW(t.done)).reduce((s, t) => s + t.xp, 0) + days.filter(x => inW(x.d)).reduce((s, x) => s + x.kxp, 0);
+    const xp = log.filter(r => inW(r.d)).reduce((s, r) => s + r.xp, 0) + tasks.filter(t => t.done && inW(t.done)).reduce((s, t) => s + t.xp, 0) + subXPin(inW) + days.filter(x => inW(x.d)).reduce((s, x) => s + x.kxp, 0);
     const boss = met === 4 ? "✅" : (b < today ? "❌" : "⏳");
     weeks.push({ a, b, ...c, goals, dyn, met, gold: met / 4 * S.baseGold, xp, boss });
   }
 
   // Charakter
-  const kombiXP = days.reduce((s, x) => s + x.kxp, 0), taskXP = tasks.reduce((s, t) => s + t.xp, 0);
+  const kombiXP = days.reduce((s, x) => s + x.kxp, 0), taskXP = tasks.reduce((s, t) => s + t.xp + t.subxp, 0);
   const totalXP = log.reduce((s, r) => s + r.xp, 0) + kombiXP + taskXP;
   const L = Math.floor((1 + Math.sqrt(1 + 0.08 * totalXP)) / 2);
   const title = L >= 20 ? "Legende" : L >= 15 ? "Meister" : L >= 10 ? "Veteran" : L >= 5 ? "Abenteurer" : "Novize";

@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=55";
-import { renderBase, initBase } from "./base.js?v=55";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=55";
-import { makeKeys, fetchSync } from "./sync.js?v=55";
-import { REIHEN } from "./reihen.js?v=55";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=55";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=56";
+import { renderBase, initBase } from "./base.js?v=56";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=56";
+import { makeKeys, fetchSync } from "./sync.js?v=56";
+import { REIHEN } from "./reihen.js?v=56";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=56";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -570,12 +570,12 @@ function renderTasks(){
     if (!taskUi || taskUi.id !== t.id) return "";
     const i = esc(t.id);
     if (taskUi.mode === "move") return `<div class="tui">Verschieben um <button class="btn sm" data-t="mv" data-n="1" data-id="${i}">1 Tag</button><button class="btn sm" data-t="mv" data-n="3" data-id="${i}">3</button><button class="btn sm" data-t="mv" data-n="7" data-id="${i}">7</button><input class="in qty" type="number" min="1" step="1" value="2" data-mvn aria-label="Anzahl Tage"><button class="btn sm" data-t="mv" data-id="${i}">Tage OK</button><button class="x" data-t="close" data-id="${i}" aria-label="Schließen">✕</button></div>`;
-    if (taskUi.mode === "edit") return `<div class="tui"><input class="in t" data-et value="${esc(t.t)}" aria-label="Aufgabe"><input class="in" type="date" data-ed value="${esc(t.due || "")}" aria-label="Frist"><button class="btn sm" data-t="esave" data-id="${i}">Speichern</button><button class="x" data-t="close" data-id="${i}" aria-label="Schließen">✕</button></div>`;
+    if (taskUi.mode === "edit") return `<div class="tui"><input class="in t" data-et value="${esc(t.t)}" aria-label="Aufgabe"><input class="in" type="date" data-ed value="${esc(t.due || "")}" aria-label="Frist"><textarea class="in subta" data-es rows="2" placeholder="Unterziele hinzufügen: eins pro Zeile, z. B. „Buch des Bauens x8“"></textarea><button class="btn sm" data-t="esave" data-id="${i}">Speichern</button><button class="x" data-t="close" data-id="${i}" aria-label="Schließen">✕</button></div>`;
     if (taskUi.mode === "rep") return `<div class="tui">Wiederholen: ${repSel(t.rep)}<button class="btn sm" data-t="setrep" data-id="${i}">Speichern</button><button class="x" data-t="close" data-id="${i}" aria-label="Schließen">✕</button></div>`;
     if (taskUi.mode === "del") return `<div class="tui">Wiederkehrende Aufgabe: <button class="btn sm" data-t="skip" data-id="${i}">Nur diesmal auslassen</button><button class="btn sm" data-t="delall" data-id="${i}">Ganze Serie löschen</button><button class="x" data-t="close" data-id="${i}" aria-label="Schließen">✕</button></div>`;
     return "";
   };
-  $("#taskList").innerHTML = shown.map(t => t.done ? `<li class="dn"><div><div class="tt">${esc(t.t)}</div><div class="m">erledigt am ${deOf(t.done)} · ${esc(t.status)}</div></div><div class="acts"><button class="btn sm" data-t="reopen" data-id="${esc(t.id)}" title="Wieder öffnen">↺ Wieder öffnen</button></div></li>` : `<li class="${t.status.startsWith("🔴") ? "od" : ""}"><div><div class="tt${t.frog ? " frog" : ""}">${esc(t.t)}${t.rep ? ` <small class="rep">🔁 ${REPS[t.rep] || ""}</small>` : ""}</div><div class="m">${t.due ? "Frist " + deOf(t.due) : "ohne Frist"}${t.moved ? " · " + t.moved + "x verschoben" : ""} · ${esc(t.status)}</div></div><div class="acts"><button class="btn sm" data-t="done" data-id="${esc(t.id)}" title="Erledigt">✓</button><button class="btn sm" data-sesstask="${esc(t.id)}" title="Session dafür starten" aria-label="Session starten">▶</button><button class="btn sm" data-t="move" data-id="${esc(t.id)}" title="Verschieben">Verschieben</button><button class="btn sm" data-t="rep" data-id="${esc(t.id)}" title="Wiederholen" aria-label="Wiederholen">🔁</button><button class="btn sm" data-t="edit" data-id="${esc(t.id)}" title="Bearbeiten" aria-label="Aufgabe bearbeiten">✏️</button><button class="x" data-t="del" data-id="${esc(t.id)}" title="Streichen" aria-label="Streichen">✕</button></div>${panel(t)}</li>`).join("") || `<li><div class="m">${q ? "Keine Aufgabe gefunden." : "Keine offenen Aufgaben."}</div></li>`;
+  $("#taskList").innerHTML = shown.map(t => t.done ? `<li class="dn"><div><div class="tt">${esc(t.t)}</div><div class="m">erledigt am ${deOf(t.done)} · ${esc(t.status)}${t.subs && t.subs.length ? ` · ${t.subs.filter(x => x.d).length}/${t.subs.length} Unterziele` : ""}</div></div><div class="acts"><button class="btn sm" data-t="reopen" data-id="${esc(t.id)}" title="Wieder öffnen">↺ Wieder öffnen</button></div></li>` : `<li class="${t.status.startsWith("🔴") ? "od" : ""}"><div><div class="tt${t.frog ? " frog" : ""}">${esc(t.t)}${t.rep ? ` <small class="rep">🔁 ${REPS[t.rep] || ""}</small>` : ""}</div><div class="m">${t.due ? "Frist " + deOf(t.due) : "ohne Frist"}${t.moved ? " · " + t.moved + "x verschoben" : ""} · ${esc(t.status)}</div></div><div class="acts"><button class="btn sm" data-t="done" data-id="${esc(t.id)}" title="Erledigt">✓</button><button class="btn sm" data-sesstask="${esc(t.id)}" title="Session dafür starten" aria-label="Session starten">▶</button><button class="btn sm" data-t="move" data-id="${esc(t.id)}" title="Verschieben">Verschieben</button><button class="btn sm" data-t="rep" data-id="${esc(t.id)}" title="Wiederholen" aria-label="Wiederholen">🔁</button><button class="btn sm" data-t="edit" data-id="${esc(t.id)}" title="Bearbeiten" aria-label="Aufgabe bearbeiten">✏️</button><button class="x" data-t="del" data-id="${esc(t.id)}" title="Streichen" aria-label="Streichen">✕</button></div>${subsHtml(t, taskUi && taskUi.id === t.id && taskUi.mode === "edit")}${panel(t)}</li>`).join("") || `<li><div class="m">${q ? "Keine Aufgabe gefunden." : "Keine offenen Aufgaben."}</div></li>`;
   const nTidy = tidyGroups().length;
   $("#tidyBtn").hidden = !nTidy;
   $("#tidyBtn").textContent = `🧹 Aufräumen · ${nTidy} ${nTidy === 1 ? "Karte" : "Karten"}`;
@@ -588,11 +588,28 @@ let taskUi = null;
 const addMonths = (iso, n) => { const [y, m, d] = iso.split("-").map(Number); const last = new Date(y, m - 1 + n + 1, 0).getDate(); return isoOf(new Date(y, m - 1 + n, Math.min(d, last))); };
 const stepRep = (iso, rep) => { const n = parseInt(rep) || 1, u = rep.slice(-1); return u === "m" ? addMonths(iso, n) : addDays(iso, u === "w" ? 7 * n : n); };
 // Wiederkehrend: Es gibt immer nur die nächste Aufgabe. Beim Erledigen oder Auslassen entsteht die folgende.
+// Unterziele: „Name x8“ / „8x Name“ ergibt Name 1 bis 8
+function parseSubs(txt){
+  const out = [];
+  String(txt || "").split("\n").map(l => l.trim()).filter(Boolean).forEach(l => {
+    let m = l.match(/^(.*?)\s*[x×]\s*(\d{1,2})$/i), name, n;
+    if (m && m[1]) { name = m[1].trim(); n = +m[2]; } else if ((m = l.match(/^(\d{1,2})\s*[x×]\s+(.+)$/i))) { name = m[2].trim(); n = +m[1]; }
+    if (name && n > 1) for (let k = 1; k <= Math.min(n, 30); k++) out.push({id: uid(), t: `${name} ${k}`, d: ""});
+    else out.push({id: uid(), t: l, d: ""});
+  });
+  return out;
+}
+function subsHtml(t, editing){
+  const S = t.subs || []; if (!S.length) return "";
+  const n = S.filter(x => x.d).length;
+  return `<div class="subs"><div class="subp"><i style="width:${Math.round(n / S.length * 100)}%"></i><span>${n}/${S.length} Unterziele${t.done ? "" : ` · +5 XP je Ziel, Abschluss +${Math.min(20, 2 * S.length)}`}</span></div>
+    <div class="subc">${S.map(x => `<button type="button" class="sub${x.d ? " on" : ""}" data-sub="${esc(x.id)}" data-tid="${esc(t.id)}"${t.done ? " disabled" : ""}>${x.d ? "✓" : "○"} ${esc(x.t)}${editing ? `<span class="subx" data-subdel="${esc(x.id)}" data-tid="${esc(t.id)}" aria-label="Unterziel löschen">✕</span>` : ""}</button>`).join("")}</div></div>`;
+}
 function nextOf(t){
   if (!t.rep) return;
   let d = stepRep(t.sched || t.due || todayIso, t.rep);
   while (d <= todayIso) d = stepRep(d, t.rep);
-  D.tasks.push({id: uid(), t: t.t, due: d, sched: d, rep: t.rep, frog: false, moved: 0, done: ""});
+  D.tasks.push({id: uid(), t: t.t, due: d, sched: d, rep: t.rep, frog: false, moved: 0, done: "", ...(t.subs && t.subs.length ? {subs: t.subs.map(x => ({id: uid(), t: x.t, d: ""}))} : {})});
   t.rep = "";
 }
 function completeTask(t){
@@ -605,10 +622,12 @@ $("#taskForm").addEventListener("submit", e => {
   e.preventDefault();
   const t = $("#tText").value.trim(); if (!t) return;
   const rep = $("#tRep").value, due = $("#tDue").value || (rep ? todayIso : "");
-  D.tasks.push({id: uid(), t, due, sched: rep ? due : "", rep, frog: $("#tFrog").checked, moved: 0, done: ""});
-  $("#tText").value = ""; $("#tDue").value = ""; $("#tFrog").checked = false; $("#tRep").value = "";
-  save(rep ? "Wiederkehrende Aufgabe angelegt" : "Aufgabe hinzugefügt");
+  const subs = parseSubs($("#tSubs").value);
+  D.tasks.push({id: uid(), t, due, sched: rep ? due : "", rep, frog: $("#tFrog").checked, moved: 0, done: "", ...(subs.length ? {subs} : {})});
+  $("#tSubs").value = ""; $("#tSubs").hidden = true; $("#tText").value = ""; $("#tDue").value = ""; $("#tFrog").checked = false; $("#tRep").value = "";
+  save(subs.length ? `Aufgabe mit ${subs.length} Unterzielen angelegt` : rep ? "Wiederkehrende Aufgabe angelegt" : "Aufgabe hinzugefügt");
 });
+$("#tSubBtn").onclick = () => { $("#tSubs").hidden = !$("#tSubs").hidden; if (!$("#tSubs").hidden) $("#tSubs").focus(); };
 // Session direkt aus einer Aufgabe oder dem Frosch starten
 function guessKind(t){ return /arzt|bericht/i.test(t) ? "arzt" : /vortrag|referat|präsentation|praesentation/i.test(t) ? "vort" : /lern|statistik|vorlesung|übung|uebung|prüfung|pruefung|lesen|kapitel|anki|zusammenfass|modul|seminar|studium/i.test(t) ? "lern" : "sonst"; }
 document.addEventListener("click", e => {
@@ -619,14 +638,26 @@ document.addEventListener("click", e => {
   $("#woW").value = t.t; $("#woop").scrollIntoView({behavior: "smooth", block: "start"});
 });
 $("#taskList").addEventListener("click", e => {
+  const sd = e.target.closest("[data-subdel]"), sb = e.target.closest("[data-sub]");
+  if (sd || sb) {
+    const t = D.tasks.find(x => x.id === (sd || sb).dataset.tid); if (!t || t.done) return;
+    const snap = JSON.stringify(D);
+    if (sd) { const s = t.subs.find(x => x.id === sd.dataset.subdel); t.subs = t.subs.filter(x => x !== s); if (!t.subs.length) delete t.subs; save(null); offerUndo("Unterziel gelöscht", snap); return; }
+    const s = t.subs.find(x => x.id === sb.dataset.sub); if (!s) return;
+    s.d = s.d ? "" : todayIso;
+    if (s.d && t.subs.every(x => x.d)) { t.done = todayIso; nextOf(t); save(null, 5); offerUndo(`Alle Unterziele geschafft! Erledigt: ${t.t}`, snap); const nt = state.extra.tasks.find(x => x.id === t.id); if (nt) fly(`+${nt.xp + 5} XP`); return; }
+    save(null, s.d ? 5 : 0); offerUndo(s.d ? `${s.t} ✓ · ${t.subs.filter(x => x.d).length}/${t.subs.length}` : `${s.t} wieder offen`, snap); if (s.d) fly("+5 XP");
+    return;
+  }
   const b = e.target.closest("[data-t]"); if (!b) return;
   const t = D.tasks.find(x => x.id === b.dataset.id); if (!t) return;
   const k = b.dataset.t, li = b.closest("li");
-  if (k === "done") { taskUi = null; completeTask(t); }
+  if (k === "done") { const open = (t.subs || []).filter(x => !x.d).length; if (open && !confirm(`Noch ${open} Unterziel${open > 1 ? "e" : ""} offen. Aufgabe trotzdem erledigen?`)) return; taskUi = null; completeTask(t); }
   else if (k === "reopen") { t.done = ""; save("Wieder offen: " + t.t); }
   else if (k === "esave") {
     const txt = li.querySelector("[data-et]").value.trim(), due = li.querySelector("[data-ed]").value; if (!txt) { toast("Die Aufgabe braucht einen Text."); return; }
     const snap = JSON.stringify(D); t.t = txt;
+    const ns = parseSubs((li.querySelector("[data-es]") || {}).value); if (ns.length) t.subs = [...(t.subs || []), ...ns];
     if (due !== (t.due || "")) { t.due = due; if (t.rep) t.sched = due; }
     taskUi = null; save(null); offerUndo("Aufgabe geändert", snap);
   }
@@ -2158,7 +2189,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "55";
+const VERSION = "56";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
