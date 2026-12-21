@@ -765,8 +765,6 @@ h3.sq{font-size:17px;color:var(--ice);margin:16px 0 8px}
 .pnote.warn{color:#ffd166}
 #dpSug .btn{margin-left:4px}
 /* Clash-Zentrale */
-#cocWrap>summary{list-style:none;cursor:pointer}#cocWrap>summary::-webkit-details-marker{display:none}
-#cocWrap>summary h2::before{content:"▸ ";color:var(--dim)}#cocWrap[open]>summary h2::before{content:"▾ "}
 .cac{border:1px solid #1b4479;border-radius:8px;padding:8px 10px;margin:8px 0;background:#06101f}
 .cah{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.cah b{font:700 16px Rajdhani,sans-serif}.cah .x{font-size:12px;color:var(--dim)}
 .cbau{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:6px}
@@ -785,3 +783,19 @@ h3.sq{font-size:17px;color:var(--ice);margin:16px 0 8px}
 .cat{display:inline-flex;gap:6px;margin-left:auto}.cat .x{font-size:12px;color:#7dffb0;border:1px solid #2f8f5a;border-radius:10px;padding:1px 7px}.cat .x.off{color:var(--dim);border-color:#1b4479}
 .cc.pre{opacity:.6;cursor:default}
 .lgask{display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:13px;color:#ffd166;margin-bottom:6px}
+/* Layout: einklappen + anordnen */
+h2.cxt{cursor:pointer;user-select:none;justify-content:flex-start!important}
+h2.cxt>small{margin-left:auto}
+h2.cxt>small~small{margin-left:8px}
+h2.cxt::before{content:"▾";font-size:.7em;color:var(--dim);margin-right:6px;align-self:center}
+.cx h2.cxt::before{content:"▸"}
+.cxu.cx>:not(.cxh){display:none!important}
+.cxu.cx>.cxh:not(h2)>:not(h2):not(:has(h2)){display:none!important}
+.cxu.cx h2.cxt{margin-bottom:0!important}
+.panel.cx{padding-top:12px;padding-bottom:12px}
+#top #layBtn{margin-left:auto}
+#layOv{position:fixed;inset:0;background:#000a;z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto}
+#layOv[hidden]{display:none}
+#layOv .box{max-width:460px;width:100%}
+.layr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #10264a;font-size:15px}
+.layr .x{font-size:15px;padding:2px 8px}.layr .x[disabled]{opacity:.25}

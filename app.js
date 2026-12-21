@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=71";
-import { renderBase, initBase } from "./base.js?v=71";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=71";
-import { makeKeys, fetchSync } from "./sync.js?v=71";
-import { REIHEN } from "./reihen.js?v=71";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=71";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=72";
+import { renderBase, initBase } from "./base.js?v=72";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=72";
+import { makeKeys, fetchSync } from "./sync.js?v=72";
+import { REIHEN } from "./reihen.js?v=72";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=72";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -389,6 +389,7 @@ function render(){
   renderWoop();
   renderYG();
   renderCoc();
+  applyLayout();
   renderSleep();
   renderForms();
   renderLoot();
@@ -1374,7 +1375,7 @@ function renderCoc(){
     ${evs.length ? `<small class="pnote">Events: ${evs.map(e => `${esc(e.t)} bis ${deOf(e.end)} <span class="x" data-cocevdel="${e.id}">✕</span>`).join(" · ")}</small>` : ""}
     <small class="pnote">Tippen zählt hoch (voll → nochmal tippen setzt zurück). Liga pro Woche ab Montag oder pro Tag (✏️), Clanstadt Fr–So, CWL bis zum ${C.cwlTo}., Clanspiele ${C.gamesFrom}.–${C.gamesTo}. Keine XP, nur Überblick. 📋 beim Account liest den Datenexport aus dem Spiel und setzt alle Timer.</small></div>`;
 }
-setInterval(() => { if (document.getElementById("cocWrap") && $("#cocWrap").open && !cocUi) renderCoc(); }, 60000);
+setInterval(() => { if (D && D.ui && !D.ui.col["cocsec:0"] && !cocUi) renderCoc(); }, 60000);
 function doImp(ac, R){
   const other = D.coc.accts.find(a => a.tag && a.tag === R.tag && a.id !== ac.id);
   if (other && !confirm(`Dieser Export gehört zu ${other.name}. Trotzdem bei ${ac.name} eintragen?`)) return;
@@ -1383,8 +1384,8 @@ function doImp(ac, R){
   cocApplyExport(ac, R); cocUi = null; save(null);
   offerUndo(`${ac.name}: ${R.bau.length} Bauarbeiter${R.lab ? ", Labor" : ""}${R.pet ? ", Tierhaus" : ""} übernommen${age > 30 ? ` (Export ${fmtLeft(age * 60000)} alt)` : ""}`, snap);
 }
-$("#village").addEventListener("click", e => { if (e.target.closest(".cocb")) { $("#cocWrap").open = true; renderCoc(); $("#cocsec").scrollIntoView({behavior: "smooth", block: "start"}); } });
-$("#village").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest(".cocb")) { e.preventDefault(); $("#cocWrap").open = true; renderCoc(); $("#cocsec").scrollIntoView({behavior: "smooth", block: "start"}); } });
+$("#village").addEventListener("click", e => { if (e.target.closest(".cocb")) { layOpen("cocsec:0", true); save(null); renderCoc(); $("#cocsec").scrollIntoView({behavior: "smooth", block: "start"}); } });
+$("#village").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest(".cocb")) { e.preventDefault(); layOpen("cocsec:0", true); save(null); renderCoc(); $("#cocsec").scrollIntoView({behavior: "smooth", block: "start"}); } });
 $("#cocBody").addEventListener("click", e => {
   const b = e.target.closest("button, [data-cocevdel]"); if (!b) return;
   const C = D.coc, ds = b.dataset, find = id => C.accts.find(a => a.id === id);
@@ -1444,6 +1445,67 @@ $("#cocBody").addEventListener("click", e => {
   if (ds.cocev) { const t = prompt("Name des Events:"); if (!t) return; const d = prompt("Bis wann? (TT.MM.)"); const m = String(d || "").match(/(\d{1,2})\.(\d{1,2})/); if (!m) { toast("Datum als TT.MM."); return; }
     let y = +todayIso.slice(0, 4); const iso = `${y}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`; const snap = JSON.stringify(D); C.events.push({id: uid(), t: t.slice(0, 40), end: iso < todayIso ? `${y + 1}${iso.slice(4)}` : iso}); save(null); offerUndo("Event angelegt", snap); return; }
   if (ds.cocevdel) { const snap = JSON.stringify(D); C.events = C.events.filter(x => x.id !== ds.cocevdel); save(null); offerUndo("Event entfernt", snap); }
+});
+// ---------- Layout: Bereiche einklappen (Titel antippen) und Reihenfolge ändern (↕ Anordnen) ----------
+const LAY_FIXED = new Set(["top", "hero", "stats"]);
+let layDefault = null, layReady = false;
+function layUnits(){
+  const out = [];
+  document.querySelectorAll("section.band").forEach(sec => {
+    if (LAY_FIXED.has(sec.id)) return;
+    sec.querySelectorAll("h2").forEach(h => {
+      if (h.closest("#awake, #layOv")) return;
+      const unit = h.closest(".panel") || sec; if (out.some(u => u.unit === unit)) return;
+      let head = h; while (head.parentElement && head.parentElement !== unit) head = head.parentElement;
+      const idx = [...sec.querySelectorAll("h2")].indexOf(h);
+      out.push({unit, head, h, key: unit.id || sec.id + ":" + idx, sec});
+    });
+  });
+  return out;
+}
+function laySections(){ return [...document.querySelectorAll("section.band")].filter(s => s.id && !LAY_FIXED.has(s.id)); }
+const layLabel = sec => { const h = sec.querySelector("h2"); return h ? h.cloneNode(true) : null; };
+function layName(sec){ const h = layLabel(sec); if (!h) return sec.id; h.querySelectorAll("small, button").forEach(x => x.remove()); return h.textContent.trim().replace(/\s+/g, " ") || sec.id; }
+function applyLayout(){
+  if (!D || !D.ui) return;
+  const secs = laySections(), parent = secs[0] && secs[0].parentElement;
+  if (!layDefault) layDefault = secs.map(s => s.id);
+  if (parent && D.ui.order && D.ui.order.length) {
+    const anchor = document.getElementById("stats") || null, ord = [...D.ui.order.filter(id => layDefault.includes(id)), ...layDefault.filter(id => !D.ui.order.includes(id))];
+    const first = secs[0], before = first.previousElementSibling; let ref = before;
+    ord.forEach(id => { const el = document.getElementById(id); if (!el) return; if (ref) ref.after(el); else parent.prepend(el); ref = el; });
+  }
+  layUnits().forEach(u => {
+    u.unit.classList.add("cxu"); u.head.classList.add("cxh"); u.h.classList.add("cxt");
+    u.unit.classList.toggle("cx", !!D.ui.col[u.key]); u.h.dataset.lay = u.key;
+  });
+  layReady = true;
+}
+function layOpen(key, open){ D.ui.col[key] = !open; if (open) delete D.ui.col[key]; applyLayout(); }
+document.addEventListener("click", e => {
+  const h = e.target.closest("h2.cxt"); if (!h || e.target.closest("button, a, input, select, .x, [data-yg], #srbaiDue")) return;
+  const k = h.dataset.lay; if (!k) return;
+  layOpen(k, !!D.ui.col[k]); save(null);
+  if (!D.ui.col[k] && k === "cocsec:0") renderCoc();
+});
+function renderLay(){
+  const secs = laySections(), ord = secs.map(s => s.id);
+  $("#layList").innerHTML = ord.map((id, i) => { const sec = document.getElementById(id), keys = layUnits().filter(u => u.sec === sec).map(u => u.key), col = keys.length && keys.every(k => D.ui.col[k]);
+    return `<div class="layr"><span>${esc(layName(sec))}</span><span><button type="button" class="x" data-lc="${id}" title="Ein-/Ausklappen">${col ? "▸" : "▾"}</button><button type="button" class="x" data-lu="${i}"${i ? "" : " disabled"}>▲</button><button type="button" class="x" data-ld="${i}"${i < ord.length - 1 ? "" : " disabled"}>▼</button></span></div>`; }).join("");
+}
+$("#layBtn").onclick = () => { $("#layOv").hidden = false; renderLay(); };
+$("#layX").onclick = () => { $("#layOv").hidden = true; };
+$("#layOv").addEventListener("click", e => {
+  if (e.target.id === "layOv") { $("#layOv").hidden = true; return; }
+  const b = e.target.closest("button"); if (!b) return;
+  const ord = laySections().map(s => s.id), ds = b.dataset;
+  if (ds.lu || ds.ld) { const i = +(ds.lu || ds.ld), j = ds.lu ? i - 1 : i + 1; [ord[i], ord[j]] = [ord[j], ord[i]]; D.ui.order = ord; }
+  else if (ds.lc) { const sec = document.getElementById(ds.lc), keys = layUnits().filter(u => u.sec === sec).map(u => u.key), col = keys.every(k => D.ui.col[k]); keys.forEach(k => { if (col) delete D.ui.col[k]; else D.ui.col[k] = true; }); }
+  else if (b.id === "layAllC") layUnits().forEach(u => D.ui.col[u.key] = true);
+  else if (b.id === "layAllO") D.ui.col = {};
+  else if (b.id === "layReset") D.ui.order = layDefault ? layDefault.slice() : [];
+  else return;
+  applyLayout(); renderLay(); save(null);
 });
 // ---------- Ausgabenliste (bearbeiten, löschen) ----------
 let spEdit = null, spAll = false;
@@ -2607,7 +2669,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "71";
+const VERSION = "72";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
