@@ -148,6 +148,7 @@ export function normalize(D) {
     recov: D.recov || [],
     woop: D.woop || [],
     yg: D.yg || {},
+    cal: { ev: [], at: "", stale: 0, ...(D.cal || {}) },
     kinoNew: D.kinoNew || [], kinoSeen: D.kinoSeen || [],
     sleep: { days: {}, ...(D.sleep || {}), goal: { hours: 8, ...((D.sleep || {}).goal || {}) } },
     wish: { star: [], bought: {}, want: {}, price: {}, st: {}, custom: [], ...(D.wish || {}) },

@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=62";
-import { renderBase, initBase } from "./base.js?v=62";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=62";
-import { makeKeys, fetchSync } from "./sync.js?v=62";
-import { REIHEN } from "./reihen.js?v=62";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=62";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=63";
+import { renderBase, initBase } from "./base.js?v=63";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=63";
+import { makeKeys, fetchSync } from "./sync.js?v=63";
+import { REIHEN } from "./reihen.js?v=63";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=63";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1459,7 +1459,37 @@ function planOpts(sel, day){
   const open = ex.tasks.filter(t => !t.done).sort((a, b) => rank(a) - rank(b) || (a.due || "9999").localeCompare(b.due || "9999"));
   return `<option value="">aus Aufgaben wählen …</option>` + open.slice(0, 40).map(t => `<option value="${esc(t.id)}"${t.id === sel ? " selected" : ""}>${rank(t) === 0 ? "⚠️ " : rank(t) === 1 ? "🔴 " : ""}${esc(t.t)}${t.due ? " · " + deOf(t.due).slice(0, 6) : ""}</option>`).join("");
 }
+// ---------- Mein Tag: Apple-Kalender (über den Sync), Fristen, freie Zeitfenster ----------
+const hm2min = t => { const [h, m] = String(t).split(":").map(Number); return h * 60 + (m || 0); };
+const min2hm = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+const DAY_FROM = 7 * 60, DAY_TO = 22 * 60, CAL_IC = {"Arbeit": "💼", "Freizeit": "🎉", "Erledigungen": "🧺"};
+function freeSlots(day){
+  const ev = (D.cal.ev || []).filter(x => x.d === day && !x.all && !x.free && !x.canceled && x.s && x.e).map(x => [hm2min(x.s), x.e < x.s ? 24 * 60 : hm2min(x.e)]).sort((a, b) => a[0] - b[0]);
+  let cur = DAY_FROM; if (day === todayIso) { const n = new Date(); cur = Math.max(cur, Math.ceil((n.getHours() * 60 + n.getMinutes()) / 15) * 15); }
+  const out = [];
+  for (const [a, b] of ev) { if (a - cur >= 30) out.push([cur, Math.min(a, DAY_TO)]); cur = Math.max(cur, b); if (cur >= DAY_TO) break; }
+  if (DAY_TO - cur >= 30) out.push([cur, DAY_TO]);
+  return out.filter(([a, b]) => b - a >= 30);
+}
+function renderMyDay(){
+  const el = $("#myDay"); if (!el || !state.extra) return;
+  const day = dpTom ? addDays(todayIso, 1) : todayIso, C = D.cal || {};
+  const ev = (C.ev || []).filter(x => x.d === day && !x.canceled).sort((a, b) => (a.all ? "" : a.s || "").localeCompare(b.all ? "" : b.s || ""));
+  const due = state.extra.tasks.filter(t => !t.done && t.due === day), dueTom = dpTom ? [] : state.extra.tasks.filter(t => !t.done && t.due === addDays(day, 1));
+  const slots = freeSlots(day), big = slots.find(([a, b]) => b - a >= 45);
+  const sug = $("#dpSug"); if (sug) sug.innerHTML = big ? `<button type="button" class="btn sm" data-sug="${min2hm(big[0])}" title="Erstes freies Fenster ab 45 Min">⏱ ${min2hm(big[0])}</button>` : "";
+  if (!C.at && !due.length) { el.innerHTML = ""; return; }
+  const dur = m => m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? " " + (m % 60) : ""}` : `${m} Min`;
+  const stale = C.stale >= 2 ? `<p class="pnote warn">⚠️ Kalender zuletzt vor ${C.stale} Tagen vom Handy übertragen. Öffne kurz die athletedata-App am iPhone, dann kommt der aktuelle Stand mit dem nächsten Sync.</p>` : "";
+  el.innerHTML = `<details class="myday"${dpEdit || !D.plans[day] || dpTom ? " open" : ""}><summary>📅 Mein Tag ${dpTom ? "morgen" : "heute"} <small>${ev.length ? ev.length + " Termin" + (ev.length > 1 ? "e" : "") : C.at ? "keine Termine" : ""}${due.length ? ` · ${due.length} Frist${due.length > 1 ? "en" : ""}` : ""}${slots.length ? ` · frei ab ${min2hm(slots[0][0])}` : ""}</small></summary>
+    ${stale}
+    ${ev.length ? `<ul class="mdl">${ev.map(x => `<li class="${x.free ? "fr" : ""}"><span class="tm">${x.all ? "ganztägig" : esc(x.s) + "–" + esc(x.e)}</span><span>${CAL_IC[x.cal] || "📌"} ${esc(x.t)}</span></li>`).join("")}</ul>` : C.at ? `<p class="pnote">Keine Termine im Kalender.</p>` : ""}
+    ${due.length ? `<p class="mdd">⏰ Frist ${dpTom ? "morgen" : "heute"}: ${due.map(t => esc(t.t)).join(" · ")}</p>` : ""}${dueTom.length ? `<p class="mdd soft">Morgen fällig: ${dueTom.map(t => esc(t.t)).join(" · ")}</p>` : ""}
+    ${slots.length ? `<div class="mds">${slots.map(([a, b]) => `<span>${min2hm(a)}–${min2hm(b)} <small>${dur(b - a)}</small></span>`).join("")}</div><p class="pnote">Freie Fenster zwischen 7 und 22 Uhr (ab 30 Min).${big ? ` Für den Frosch passt ${min2hm(big[0])} Uhr.` : ""}</p>` : `<p class="pnote">Kein freies Fenster ab 30 Minuten zwischen 7 und 22 Uhr.</p>`}
+  </details>`;
+}
 function renderPlan(){
+  renderMyDay();
   const ex = state.extra; if (!ex) return;
   const hour = new Date().getHours(), tomIso = addDays(todayIso, 1), PT = D.plans[tomIso];
   const day = dpTom ? tomIso : todayIso, P = D.plans[day];
@@ -1476,10 +1506,11 @@ function renderPlan(){
       : (P ? `<button class="btn sm" type="button" id="dpCancel">Abbrechen</button>` : "") + (!P && hour >= 15 ? (closedToday ? "" : `<button class="btn sm" type="button" id="dpClose">Tagesabschluss ohne Plan</button>`) + `<button class="btn sm" type="button" id="dpTomB">${PT ? "Plan für morgen ansehen" : "Morgen planen"}</button>` : "");
     $("#dpBody").innerHTML = `<p class="pnote">${dpTom ? "Plan für morgen: Am Abend planen entlastet den Kopf. Morgen früh steht er hier und du startest direkt." : (hour < 12 ? "Guten Morgen. " : "") + "2 Minuten: ein Frosch reicht, zwei weitere Prioritäten sind optional."}</p>
       ${row(0, "🐸 Frosch")}
-      <div class="dprow sub"><input class="in" id="dpStep" placeholder="Mini-Startschritt, z. B. Datei öffnen und 1 Satz schreiben" value="${esc(P ? P.step : "")}"><label>um <input class="in" type="time" id="dpTime" value="${esc(P ? P.time : "")}"></label></div>
+      <div class="dprow sub"><input class="in" id="dpStep" placeholder="Mini-Startschritt, z. B. Datei öffnen und 1 Satz schreiben" value="${esc(P ? P.step : "")}"><label>um <input class="in" type="time" id="dpTime" value="${esc(P ? P.time : "")}"></label><span id="dpSug"></span></div>
       ${row(1, "2.")}${row(2, "3.")}
       ${warn ? `<p class="pnote">⚠️ ${warn} ${warn === 1 ? "Aufgabe wurde" : "Aufgaben wurden"} 3x verschoben. Nimm eine als Frosch, zerleg sie oder streich sie.</p>` : ""}
       <div class="dpbtns"><button class="btn main" type="button" id="dpGo">${P ? "Plan speichern" : dpTom ? "Plan für morgen festlegen" : "Plan festlegen"}</button>${extra}</div>`;
+    renderMyDay();
     return;
   }
   const tk = P.ids.map(id => ex.tasks.find(t => t.id === id)).filter(Boolean);
@@ -1494,8 +1525,10 @@ function renderPlan(){
       <div class="dpbtns"><button class="btn main" type="button" id="dpEnd">Tag abschließen</button><button class="btn sm" type="button" id="dpBack">Zurück</button></div></div>`;
   } else html += `<p class="reward">${nDone} von ${tk.length} erledigt.</p><div class="dpbtns"><button class="btn${hour >= 17 ? " main" : ""}" type="button" id="dpClose">Tagesabschluss${hour >= 17 ? " (jetzt dran)" : ""}</button><button class="btn sm" type="button" id="dpEditB">Plan ändern</button>${hour >= 15 ? `<button class="btn sm" type="button" id="dpTomB">${PT ? "Plan für morgen ansehen" : "Morgen planen"}</button>` : ""}</div>`;
   $("#dpBody").innerHTML = html;
+  renderMyDay();
 }
 $("#dpBody").addEventListener("click", e => {
+  if (e.target.dataset.sug) { $("#dpTime").value = e.target.dataset.sug; return; }
   const id = e.target.id, pd = e.target.dataset.pd;
   if (pd) { const t = D.tasks.find(x => x.id === pd); if (t) completeTask(t); return; }
   if (id === "dpEditB") { dpEdit = true; renderPlan(); }
@@ -2067,6 +2100,7 @@ async function syncNow(manual){
           if (D.sleep.goal.wake && day.wake && hm2m(day.wake) <= hm2m(D.sleep.goal.wake) + 15 && !D.log.some(l => l.d === x.d && l.a === "Pünktlich aufgestanden")) { D.log.push({id: uid(), d: x.d, a: "Pünktlich aufgestanden", n: 1, note: day.wake + " (Garmin, automatisch)"}); added++; }
         });
       }
+      if (Array.isArray(r.data.cal)) { D.cal = {ev: r.data.cal.filter(x => x && x.d).map(x => ({d: x.d, s: x.s || "", e: x.e || "", t: String(x.t || "").slice(0, 120), cal: x.cal || "", all: !!x.all, free: !!x.free, canceled: !!x.canceled})), at: r.data.at || new Date().toISOString(), stale: Number(r.data.calStale) || 0}; }
       if (Array.isArray(r.data.steps) && r.data.steps.length) {
         const byS = {}; [...(D.body.steps || []), ...r.data.steps].forEach(x => { if (x && x.d) byS[x.d] = {d: x.d, steps: Math.round(x.steps || 0), goal: Math.round(x.goal || 0)}; });
         D.body.steps = Object.values(byS).sort((a, b) => a.d < b.d ? -1 : 1).slice(-400);
@@ -2390,7 +2424,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "62";
+const VERSION = "63";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();

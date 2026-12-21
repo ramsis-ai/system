@@ -753,3 +753,14 @@ h3.sq{font-size:17px;color:var(--ice);margin:16px 0 8px}
 .ygmsd{margin-top:6px;font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 @media (max-width:560px){.yggrid{grid-template-columns:repeat(13,1fr);gap:2px}.ygm{font-size:10px}}
 .ygform label.ygt{display:flex;align-items:center;gap:6px}
+/* Mein Tag */
+.myday{margin-bottom:10px;border:1px solid #1b4479;border-radius:6px;padding:8px 10px;background:#06101f}
+.myday summary{cursor:pointer;font:600 15px Rajdhani,sans-serif;color:var(--ice)}.myday summary small{font:400 12px Inter,sans-serif;color:var(--dim);margin-left:6px}
+.mdl{list-style:none;margin:8px 0;padding:0;display:grid;gap:4px;font-size:14px}
+.mdl li{display:grid;grid-template-columns:96px 1fr;gap:8px}.mdl li.fr{opacity:.6}
+.mdl .tm{color:var(--ice);font:600 13px Rajdhani,sans-serif}
+.mdd{font-size:13px;color:#ffd166;margin:6px 0}.mdd.soft{color:var(--dim)}
+.mds{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.mds span{font-size:12px;padding:3px 8px;border-radius:10px;background:#0b2418;border:1px solid #2f8f5a;color:#7dffb0}.mds small{color:#9fd6b5}
+.pnote.warn{color:#ffd166}
+#dpSug .btn{margin-left:4px}
