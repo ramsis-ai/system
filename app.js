@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=66";
-import { renderBase, initBase } from "./base.js?v=66";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=66";
-import { makeKeys, fetchSync } from "./sync.js?v=66";
-import { REIHEN } from "./reihen.js?v=66";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=66";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=67";
+import { renderBase, initBase } from "./base.js?v=67";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=67";
+import { makeKeys, fetchSync } from "./sync.js?v=67";
+import { REIHEN } from "./reihen.js?v=67";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=67";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -378,7 +378,7 @@ function render(){
   $("#msg").textContent = "[System] " + m;
 
   renderSeason();
-  renderBase({state, find, num, blocks, season, esc, $, deko: D.inv.deko, bskin: D.equip.bskin || ""});
+  renderBase({state, find, num, blocks, season, esc, $, deko: D.inv.deko, bskin: D.equip.bskin || "", coc: cocFortInfo()});
   renderPath();
   renderEntry();
   renderPlan();
@@ -1311,6 +1311,12 @@ function cocIcs(ac, i){
   const url = URL.createObjectURL(new Blob([ics], {type: "text/calendar"})), a = document.createElement("a");
   a.href = url; a.download = `${slotName(i)} ${ac.name.replace(/[^\w ]/g, "")}.ics`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
+function cocFortInfo(){
+  const A = (D.coc || {}).accts || []; if (!A.length) return null;
+  const now = cocNow(), P = cocPeriod(); let free = 0, open = 0;
+  A.forEach(ac => { if ((ac.mods || {}).bau) cocSlots(ac).forEach(b => { if (!b.end || b.end <= now) free++; }); cocItems(ac).forEach(it => { if (cocGet(ac.id, it.k) < it.n) open++; }); });
+  return {n: free + open, hot: free > 0 || (P.cwl && open > 0) || (P.ckDay && open > 0)};
+}
 function renderCoc(){
   const C = D.coc, A = C.accts || [], now = cocNow(), P = cocPeriod();
   let free = 0, open = 0, next = null;
@@ -1341,6 +1347,8 @@ function renderCoc(){
     <small class="pnote">Tippen zählt hoch (voll → nochmal tippen setzt zurück). Liga ab Montag, Clanstadt Fr–So, CWL bis zum ${C.cwlTo}., Clanspiele ${C.gamesFrom}.–${C.gamesTo}. Keine XP, nur Überblick.</small></div>`;
 }
 setInterval(() => { if (document.getElementById("cocWrap") && $("#cocWrap").open && !cocUi) renderCoc(); }, 60000);
+$("#village").addEventListener("click", e => { if (e.target.closest(".cocb")) { $("#cocWrap").open = true; renderCoc(); $("#cocsec").scrollIntoView({behavior: "smooth", block: "start"}); } });
+$("#village").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest(".cocb")) { e.preventDefault(); $("#cocWrap").open = true; renderCoc(); $("#cocsec").scrollIntoView({behavior: "smooth", block: "start"}); } });
 $("#cocBody").addEventListener("click", e => {
   const b = e.target.closest("button, [data-cocevdel]"); if (!b) return;
   const C = D.coc, ds = b.dataset, find = id => C.accts.find(a => a.id === id);
@@ -2540,7 +2548,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "66";
+const VERSION = "67";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();

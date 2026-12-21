@@ -1,7 +1,24 @@
 // Basis (isometrisches Dorf). Übernommen aus dem Artefakt „System Statusfenster“ (Basis v3).
 let ctx = null;
-let state, find, num, blocks, season, esc, $, deko = [], bskin = "";
-const use = c => { ctx = c; ({state, find, num, blocks, season, esc, $} = c); deko = c.deko || []; bskin = c.bskin || ""; };
+let state, find, num, blocks, season, esc, $, deko = [], bskin = "", coc = null;
+const use = c => { ctx = c; ({state, find, num, blocks, season, esc, $} = c); deko = c.deko || []; bskin = c.bskin || ""; coc = c.coc || null; };
+// Kriegsfestung: öffnet die Clash-Zentrale, Abzeichen = freie Timer + offene Angriffe, leuchtet bei Kampf-/CWL-Tag oder wenn etwas frei ist
+function cocFort(x, y, c){
+  const n = c.n || 0, hot = c.hot;
+  return `<g class="cocb" role="button" tabindex="0" aria-label="Kriegsfestung: Clash-Zentrale öffnen${n ? ", " + n + " offen" : ""}" style="cursor:pointer">
+    <ellipse cx="${x+4}" cy="${y+6}" rx="58" ry="24" fill="#00000055"/>
+    ${hot ? `<ellipse class="gl2" cx="${x}" cy="${y-20}" rx="80" ry="60" fill="#ff5a3c22" pointer-events="none"/>` : ""}
+    <path d="M${x-46},${y} L${x},${y+22} L${x+46},${y} L${x},${y-22} Z" fill="#4a4f57"/>
+    <path d="M${x-40},${y-6} L${x-40},${y-58} L${x},${y-40} L${x},${y+16} Z" fill="#5b616b"/><path d="M${x+40},${y-6} L${x+40},${y-58} L${x},${y-40} L${x},${y+16} Z" fill="#3d424a"/>
+    ${[-40,-26,-12].map(dx => `<rect x="${x+dx-1}" y="${y-68 - (dx+40)*0.45}" width="9" height="11" fill="#6b717b"/>`).join("")}${[4,18,32].map(dx => `<rect x="${x+dx-1}" y="${y-62 + (dx-4)*0.45 - 14}" width="9" height="11" fill="#4a4f57"/>`).join("")}
+    <rect x="${x-8}" y="${y-22}" width="16" height="26" rx="8" fill="#1d1f24"/>
+    <rect x="${x-2}" y="${y-110}" width="4" height="62" fill="#3a2a1a"/>
+    <path class="flag" d="M${x+2},${y-108} q16,5 30,0 l-5,10 l5,10 q-14,5 -30,0 Z" fill="#c0392b" stroke="#5a1a12" stroke-width="1"/>
+    <path d="M${x+9},${y-101} l14,10 M${x+23},${y-101} l-14,10" stroke="#ffd166" stroke-width="2.4" stroke-linecap="round"/>
+    ${n ? `<g><circle cx="${x+36}" cy="${y-70}" r="13" fill="${hot ? "#e84a3c" : "#2f6fd0"}" stroke="#fff" stroke-width="2"/><text x="${x+36}" y="${y-65}" text-anchor="middle" font-size="14" font-weight="700" fill="#fff" font-family="Rajdhani,sans-serif">${n > 99 ? "99" : n}</text></g>` : ""}
+    <text x="${x}" y="${y+44}" text-anchor="middle" font-size="13" font-weight="700" fill="#ffd9c9" stroke="#1a0d08" stroke-width="3" paint-order="stroke" font-family="Rajdhani,sans-serif">Kriegsfestung</text>
+  </g>`;
+}
 // Deko aus Shop und Lootboxen: feste Plätze an den Wegrändern, in Kaufreihenfolge belegt (Rasterkoordinaten i, j)
 const DEKO_SPOTS = [[1.68,1.32],[1.32,1.68],[1.68,0.2],[0.2,1.68],[1.32,2.8],[2.8,1.32],[1.68,3.3],[3.3,1.68],[0.68,0.32],[0.32,0.68],[2.68,2.3],[2.32,3.2],[1.32,0.6],[0.6,1.32],[1.68,2.4],[2.4,1.68]];
 function dekoSprite(n, x, y){
@@ -286,10 +303,12 @@ export function renderBase(c){
   let prev = {}; try { prev = JSON.parse(localStorage.getItem("sys_base") || "{}"); } catch(e) {}
   const nowL = {};
   const dk = deko.slice(0, DEKO_SPOTS.length).map((n, k) => ({dk: n, ij: DEKO_SPOTS[k]}));
-  const items = [...bs, ...free.map((f,k) => ({deco:k, ij:f})), ...dk].sort((a,b) => (a.ij[0]+a.ij[1]) - (b.ij[0]+b.ij[1]) || a.ij[0]-b.ij[0]);
+  const fort = coc && free.length ? [{coc: 1, ij: free.pop()}] : [];
+  const items = [...bs, ...free.map((f,k) => ({deco:k, ij:f})), ...dk, ...fort].sort((a,b) => (a.ij[0]+a.ij[1]) - (b.ij[0]+b.ij[1]) || a.ij[0]-b.ij[0]);
   let lbl = "", bub = "";
   items.forEach(b => {
     const [x,y] = P(b.ij[0], b.ij[1]);
+    if (b.coc){ g += cocFort(x, y, coc); return; }
     if (b.dk){ g += `<g class="dk"><title>${esc(b.dk.replace(/^Deko:\s*/, ""))}</title>${dekoSprite(b.dk, x, y)}</g>`; return; }
     if (b.deco !== undefined){
       const kind = (b.ij[0]*3 + b.ij[1]) % 4;
