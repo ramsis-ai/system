@@ -15,8 +15,10 @@ export const DEFAULT_SETTINGS = {
 };
 
 export const DEFAULT_ACTIONS = [
-  ["Krafttraining (20+ Min)", "Körper", "Training", 30, 0, "Zählt fürs Wochenziel Trainings"],
-  ["Ausdauertraining (20+ Min)", "Körper", "Training", 30, 0, "Zählt fürs Wochenziel Trainings"],
+  ["Krafttraining", "Körper", "Training", 30, 0, "Jedes Training zählt, egal wie lang. Zählt fürs Wochenziel Trainings"],
+  ["Ausdauertraining", "Körper", "Training", 30, 0, "Laufen, Rad, Schwimmen usw. Jedes Training zählt. Zählt fürs Wochenziel Trainings"],
+  ["Sport gemacht", "Körper", "Training", 30, 0, "Jede andere Sporteinheit (Fußball, Ski, Klettern …). Zählt fürs Wochenziel Trainings"],
+  ["Schrittziel erreicht", "Körper", "Schritte", 10, 0, "Garmin-Tagesziel oder mind. 8.000 Schritte (automatisch aus dem Sync)"],
   ["Dehnen (10 Min)", "Körper", "Dehnen", 10, 0, ""],
   ["Beckenboden & Atmung", "Körper", "Koerper", 5, 0, ""],
   ["Ernährungsgewohnheit gehalten", "Körper", "Ernaehrung", 10, 0, "Pro Tag, an dem die aktuelle Gewohnheit klappt"],
@@ -112,8 +114,10 @@ const fmt = v => String(Math.round(v * 100) / 100).replace(".", ",");
 const bar10 = f => { const k = Math.max(0, Math.min(10, Math.floor(10 * f))); return "█".repeat(k) + "░".repeat(10 - k); };
 
 // Standard-Aktionen plus eigene; gespeicherte Werte (z. B. geänderte XP) überschreiben den Standard
+// Umbenennungen (21.12.2026): „(20+ Min)“ entfällt, jedes Training zählt
+const RENAMED = { "Krafttraining (20+ Min)": "Krafttraining", "Ausdauertraining (20+ Min)": "Ausdauertraining" };
 function mergeActions(stored) {
-  const st = Array.isArray(stored) ? stored : [];
+  const st = (Array.isArray(stored) ? stored : []).map(a => RENAMED[a.name] ? { ...a, name: RENAMED[a.name] } : a);
   const byName = Object.fromEntries(st.map(a => [a.name, a]));
   const base = DEFAULT_ACTIONS.map(a => byName[a.name] ? { ...a, xp: byName[a.name].xp ?? a.xp } : a);
   const names = new Set(DEFAULT_ACTIONS.map(a => a.name));
@@ -127,7 +131,7 @@ export function normalize(D) {
     settings: { ...DEFAULT_SETTINGS, ...(D.settings || {}), goals: { ...DEFAULT_SETTINGS.goals, ...((D.settings || {}).goals || {}) },
       streakGold: { ...DEFAULT_SETTINGS.streakGold, ...((D.settings || {}).streakGold || {}) }, task: { ...DEFAULT_SETTINGS.task, ...((D.settings || {}).task || {}) } },
     actions: mergeActions(D.actions),
-    log: D.log || [], tasks: D.tasks || [], spend: D.spend || [], jokers: D.jokers || [],
+    log: (D.log || []).map(r => RENAMED[r.a] ? { ...r, a: RENAMED[r.a] } : r), tasks: D.tasks || [], spend: D.spend || [], jokers: D.jokers || [],
     chests: D.chests || [], chestList: D.chestList && D.chestList.length ? D.chestList : DEFAULT_CHESTS,
     spendFactors: { ...DEFAULT_FACTORS, ...(D.spendFactors || {}) },
     identity: D.identity || "… dranbleibt, sich bewegt und bewusst konsumiert.",
@@ -149,7 +153,7 @@ export function normalize(D) {
     wish: { star: [], bought: {}, want: {}, price: {}, st: {}, custom: [], ...(D.wish || {}) },
     dq: D.dq || {}, ibosses: D.ibosses || [], wq: D.wq || {}, evDyn: D.evDyn || {}, evClaim: D.evClaim || {}, profile: D.profile || [], lib: D.lib || [], libGone: D.libGone || [], libUndo: D.libUndo || null, plans: D.plans || {}, reihen: D.reihen || {}, relics: D.relics || [],
     sync: { url: "", pub: "", priv: null, seen: [], plan: null, at: "", ...(D.sync || {}) },
-    body: { weights: [], food: [], at: "", ...(D.body || {}) }
+    body: { weights: [], food: [], steps: [], at: "", ...(D.body || {}) }
   };
 }
 

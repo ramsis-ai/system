@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=59";
-import { renderBase, initBase } from "./base.js?v=59";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=59";
-import { makeKeys, fetchSync } from "./sync.js?v=59";
-import { REIHEN } from "./reihen.js?v=59";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=59";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=60";
+import { renderBase, initBase } from "./base.js?v=60";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=60";
+import { makeKeys, fetchSync } from "./sync.js?v=60";
+import { REIHEN } from "./reihen.js?v=60";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=60";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1120,14 +1120,14 @@ const ygYear = () => { const y = +todayIso.slice(0, 4); return todayIso.slice(5,
 const w1Mon = Y => { const j4 = `${Y}-01-04`; return addDays(j4, -((dowOf(j4) + 6) % 7)); };
 const ygWeeks = Y => Math.round((new Date(w1Mon(Y + 1)) - new Date(w1Mon(Y))) / 6048e5);
 // Bedingung = {acts, target}; „__food“ zählt Tage mit Ernährungs-Tracking (MyFitnessPal über den Sync)
-const YG_FOOD = "__food", ygActName = a => a === YG_FOOD ? "Ernährung getrackt (Tage)" : a;
+const YG_FOOD = "__food", ygActName = a => a === YG_FOOD ? "Ernährung getrackt (Tage)" : a === "Schrittziel erreicht" ? "Schrittziel erreicht (Tage)" : a;
 function ygCount(c, from, to){
   const acts = (c.acts || []).filter(a => a !== YG_FOOD);
   let n = D.log.filter(r => r.d >= from && r.d <= to && acts.some(p => r.a === p || r.a.startsWith(p))).reduce((s, r) => s + (Number(r.n) || 1), 0);
   if ((c.acts || []).includes(YG_FOOD)) n += new Set(((D.body || {}).food || []).filter(f => f.d >= from && f.d <= to && f.kcal > 0).map(f => f.d)).size;
   return n;
 }
-const ygConds = g => [g, g.and].filter(c => c && (c.acts || []).length);
+const ygConds = g => [g, ...[].concat(g.and || [])].filter(c => c && (c.acts || []).length);
 function ygCells(g, Y){
   const W = ygWeeks(Y), m0 = w1Mon(Y), out = [];
   for (let k = 1; k <= W; k++) {
@@ -1139,7 +1139,7 @@ function ygCells(g, Y){
   return out;
 }
 const YG_TPL = [
-  {ic: "💪", title: "Fitter werden (Ski, Ausdauer, Kraft)", area: "koerper", acts: ["Krafttraining", "Ausdauertraining"], target: 2, and: {acts: [YG_FOOD], target: 5}, why: ""},
+  {ic: "💪", title: "Fitter werden (Ski, Ausdauer, Kraft)", area: "koerper", acts: ["Krafttraining", "Ausdauertraining", "Sport gemacht"], target: 2, and: [{acts: [YG_FOOD], target: 5}, {acts: ["Schrittziel erreicht"], target: 5}], why: ""},
   {ic: "📚", title: "Studium mit festen Lernblöcken", area: "studium", acts: ["Lernblock"], target: 3, why: ""},
   {ic: "🎤", title: "Sicher präsentieren und argumentieren", area: "auftritt", acts: ["Vortrag"], target: 1, why: ""},
   {ic: "📈", title: "Vermögen aufbauen", area: "finanz", acts: ["Spar- oder Investitionsschritt", "Finanzen gelernt", "Budget-Check"], target: 1, why: ""}
@@ -1156,7 +1156,7 @@ function renderYG(){
     const e = ygEdit, actOpts = [...new Set(D.actions.map(a => a.name))].sort((a, b) => a.localeCompare(b, "de"));
     const opts = [YG_FOOD, ...actOpts];
     const sel = (v, i, k) => `<select class="in" data-${k}="${i}"><option value="">– keine –</option>${(v && !opts.includes(v) ? [v] : []).concat(opts).map(n => `<option value="${esc(n)}"${n === v ? " selected" : ""}>${esc(ygActName(n))}${opts.includes(n) ? "" : " (alle Arten)"}</option>`).join("")}</select>`;
-    const an = e.g.and || {acts: [], target: 1};
+    const AN = [].concat(e.g.and || []); while (AN.length < 2) AN.push({acts: [], target: 1});
     h = `<div class="ygform">
       ${!e.id0 && G.length < 3 ? `<div class="pnote">Vorlage aus deinen Fokuszielen (danach frei anpassbar):</div><div class="trch">${YG_TPL.filter(t => !G.some(g => g.title === t.title)).map((t, i) => `<button type="button" class="btn sm" data-ygtpl="${YG_TPL.indexOf(t)}">${t.ic} ${esc(t.title)}</button>`).join("")}</div>` : ""}
       <div class="ygr"><input class="in ygic" data-yf="ic" value="${esc(e.g.ic)}" maxlength="4" aria-label="Symbol"><input class="in" data-yf="title" value="${esc(e.g.title)}" placeholder="Ziel, z. B. Fitter werden für den Skiurlaub"></div>
@@ -1165,8 +1165,8 @@ function renderYG(){
       <div>Woche geschafft, wenn im Log steht: <small class="pnote">(leer lassen = Kästchen selbst abhaken)</small></div>
       <div class="ygacts">${[0, 1, 2].map(i => sel((e.g.acts || [])[i] || "", i, "yga")).join("")}</div>
       <label class="ygt">… mindestens <input class="in qty" type="number" min="1" max="50" data-yf="target" value="${e.g.target || 1}"> Mal pro Woche</label>
-      <details${(an.acts || []).length ? " open" : ""}><summary>UND zusätzlich (zweite Bedingung, optional)</summary><div class="ygacts" style="margin-top:6px">${[0, 1, 2].map(i => sel((an.acts || [])[i] || "", i, "ygb")).join("")}</div>
-      <label class="ygt">… mindestens <input class="in qty" type="number" min="1" max="50" data-ygbt value="${an.target || 1}"> Mal pro Woche</label></details>
+      ${AN.map((an, j) => `<details${(an.acts || []).length ? " open" : ""}><summary>UND zusätzlich (${j + 2}. Bedingung, optional)</summary><div class="ygacts" style="margin-top:6px">${[0, 1, 2].map(i => sel((an.acts || [])[i] || "", i, "ygb" + j)).join("")}</div>
+      <label class="ygt">… mindestens <input class="in qty" type="number" min="1" max="50" data-ygbt="${j}" value="${an.target || 1}"> Mal pro Woche</label></details>`).join("")}
       <details${(e.g.ms || []).some(m => m.t) ? " open" : ""}><summary>12 Monats-Etappen (Ergebnis, optional)</summary><div class="ygms">${MON.map((m, i) => `<label><span>${m}</span><input class="in" data-ygm="${i}" value="${esc(((e.g.ms || [])[i] || {}).t || "")}" placeholder="${i === 2 ? "z. B. 10 km am Stück laufen" : ""}"></label>`).join("")}</div></details>
       <div class="trb"><button class="btn sm main" data-ygsave="1">Speichern</button>${e.id0 ? `<button class="btn sm" data-ygdel="1">Ziel löschen</button>` : ""}<button class="btn sm" data-ygx="1">Abbrechen</button></div></div>`;
   } else if (!G.length) {
@@ -1193,8 +1193,8 @@ function ygReadForm(){
   const e = ygEdit, r = $("#ygBody");
   r.querySelectorAll("[data-yf]").forEach(i => { e.g[i.dataset.yf] = i.dataset.yf === "target" ? Math.max(1, parseInt(i.value) || 1) : i.value.trim(); });
   e.g.acts = [...r.querySelectorAll("[data-yga]")].map(s => s.value).filter(Boolean);
-  const bA = [...r.querySelectorAll("[data-ygb]")].map(s => s.value).filter(Boolean);
-  if (bA.length) e.g.and = {acts: bA, target: Math.max(1, parseInt((r.querySelector("[data-ygbt]") || {}).value) || 1)}; else delete e.g.and;
+  const AND = [0, 1].map(j => ({acts: [...r.querySelectorAll(`[data-ygb${j}]`)].map(s => s.value).filter(Boolean), target: Math.max(1, parseInt((r.querySelector(`[data-ygbt="${j}"]`) || {}).value) || 1)})).filter(c => c.acts.length);
+  if (AND.length) e.g.and = AND; else delete e.g.and;
   e.g.ms = MON.map((_, i) => ({t: (r.querySelector(`[data-ygm="${i}"]`) || {}).value ? r.querySelector(`[data-ygm="${i}"]`).value.trim() : "", d: ((e.g.ms || [])[i] || {}).d || ""}));
 }
 $("#ygBody").addEventListener("click", e => {
@@ -1976,7 +1976,7 @@ $("#ibBody").addEventListener("click", e => {
 // ---------- Körperdaten ----------
 function renderBody(){
   const W = [...D.body.weights].sort((a, b) => a.d < b.d ? -1 : 1), F = D.body.food || [];
-  if (!W.length && !F.length) { $("#bodyInfo").textContent = ""; $("#bodyView").innerHTML = `<p class="pnote">Noch keine Daten. Sobald die Verbindung zu athletedata steht (unten auf der Seite), erscheinen hier Gewicht, Ernährung und deine Garmin-Trainings.</p>`; return; }
+  if (!W.length && !F.length && !(D.body.steps || []).length) { $("#bodyInfo").textContent = ""; $("#bodyView").innerHTML = `<p class="pnote">Noch keine Daten. Sobald die Verbindung zu athletedata steht (unten auf der Seite), erscheinen hier Gewicht, Ernährung und deine Garmin-Trainings.</p>`; return; }
   const last = W[W.length - 1], a7 = weightAvg(addDays(todayIso, -6), todayIso), a28 = weightAvg(addDays(todayIso, -34), addDays(todayIso, -28));
   const f7 = F.filter(x => x.d >= addDays(todayIso, -6) && x.kcal > 0);
   const fmt1 = v => v === null ? "–" : String(Math.round(v * 10) / 10).replace(".", ",");
@@ -1991,12 +1991,15 @@ function renderBody(){
     <div class="bcell"><div class="k">Gewicht (letzte Messung)</div><div class="v">${last ? fmt1(last.kg) + " kg" : "–"}</div><div class="s">${last ? deOf(last.d) : ""}</div></div>
     <div class="bcell"><div class="k">7-Tage-Schnitt</div><div class="v">${fmt1(a7)} kg</div><div class="s">${a28 !== null && a7 !== null ? (a7 - a28 <= 0 ? "" : "+") + fmt1(a7 - a28) + " kg zu vor 4 Wochen" : "Vergleich folgt"}</div></div>
     <div class="bcell"><div class="k">Ziel 80 kg</div><div class="v">${a7 !== null ? fmt1(Math.max(0, a7 - 80)) + " kg" : "–"}</div><div class="s">noch, bei 0,5 kg/Woche ca. ${a7 !== null ? Math.ceil(Math.max(0, a7 - 80) / 0.5) : "–"} Wochen</div></div>
+    ${(() => { const S7 = (D.body.steps || []).filter(x => x.d >= addDays(todayIso, -6)), t = S7.find(x => x.d === todayIso); return S7.length ? `<div class="bcell"><div class="k">Schritte</div><div class="v">${t ? t.steps.toLocaleString("de-DE") : "–"}</div><div class="s">heute, Ziel ${t ? stepNeed(t).toLocaleString("de-DE") : "–"} · ${S7.filter(x => x.steps >= stepNeed(x)).length}/7 Tage erreicht</div></div>` : ""; })()}
     <div class="bcell"><div class="k">Ernährung (7 Tage)</div><div class="v">${f7.length ? Math.round(avg(f7.map(x => x.kcal))) + " kcal" : "–"}</div><div class="s">${f7.length ? `Ø ${Math.round(avg(f7.map(x => x.protein || 0)))} g Eiweiß · ${f7.length}/7 Tage getrackt` : "keine Einträge"}</div></div>
   </div>${svg}`;
 }
 
 // ---------- Verbindung athletedata ----------
-const GARMIN = [[/strength|hiit|cardio|fitness_equipment|crossfit|boxing|functional/i, "Krafttraining (20+ Min)", 0], [/run|cycl|bik|swim|row|elliptic|hik|volley|soccer|football|tennis|basket|ski|walk|stair/i, "Ausdauertraining (20+ Min)", 20], [/yoga|pilates|stretch|mobility|breath/i, "Dehnen (10 Min)", 10]];
+const STEP_MIN = 8000; // Paluch et al. 2022: unter 60 Jahren sinkt das Sterberisiko bis ca. 8.000–10.000 Schritte/Tag
+const stepNeed = s => Math.min(s.goal || STEP_MIN, STEP_MIN);
+const GARMIN = [[/strength|hiit|cardio|fitness_equipment|crossfit|boxing|functional/i, "Krafttraining", 0], [/walk|hik|stair/i, "Ausdauertraining", 20], [/run|cycl|bik|swim|row|elliptic|volley|soccer|football|tennis|basket|ski/i, "Ausdauertraining", 5], [/yoga|pilates|stretch|mobility|breath/i, "Dehnen (10 Min)", 10]];
 function renderConn(){
   const S = D.sync;
   $("#connStatus").innerHTML = !S.pub ? "Schritt 1: Schlüssel erzeugen und den öffentlichen Schlüssel an Claude im App-Chat schicken." : !S.url ? "Schritt 2: Den veröffentlichten CSV-Link vom Tab „Sync“ unten einfügen." : S.at ? `Verbunden. Letzter Abruf ${new Date(S.at).toLocaleString("de-DE", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})}${S.err ? ` · <span style="color:var(--red)">${esc(S.err)}</span>` : ""}` : "Bereit. Daten erscheinen nach dem ersten Lauf der Sync-Aufgabe.";
@@ -2032,6 +2035,11 @@ async function syncNow(manual){
           if (checkSleepGoal(x.d, "automatisch")) added++;
           if (D.sleep.goal.wake && day.wake && hm2m(day.wake) <= hm2m(D.sleep.goal.wake) + 15 && !D.log.some(l => l.d === x.d && l.a === "Pünktlich aufgestanden")) { D.log.push({id: uid(), d: x.d, a: "Pünktlich aufgestanden", n: 1, note: day.wake + " (Garmin, automatisch)"}); added++; }
         });
+      }
+      if (Array.isArray(r.data.steps) && r.data.steps.length) {
+        const byS = {}; [...(D.body.steps || []), ...r.data.steps].forEach(x => { if (x && x.d) byS[x.d] = {d: x.d, steps: Math.round(x.steps || 0), goal: Math.round(x.goal || 0)}; });
+        D.body.steps = Object.values(byS).sort((a, b) => a.d < b.d ? -1 : 1).slice(-400);
+        D.body.steps.forEach(x => { if (x.steps >= stepNeed(x) && x.steps > 0 && !D.log.some(l => l.d === x.d && l.a === "Schrittziel erreicht")) { D.log.push({id: uid(), d: x.d, a: "Schrittziel erreicht", n: 1, note: `${x.steps.toLocaleString("de-DE")} Schritte${x.goal ? " (Garmin-Ziel " + x.goal.toLocaleString("de-DE") + ")" : ""}, automatisch`}); added++; } });
       }
       const seen = new Set(S.seen);
       (r.data.workouts || []).forEach(w => {
@@ -2351,7 +2359,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "59";
+const VERSION = "60";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
