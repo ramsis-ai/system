@@ -25,7 +25,7 @@ export const DEFAULT_ACTIONS = [
   ["Lernblock (30 Min)", "Geist", "Lernblock", 25, 0, "Zählt fürs Wochenziel Lernblöcke"],
   ["Probefragen / Karteikarten", "Geist", "Geist", 15, 0, ""],
   ["Schritt Auslandssemester", "Geist", "Geist", 40, 0, "Jeder konkrete Bewerbungsschritt"],
-  ["Vortrag geübt + aufgenommen", "Auftreten", "Vortrag", 30, 0, "Zählt fürs Wochenziel Vortragsübungen"],
+  ["Vortrag geübt + aufgenommen", "Auftreten", "Vortrag", 30, 0, "Laut geübt und aufgenommen, oder mit Claude 3× durchgesprochen. Zählt fürs Wochenziel Vortragsübungen"],
   ["Position in Diskussion vertreten", "Auftreten", "Auftreten", 20, 0, ""],
   ["Vortrag / Referat gehalten", "Auftreten", "Referat", 100, 0, "Vor echtem Publikum"],
   ["Tagesplanung gemacht", "Disziplin", "Planung", 10, 0, "Zählt fürs Wochenziel und den Planungs-Streak"],

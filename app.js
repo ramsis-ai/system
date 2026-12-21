@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=60";
-import { renderBase, initBase } from "./base.js?v=60";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=60";
-import { makeKeys, fetchSync } from "./sync.js?v=60";
-import { REIHEN } from "./reihen.js?v=60";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=60";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=61";
+import { renderBase, initBase } from "./base.js?v=61";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=61";
+import { makeKeys, fetchSync } from "./sync.js?v=61";
+import { REIHEN } from "./reihen.js?v=61";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=61";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1144,7 +1144,24 @@ const YG_TPL = [
   {ic: "🎤", title: "Sicher präsentieren und argumentieren", area: "auftritt", acts: ["Vortrag"], target: 1, why: ""},
   {ic: "📈", title: "Vermögen aufbauen", area: "finanz", acts: ["Spar- oder Investitionsschritt", "Finanzen gelernt", "Budget-Check"], target: 1, why: ""}
 ];
-let ygEdit = null, ygSel = null;
+let ygEdit = null, ygSel = null, ygImp = false;
+// Import: Ziele als Text aus dem App-Chat einfügen (bleibt privat, nichts davon steht im öffentlichen Code)
+function ygImport(txt){
+  let o; try { o = JSON.parse(txt.trim().replace(/^```(json)?|```$/g, "")); } catch(e) { toast("Text nicht lesbar. Bitte den ganzen Block aus dem Chat kopieren."); return; }
+  const Y = +(o.year || ygYear()), L = Array.isArray(o.goals) ? o.goals : [];
+  if (!L.length || L.length > 3) { toast("Es braucht 1 bis 3 Ziele."); return; }
+  const cond = c => ({acts: [].concat(c.acts || []).map(String).slice(0, 3), target: Math.max(1, Math.min(50, parseInt(c.target) || 1))});
+  const goals = L.map(g => ({id: uid(), ic: String(g.ic || "🎯").slice(0, 4), title: String(g.title || "").slice(0, 80), area: AREAS[g.area] ? g.area : "diszi", why: String(g.why || "").slice(0, 200),
+    ...cond(g), ...(g.and ? {and: [].concat(g.and).slice(0, 2).map(cond).filter(c => c.acts.length)} : {}),
+    ms: MON.map((_, i) => ({t: String(((g.ms || [])[i] || "")).slice(0, 80), d: ""})), wk: {}})).filter(g => g.title);
+  const old = (D.yg[Y] || {}).goals || [];
+  if (old.length && !confirm(`Deine ${old.length} bisherigen Ziele für ${Y} ersetzen? (Abgehakte Wochen und Etappen gleicher Ziele bleiben erhalten.)`)) return;
+  goals.forEach(g => { const m = old.find(x => x.title === g.title); if (m) { g.id = m.id; g.wk = m.wk || {}; g.ms.forEach((x, i) => { const om = (m.ms || [])[i]; if (om && om.d && om.t === x.t) x.d = om.d; }); } });
+  const snap = JSON.stringify(D); D.yg[Y] = {...(D.yg[Y] || {}), goals, from: (D.yg[Y] || {}).from || todayIso};
+  const first = !D.log.some(r => r.a === "Jahresziele festgelegt" && r.d >= `${Y - 1}-12-01`);
+  if (first) { if (!D.actions.some(x => x.name === "Jahresziele festgelegt")) D.actions.push({name: "Jahresziele festgelegt", skill: "Disziplin", type: "Jahresziele", xp: 50, gold: 0, hint: "Event Jahreswende", custom: true}); D.log.push({id: uid(), d: todayIso, a: "Jahresziele festgelegt", n: 1, note: String(Y)}); }
+  ygImp = false; save(null, first ? 50 : 0); offerUndo(`${goals.length} Jahresziele für ${Y} übernommen${first ? " · +50 XP" : ""}`, snap);
+}
 function ygDraft(g){ return JSON.parse(JSON.stringify(g || {id: uid(), ic: "🎯", title: "", area: "diszi", acts: [], target: 1, why: "", ms: MON.map(() => ({t: "", d: ""})), wk: {}})); }
 function renderYG(){
   const Y = ygYear(), yd = D.yg[Y] || {goals: []}, G = yd.goals;
@@ -1187,6 +1204,7 @@ function renderYG(){
       </div>`;
     }).join("") + `<div class="trb">${G.length < 3 ? `<button class="btn sm" data-ygnew="1">+ Ziel hinzufügen (${G.length}/3)</button>` : ""}</div><p class="pnote">Kästchen: gefüllt = Woche geschafft, rot umrandet = verpasst, heller Strich = Neustart-Woche. Antippen setzt eine Woche von Hand (z. B. Training ohne Uhr).</p>`;
   }
+  if (!ygEdit) h += ygImp ? `<div class="ygform"><label>Ziele aus dem App-Chat einfügen<textarea class="in" id="ygImpT" rows="5" placeholder="Den Block aus dem Chat hier einfügen"></textarea></label><div class="trb"><button class="btn sm main" data-ygimpok="1">Übernehmen</button><button class="btn sm" data-ygimp="1">Abbrechen</button></div></div>` : `<div class="trb"><button class="btn sm" data-ygimp="1">📋 Ziele aus dem Chat einfügen</button></div>`;
   $("#ygBody").innerHTML = h;
 }
 function ygReadForm(){
@@ -1200,6 +1218,8 @@ function ygReadForm(){
 $("#ygBody").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   const Y = ygYear();
+  if (b.dataset.ygimp) { ygImp = !ygImp; renderYG(); if (ygImp) $("#ygImpT").focus(); return; }
+  if (b.dataset.ygimpok) { ygImport($("#ygImpT").value); return; }
   if (b.dataset.ygnew) { ygEdit = {g: ygDraft()}; renderYG(); $("#ygBody [data-yf=title]").focus(); return; }
   if (b.dataset.ygedit) { const g = D.yg[Y].goals.find(x => x.id === b.dataset.ygedit); ygEdit = {g: ygDraft(g), id0: g.id}; ygSel = null; renderYG(); return; }
   if (b.dataset.ygx) { ygEdit = null; renderYG(); return; }
@@ -2359,7 +2379,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "60";
+const VERSION = "61";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
