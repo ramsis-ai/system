@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=64";
-import { renderBase, initBase } from "./base.js?v=64";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=64";
-import { makeKeys, fetchSync } from "./sync.js?v=64";
-import { REIHEN } from "./reihen.js?v=64";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=64";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=65";
+import { renderBase, initBase } from "./base.js?v=65";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=65";
+import { makeKeys, fetchSync } from "./sync.js?v=65";
+import { REIHEN } from "./reihen.js?v=65";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=65";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1467,7 +1467,7 @@ function planOpts(sel, day){
 // ---------- Mein Tag: Apple-Kalender (über den Sync), Fristen, freie Zeitfenster ----------
 const hm2min = t => { const [h, m] = String(t).split(":").map(Number); return h * 60 + (m || 0); };
 const min2hm = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
-const DAY_FROM = 7 * 60, DAY_TO = 22 * 60, CAL_IC = {"Arbeit": "💼", "Freizeit": "🎉", "Erledigungen": "🧺"};
+const DAY_FROM = 7 * 60, DAY_TO = 22 * 60, CAL_IC = {"Arbeit": "💼", "Freizeit": "🎉", "Erledigungen": "🧺", "Sport": "🏃", "Urlaub": "🏖️", "Schweizerische Feiertage": "🇨🇭"};
 function freeSlots(day){
   const ev = (D.cal.ev || []).filter(x => x.d === day && !x.all && !x.free && !x.canceled && x.s && x.e).map(x => [hm2min(x.s), x.e < x.s ? 24 * 60 : hm2min(x.e)]).sort((a, b) => a[0] - b[0]);
   let cur = DAY_FROM; if (day === todayIso) { const n = new Date(); cur = Math.max(cur, Math.ceil((n.getHours() * 60 + n.getMinutes()) / 15) * 15); }
@@ -2429,7 +2429,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "64";
+const VERSION = "65";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
