@@ -41,6 +41,8 @@ export const DEFAULT_ACTIONS = [
   ["Impuls nachgegeben", "Disziplin", "Rueckfall", 0, 0, "Ehrlich notiert, keine Strafe. Danach die Recovery-Quest"],
   ["Recovery-Quest erledigt", "Disziplin", "Recovery", 10, 0, "Nach einem Rückfall direkt wieder eingestiegen"],
   ["Arztbericht-Session (30 Min)", "Geist", "Arbeit", 20, 0, "30 Minuten am Arztbericht (Nebenjob) gearbeitet"],
+  ["Finanzen gelernt (30 Min)", "Geist", "Finanzen", 15, 0, "30 Minuten zu Budget, Sparen oder Anlegen gelernt"],
+  ["Budget-Check gemacht", "Disziplin", "Finanzen", 10, 0, "Ausgaben und Gold der Woche angeschaut"],
   ["Jahresziel-Etappe erreicht", "Disziplin", "Jahresziele", 25, 0, "Eine Monats-Etappe eines Jahresziels geschafft"],
   ["WOOP-Briefing gemacht", "Disziplin", "WOOP", 5, 0, "Vor einem Block: Wunsch, Ergebnis, Hindernis, Wenn-Dann-Plan"],
   ["Automatik-Check gemacht", "Disziplin", "SRBAI", 10, 0, "4 Fragen zu einer Gewohnheit (alle 2 bis 4 Wochen)"],

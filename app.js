@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=58";
-import { renderBase, initBase } from "./base.js?v=58";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=58";
-import { makeKeys, fetchSync } from "./sync.js?v=58";
-import { REIHEN } from "./reihen.js?v=58";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=58";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=59";
+import { renderBase, initBase } from "./base.js?v=59";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=59";
+import { makeKeys, fetchSync } from "./sync.js?v=59";
+import { REIHEN } from "./reihen.js?v=59";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=59";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1119,23 +1119,30 @@ const MON = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Ok
 const ygYear = () => { const y = +todayIso.slice(0, 4); return todayIso.slice(5, 7) === "12" ? y + 1 : y; };
 const w1Mon = Y => { const j4 = `${Y}-01-04`; return addDays(j4, -((dowOf(j4) + 6) % 7)); };
 const ygWeeks = Y => Math.round((new Date(w1Mon(Y + 1)) - new Date(w1Mon(Y))) / 6048e5);
-const ygMatch = (g, a) => (g.acts || []).some(p => a === p || a.startsWith(p));
-function ygCount(g, from, to){ return D.log.filter(r => r.d >= from && r.d <= to && ygMatch(g, r.a)).reduce((s, r) => s + (Number(r.n) || 1), 0); }
+// Bedingung = {acts, target}; „__food“ zählt Tage mit Ernährungs-Tracking (MyFitnessPal über den Sync)
+const YG_FOOD = "__food", ygActName = a => a === YG_FOOD ? "Ernährung getrackt (Tage)" : a;
+function ygCount(c, from, to){
+  const acts = (c.acts || []).filter(a => a !== YG_FOOD);
+  let n = D.log.filter(r => r.d >= from && r.d <= to && acts.some(p => r.a === p || r.a.startsWith(p))).reduce((s, r) => s + (Number(r.n) || 1), 0);
+  if ((c.acts || []).includes(YG_FOOD)) n += new Set(((D.body || {}).food || []).filter(f => f.d >= from && f.d <= to && f.kcal > 0).map(f => f.d)).size;
+  return n;
+}
+const ygConds = g => [g, g.and].filter(c => c && (c.acts || []).length);
 function ygCells(g, Y){
   const W = ygWeeks(Y), m0 = w1Mon(Y), out = [];
   for (let k = 1; k <= W; k++) {
-    const a = addDays(m0, 7 * (k - 1)), b = addDays(a, 6), auto = (g.acts || []).length ? ygCount(g, a, b) : 0;
-    const ov = (g.wk || {})[k], done = ov === 1 ? true : ov === 0 ? false : (g.acts || []).length ? auto >= (g.target || 1) : false;
+    const a = addDays(m0, 7 * (k - 1)), b = addDays(a, 6), CC = ygConds(g), cnt = CC.map(c => ygCount(c, a, b)), auto = cnt[0] || 0;
+    const ov = (g.wk || {})[k], done = ov === 1 ? true : ov === 0 ? false : CC.length ? CC.every((c, i) => cnt[i] >= (c.target || 1)) : false;
     const months = new Set([a.slice(5, 7), b.slice(5, 7)]); const restart = k === 1 || [...Array(7)].some((_, i) => addDays(a, i).slice(8) === "01");
-    out.push({k, a, b, auto, done, ov, cur: a <= todayIso && todayIso <= b, fut: a > todayIso, restart, mon: +a.slice(5, 7)});
+    out.push({k, a, b, auto, cnt, done, ov, cur: a <= todayIso && todayIso <= b, fut: a > todayIso, restart, mon: +a.slice(5, 7)});
   }
   return out;
 }
 const YG_TPL = [
-  {ic: "💪", title: "Fitter werden (Ski, Ausdauer, Kraft)", area: "koerper", acts: ["Krafttraining", "Ausdauertraining"], target: 2, why: ""},
+  {ic: "💪", title: "Fitter werden (Ski, Ausdauer, Kraft)", area: "koerper", acts: ["Krafttraining", "Ausdauertraining"], target: 2, and: {acts: [YG_FOOD], target: 5}, why: ""},
   {ic: "📚", title: "Studium mit festen Lernblöcken", area: "studium", acts: ["Lernblock"], target: 3, why: ""},
   {ic: "🎤", title: "Sicher präsentieren und argumentieren", area: "auftritt", acts: ["Vortrag"], target: 1, why: ""},
-  {ic: "📈", title: "Vermögen aufbauen", area: "finanz", acts: ["Spar- oder Investitionsschritt"], target: 1, why: ""}
+  {ic: "📈", title: "Vermögen aufbauen", area: "finanz", acts: ["Spar- oder Investitionsschritt", "Finanzen gelernt", "Budget-Check"], target: 1, why: ""}
 ];
 let ygEdit = null, ygSel = null;
 function ygDraft(g){ return JSON.parse(JSON.stringify(g || {id: uid(), ic: "🎯", title: "", area: "diszi", acts: [], target: 1, why: "", ms: MON.map(() => ({t: "", d: ""})), wk: {}})); }
@@ -1147,15 +1154,19 @@ function renderYG(){
   let h = "";
   if (ygEdit) {
     const e = ygEdit, actOpts = [...new Set(D.actions.map(a => a.name))].sort((a, b) => a.localeCompare(b, "de"));
-    const sel = (v, i) => `<select class="in" data-yga="${i}"><option value="">– keine –</option>${(v && !actOpts.includes(v) ? [v] : []).concat(actOpts).map(n => `<option value="${esc(n)}"${n === v ? " selected" : ""}>${esc(n)}${actOpts.includes(n) ? "" : " (alle Arten)"}</option>`).join("")}</select>`;
+    const opts = [YG_FOOD, ...actOpts];
+    const sel = (v, i, k) => `<select class="in" data-${k}="${i}"><option value="">– keine –</option>${(v && !opts.includes(v) ? [v] : []).concat(opts).map(n => `<option value="${esc(n)}"${n === v ? " selected" : ""}>${esc(ygActName(n))}${opts.includes(n) ? "" : " (alle Arten)"}</option>`).join("")}</select>`;
+    const an = e.g.and || {acts: [], target: 1};
     h = `<div class="ygform">
       ${!e.id0 && G.length < 3 ? `<div class="pnote">Vorlage aus deinen Fokuszielen (danach frei anpassbar):</div><div class="trch">${YG_TPL.filter(t => !G.some(g => g.title === t.title)).map((t, i) => `<button type="button" class="btn sm" data-ygtpl="${YG_TPL.indexOf(t)}">${t.ic} ${esc(t.title)}</button>`).join("")}</div>` : ""}
       <div class="ygr"><input class="in ygic" data-yf="ic" value="${esc(e.g.ic)}" maxlength="4" aria-label="Symbol"><input class="in" data-yf="title" value="${esc(e.g.title)}" placeholder="Ziel, z. B. Fitter werden für den Skiurlaub"></div>
       <label>Warum ist dir das wichtig? <small>(1 Satz, hilft an schwachen Tagen)</small><input class="in" data-yf="why" value="${esc(e.g.why)}"></label>
       <label>Bereich <select class="in" data-yf="area">${Object.entries(AREAS).map(([k, a]) => `<option value="${k}"${k === e.g.area ? " selected" : ""}>${a[1]} ${esc(a[0])}</option>`).join("")}</select></label>
       <div>Woche geschafft, wenn im Log steht: <small class="pnote">(leer lassen = Kästchen selbst abhaken)</small></div>
-      <div class="ygacts">${[0, 1, 2].map(i => sel((e.g.acts || [])[i] || "", i)).join("")}</div>
+      <div class="ygacts">${[0, 1, 2].map(i => sel((e.g.acts || [])[i] || "", i, "yga")).join("")}</div>
       <label class="ygt">… mindestens <input class="in qty" type="number" min="1" max="50" data-yf="target" value="${e.g.target || 1}"> Mal pro Woche</label>
+      <details${(an.acts || []).length ? " open" : ""}><summary>UND zusätzlich (zweite Bedingung, optional)</summary><div class="ygacts" style="margin-top:6px">${[0, 1, 2].map(i => sel((an.acts || [])[i] || "", i, "ygb")).join("")}</div>
+      <label class="ygt">… mindestens <input class="in qty" type="number" min="1" max="50" data-ygbt value="${an.target || 1}"> Mal pro Woche</label></details>
       <details${(e.g.ms || []).some(m => m.t) ? " open" : ""}><summary>12 Monats-Etappen (Ergebnis, optional)</summary><div class="ygms">${MON.map((m, i) => `<label><span>${m}</span><input class="in" data-ygm="${i}" value="${esc(((e.g.ms || [])[i] || {}).t || "")}" placeholder="${i === 2 ? "z. B. 10 km am Stück laufen" : ""}"></label>`).join("")}</div></details>
       <div class="trb"><button class="btn sm main" data-ygsave="1">Speichern</button>${e.id0 ? `<button class="btn sm" data-ygdel="1">Ziel löschen</button>` : ""}<button class="btn sm" data-ygx="1">Abbrechen</button></div></div>`;
   } else if (!G.length) {
@@ -1168,9 +1179,9 @@ function renderYG(){
       const head = half ? `noch ${C.length - past.length} Wochen übrig · ${done} geschafft` : `${done} von ${C.length} Wochen geschafft`;
       const months = MON.map((m, i) => { const ms = (g.ms || [])[i] || {}; return `<button type="button" class="ygm${ms.d ? " on" : ""}${ms.t ? "" : " empty"}${+todayIso.slice(5, 7) === i + 1 && todayIso.startsWith(Y) ? " now" : ""}" data-ygms="${g.id}:${i}" title="${esc(ms.t || "keine Etappe")}">${m}</button>`; }).join("");
       const sm = ygSel && ygSel.g === g.id ? (g.ms || [])[ygSel.i] : null;
-      return `<div class="ygc"><div class="ygh"><span class="ygi">${esc(g.ic || "🎯")}</span><div><b>${esc(g.title)}</b><small>${esc(AREAS[g.area] ? AREAS[g.area][0] : "")}${(g.acts || []).length ? ` · ${g.target}× pro Woche: ${esc(g.acts.join(" / "))}` : " · selbst abhaken"}</small>${g.why ? `<i>„${esc(g.why)}“</i>` : ""}</div><button class="x" data-ygedit="${g.id}" aria-label="Ziel bearbeiten">✏️</button></div>
-        <div class="ygbar"><span>${head}</span>${cur && (g.acts || []).length ? `<span>Diese Woche: ${cur.auto}/${g.target}${cur.done ? " ✓" : ""}</span>` : ""}</div>
-        <div class="yggrid">${C.map(c => `<button type="button" class="ygw${c.done ? " on" : c.fut ? " fut" : c.cur ? "" : " miss"}${c.cur ? " cur" : ""}${c.restart ? " rs" : ""}${c.ov !== undefined ? " ov" : ""}" data-ygw="${g.id}:${c.k}" title="Woche ${c.k} (${deOf(c.a)}–${deOf(c.b)})${(g.acts || []).length ? `: ${c.auto}/${g.target}` : ""}${c.restart ? " · Neustart" : ""}"${c.fut ? " disabled" : ""}></button>`).join("")}</div>
+      return `<div class="ygc"><div class="ygh"><span class="ygi">${esc(g.ic || "🎯")}</span><div><b>${esc(g.title)}</b><small>${esc(AREAS[g.area] ? AREAS[g.area][0] : "")}${ygConds(g).length ? " · pro Woche: " + ygConds(g).map(c => `${c.target}× ${esc(c.acts.map(ygActName).join(" / "))}`).join(" UND ") : " · selbst abhaken"}</small>${g.why ? `<i>„${esc(g.why)}“</i>` : ""}</div><button class="x" data-ygedit="${g.id}" aria-label="Ziel bearbeiten">✏️</button></div>
+        <div class="ygbar"><span>${head}</span>${cur && ygConds(g).length ? `<span>Diese Woche: ${ygConds(g).map((c, i) => `${cur.cnt[i]}/${c.target}`).join(" + ")}${cur.done ? " ✓" : ""}</span>` : ""}</div>
+        <div class="yggrid">${C.map(c => `<button type="button" class="ygw${c.done ? " on" : c.fut ? " fut" : c.cur ? "" : " miss"}${c.cur ? " cur" : ""}${c.restart ? " rs" : ""}${c.ov !== undefined ? " ov" : ""}" data-ygw="${g.id}:${c.k}" title="Woche ${c.k} (${deOf(c.a)}–${deOf(c.b)})${ygConds(g).length ? ": " + ygConds(g).map((x, i) => `${c.cnt[i]}/${x.target}`).join(" + ") : ""}${c.restart ? " · Neustart" : ""}"${c.fut ? " disabled" : ""}></button>`).join("")}</div>
         <div class="ygmonths">${months}</div>
         ${sm ? `<div class="ygmsd"><b>${MON[ygSel.i]}:</b> ${esc(sm.t || "keine Etappe eingetragen")}${sm.t ? ` <button class="btn sm${sm.d ? "" : " main"}" data-ygmsdone="${g.id}:${ygSel.i}">${sm.d ? "↺ Wieder offen" : "✓ Etappe geschafft +25 XP"}</button>` : ` <button class="btn sm" data-ygedit="${g.id}">Etappe eintragen</button>`}</div>` : msAll ? `<small class="pnote">Etappen: ${msDone}/${msAll} · Monat antippen für Details</small>` : ""}
       </div>`;
@@ -1182,6 +1193,8 @@ function ygReadForm(){
   const e = ygEdit, r = $("#ygBody");
   r.querySelectorAll("[data-yf]").forEach(i => { e.g[i.dataset.yf] = i.dataset.yf === "target" ? Math.max(1, parseInt(i.value) || 1) : i.value.trim(); });
   e.g.acts = [...r.querySelectorAll("[data-yga]")].map(s => s.value).filter(Boolean);
+  const bA = [...r.querySelectorAll("[data-ygb]")].map(s => s.value).filter(Boolean);
+  if (bA.length) e.g.and = {acts: bA, target: Math.max(1, parseInt((r.querySelector("[data-ygbt]") || {}).value) || 1)}; else delete e.g.and;
   e.g.ms = MON.map((_, i) => ({t: (r.querySelector(`[data-ygm="${i}"]`) || {}).value ? r.querySelector(`[data-ygm="${i}"]`).value.trim() : "", d: ((e.g.ms || [])[i] || {}).d || ""}));
 }
 $("#ygBody").addEventListener("click", e => {
@@ -1190,7 +1203,7 @@ $("#ygBody").addEventListener("click", e => {
   if (b.dataset.ygnew) { ygEdit = {g: ygDraft()}; renderYG(); $("#ygBody [data-yf=title]").focus(); return; }
   if (b.dataset.ygedit) { const g = D.yg[Y].goals.find(x => x.id === b.dataset.ygedit); ygEdit = {g: ygDraft(g), id0: g.id}; ygSel = null; renderYG(); return; }
   if (b.dataset.ygx) { ygEdit = null; renderYG(); return; }
-  if (b.dataset.ygtpl) { ygReadForm(); const t = YG_TPL[+b.dataset.ygtpl]; Object.assign(ygEdit.g, {ic: t.ic, title: t.title, area: t.area, acts: t.acts.slice(), target: t.target}); renderYG(); return; }
+  if (b.dataset.ygtpl) { ygReadForm(); const t = YG_TPL[+b.dataset.ygtpl]; Object.assign(ygEdit.g, {ic: t.ic, title: t.title, area: t.area, acts: t.acts.slice(), target: t.target}); if (t.and) ygEdit.g.and = JSON.parse(JSON.stringify(t.and)); else delete ygEdit.g.and; renderYG(); return; }
   if (b.dataset.ygsave) {
     ygReadForm(); const g = ygEdit.g;
     if (!g.title) { toast("Wie heißt dein Ziel?"); return; }
@@ -1207,7 +1220,7 @@ $("#ygBody").addEventListener("click", e => {
     const [gid, k] = b.dataset.ygw.split(":"), g = D.yg[Y].goals.find(x => x.id === gid), c = ygCells(g, Y)[+k - 1];
     const snap = JSON.stringify(D); g.wk = g.wk || {};
     // Kreislauf: automatisch → von Hand geschafft → von Hand offen → automatisch (ohne Aktionen: geschafft ↔ offen)
-    if (!(g.acts || []).length) { if (g.wk[k] === 1) delete g.wk[k]; else g.wk[k] = 1; }
+    if (!ygConds(g).length) { if (g.wk[k] === 1) delete g.wk[k]; else g.wk[k] = 1; }
     else if (g.wk[k] === undefined) g.wk[k] = c.done ? 0 : 1; else delete g.wk[k];
     save(null); offerUndo(`Woche ${k}: ${ygCells(g, Y)[+k - 1].done ? "geschafft" : "offen"}${g.wk[k] === undefined ? " (automatisch)" : " (von Hand)"}`, snap); return;
   }
@@ -2338,7 +2351,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "58";
+const VERSION = "59";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
