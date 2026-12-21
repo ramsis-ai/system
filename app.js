@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=69";
-import { renderBase, initBase } from "./base.js?v=69";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=69";
-import { makeKeys, fetchSync } from "./sync.js?v=69";
-import { REIHEN } from "./reihen.js?v=69";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=69";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=70";
+import { renderBase, initBase } from "./base.js?v=70";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=70";
+import { makeKeys, fetchSync } from "./sync.js?v=70";
+import { REIHEN } from "./reihen.js?v=70";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=70";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1318,6 +1318,27 @@ function cocFortInfo(){
   A.forEach(ac => { if ((ac.mods || {}).bau) cocSlots(ac).forEach(b => { if (!b.maxed && (!b.end || b.end <= now)) free++; }); cocItems(ac).forEach(it => { if (!it.pre && cocGet(ac.id, it.k) < it.n) open++; }); });
   return {n: free + open, hot: free > 0 || (P.cwl && open > 0) || (P.ckDay && open > 0)};
 }
+// In-Game-Datenexport (Einstellungen → Weitere Einstellungen → Datenexport → Kopieren) einlesen: Timer = Sekunden ab „timestamp“
+const COC_NAMES = {1000001: "Rathaus",
+  28000000: "Barbarenkönig", 28000001: "Bogenschützenkönigin", 28000002: "Großer Wächter", 28000004: "Royaler Champion", 28000006: "Lakaienprinz",
+  4000000: "Barbar", 4000001: "Bogenschützin", 4000002: "Kobold", 4000003: "Riese", 4000004: "Mauerbrecher", 4000005: "Ballon", 4000006: "Magier", 4000007: "Heiler", 4000008: "Drache", 4000009: "P.E.K.K.A"};
+function cocParseExport(txt){
+  let o; try { o = JSON.parse(String(txt).trim()); } catch(e) { return null; }
+  if (!o || !o.timestamp || !Array.isArray(o.buildings)) return null;
+  const t0 = o.timestamp * 1000, it = (x, kind) => ({end: t0 + x.timer * 1000, what: `${COC_NAMES[x.data] || kind} → ${(x.lvl || 0) + 1}`, dur: Math.round(x.timer / 60)});
+  const bau = [...o.buildings.filter(x => x.timer), ...(o.heroes || []).filter(x => x.timer)].map(x => it(x, (o.heroes || []).includes(x) ? "Held" : x.lvl ? "Gebäude" : "Neubau")).sort((a, b) => a.end - b.end).slice(0, 6);
+  const lab = [...(o.units || []), ...(o.spells || []), ...(o.siege_machines || [])].filter(x => x.timer).map(x => it(x, (o.spells || []).includes(x) ? "Zauber" : "Truppe"))[0] || null;
+  const pet = (o.pets || []).filter(x => x.timer).map(x => it(x, "Tier"))[0] || null;
+  return {tag: o.tag || "", at: t0, bau, lab, pet};
+}
+function cocApplyExport(ac, R){
+  const S = cocSlots(ac);
+  const fill = (b, v) => { b.end = v ? v.end : 0; b.what = v ? v.what : ""; b.dur = v ? v.dur : 0; if (v) b.maxed = false; };
+  const lanes = S.slice(0, 6).map((b, i) => i); let k = 0;
+  lanes.forEach(i => { if (S[i].maxed && !R.bau[k]) return; fill(S[i], R.bau[k++] || null); });
+  if (R.lab || !S[6].maxed) fill(S[6], R.lab); if (R.pet || !S[7].maxed) fill(S[7], R.pet);
+  ac.tag = R.tag || ac.tag; ac.expAt = R.at;
+}
 function renderCoc(){
   const C = D.coc, A = C.accts || [], now = cocNow(), P = cocPeriod();
   let free = 0, open = 0, next = null;
@@ -1333,7 +1354,7 @@ function renderCoc(){
     const m = ac.mods || {}, its = cocItems(ac);
     const bau = m.bau ? `<div class="cbau">${cocSlots(ac).map((b, i) => { const busy = b.end && b.end > now, tot = b.dur ? b.dur * 60000 : 0; if (b.maxed) return `<button type="button" class="cb maxed${cocUi && cocUi.a === ac.id && cocUi.b === i ? " sel" : ""}" data-cocb="${ac.id}:${i}"><b>max</b><small>${COC_SLOTS[i]}</small></button>`;
       return `<button type="button" class="cb${busy ? "" : " free"}${cocUi && cocUi.a === ac.id && cocUi.b === i ? " sel" : ""}" data-cocb="${ac.id}:${i}" title="${esc(b.what || "")}">${busy ? `<b>${fmtLeft(b.end - now)}</b>${tot ? `<i style="width:${Math.min(100, 100 - (b.end - now) / tot * 100).toFixed(0)}%"></i>` : ""}` : "<b>frei</b>"}<small>${busy && b.what ? esc(b.what.slice(0, 14)) : COC_SLOTS[i]}</small></button>`; }).join("")}</div>` : "";
-    let ed = "";
+    let ed = cocUi && cocUi.exp === ac.id ? `<div class="cbed"><b>Datenexport einfügen</b><small class="pnote">Im Spiel: Einstellungen → Weitere Einstellungen → Datenexport → Kopieren. Dann hier einfügen.</small><textarea class="in" id="cocExpT" rows="3" placeholder='{"tag":"#…","timestamp":…'></textarea><div class="trb"><button class="btn sm main" data-cocexpok="${ac.id}">Timer übernehmen</button><button class="btn sm" data-cocx="1">Abbrechen</button></div></div>` : "";
     if (cocUi && cocUi.a === ac.id && cocUi.b !== undefined) {
       const b = ac.builders[cocUi.b], busy = b.end && b.end > now;
       ed = `<div class="cbed"><b>${slotName(cocUi.b)}</b>${busy ? ` · fertig ${new Date(b.end).toLocaleString("de-DE", {weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})}` : ""}
@@ -1341,14 +1362,22 @@ function renderCoc(){
         <div class="trb"><button class="btn sm main" data-cocstart="1">${busy ? "Neu setzen" : "Upgrade starten"}</button>${busy ? `<button class="btn sm" data-cocics="1">📅 Erinnern</button><button class="btn sm" data-cocfree="1">Jetzt frei</button>` : ""}<button class="btn sm" data-cocmax="1">${b.maxed ? "Nicht mehr maxed" : "✓ Maxed"}</button><button class="btn sm" data-cocx="1">Schließen</button></div></div>`;
     }
     const chips = its.map(it => { if (it.pre) return `<span class="cc pre">🏰 ${esc(it.l)} <small>${esc(it.unit)}</small></span>`; const v = cocGet(ac.id, it.k), done = v >= it.n; return `<button type="button" class="cc${done ? " on" : ""}" data-cocc="${ac.id}|${it.k}|${it.n}|${it.pts ? 1 : 0}">${done ? "✓ " : ""}${esc(it.l)} <span>${it.pts ? `${v}/${it.n}` : it.n > 1 ? `${v}/${it.n}` : done ? "" : "offen"}</span><small>${esc(it.unit)}</small></button>`; }).join("");
-    return `<div class="cac"><div class="cah"><b>${esc(ac.name)}</b><span class="cat">${m.ck ? `<button class="x${ac.inCk === false ? " off" : ""}" data-coctog="${ac.id}:inCk" title="Ist der Account im aktuellen Clankrieg?">CK ${ac.inCk === false ? "–" : "✓"}</button>` : ""}${m.cwl ? `<button class="x${ac.inCwl === false ? " off" : ""}" data-coctog="${ac.id}:inCwl" title="Ist der Account in der CWL?">CWL ${ac.inCwl === false ? "–" : "✓"}</button>` : ""}</span>${m.rank ? `<button class="x" data-cocrank="${ac.id}" title="Liga-Angriffe pro Woche oder pro Tag">Liga: ${ac.rankN || 8}/${ac.rankDay ? "Tag" : "Wo"} ✏️</button>` : ""}</div>${bau}${ed}<div class="ccs">${chips || `<small class="pnote">Heute nichts offen.</small>`}</div></div>`;
+    return `<div class="cac"><div class="cah"><b>${esc(ac.name)}</b>${m.bau ? `<button class="x" data-cocexp="${ac.id}" title="Datenexport aus dem Spiel einfügen">📋</button>` : ""}<span class="cat">${m.ck ? `<button class="x${ac.inCk === false ? " off" : ""}" data-coctog="${ac.id}:inCk" title="Ist der Account im aktuellen Clankrieg?">CK ${ac.inCk === false ? "–" : "✓"}</button>` : ""}${m.cwl ? `<button class="x${ac.inCwl === false ? " off" : ""}" data-coctog="${ac.id}:inCwl" title="Ist der Account in der CWL?">CWL ${ac.inCwl === false ? "–" : "✓"}</button>` : ""}</span>${m.rank ? `<button class="x" data-cocrank="${ac.id}" title="Liga-Angriffe pro Woche oder pro Tag">Liga: ${ac.rankN || 8}/${ac.rankDay ? "Tag" : "Wo"} ✏️</button>` : ""}</div>${bau}${ed}<div class="ccs">${chips || `<small class="pnote">Heute nichts offen.</small>`}</div></div>`;
   }).join("");
   const evs = (C.events || []).filter(e => e.end >= todayIso);
   $("#cocBody").innerHTML = P2 + body + `<div class="cocfoot"><div class="trb">${!P.cwl ? `<button class="btn sm" data-cocwar="1">⚔️ Heute Kampftag</button>` : ""}<button class="btn sm" data-cocev="1">+ Event</button><button class="btn sm" data-cocset="1">Accounts</button></div>
     ${evs.length ? `<small class="pnote">Events: ${evs.map(e => `${esc(e.t)} bis ${deOf(e.end)} <span class="x" data-cocevdel="${e.id}">✕</span>`).join(" · ")}</small>` : ""}
-    <small class="pnote">Tippen zählt hoch (voll → nochmal tippen setzt zurück). Liga pro Woche ab Montag oder pro Tag (✏️), Clanstadt Fr–So, CWL bis zum ${C.cwlTo}., Clanspiele ${C.gamesFrom}.–${C.gamesTo}. Keine XP, nur Überblick.</small></div>`;
+    <small class="pnote">Tippen zählt hoch (voll → nochmal tippen setzt zurück). Liga pro Woche ab Montag oder pro Tag (✏️), Clanstadt Fr–So, CWL bis zum ${C.cwlTo}., Clanspiele ${C.gamesFrom}.–${C.gamesTo}. Keine XP, nur Überblick. 📋 beim Account liest den Datenexport aus dem Spiel und setzt alle Timer.</small></div>`;
 }
 setInterval(() => { if (document.getElementById("cocWrap") && $("#cocWrap").open && !cocUi) renderCoc(); }, 60000);
+function doImp(ac, R){
+  const other = D.coc.accts.find(a => a.tag && a.tag === R.tag && a.id !== ac.id);
+  if (other && !confirm(`Dieser Export gehört zu ${other.name}. Trotzdem bei ${ac.name} eintragen?`)) return;
+  if (ac.tag && R.tag && ac.tag !== R.tag && !other && !confirm(`Der Export hat einen anderen Spieler-Tag (${R.tag}) als ${ac.name}. Trotzdem übernehmen?`)) return;
+  const age = Math.round((cocNow() - R.at) / 60000), snap = JSON.stringify(D);
+  cocApplyExport(ac, R); cocUi = null; save(null);
+  offerUndo(`${ac.name}: ${R.bau.length} Bauarbeiter${R.lab ? ", Labor" : ""}${R.pet ? ", Tierhaus" : ""} übernommen${age > 30 ? ` (Export ${fmtLeft(age * 60000)} alt)` : ""}`, snap);
+}
 $("#village").addEventListener("click", e => { if (e.target.closest(".cocb")) { $("#cocWrap").open = true; renderCoc(); $("#cocsec").scrollIntoView({behavior: "smooth", block: "start"}); } });
 $("#village").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest(".cocb")) { e.preventDefault(); $("#cocWrap").open = true; renderCoc(); $("#cocsec").scrollIntoView({behavior: "smooth", block: "start"}); } });
 $("#cocBody").addEventListener("click", e => {
@@ -1382,6 +1411,13 @@ $("#cocBody").addEventListener("click", e => {
     else cocSet(a, k, v >= N ? 0 : v + 1);
     save(null); offerUndo(`${find(a).name}: ${k.split(":")[0] === "cg" && +pts ? cocGet(a, k) + " Punkte" : cocGet(a, k) >= N ? "erledigt" : cocGet(a, k) + "/" + N}`, snap); return;
   }
+  if (ds.cocexp) {
+    const ac = find(ds.cocexp);
+    const go = txt => { const R = cocParseExport(txt); if (!R) { cocUi = {exp: ac.id}; renderCoc(); return; } doImp(ac, R); };
+    if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(go, () => { cocUi = {exp: ac.id}; renderCoc(); }); else { cocUi = {exp: ac.id}; renderCoc(); }
+    return;
+  }
+  if (ds.cocexpok) { const R = cocParseExport($("#cocExpT").value); if (!R) { toast("Das ist kein Datenexport. Im Spiel nochmal auf Kopieren tippen."); return; } doImp(find(ds.cocexpok), R); return; }
   if (ds.cocmax) { const ac = find(cocUi.a), bl = ac.builders[cocUi.b], snap = JSON.stringify(D), sn = slotName(cocUi.b); bl.maxed = !bl.maxed; if (bl.maxed) { bl.end = 0; bl.what = ""; } cocUi = null; save(null); offerUndo(`${ac.name}: ${sn} ${bl.maxed ? "maxed" : "wieder aktiv"}`, snap); return; }
   if (ds.coctog) { const [id, f] = ds.coctog.split(":"), ac = find(id), snap = JSON.stringify(D); ac[f] = ac[f] === false ? true : false; save(null); offerUndo(`${ac.name}: ${f === "inCk" ? "Clankrieg" : "CWL"} ${ac[f] ? "dabei" : "nicht dabei"}`, snap); return; }
   if (ds.cocrank) {
@@ -2556,7 +2592,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "69";
+const VERSION = "70";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
