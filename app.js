@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=68";
-import { renderBase, initBase } from "./base.js?v=68";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=68";
-import { makeKeys, fetchSync } from "./sync.js?v=68";
-import { REIHEN } from "./reihen.js?v=68";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=68";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=69";
+import { renderBase, initBase } from "./base.js?v=69";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=69";
+import { makeKeys, fetchSync } from "./sync.js?v=69";
+import { REIHEN } from "./reihen.js?v=69";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=69";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1288,7 +1288,7 @@ const cocGet = (a, k) => ((D.coc.done[a] || {})[k]) || 0;
 function cocSet(a, k, v){ D.coc.done[a] = D.coc.done[a] || {}; if (v) D.coc.done[a][k] = v; else delete D.coc.done[a][k]; }
 function cocItems(ac){
   const P = cocPeriod(), m = ac.mods || {}, out = [];
-  if (m.rank) out.push({k: "rk:" + P.wk, l: "Liga", n: ac.rankN || 8, unit: "Angriffe/Woche"});
+  if (m.rank) out.push(ac.rankDay ? {k: "rkd:" + todayIso, l: "Liga", n: ac.rankN || 8, unit: "Angriffe heute"} : {k: "rk:" + P.wk, l: "Liga", n: ac.rankN || 8, unit: "Angriffe/Woche"});
   if (m.cwl && P.cwl && ac.inCwl !== false) out.push({k: "cwl:" + todayIso, l: "CWL", n: 1, unit: "heute"});
   if (m.ck && !P.cwl && P.ckDay && ac.inCk !== false) out.push({k: "ck:" + todayIso, l: "Clankrieg", n: 2, unit: "Angriffe"});
   if (m.raid && !P.raid && new Date(todayIso + "T12:00:00").getDay() === 4) out.push({k: "raidpre", l: "Clanstadt", n: 0, unit: "ab morgen", pre: true});
@@ -1341,12 +1341,12 @@ function renderCoc(){
         <div class="trb"><button class="btn sm main" data-cocstart="1">${busy ? "Neu setzen" : "Upgrade starten"}</button>${busy ? `<button class="btn sm" data-cocics="1">📅 Erinnern</button><button class="btn sm" data-cocfree="1">Jetzt frei</button>` : ""}<button class="btn sm" data-cocmax="1">${b.maxed ? "Nicht mehr maxed" : "✓ Maxed"}</button><button class="btn sm" data-cocx="1">Schließen</button></div></div>`;
     }
     const chips = its.map(it => { if (it.pre) return `<span class="cc pre">🏰 ${esc(it.l)} <small>${esc(it.unit)}</small></span>`; const v = cocGet(ac.id, it.k), done = v >= it.n; return `<button type="button" class="cc${done ? " on" : ""}" data-cocc="${ac.id}|${it.k}|${it.n}|${it.pts ? 1 : 0}">${done ? "✓ " : ""}${esc(it.l)} <span>${it.pts ? `${v}/${it.n}` : it.n > 1 ? `${v}/${it.n}` : done ? "" : "offen"}</span><small>${esc(it.unit)}</small></button>`; }).join("");
-    return `<div class="cac"><div class="cah"><b>${esc(ac.name)}</b><span class="cat">${m.ck ? `<button class="x${ac.inCk === false ? " off" : ""}" data-coctog="${ac.id}:inCk" title="Ist der Account im aktuellen Clankrieg?">CK ${ac.inCk === false ? "–" : "✓"}</button>` : ""}${m.cwl ? `<button class="x${ac.inCwl === false ? " off" : ""}" data-coctog="${ac.id}:inCwl" title="Ist der Account in der CWL?">CWL ${ac.inCwl === false ? "–" : "✓"}</button>` : ""}</span>${m.rank ? `<button class="x" data-cocrank="${ac.id}" title="Liga-Angriffe pro Woche">Liga: ${ac.rankN || 8}/Wo ✏️</button>` : ""}</div>${bau}${ed}<div class="ccs">${chips || `<small class="pnote">Heute nichts offen.</small>`}</div></div>`;
+    return `<div class="cac"><div class="cah"><b>${esc(ac.name)}</b><span class="cat">${m.ck ? `<button class="x${ac.inCk === false ? " off" : ""}" data-coctog="${ac.id}:inCk" title="Ist der Account im aktuellen Clankrieg?">CK ${ac.inCk === false ? "–" : "✓"}</button>` : ""}${m.cwl ? `<button class="x${ac.inCwl === false ? " off" : ""}" data-coctog="${ac.id}:inCwl" title="Ist der Account in der CWL?">CWL ${ac.inCwl === false ? "–" : "✓"}</button>` : ""}</span>${m.rank ? `<button class="x" data-cocrank="${ac.id}" title="Liga-Angriffe pro Woche oder pro Tag">Liga: ${ac.rankN || 8}/${ac.rankDay ? "Tag" : "Wo"} ✏️</button>` : ""}</div>${bau}${ed}<div class="ccs">${chips || `<small class="pnote">Heute nichts offen.</small>`}</div></div>`;
   }).join("");
   const evs = (C.events || []).filter(e => e.end >= todayIso);
   $("#cocBody").innerHTML = P2 + body + `<div class="cocfoot"><div class="trb">${!P.cwl ? `<button class="btn sm" data-cocwar="1">⚔️ Heute Kampftag</button>` : ""}<button class="btn sm" data-cocev="1">+ Event</button><button class="btn sm" data-cocset="1">Accounts</button></div>
     ${evs.length ? `<small class="pnote">Events: ${evs.map(e => `${esc(e.t)} bis ${deOf(e.end)} <span class="x" data-cocevdel="${e.id}">✕</span>`).join(" · ")}</small>` : ""}
-    <small class="pnote">Tippen zählt hoch (voll → nochmal tippen setzt zurück). Liga ab Montag, Clanstadt Fr–So, CWL bis zum ${C.cwlTo}., Clanspiele ${C.gamesFrom}.–${C.gamesTo}. Keine XP, nur Überblick.</small></div>`;
+    <small class="pnote">Tippen zählt hoch (voll → nochmal tippen setzt zurück). Liga pro Woche ab Montag oder pro Tag (✏️), Clanstadt Fr–So, CWL bis zum ${C.cwlTo}., Clanspiele ${C.gamesFrom}.–${C.gamesTo}. Keine XP, nur Überblick.</small></div>`;
 }
 setInterval(() => { if (document.getElementById("cocWrap") && $("#cocWrap").open && !cocUi) renderCoc(); }, 60000);
 $("#village").addEventListener("click", e => { if (e.target.closest(".cocb")) { $("#cocWrap").open = true; renderCoc(); $("#cocsec").scrollIntoView({behavior: "smooth", block: "start"}); } });
@@ -1384,7 +1384,11 @@ $("#cocBody").addEventListener("click", e => {
   }
   if (ds.cocmax) { const ac = find(cocUi.a), bl = ac.builders[cocUi.b], snap = JSON.stringify(D), sn = slotName(cocUi.b); bl.maxed = !bl.maxed; if (bl.maxed) { bl.end = 0; bl.what = ""; } cocUi = null; save(null); offerUndo(`${ac.name}: ${sn} ${bl.maxed ? "maxed" : "wieder aktiv"}`, snap); return; }
   if (ds.coctog) { const [id, f] = ds.coctog.split(":"), ac = find(id), snap = JSON.stringify(D); ac[f] = ac[f] === false ? true : false; save(null); offerUndo(`${ac.name}: ${f === "inCk" ? "Clankrieg" : "CWL"} ${ac[f] ? "dabei" : "nicht dabei"}`, snap); return; }
-  if (ds.cocrank) { const ac = find(ds.cocrank), r = prompt(`Liga-Angriffe pro Woche für ${ac.name} (je nach Liga 6 bis 30):`, ac.rankN || 8); if (r === null) return; const snap = JSON.stringify(D); ac.rankN = Math.max(1, Math.min(40, parseInt(r) || 8)); save(null); offerUndo("Liga-Angriffe angepasst", snap); return; }
+  if (ds.cocrank) {
+    const ac = find(ds.cocrank), r = prompt(`Liga-Angriffe für ${ac.name}: Zahl = pro Woche (z. B. 24), mit „/Tag“ = pro Tag (z. B. 8/Tag für Legende 1):`, (ac.rankN || 8) + (ac.rankDay ? "/Tag" : "")); if (r === null) return;
+    const snap = JSON.stringify(D); ac.rankN = Math.max(1, Math.min(40, parseInt(r) || 8)); ac.rankDay = /tag|t\b|\/t|d/i.test(r.replace(/^\s*\d+\s*/, ""));
+    save(null); offerUndo(`${ac.name}: ${ac.rankN} Liga-Angriffe pro ${ac.rankDay ? "Tag" : "Woche"}`, snap); return;
+  }
   if (ds.cocwar) { const snap = JSON.stringify(D); C.warAnchor = todayIso; save(null); offerUndo("Heute ist Kampftag, ab jetzt alle 2 Tage", snap); return; }
   if (ds.cocev) { const t = prompt("Name des Events:"); if (!t) return; const d = prompt("Bis wann? (TT.MM.)"); const m = String(d || "").match(/(\d{1,2})\.(\d{1,2})/); if (!m) { toast("Datum als TT.MM."); return; }
     let y = +todayIso.slice(0, 4); const iso = `${y}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`; const snap = JSON.stringify(D); C.events.push({id: uid(), t: t.slice(0, 40), end: iso < todayIso ? `${y + 1}${iso.slice(4)}` : iso}); save(null); offerUndo("Event angelegt", snap); return; }
@@ -2552,7 +2556,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "68";
+const VERSION = "69";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
