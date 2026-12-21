@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=63";
-import { renderBase, initBase } from "./base.js?v=63";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=63";
-import { makeKeys, fetchSync } from "./sync.js?v=63";
-import { REIHEN } from "./reihen.js?v=63";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=63";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=64";
+import { renderBase, initBase } from "./base.js?v=64";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=64";
+import { makeKeys, fetchSync } from "./sync.js?v=64";
+import { REIHEN } from "./reihen.js?v=64";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=64";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -79,7 +79,12 @@ $("#loginBtn").onclick = async () => {
   $("#gateErr").textContent = "";
   try { await signInWithPopup(auth, provider); }
   catch (e) {
-    if (["auth/popup-blocked", "auth/operation-not-supported-in-this-environment", "auth/cancelled-popup-request"].includes(e.code)) await signInWithRedirect(auth, provider);
+    // Als Home-Bildschirm-App (iOS) öffnet die Weiterleitung ein Safari-Fenster mit eigenem Speicher: dort scheitert sie mit „missing initial state“. Deshalb dort keine Weiterleitung.
+    const standalone = navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+    if (["auth/popup-blocked", "auth/operation-not-supported-in-this-environment", "auth/cancelled-popup-request"].includes(e.code)) {
+      if (standalone) $("#gateErr").textContent = "Anmeldung im App-Modus blockiert. Bitte nochmal tippen oder die Seite einmal in Safari öffnen und dort anmelden.";
+      else await signInWithRedirect(auth, provider);
+    }
     else if (e.code !== "auth/popup-closed-by-user") $("#gateErr").textContent = "Anmeldung fehlgeschlagen: " + (e.code || e.message);
   }
 };
@@ -2424,7 +2429,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "63";
+const VERSION = "64";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
