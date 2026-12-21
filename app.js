@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=72";
-import { renderBase, initBase } from "./base.js?v=72";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=72";
-import { makeKeys, fetchSync } from "./sync.js?v=72";
-import { REIHEN } from "./reihen.js?v=72";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=72";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=73";
+import { renderBase, initBase } from "./base.js?v=73";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=73";
+import { makeKeys, fetchSync } from "./sync.js?v=73";
+import { REIHEN } from "./reihen.js?v=73";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=73";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1479,15 +1479,40 @@ function applyLayout(){
     u.unit.classList.add("cxu"); u.head.classList.add("cxh"); u.h.classList.add("cxt");
     u.unit.classList.toggle("cx", !!D.ui.col[u.key]); u.h.dataset.lay = u.key;
   });
+  laySections().forEach(sec => { const h = sec.querySelector("h2.cxt"); if (h && !h.querySelector(".drg")) h.insertAdjacentHTML("beforeend", `<span class="drg" data-drg="${sec.id}" role="button" aria-label="Bereich verschieben" title="Gedrückt halten und ziehen">☰</span>`); });
   layReady = true;
 }
 function layOpen(key, open){ D.ui.col[key] = !open; if (open) delete D.ui.col[key]; applyLayout(); }
 document.addEventListener("click", e => {
-  const h = e.target.closest("h2.cxt"); if (!h || e.target.closest("button, a, input, select, .x, [data-yg], #srbaiDue")) return;
+  const h = e.target.closest("h2.cxt"); if (!h || e.target.closest("button, a, input, select, .x, .drg, [data-yg], #srbaiDue")) return;
   const k = h.dataset.lay; if (!k) return;
   layOpen(k, !!D.ui.col[k]); save(null);
   if (!D.ui.col[k] && k === "cocsec:0") renderCoc();
 });
+// Ziehen am ☰: Bereich gedrückt halten und an eine neue Stelle schieben
+let drg = null;
+document.addEventListener("pointerdown", e => {
+  const hd = e.target.closest(".drg"); if (!hd) return;
+  e.preventDefault(); const sec = document.getElementById(hd.dataset.drg); if (!sec) return;
+  drg = {sec, y: e.clientY, id: e.pointerId, moved: false, raf: 0};
+  try { hd.setPointerCapture(e.pointerId); } catch(err) {}
+  sec.classList.add("dragging"); document.body.classList.add("dragmode");
+  const loop = () => { if (!drg) return; const m = 70, y = drg.y; if (y < m) scrollBy(0, -Math.ceil((m - y) / 4)); else if (y > innerHeight - m) scrollBy(0, Math.ceil((y - innerHeight + m) / 4)); drgMove(); drg.raf = requestAnimationFrame(loop); };
+  drg.raf = requestAnimationFrame(loop);
+});
+function drgMove(){
+  if (!drg) return;
+  const others = laySections().filter(s => s !== drg.sec);
+  for (const o of others) { const r = o.getBoundingClientRect(); if (drg.y >= r.top && drg.y <= r.bottom) { const before = drg.y < r.top + r.height / 2; if (before && o.previousElementSibling !== drg.sec) { o.before(drg.sec); drg.moved = true; } else if (!before && o.nextElementSibling !== drg.sec) { o.after(drg.sec); drg.moved = true; } break; } }
+}
+document.addEventListener("pointermove", e => { if (drg && e.pointerId === drg.id) { drg.y = e.clientY; e.preventDefault(); } }, {passive: false});
+const drgEnd = e => {
+  if (!drg || (e && e.pointerId !== drg.id)) return;
+  cancelAnimationFrame(drg.raf); drg.sec.classList.remove("dragging"); document.body.classList.remove("dragmode");
+  const moved = drg.moved; drg = null;
+  if (moved) { D.ui.order = laySections().map(s => s.id); save(null); toast("Reihenfolge gespeichert"); }
+};
+document.addEventListener("pointerup", drgEnd); document.addEventListener("pointercancel", drgEnd);
 function renderLay(){
   const secs = laySections(), ord = secs.map(s => s.id);
   $("#layList").innerHTML = ord.map((id, i) => { const sec = document.getElementById(id), keys = layUnits().filter(u => u.sec === sec).map(u => u.key), col = keys.length && keys.every(k => D.ui.col[k]);
@@ -2669,7 +2694,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "72";
+const VERSION = "73";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
