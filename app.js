@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=70";
-import { renderBase, initBase } from "./base.js?v=70";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=70";
-import { makeKeys, fetchSync } from "./sync.js?v=70";
-import { REIHEN } from "./reihen.js?v=70";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=70";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=71";
+import { renderBase, initBase } from "./base.js?v=71";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=71";
+import { makeKeys, fetchSync } from "./sync.js?v=71";
+import { REIHEN } from "./reihen.js?v=71";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=71";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1271,10 +1271,14 @@ $("#ygBody").addEventListener("click", e => {
 // ---------- Clash-Zentrale (ohne XP): Bauarbeiter-Timer, Liga, CK/CWL, Clanstadt, Clanspiele, Goldpass, Events ----------
 const COC_MODS = {bau: "Bauarbeiter", rank: "Liga-Angriffe", ck: "Clankrieg", cwl: "CWL", raid: "Clanstadt", games: "Clanspiele", gold: "Goldpass", events: "Events"};
 let cocUi = null; // {a: acctId, b: builderIndex} oder {set: true}
+// Ranked-Ligen: 1–33, danach Legende III, II, I (Index 34–36)
+const LG_MAX = 36, lgName = i => !i ? "–" : i <= 33 ? "Liga " + i : "Legende " + ["III", "II", "I"][i - 34];
+function lgParse(r){ r = String(r || "").trim().toLowerCase(); let m; if ((m = r.match(/^(l|legende)\s*(i{1,3}|[123])$/))) { const v = {i: 1, ii: 2, iii: 3}[m[2]] || +m[2]; return 37 - v; } const n = parseInt(r); return n >= 1 && n <= 33 ? n : 0; }
 const COC_SLOTS = ["⚒️ 1", "⚒️ 2", "⚒️ 3", "⚒️ 4", "⚒️ 5", "⚒️ 6", "🧪 Labor", "🐾 Tierhaus"];
 const slotName = i => i < 6 ? "Bauarbeiter " + (i + 1) : i === 6 ? "Labor" : "Tierhaus";
 const cocSlots = ac => { ac.builders = ac.builders || []; while (ac.builders.length < COC_SLOTS.length) ac.builders.push({end: 0, what: ""}); return ac.builders; };
 const cocNow = () => Date.now();
+const P_wk = () => cocMon(todayIso);
 const cocMon = iso => addDays(iso, -((new Date(iso + "T12:00:00").getDay() + 6) % 7));
 function cocPeriod(){
   const C = D.coc, dom = +todayIso.slice(8), dow = new Date(todayIso + "T12:00:00").getDay();
@@ -1361,8 +1365,9 @@ function renderCoc(){
         <div class="trb"><input class="in" id="cocDur" placeholder="Dauer, z. B. 3T 4h" style="max-width:140px"><input class="in" id="cocWhat" placeholder="Was? (optional)" value="${busy ? esc(b.what || "") : ""}" style="max-width:160px"></div>
         <div class="trb"><button class="btn sm main" data-cocstart="1">${busy ? "Neu setzen" : "Upgrade starten"}</button>${busy ? `<button class="btn sm" data-cocics="1">📅 Erinnern</button><button class="btn sm" data-cocfree="1">Jetzt frei</button>` : ""}<button class="btn sm" data-cocmax="1">${b.maxed ? "Nicht mehr maxed" : "✓ Maxed"}</button><button class="btn sm" data-cocx="1">Schließen</button></div></div>`;
     }
+    const lgAsk = m.rank && ac.league && ac.lgWk !== P.wk && ac.lgSince && ac.lgSince < P.wk ? `<div class="lgask"><span>Liga-Woche vorbei (${lgName(ac.league)}):</span><button class="btn sm" data-coclg="${ac.id}:1">▲ Aufgestiegen</button><button class="btn sm" data-coclg="${ac.id}:0">= Geblieben</button><button class="btn sm" data-coclg="${ac.id}:-1">▼ Abgestiegen</button></div>` : "";
     const chips = its.map(it => { if (it.pre) return `<span class="cc pre">🏰 ${esc(it.l)} <small>${esc(it.unit)}</small></span>`; const v = cocGet(ac.id, it.k), done = v >= it.n; return `<button type="button" class="cc${done ? " on" : ""}" data-cocc="${ac.id}|${it.k}|${it.n}|${it.pts ? 1 : 0}">${done ? "✓ " : ""}${esc(it.l)} <span>${it.pts ? `${v}/${it.n}` : it.n > 1 ? `${v}/${it.n}` : done ? "" : "offen"}</span><small>${esc(it.unit)}</small></button>`; }).join("");
-    return `<div class="cac"><div class="cah"><b>${esc(ac.name)}</b>${m.bau ? `<button class="x" data-cocexp="${ac.id}" title="Datenexport aus dem Spiel einfügen">📋</button>` : ""}<span class="cat">${m.ck ? `<button class="x${ac.inCk === false ? " off" : ""}" data-coctog="${ac.id}:inCk" title="Ist der Account im aktuellen Clankrieg?">CK ${ac.inCk === false ? "–" : "✓"}</button>` : ""}${m.cwl ? `<button class="x${ac.inCwl === false ? " off" : ""}" data-coctog="${ac.id}:inCwl" title="Ist der Account in der CWL?">CWL ${ac.inCwl === false ? "–" : "✓"}</button>` : ""}</span>${m.rank ? `<button class="x" data-cocrank="${ac.id}" title="Liga-Angriffe pro Woche oder pro Tag">Liga: ${ac.rankN || 8}/${ac.rankDay ? "Tag" : "Wo"} ✏️</button>` : ""}</div>${bau}${ed}<div class="ccs">${chips || `<small class="pnote">Heute nichts offen.</small>`}</div></div>`;
+    return `<div class="cac"><div class="cah"><b>${esc(ac.name)}</b>${m.bau ? `<button class="x" data-cocexp="${ac.id}" title="Datenexport aus dem Spiel einfügen">📋</button>` : ""}<span class="cat">${m.ck ? `<button class="x${ac.inCk === false ? " off" : ""}" data-coctog="${ac.id}:inCk" title="Ist der Account im aktuellen Clankrieg?">CK ${ac.inCk === false ? "–" : "✓"}</button>` : ""}${m.cwl ? `<button class="x${ac.inCwl === false ? " off" : ""}" data-coctog="${ac.id}:inCwl" title="Ist der Account in der CWL?">CWL ${ac.inCwl === false ? "–" : "✓"}</button>` : ""}</span>${m.rank ? `<button class="x" data-cocrank="${ac.id}" title="Liga und Angriffe einstellen">${ac.league ? lgName(ac.league) + " · " : "Liga: "}${ac.rankN || 8}/${ac.rankDay ? "Tag" : "Wo"} ✏️</button>` : ""}</div>${bau}${ed}${lgAsk}<div class="ccs">${chips || `<small class="pnote">Heute nichts offen.</small>`}</div></div>`;
   }).join("");
   const evs = (C.events || []).filter(e => e.end >= todayIso);
   $("#cocBody").innerHTML = P2 + body + `<div class="cocfoot"><div class="trb">${!P.cwl ? `<button class="btn sm" data-cocwar="1">⚔️ Heute Kampftag</button>` : ""}<button class="btn sm" data-cocev="1">+ Event</button><button class="btn sm" data-cocset="1">Accounts</button></div>
@@ -1421,9 +1426,19 @@ $("#cocBody").addEventListener("click", e => {
   if (ds.cocmax) { const ac = find(cocUi.a), bl = ac.builders[cocUi.b], snap = JSON.stringify(D), sn = slotName(cocUi.b); bl.maxed = !bl.maxed; if (bl.maxed) { bl.end = 0; bl.what = ""; } cocUi = null; save(null); offerUndo(`${ac.name}: ${sn} ${bl.maxed ? "maxed" : "wieder aktiv"}`, snap); return; }
   if (ds.coctog) { const [id, f] = ds.coctog.split(":"), ac = find(id), snap = JSON.stringify(D); ac[f] = ac[f] === false ? true : false; save(null); offerUndo(`${ac.name}: ${f === "inCk" ? "Clankrieg" : "CWL"} ${ac[f] ? "dabei" : "nicht dabei"}`, snap); return; }
   if (ds.cocrank) {
-    const ac = find(ds.cocrank), r = prompt(`Liga-Angriffe für ${ac.name}: Zahl = pro Woche (z. B. 24), mit „/Tag“ = pro Tag (z. B. 8/Tag für Legende 1):`, (ac.rankN || 8) + (ac.rankDay ? "/Tag" : "")); if (r === null) return;
+    const ac0 = find(ds.cocrank), lr = prompt(`Liga von ${ac0.name}: Zahl 1–33 oder L3, L2, L1 für Legende (leer lassen = unverändert):`, ac0.league ? (ac0.league <= 33 ? ac0.league : "L" + (37 - ac0.league)) : "");
+    if (lr === null) return; const lg = lgParse(lr);
+    if (lg && lg !== ac0.league) { ac0.league = lg; ac0.lgSince = P_wk(); ac0.lgWk = P_wk(); const mem = (D.coc.lgN || {})[lg]; if (mem) { ac0.rankN = mem.n; ac0.rankDay = mem.day; } }
+    const ac = ac0, r = prompt(`Liga-Angriffe für ${ac.name}: Zahl = pro Woche (z. B. 24), mit „/Tag“ = pro Tag (z. B. 8/Tag für Legende 1):`, (ac.rankN || 8) + (ac.rankDay ? "/Tag" : "")); if (r === null) return;
     const snap = JSON.stringify(D); ac.rankN = Math.max(1, Math.min(40, parseInt(r) || 8)); ac.rankDay = /tag|t\b|\/t|d/i.test(r.replace(/^\s*\d+\s*/, ""));
-    save(null); offerUndo(`${ac.name}: ${ac.rankN} Liga-Angriffe pro ${ac.rankDay ? "Tag" : "Woche"}`, snap); return;
+    if (ac.league) { D.coc.lgN = D.coc.lgN || {}; D.coc.lgN[ac.league] = {n: ac.rankN, day: ac.rankDay}; }
+    save(null); offerUndo(`${ac.name}: ${ac.league ? lgName(ac.league) + ", " : ""}${ac.rankN} Angriffe pro ${ac.rankDay ? "Tag" : "Woche"}`, snap); return;
+  }
+  if (ds.coclg) {
+    const [id, d] = ds.coclg.split(":"), ac = find(id), snap = JSON.stringify(D), from = ac.league, to = Math.max(1, Math.min(LG_MAX, from + +d));
+    ac.league = to; ac.lgWk = P_wk(); (ac.lgHist = ac.lgHist || []).push({wk: P_wk(), from, to}); ac.lgHist = ac.lgHist.slice(-30);
+    const mem = (D.coc.lgN || {})[to]; if (mem) { ac.rankN = mem.n; ac.rankDay = mem.day; }
+    save(null); offerUndo(`${ac.name}: ${+d > 0 ? "Aufgestiegen in " : +d < 0 ? "Abgestiegen in " : "Bleibt in "}${lgName(to)}${mem ? ` (${mem.n}/${mem.day ? "Tag" : "Woche"})` : to !== from ? ". Angriffe pro Woche ggf. mit ✏️ anpassen" : ""}`, snap); return;
   }
   if (ds.cocwar) { const snap = JSON.stringify(D); C.warAnchor = todayIso; save(null); offerUndo("Heute ist Kampftag, ab jetzt alle 2 Tage", snap); return; }
   if (ds.cocev) { const t = prompt("Name des Events:"); if (!t) return; const d = prompt("Bis wann? (TT.MM.)"); const m = String(d || "").match(/(\d{1,2})\.(\d{1,2})/); if (!m) { toast("Datum als TT.MM."); return; }
@@ -2592,7 +2607,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "70";
+const VERSION = "71";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();

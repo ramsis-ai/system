@@ -784,3 +784,4 @@ h3.sq{font-size:17px;color:var(--ice);margin:16px 0 8px}
 .cb.maxed{opacity:.5;border-style:dashed}.cb.maxed b{color:#ffd166}
 .cat{display:inline-flex;gap:6px;margin-left:auto}.cat .x{font-size:12px;color:#7dffb0;border:1px solid #2f8f5a;border-radius:10px;padding:1px 7px}.cat .x.off{color:var(--dim);border-color:#1b4479}
 .cc.pre{opacity:.6;cursor:default}
+.lgask{display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:13px;color:#ffd166;margin-bottom:6px}
