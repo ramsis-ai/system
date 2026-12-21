@@ -804,3 +804,10 @@ h2.cxt:has(.drg){position:relative;padding-right:38px}h2.cxt>.drg{position:absol
 .dragging{opacity:.85;outline:2px solid #ffd166;outline-offset:3px;border-radius:8px;position:relative;z-index:5}
 body.dragmode{user-select:none;-webkit-user-select:none}
 body.dragmode .drg{cursor:grabbing}
+/* Upgrade-Plan */
+.planh{display:block;width:100%;text-align:left;background:none;border:0;color:var(--ice);font:600 13px Inter,sans-serif;padding:4px 0;cursor:pointer}
+.plan{display:grid;gap:5px;margin-bottom:6px}
+.pli{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #10264a;padding-top:5px;font-size:13px}
+.pli span:first-child{display:grid}.pli small{color:var(--dim);font-size:11px}
+.pla{display:flex;gap:4px}.pla .x{font-size:13px;padding:2px 7px}
+.pladd{display:grid;gap:5px;margin-top:4px}.plres{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.plres .in{min-width:0}
