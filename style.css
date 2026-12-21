@@ -724,3 +724,32 @@ h3.sq{font-size:17px;color:var(--ice);margin:16px 0 8px}
 .rpd{display:inline-flex;gap:3px}
 .rday{font:600 12px Inter,sans-serif;width:30px;height:28px;border-radius:6px;border:1px solid #1b4479;background:#06101f;color:var(--dim);cursor:pointer}
 .rday.on{background:#1b4479;color:#fff;border-color:#3aa0ff}
+/* Jahresziele */
+.ygform{display:grid;gap:8px;font-size:14px}
+.ygform label{display:grid;gap:4px}.ygform small{color:var(--dim)}
+.ygr{display:flex;gap:6px}.ygr .in:last-child{flex:1}
+.ygic{width:52px;text-align:center;font-size:18px}
+.ygacts{display:grid;gap:6px}
+.ygms{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px;margin-top:6px}
+.ygms label{display:grid;grid-template-columns:36px 1fr;align-items:center;gap:6px}
+.ygc{border:1px solid #1b4479;border-radius:8px;padding:10px;margin-bottom:10px;background:linear-gradient(180deg,#071a30,#050d1a)}
+.ygh{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start}
+.ygh .ygi{font-size:26px;line-height:1}
+.ygh b{display:block;font:700 17px Rajdhani,sans-serif;letter-spacing:.03em}
+.ygh small{display:block;color:var(--dim);font-size:12px}.ygh i{display:block;color:#ffd166;font-size:13px;margin-top:2px}
+.ygbar{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font:600 13px Rajdhani,sans-serif;color:var(--ice);margin:8px 0 6px}
+.yggrid{display:grid;grid-template-columns:repeat(13,1fr);gap:3px}
+.ygw{aspect-ratio:1;border-radius:3px;border:1px solid #1b4479;background:#081426;padding:0;cursor:pointer;min-width:0}
+.ygw.on{background:linear-gradient(135deg,#3aa0ff,#7fdcff);border-color:#7fdcff;box-shadow:0 0 6px #3aa0ff88}
+.ygw.miss{border-color:#7a2e3a;background:#160b12}
+.ygw.fut{opacity:.45;cursor:default}
+.ygw.cur{outline:2px solid #ffd166;outline-offset:1px}
+.ygw.rs{border-left:3px solid #cfe6ff}
+.ygw.ov::after{content:"";display:block;width:4px;height:4px;margin:auto;border-radius:50%;background:#fff8}
+.ygmonths{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin-top:8px}
+.ygm{font:600 11px Inter,sans-serif;padding:4px 0;border-radius:4px;border:1px solid #1b4479;background:#06101f;color:var(--dim);cursor:pointer}
+.ygm.on{background:#0b2418;border-color:#2f8f5a;color:#7dffb0}
+.ygm.empty{opacity:.5}.ygm.now{outline:1px solid #ffd166}
+.ygmsd{margin-top:6px;font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+@media (max-width:560px){.yggrid{grid-template-columns:repeat(13,1fr);gap:2px}.ygm{font-size:10px}}
+.ygform label.ygt{display:flex;align-items:center;gap:6px}
