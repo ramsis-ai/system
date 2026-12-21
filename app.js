@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=61";
-import { renderBase, initBase } from "./base.js?v=61";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=61";
-import { makeKeys, fetchSync } from "./sync.js?v=61";
-import { REIHEN } from "./reihen.js?v=61";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=61";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=62";
+import { renderBase, initBase } from "./base.js?v=62";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=62";
+import { makeKeys, fetchSync } from "./sync.js?v=62";
+import { REIHEN } from "./reihen.js?v=62";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=62";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1149,18 +1149,29 @@ let ygEdit = null, ygSel = null, ygImp = false;
 function ygImport(txt){
   let o; try { o = JSON.parse(txt.trim().replace(/^```(json)?|```$/g, "")); } catch(e) { toast("Text nicht lesbar. Bitte den ganzen Block aus dem Chat kopieren."); return; }
   const Y = +(o.year || ygYear()), L = Array.isArray(o.goals) ? o.goals : [];
-  if (!L.length || L.length > 3) { toast("Es braucht 1 bis 3 Ziele."); return; }
+  if (!L.length) { toast("Im Text ist kein Ziel."); return; }
   const cond = c => ({acts: [].concat(c.acts || []).map(String).slice(0, 3), target: Math.max(1, Math.min(50, parseInt(c.target) || 1))});
-  const goals = L.map(g => ({id: uid(), ic: String(g.ic || "🎯").slice(0, 4), title: String(g.title || "").slice(0, 80), area: AREAS[g.area] ? g.area : "diszi", why: String(g.why || "").slice(0, 200),
-    ...cond(g), ...(g.and ? {and: [].concat(g.and).slice(0, 2).map(cond).filter(c => c.acts.length)} : {}),
-    ms: MON.map((_, i) => ({t: String(((g.ms || [])[i] || "")).slice(0, 80), d: ""})), wk: {}})).filter(g => g.title);
-  const old = (D.yg[Y] || {}).goals || [];
-  if (old.length && !confirm(`Deine ${old.length} bisherigen Ziele für ${Y} ersetzen? (Abgehakte Wochen und Etappen gleicher Ziele bleiben erhalten.)`)) return;
-  goals.forEach(g => { const m = old.find(x => x.title === g.title); if (m) { g.id = m.id; g.wk = m.wk || {}; g.ms.forEach((x, i) => { const om = (m.ms || [])[i]; if (om && om.d && om.t === x.t) x.d = om.d; }); } });
+  // Zusammenführen: gleicher Titel = nur die mitgeschickten Felder ändern; neuer Titel = hinzufügen (max. 3); andere Ziele bleiben
+  const old = JSON.parse(JSON.stringify((D.yg[Y] || {}).goals || [])), goals = old.slice(); let upd = 0, add = 0;
+  for (const g of L) {
+    const title = String(g.title || "").slice(0, 80); if (!title) continue;
+    const m = goals.find(x => x.title === title);
+    const ms = Array.isArray(g.ms) && g.ms.some(Boolean) ? MON.map((_, i) => { const t = String((g.ms[i] || "")).slice(0, 80), om = m && (m.ms || [])[i]; return {t, d: om && om.d && om.t === t ? om.d : ""}; }) : null;
+    if (m) {
+      if (g.ic) m.ic = String(g.ic).slice(0, 4); if (g.area && AREAS[g.area]) m.area = g.area; if (g.why) m.why = String(g.why).slice(0, 200);
+      if (g.acts) Object.assign(m, cond(g)); if (g.and) m.and = [].concat(g.and).slice(0, 2).map(cond).filter(c => c.acts.length);
+      if (ms) m.ms = ms; upd++;
+    } else {
+      if (goals.length >= 3) { toast(`Höchstens 3 Jahresziele: „${title}“ nicht übernommen.`); continue; }
+      goals.push({id: uid(), ic: String(g.ic || "🎯").slice(0, 4), title, area: AREAS[g.area] ? g.area : "diszi", why: String(g.why || "").slice(0, 200), ...cond(g),
+        ...(g.and ? {and: [].concat(g.and).slice(0, 2).map(cond).filter(c => c.acts.length)} : {}), ms: ms || MON.map(() => ({t: "", d: ""})), wk: {}}); add++;
+    }
+  }
+  if (!upd && !add) return;
   const snap = JSON.stringify(D); D.yg[Y] = {...(D.yg[Y] || {}), goals, from: (D.yg[Y] || {}).from || todayIso};
   const first = !D.log.some(r => r.a === "Jahresziele festgelegt" && r.d >= `${Y - 1}-12-01`);
   if (first) { if (!D.actions.some(x => x.name === "Jahresziele festgelegt")) D.actions.push({name: "Jahresziele festgelegt", skill: "Disziplin", type: "Jahresziele", xp: 50, gold: 0, hint: "Event Jahreswende", custom: true}); D.log.push({id: uid(), d: todayIso, a: "Jahresziele festgelegt", n: 1, note: String(Y)}); }
-  ygImp = false; save(null, first ? 50 : 0); offerUndo(`${goals.length} Jahresziele für ${Y} übernommen${first ? " · +50 XP" : ""}`, snap);
+  ygImp = false; save(null, first ? 50 : 0); offerUndo(`${Y}: ${add ? add + " Ziel" + (add > 1 ? "e" : "") + " neu" : ""}${add && upd ? ", " : ""}${upd ? upd + " aktualisiert" : ""}${first ? " · +50 XP" : ""}`, snap);
 }
 function ygDraft(g){ return JSON.parse(JSON.stringify(g || {id: uid(), ic: "🎯", title: "", area: "diszi", acts: [], target: 1, why: "", ms: MON.map(() => ({t: "", d: ""})), wk: {}})); }
 function renderYG(){
@@ -2379,7 +2390,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "61";
+const VERSION = "62";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
