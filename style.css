@@ -816,3 +816,4 @@ body.dragmode .drg{cursor:grabbing}
 .covw th{color:var(--dim);font-weight:600;text-align:center;padding:3px 2px;border-bottom:1px solid #1b4479}
 .covw td{text-align:center;padding:3px 2px;border-bottom:1px solid #10264a}.covw td:first-child,.covw th:first-child{text-align:left;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .covw b{color:#ffd166}.covw .z{color:#3a5578}.covw tr.tot td{font-weight:700;border-top:1px solid #1b4479}
+.pnext{font-size:13px;color:#dbe9ff;padding:4px 0}.pnext b{color:#ffd166}.plan .now{color:#7dffb0;font-weight:700}

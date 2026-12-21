@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=75";
-import { renderBase, initBase } from "./base.js?v=75";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=75";
-import { makeKeys, fetchSync } from "./sync.js?v=75";
-import { REIHEN } from "./reihen.js?v=75";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=75";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=76";
+import { renderBase, initBase } from "./base.js?v=76";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=76";
+import { makeKeys, fetchSync } from "./sync.js?v=76";
+import { REIHEN } from "./reihen.js?v=76";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=76";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1363,8 +1363,14 @@ function planHtml(ac){
   const tot = RES.map(([k, l, ic]) => [ic, l, A.reduce((s, x) => s + (x[k] || 0), 0)]).filter(x => x[2]);
   const head = `<button type="button" class="planh" data-cocplan="${ac.id}">${open ? "▾" : "▸"} 📋 Plan ${A.length ? `(${A.length})` : ""}${tot.length ? ` · ${tot.map(t => t[0] + " " + resFmt(t[2])).join(" · ")}` : ""}</button>`;
   if (!open) return head;
+  // Wann wird was gebraucht: Einträge der Reihe nach auf die frühesten freien Plätze dieses Typs verteilt
+  const S = cocSlots(ac), now = cocNow(), idxs = tab === "lab" ? [6] : tab === "pet" ? [7] : [0, 1, 2, 3, 4, 5];
+  const avail = idxs.filter(i => !S[i].maxed).map(i => Math.max(now, S[i].end || 0)).sort((a, b) => a - b);
+  const when = q => q < avail.length ? avail[q] : null;
+  const fmtW = t => t === null ? "danach" : t <= now + 60000 ? "jetzt" : new Date(t).toLocaleString("de-DE", {weekday: "short", hour: "2-digit", minute: "2-digit"}) + " Uhr";
+  const nxt = L[0] ? `<div class="pnext">⏰ Als Nächstes: <b>${esc(L[0].t)}</b> ${fmtW(when(0)) === "jetzt" ? "<span class='now'>jetzt</span>" : "ab " + fmtW(when(0))}${RES.filter(r => L[0][r[0]]).length ? " · " + RES.filter(r => L[0][r[0]]).map(r => r[2] + " " + resFmt(L[0][r[0]])).join(" · ") : ""}</div>` : "";
   const tabs = `<div class="ptabs">${PTY.map(([k, l]) => { const n = A.filter(x => x.ty === k).length; return `<button type="button" class="ls${tab === k ? " on" : ""}" data-pltab="${ac.id}:${k}">${l}${n ? " " + n : ""}</button>`; }).join("")}</div>`;
-  return head + `<div class="plan">${tabs}${L.map((x, q) => `<div class="pli"><span><b>${esc(x.t)}</b><small>${RES.filter(r => x[r[0]]).map(r => r[2] + " " + resFmt(x[r[0]])).join(" · ") || "ohne Kosten"}</small></span><span class="pla"><button type="button" class="x" data-plgo="${ac.id}:${x.j}" title="Starten">▶</button>${q ? `<button type="button" class="x" data-plup="${ac.id}:${x.j}:${L[q - 1].j}" title="Nach oben">▲</button>` : ""}<button type="button" class="x" data-pldel="${ac.id}:${x.j}" title="Erledigt/entfernen">✓</button></span></div>`).join("") || `<small class="pnote">Noch nichts geplant.</small>`}
+  return head + `<div class="plan">${tabs}${nxt}${L.map((x, q) => `<div class="pli"><span><b>${esc(x.t)}</b><small>${RES.filter(r => x[r[0]]).map(r => r[2] + " " + resFmt(x[r[0]])).join(" · ") || "ohne Kosten"} · <span class="${fmtW(when(q)) === "jetzt" ? "now" : ""}">⏰ ${fmtW(when(q))}</span></small></span><span class="pla"><button type="button" class="x" data-plgo="${ac.id}:${x.j}" title="Starten">▶</button>${q ? `<button type="button" class="x" data-plup="${ac.id}:${x.j}:${L[q - 1].j}" title="Nach oben">▲</button>` : ""}<button type="button" class="x" data-pldel="${ac.id}:${x.j}" title="Erledigt/entfernen">✓</button></span></div>`).join("") || `<small class="pnote">Noch nichts geplant.</small>`}
     <div class="pladd"><input class="in" id="plT_${ac.id}" placeholder="${tab === "bau" ? "Was? z. B. Inferno-Turm → 11" : tab === "lab" ? "Was? z. B. Drache → 12" : "Was? z. B. Einhorn → 8"}"><div class="plres">${RES.map(([k, l, ic]) => `<input class="in" id="pl${k}_${ac.id}" placeholder="${ic} ${l}" inputmode="decimal">`).join("")}</div><button type="button" class="btn sm main" data-pladd="${ac.id}">+ Hinzufügen</button></div>
     <small class="pnote">Mengen wie 12,5m, 800k oder 250000. ▶ startet das Upgrade, sobald ${tab === "bau" ? "ein Bauarbeiter" : tab === "lab" ? "das Labor" : "das Tierhaus"} frei ist.</small></div>`;
 }
@@ -2735,7 +2741,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "75";
+const VERSION = "76";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
