@@ -764,3 +764,20 @@ h3.sq{font-size:17px;color:var(--ice);margin:16px 0 8px}
 .mds span{font-size:12px;padding:3px 8px;border-radius:10px;background:#0b2418;border:1px solid #2f8f5a;color:#7dffb0}.mds small{color:#9fd6b5}
 .pnote.warn{color:#ffd166}
 #dpSug .btn{margin-left:4px}
+/* Clash-Zentrale */
+#cocWrap>summary{list-style:none;cursor:pointer}#cocWrap>summary::-webkit-details-marker{display:none}
+#cocWrap>summary h2::before{content:"▸ ";color:var(--dim)}#cocWrap[open]>summary h2::before{content:"▾ "}
+.cac{border:1px solid #1b4479;border-radius:8px;padding:8px 10px;margin:8px 0;background:#06101f}
+.cah{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.cah b{font:700 16px Rajdhani,sans-serif}.cah .x{font-size:12px;color:var(--dim)}
+.cbau{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:6px}
+.cb{position:relative;overflow:hidden;border:1px solid #1b4479;border-radius:6px;background:#081426;color:#dbe9ff;padding:5px 2px;cursor:pointer;display:grid;gap:1px;min-width:0}
+.cb b{font:700 12px Rajdhani,sans-serif}.cb small{font-size:9px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cb i{position:absolute;left:0;bottom:0;height:3px;background:#3aa0ff}
+.cb.free{border-color:#2f8f5a;background:#0b2418;box-shadow:0 0 8px #2f8f5a88}.cb.free b{color:#7dffb0}
+.cb.sel{outline:2px solid #ffd166}
+.cbed{border:1px dashed #1b4479;border-radius:6px;padding:6px 8px;margin-bottom:6px;font-size:13px;display:grid;gap:6px}
+.ccs{display:flex;flex-wrap:wrap;gap:5px}
+.cc{font:600 12px Inter,sans-serif;border:1px solid #1b4479;border-radius:12px;padding:4px 10px;background:#081426;color:#dbe9ff;cursor:pointer;display:inline-flex;gap:5px;align-items:baseline}
+.cc span{color:#ffd166}.cc small{color:var(--dim);font-weight:400;font-size:10px}
+.cc.on{border-color:#2f8f5a;background:#0b2418;color:#7dffb0}.cc.on span{color:#7dffb0}
+.cocfoot{display:grid;gap:4px;margin-top:6px}
