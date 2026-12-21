@@ -15,7 +15,8 @@ function cocFort(x, y, c){
     <rect x="${x-2}" y="${y-110}" width="4" height="62" fill="#3a2a1a"/>
     <path class="flag" d="M${x+2},${y-108} q16,5 30,0 l-5,10 l5,10 q-14,5 -30,0 Z" fill="#c0392b" stroke="#5a1a12" stroke-width="1"/>
     <path d="M${x+9},${y-101} l14,10 M${x+23},${y-101} l-14,10" stroke="#ffd166" stroke-width="2.4" stroke-linecap="round"/>
-    ${n ? `<g><circle cx="${x+36}" cy="${y-70}" r="13" fill="${hot ? "#e84a3c" : "#2f6fd0"}" stroke="#fff" stroke-width="2"/><text x="${x+36}" y="${y-65}" text-anchor="middle" font-size="14" font-weight="700" fill="#fff" font-family="Rajdhani,sans-serif">${n > 99 ? "99" : n}</text></g>` : ""}
+    ${c.free ? (() => { const t = "⚒ " + c.free, w = 22 + t.length * 11; return `<g><rect x="${x-46-w/2}" y="${y-96}" width="${w}" height="32" rx="16" fill="#2f8f5a" stroke="#fff" stroke-width="2"/><text x="${x-46}" y="${y-73}" text-anchor="middle" font-size="22" font-weight="700" fill="#fff" font-family="Rajdhani,sans-serif">${t}</text></g>`; })() : ""}
+    ${c.atk ? (() => { const t = "⚔ " + Math.min(99, c.atk), w = 22 + t.length * 11; return `<g><rect x="${x+46-w/2}" y="${y-96}" width="${w}" height="32" rx="16" fill="#e84a3c" stroke="#fff" stroke-width="2"/><text x="${x+46}" y="${y-73}" text-anchor="middle" font-size="22" font-weight="700" fill="#fff" font-family="Rajdhani,sans-serif">${t}</text></g>`; })() : ""}
     <text x="${x}" y="${y+44}" text-anchor="middle" font-size="13" font-weight="700" fill="#ffd9c9" stroke="#1a0d08" stroke-width="3" paint-order="stroke" font-family="Rajdhani,sans-serif">Kriegsfestung</text>
   </g>`;
 }

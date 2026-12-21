@@ -811,3 +811,8 @@ body.dragmode .drg{cursor:grabbing}
 .pli span:first-child{display:grid}.pli small{color:var(--dim);font-size:11px}
 .pla{display:flex;gap:4px}.pla .x{font-size:13px;padding:2px 7px}
 .pladd{display:grid;gap:5px;margin-top:4px}.plres{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.plres .in{min-width:0}
+.ptabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:4px}
+.covw{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:8px}
+.covw th{color:var(--dim);font-weight:600;text-align:center;padding:3px 2px;border-bottom:1px solid #1b4479}
+.covw td{text-align:center;padding:3px 2px;border-bottom:1px solid #10264a}.covw td:first-child,.covw th:first-child{text-align:left;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.covw b{color:#ffd166}.covw .z{color:#3a5578}.covw tr.tot td{font-weight:700;border-top:1px solid #1b4479}

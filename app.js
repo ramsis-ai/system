@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=74";
-import { renderBase, initBase } from "./base.js?v=74";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=74";
-import { makeKeys, fetchSync } from "./sync.js?v=74";
-import { REIHEN } from "./reihen.js?v=74";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=74";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=75";
+import { renderBase, initBase } from "./base.js?v=75";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=75";
+import { makeKeys, fetchSync } from "./sync.js?v=75";
+import { REIHEN } from "./reihen.js?v=75";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=75";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1317,11 +1317,17 @@ function cocIcs(ac, i){
   const url = URL.createObjectURL(new Blob([ics], {type: "text/calendar"})), a = document.createElement("a");
   a.href = url; a.download = `${slotName(i)} ${ac.name.replace(/[^\w ]/g, "")}.ics`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
+function cocCounts(ac){
+  const now = cocNow(), m = ac.mods || {}, c = {free: 0, rank: 0, war: 0, raid: 0, other: 0};
+  if (m.bau) cocSlots(ac).forEach(b => { if (!b.maxed && (!b.end || b.end <= now)) c.free++; });
+  cocItems(ac).forEach(it => { if (it.pre) return; const left = Math.max(0, it.n - cocGet(ac.id, it.k)); if (!left) return; const t = it.k.split(":")[0];
+    if (t === "rk" || t === "rkd") c.rank += left; else if (t === "ck" || t === "cwl") c.war += left; else if (t === "raid") c.raid += left; else c.other += it.pts ? 1 : left; });
+  return c;
+}
 function cocFortInfo(){
   const A = (D.coc || {}).accts || []; if (!A.length) return null;
-  const now = cocNow(), P = cocPeriod(); let free = 0, open = 0;
-  A.forEach(ac => { if ((ac.mods || {}).bau) cocSlots(ac).forEach(b => { if (!b.maxed && (!b.end || b.end <= now)) free++; }); cocItems(ac).forEach(it => { if (!it.pre && cocGet(ac.id, it.k) < it.n) open++; }); });
-  return {n: free + open, hot: free > 0 || (P.cwl && open > 0) || (P.ckDay && open > 0)};
+  const P = cocPeriod(), T = {free: 0, rank: 0, war: 0, raid: 0, other: 0}; A.forEach(ac => { const c = cocCounts(ac); for (const k in T) T[k] += c[k]; });
+  return {free: T.free, atk: T.rank + T.war + T.raid, n: T.free + T.rank + T.war + T.raid + T.other, hot: T.free > 0 || T.war > 0};
 }
 // In-Game-Datenexport (Einstellungen → Weitere Einstellungen → Datenexport → Kopieren) einlesen: Timer = Sekunden ab „timestamp“
 const COC_NAMES = {1000001: "Rathaus",
@@ -1350,13 +1356,17 @@ function resParse(v){ v = String(v || "").trim().toLowerCase().replace(/\s/g, ""
 const resFmt = n => n >= 1e6 ? String(Math.round(n / 1e5) / 10).replace(".", ",") + " Mio" : n >= 1e3 ? Math.round(n / 1e3) + "k" : String(n || 0);
 const RES = [["g", "Gold", "🟡"], ["e", "Elixier", "🟣"], ["d", "Dunkles", "⚫"]];
 let cocPlanOpen = {};
+let cocPlanTab = {};
+const PTY = [["bau", "⚒️ Bau"], ["lab", "🧪 Labor"], ["pet", "🐾 Tiere"]];
 function planHtml(ac){
-  const L = ac.plan || [], open = cocPlanOpen[ac.id], tot = RES.map(([k, l, ic]) => [ic, l, L.reduce((s, x) => s + (x[k] || 0), 0)]).filter(x => x[2]);
-  const head = `<button type="button" class="planh" data-cocplan="${ac.id}">${open ? "▾" : "▸"} 📋 Plan ${L.length ? `(${L.length})` : ""}${tot.length ? ` · ${tot.map(t => t[0] + " " + resFmt(t[2])).join(" · ")}` : ""}</button>`;
+  const A = (ac.plan || []).map((x, j) => ({...x, j, ty: x.ty || "bau"})), tab = cocPlanTab[ac.id] || "bau", L = A.filter(x => x.ty === tab), open = cocPlanOpen[ac.id];
+  const tot = RES.map(([k, l, ic]) => [ic, l, A.reduce((s, x) => s + (x[k] || 0), 0)]).filter(x => x[2]);
+  const head = `<button type="button" class="planh" data-cocplan="${ac.id}">${open ? "▾" : "▸"} 📋 Plan ${A.length ? `(${A.length})` : ""}${tot.length ? ` · ${tot.map(t => t[0] + " " + resFmt(t[2])).join(" · ")}` : ""}</button>`;
   if (!open) return head;
-  return head + `<div class="plan">${L.map((x, j) => `<div class="pli"><span><b>${esc(x.t)}</b><small>${RES.filter(r => x[r[0]]).map(r => r[2] + " " + resFmt(x[r[0]])).join(" · ") || "ohne Kosten"}</small></span><span class="pla"><button type="button" class="x" data-plgo="${ac.id}:${j}" title="Mit freiem Bauarbeiter starten">▶</button>${j ? `<button type="button" class="x" data-plup="${ac.id}:${j}" title="Nach oben">▲</button>` : ""}<button type="button" class="x" data-pldel="${ac.id}:${j}" title="Erledigt/entfernen">✓</button></span></div>`).join("") || `<small class="pnote">Noch nichts geplant.</small>`}
-    <div class="pladd"><input class="in" id="plT_${ac.id}" placeholder="Was? z. B. Inferno-Turm → 11"><div class="plres">${RES.map(([k, l, ic]) => `<input class="in" id="pl${k}_${ac.id}" placeholder="${ic} ${l}" inputmode="decimal">`).join("")}</div><button type="button" class="btn sm main" data-pladd="${ac.id}">+ Hinzufügen</button></div>
-    <small class="pnote">Mengen wie 12,5m, 800k oder 250000. ▶ startet das Upgrade mit dem nächsten freien Bauarbeiter.</small></div>`;
+  const tabs = `<div class="ptabs">${PTY.map(([k, l]) => { const n = A.filter(x => x.ty === k).length; return `<button type="button" class="ls${tab === k ? " on" : ""}" data-pltab="${ac.id}:${k}">${l}${n ? " " + n : ""}</button>`; }).join("")}</div>`;
+  return head + `<div class="plan">${tabs}${L.map((x, q) => `<div class="pli"><span><b>${esc(x.t)}</b><small>${RES.filter(r => x[r[0]]).map(r => r[2] + " " + resFmt(x[r[0]])).join(" · ") || "ohne Kosten"}</small></span><span class="pla"><button type="button" class="x" data-plgo="${ac.id}:${x.j}" title="Starten">▶</button>${q ? `<button type="button" class="x" data-plup="${ac.id}:${x.j}:${L[q - 1].j}" title="Nach oben">▲</button>` : ""}<button type="button" class="x" data-pldel="${ac.id}:${x.j}" title="Erledigt/entfernen">✓</button></span></div>`).join("") || `<small class="pnote">Noch nichts geplant.</small>`}
+    <div class="pladd"><input class="in" id="plT_${ac.id}" placeholder="${tab === "bau" ? "Was? z. B. Inferno-Turm → 11" : tab === "lab" ? "Was? z. B. Drache → 12" : "Was? z. B. Einhorn → 8"}"><div class="plres">${RES.map(([k, l, ic]) => `<input class="in" id="pl${k}_${ac.id}" placeholder="${ic} ${l}" inputmode="decimal">`).join("")}</div><button type="button" class="btn sm main" data-pladd="${ac.id}">+ Hinzufügen</button></div>
+    <small class="pnote">Mengen wie 12,5m, 800k oder 250000. ▶ startet das Upgrade, sobald ${tab === "bau" ? "ein Bauarbeiter" : tab === "lab" ? "das Labor" : "das Tierhaus"} frei ist.</small></div>`;
 }
 function renderCoc(){
   const C = D.coc, A = C.accts || [], now = cocNow(), P = cocPeriod();
@@ -1368,7 +1378,10 @@ function renderCoc(){
       <div class="trb"><button class="btn sm main" data-cocsetok="1">Speichern</button>${A.length ? `<button class="btn sm" data-cocsetx="1">Abbrechen</button>` : ""}</div></div>`;
     return;
   }
-  const P2 = `<p class="pnote">${P.cwl ? "🏆 CWL-Phase: jeden Tag 1 Angriff." : C.warAnchor ? (P.ckDay ? "⚔️ Heute Kampftag im Clankrieg." : "Heute kein Kampftag.") : "Clankrieg: Tipp auf „Heute Kampftag“, damit der 2-Tage-Rhythmus stimmt."}${P.raid ? " 🏰 Clanstadt-Wochenende." : ""}${P.games ? " 🎲 Clanspiele laufen." : ""}</p>`;
+  const CC = A.map(ac => [ac, cocCounts(ac)]), TT = CC.reduce((t, [, c]) => { for (const k in c) t[k] = (t[k] || 0) + c[k]; return t; }, {});
+  const cell = v => v ? `<b>${v}</b>` : `<span class="z">–</span>`;
+  const ovw = `<table class="covw"><thead><tr><th></th><th title="Frei: Bauarbeiter, Labor, Tierhaus">⚒️ frei</th><th>Liga</th><th>${P.cwl ? "CWL" : "CK"}</th><th>🏰</th><th>Rest</th></tr></thead><tbody>${CC.map(([ac, c]) => `<tr><td>${esc(ac.name)}</td><td>${(ac.mods || {}).bau ? cell(c.free) : ""}</td><td>${cell(c.rank)}</td><td>${cell(c.war)}</td><td>${cell(c.raid)}</td><td>${cell(c.other)}</td></tr>`).join("")}<tr class="tot"><td>Gesamt</td><td>${cell(TT.free)}</td><td>${cell(TT.rank)}</td><td>${cell(TT.war)}</td><td>${cell(TT.raid)}</td><td>${cell(TT.other)}</td></tr></tbody></table>`;
+  const P2 = ovw + `<p class="pnote">${P.cwl ? "🏆 CWL-Phase: jeden Tag 1 Angriff." : C.warAnchor ? (P.ckDay ? "⚔️ Heute Kampftag im Clankrieg." : "Heute kein Kampftag.") : "Clankrieg: Tipp auf „Heute Kampftag“, damit der 2-Tage-Rhythmus stimmt."}${P.raid ? " 🏰 Clanstadt-Wochenende." : ""}${P.games ? " 🎲 Clanspiele laufen." : ""}</p>`;
   const body = A.map(ac => {
     const m = ac.mods || {}, its = cocItems(ac);
     const bau = m.bau ? `<div class="cbau">${(() => { const S = cocSlots(ac), idx = [0, 1, 2, 3, 4, 5].sort((x, y) => { const f = j => S[j].maxed ? 3 : (!S[j].end || S[j].end <= now) ? 2 : 1; return f(x) - f(y) || (f(x) === 1 ? S[x].end - S[y].end : x - y); }); return [...idx, 6, 7].map(i => [S[i], i]); })().map(([b, i]) => { const busy = b.end && b.end > now, tot = b.dur ? b.dur * 60000 : 0; if (b.maxed) return `<button type="button" class="cb maxed${cocUi && cocUi.a === ac.id && cocUi.b === i ? " sel" : ""}" data-cocb="${ac.id}:${i}"><b>max</b><small>${COC_SLOTS[i]}</small></button>`;
@@ -1440,13 +1453,17 @@ $("#cocBody").addEventListener("click", e => {
     return;
   }
   if (ds.cocexpok) { const R = cocParseExport($("#cocExpT").value); if (!R) { toast("Das ist kein Datenexport. Im Spiel nochmal auf Kopieren tippen."); return; } doImp(find(ds.cocexpok), R); return; }
+  if (ds.pltab) { const [id, k] = ds.pltab.split(":"); cocPlanTab[id] = k; renderCoc(); return; }
   if (ds.cocplan) { cocPlanOpen[ds.cocplan] = !cocPlanOpen[ds.cocplan]; renderCoc(); return; }
   if (ds.pladd) { const id = ds.pladd, ac = find(id), t = $("#plT_" + id).value.trim(); if (!t) { toast("Was willst du upgraden?"); return; }
-    const it = {t: t.slice(0, 50)}; RES.forEach(([k]) => { const v = resParse($("#pl" + k + "_" + id).value); if (v) it[k] = v; });
+    const it = {t: t.slice(0, 50), ty: cocPlanTab[id] || "bau"}; RES.forEach(([k]) => { const v = resParse($("#pl" + k + "_" + id).value); if (v) it[k] = v; });
     const snap = JSON.stringify(D); (ac.plan = ac.plan || []).push(it); save(null); offerUndo(`Geplant: ${it.t}`, snap); return; }
-  if (ds.plup || ds.pldel || ds.plgo) { const [id, j] = (ds.plup || ds.pldel || ds.plgo).split(":"), ac = find(id), J = +j;
-    if (ds.plgo) { const S = cocSlots(ac), fi = [0, 1, 2, 3, 4, 5].find(i => !S[i].maxed && (!S[i].end || S[i].end <= cocNow())); if (fi === undefined) { toast("Gerade ist kein Bauarbeiter frei."); return; } cocUi = {a: id, b: fi, plan: J}; renderCoc(); $("#cocWhat").value = ac.plan[J].t; $("#cocDur").focus(); return; }
-    const snap = JSON.stringify(D); if (ds.plup) [ac.plan[J - 1], ac.plan[J]] = [ac.plan[J], ac.plan[J - 1]]; else ac.plan.splice(J, 1);
+  if (ds.plup || ds.pldel || ds.plgo) { const [id, j, k] = (ds.plup || ds.pldel || ds.plgo).split(":"), ac = find(id), J = +j;
+    if (ds.plgo) { const S = cocSlots(ac), ty = ac.plan[J].ty || "bau", free = i => !S[i].maxed && (!S[i].end || S[i].end <= cocNow());
+      const fi = ty === "lab" ? (free(6) ? 6 : undefined) : ty === "pet" ? (free(7) ? 7 : undefined) : [0, 1, 2, 3, 4, 5].find(free);
+      if (fi === undefined) { toast(ty === "lab" ? "Das Labor forscht gerade." : ty === "pet" ? "Das Tierhaus ist gerade belegt." : "Gerade ist kein Bauarbeiter frei."); return; }
+      cocUi = {a: id, b: fi, plan: J}; renderCoc(); $("#cocWhat").value = ac.plan[J].t; $("#cocDur").focus(); return; }
+    const snap = JSON.stringify(D); if (ds.plup) { const K = +k; [ac.plan[K], ac.plan[J]] = [ac.plan[J], ac.plan[K]]; } else ac.plan.splice(J, 1);
     save(null); offerUndo(ds.plup ? "Reihenfolge geändert" : "Aus dem Plan genommen", snap); return; }
   if (ds.cocmax) { const ac = find(cocUi.a), bl = ac.builders[cocUi.b], snap = JSON.stringify(D), sn = slotName(cocUi.b); bl.maxed = !bl.maxed; if (bl.maxed) { bl.end = 0; bl.what = ""; } cocUi = null; save(null); offerUndo(`${ac.name}: ${sn} ${bl.maxed ? "maxed" : "wieder aktiv"}`, snap); return; }
   if (ds.coctog) { const [id, f] = ds.coctog.split(":"), ac = find(id), snap = JSON.stringify(D); ac[f] = ac[f] === false ? true : false; save(null); offerUndo(`${ac.name}: ${f === "inCk" ? "Clankrieg" : "CWL"} ${ac[f] ? "dabei" : "nicht dabei"}`, snap); return; }
@@ -2718,7 +2735,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "74";
+const VERSION = "75";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
