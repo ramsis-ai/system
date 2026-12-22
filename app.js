@@ -1,13 +1,13 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=78";
-import { renderBase, initBase } from "./base.js?v=78";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=78";
-import { makeKeys, fetchSync } from "./sync.js?v=78";
-import { REIHEN } from "./reihen.js?v=78";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=78";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=79";
+import { renderBase, initBase } from "./base.js?v=79";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=79";
+import { makeKeys, fetchSync } from "./sync.js?v=79";
+import { REIHEN } from "./reihen.js?v=79";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=79";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -22,6 +22,8 @@ let today = deOf(todayIso);
 const state = {ch: [], wo: [], he: [], lo: [], ta: [], au: [], extra: null, live: true, preview: false};
 let D = normalize({});
 let ref = null, user = null, loaded = false, showAllTasks = false, serverLogs = 0, serverSeen = false, remoteBaks = [];
+// Schutz gegen Überschreiben zwischen Geräten: Jeder Speicherstand hat eine Nummer (D.rev). Gespeichert wird nur, wenn der Server noch dieselbe Nummer hat wie zuletzt gesehen.
+let baseRev = 0, saveChain = Promise.resolve();
 // ---------- Sicherungskopien ----------
 // 1) Im Konto: zwei Plätze (bak0/bak1), einmal pro Tag abwechselnd. Normales Speichern fasst sie nie an.
 // 2) Auf jedem Gerät: letzte gute Kopie im Browser.
@@ -108,6 +110,7 @@ onAuthStateChanged(auth, u => {
       try { D = normalize(typeof raw.data === "string" ? JSON.parse(raw.data) : raw.data); }
       catch (e) { loaded = false; $("#sync").textContent = "Daten nicht lesbar, Speichern gesperrt"; return; }
     } else D = normalize({});
+    if (!cache && !pend) baseRev = D.rev || 0;
     if (!cache) { serverLogs = D.log.length; serverSeen = true; remoteBaks = snap.exists() ? [snap.data().bak0, snap.data().bak1].filter(Boolean) : []; dailyBackup(); kinoNotice(); }
     loaded = true;
     const t = new Date();
@@ -127,8 +130,21 @@ async function save(msg, xp, force) {
   render();
   celebrate(before, snapFx(), xp);
   if (msg) toast(msg);
-  try { await setDoc(ref, { data: JSON.stringify(D), updated: serverTimestamp(), v: 1 }, { merge: true }); backupLocal(); }
-  catch (e) { toast("Speichern fehlgeschlagen: " + (e.code || e.message)); }
+  const job = async () => {
+    const rev = baseRev + 1; D.rev = rev; const body = JSON.stringify(D);
+    if (!navigator.onLine) { await setDoc(ref, { data: body, updated: serverTimestamp(), v: 1 }, { merge: true }); baseRev = rev; backupLocal(); return; }
+    let conflict = false;
+    await runTransaction(db, async tx => {
+      const sn = await tx.get(ref); let sRev = 0;
+      if (sn.exists()) { try { const r = sn.data().data; sRev = (typeof r === "string" ? JSON.parse(r) : r || {}).rev || 0; } catch (e) {} }
+      if (sRev > baseRev) { conflict = true; return; }
+      tx.set(ref, { data: body, updated: serverTimestamp(), v: 1 }, { merge: true });
+    });
+    if (conflict) { toast("Auf einem anderen Gerät wurde inzwischen gespeichert. Ich habe den neuen Stand geladen, deine letzte Änderung bitte nochmal machen."); return; }
+    baseRev = rev; backupLocal();
+  };
+  saveChain = saveChain.then(job).catch(e => toast("Speichern fehlgeschlagen: " + (e.code || e.message)));
+  return saveChain;
 }
 
 let tt = null, undoFn = null;
@@ -2749,7 +2765,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "78";
+const VERSION = "79";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
