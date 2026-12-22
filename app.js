@@ -1,15 +1,15 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=83";
-import { renderBase, initBase } from "./base.js?v=83";
-import { PETS, petSvg, mountSvg } from "./tiere.js?v=83";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=83";
-import { makeKeys, fetchSync } from "./sync.js?v=83";
-import { merge3, eq as sameData, dedupe, compareCopy, profileOf } from "./merge.js?v=83";
-import { REIHEN } from "./reihen.js?v=83";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=83";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=84";
+import { renderBase, initBase } from "./base.js?v=84";
+import { PETS, petSvg, mountSvg } from "./tiere.js?v=84";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=84";
+import { makeKeys, fetchSync } from "./sync.js?v=84";
+import { merge3, eq as sameData, dedupe, compareCopy, profileOf, fork } from "./merge.js?v=84";
+import { REIHEN } from "./reihen.js?v=84";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=84";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -58,7 +58,7 @@ async function dailyBackup(){
   const raw = JSON.stringify(D); let z = null;
   try { z = await gz(raw); } catch(e) {}
   const b = z ? { d: today, n: D.log.length, z } : { d: today, n: D.log.length, data: raw };
-  setDoc(ref, { [slot]: b }, { merge: true }).catch(() => {});
+  runTransaction(db, async tx => { const sn = await tx.get(ref), x = sn.exists() ? sn.data() : {}; if ([x.bak0, x.bak1].some(y => y && y.d >= today)) return; tx.set(ref, { [slot]: b }, { merge: true }); }).catch(() => {}); // nie offline vormerken
   remoteBaks = [...remoteBaks.filter(x => x.d !== today).sort((a, c) => (c.d || "").localeCompare(a.d || "")).slice(0, 1), b];
 }
 let bakSlots = {};
@@ -86,12 +86,11 @@ function storeInfo(){
 }
 function backupLocal(){
   if (holdLocal) return;
-  try { const old = JSON.parse(localStorage.getItem("sys_bak") || "null"); if (!old || D.log.length >= old.n * 0.8) localStorage.setItem("sys_bak", JSON.stringify({ d: new Date().toISOString(), n: D.log.length, data: JSON.stringify(D) })); } catch(e) {}
+  try { const old = JSON.parse(localStorage.getItem("sys_bak") || "null"); if (!old || D.log.length >= old.n * 0.8) localStorage.setItem("sys_bak", JSON.stringify({ d: new Date().toISOString(), n: D.log.length, data: JSON.stringify(D), v: 84, uid: user && user.uid })); } catch(e) {}
 }
 // Schutz vor Datenverlust: nie einen Stand speichern, der deutlich weniger Einträge hat als der letzte Server-Stand
 function safeToWrite(){
-  if (!ref || !loaded) return false;
-  if (!serverSeen) { toast("Noch keine Verbindung zum Server. Kurz warten, dann nochmal."); return false; }
+  if (!ref || !loaded) { toast("Daten werden noch geladen. Kurz warten, dann nochmal."); return false; }
   if (serverLogs >= 10 && D.log.length < serverLogs * 0.8) { toast("Speichern gestoppt: Es würden viele Einträge verloren gehen. Seite neu laden."); return false; }
   return true;
 }
@@ -102,6 +101,8 @@ const auth = getAuth(app);
 let db;
 try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
 catch (e) { db = initializeFirestore(app, {}); }
+// Einmalig ab v84: Ältere Versionen konnten offline komplette alte Stände in Firestores Warteschlange legen, die Stunden später alles überschreiben. Diese Warteschlange verwerfen (eigene Änderungen liegen in sys_pend).
+try { if (!localStorage.getItem("sys_q84")) { await Promise.race([clearIndexedDbPersistence(db), new Promise((_, no) => setTimeout(() => no(new Error("Zeit")), 4000))]); localStorage.setItem("sys_q84", "1"); } } catch (e) {}
 const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: "select_account" });
 
@@ -134,6 +135,7 @@ onAuthStateChanged(auth, u => {
     const pend = snap.metadata.hasPendingWrites, cache = snap.metadata.fromCache;
     // Schutz: Ein leerer Zwischenspeicher ist kein echter Stand. Erst auf den Server warten, sonst nichts speichern.
     if (!snap.exists() && cache) { $("#sync").textContent = "Lade Daten vom Server …"; return; }
+    if (cache && serverSeen) { $("#sync").textContent = dirty ? "Offline · auf diesem Gerät gemerkt, wird übertragen" : "Offline"; return; } // der eigene Stand ist mindestens so neu wie der Zwischenspeicher
     if (snap.exists()) {
       const raw = snap.data(), body = typeof raw.data === "string" ? raw.data : JSON.stringify(raw.data || {});
       try { if (!cache || !dirty) applyRemote(body, cache); }
@@ -143,7 +145,7 @@ onAuthStateChanged(auth, u => {
       const raw = snap.exists() ? snap.data() : {};
       serverLogs = base.log.length; serverSeen = true; bakSlots = { bak0: raw.bak0, bak1: raw.bak1 }; remoteBaks = [raw.bak0, raw.bak1].filter(Boolean);
       rettInfo = raw.rett || null; devCopies = Object.keys(raw).filter(k => k.startsWith("dev_")).map(k => raw[k]);
-      if (!pendTried) { pendTried = true; loadPend(); }
+      if (!pendTried) { pendTried = true; checkOwn(); loadPend(); }
       if (snap.exists() && !pend) rescueCopies(raw).then(ok => ok && dailyBackup());
       kinoNotice(); if (dirty) flush();
     }
@@ -158,50 +160,79 @@ onAuthStateChanged(auth, u => {
 });
 
 // Neuer Stand vom Server: eigene, noch nicht gespeicherte Änderungen bleiben erhalten.
+// Stammt er nicht von dem Stand ab, den dieses Gerät zuletzt kannte, hat ein Gerät mit altem Stand überschrieben (oder die Meldung ist veraltet):
+// dann nicht übernehmen, sondern in flush() mit dem echten Server-Stand zusammenführen.
+const hist = new Map(); // letzte bekannte Stände je Schreib-Kennung, als gemeinsamer Ausgangspunkt
+const remember = R => { if (R && R.wid) { hist.delete(R.wid); hist.set(R.wid, JSON.stringify(R)); if (hist.size > 8) hist.delete(hist.keys().next().value); } };
+let healed = false;
+function heal(L, R){ // L = eigener Stand, R = Stand nach dem Überschreiben
+  const k = [...(R.wids || [])].reverse().find(w => hist.has(w)); healed = true;
+  if (k) return mergeIn(normalize(JSON.parse(hist.get(k))), L, R);
+  const M = normalize(JSON.parse(JSON.stringify(L))); compareCopy(M, R).filter(x => x.on).forEach(x => { try { x.fn(M); } catch (e) {} }); return normalize(M);
+}
+// Beim Öffnen: Fehlt im Konto, was dieses Gerät zuletzt sicher gespeichert hatte?
+function checkOwn(){
+  try {
+    const b = JSON.parse(localStorage.getItem("sys_bak") || "null"); if (!b || b.v !== 84 || !user || b.uid !== user.uid) return;
+    const L = normalize(JSON.parse(b.data)); if (!fork(L, base)) return;
+    const R = base; D = dirty ? mergeIn(R, D, heal(L, R)) : heal(L, R); D.rev = Math.max(L.rev || 0, R.rev || 0); dirty = true;
+  } catch (e) {}
+}
 function applyRemote(body, cache){
   if (body === baseRaw) { if (!dirty) D = normalize(JSON.parse(body)); return; }
   const R = normalize(JSON.parse(body));
+  if (base && !cache && !(inflight && (R.wids || []).includes(inflight.wid)) && fork(base, R)) { dirty = true; return; }
+  remember(R);
   if (inflight && (R.wids || []).includes(inflight.wid)) { D = mergeIn(inflight.local, D, R); inflight = null; }
   else if (dirty && base) { D = mergeIn(base, D, R); if (inflight) { inflight.local = mergeIn(inflight.base, inflight.local, R); inflight.base = R; inflight.raw = body; } }
   else D = normalize(JSON.parse(body));
   base = R; baseRaw = body;
 }
+const TAB = uid();
 const mergeIn = (b, l, r) => { const m = normalize(dedupe(merge3(b, l, r))); m.rev = r.rev; m.wid = r.wid; m.wids = r.wids; return m; };
 // Noch nicht übertragene Änderungen liegen zusätzlich auf dem Gerät (offline, App sofort geschlossen) und werden beim nächsten Öffnen eingearbeitet.
+// oldPend: Änderungen aus früheren Sitzungen, die noch nicht beim Server angekommen sind. Bleiben erhalten, auch wenn in dieser Sitzung weiter eingetragen wird.
+let oldPend = null; try { oldPend = JSON.parse(localStorage.getItem("sys_pend") || "null"); } catch (e) {}
 function storePend(){
-  try { if (dirty) localStorage.setItem("sys_pend", JSON.stringify({ uid: user && user.uid, base, local: D, wid: inflight ? inflight.wid : "", sent: inflight ? inflight.local : null })); else localStorage.removeItem("sys_pend"); }
-  catch (e) { try { localStorage.removeItem("sys_pend"); } catch (x) {} } // lieber keine als eine veraltete Merkliste
+  if (!dirty) { try { const p = JSON.parse(localStorage.getItem("sys_pend") || "null"); if (!p || p.tab === TAB || pendTried) localStorage.removeItem("sys_pend"); } catch (e) {} return; }
+  const put = () => localStorage.setItem("sys_pend", JSON.stringify({ uid: user && user.uid, base, local: D, wid: inflight ? inflight.wid : "", sent: inflight ? inflight.local : null, tab: TAB, prev: oldPend }));
+  // Gerätespeicher voll: erst entbehrliche Kopien löschen, die Änderungen selbst gehen vor
+  for (const weg of [() => {}, () => { if (localStorage.getItem("sys_frz_up")) localStorage.removeItem("sys_frz"); }, () => { localStorage.removeItem("sys_bak"); localStorage.removeItem("sys_base"); }]) { try { weg(); put(); return; } catch (e) {} }
+  $("#sync").textContent = "Gerätespeicher voll: Bitte online bleiben, bis „Gespeichert“ erscheint";
 }
 function loadPend(){
   try {
-    const p = JSON.parse(localStorage.getItem("sys_pend") || "null"); if (!p || dirty || !user || p.uid !== user.uid) return;
-    const sent = p.wid && (base.wids || []).includes(p.wid), m = mergeIn(sent ? p.sent : p.base, p.local, base);
-    if (JSON.stringify(m) === JSON.stringify(base)) { localStorage.removeItem("sys_pend"); return; }
-    D = m; dirty = true; toast("Änderungen von diesem Gerät nachgetragen");
+    const L = []; for (let p = oldPend; p; p = p.prev) if (user && p.uid === user.uid) L.unshift(p);
+    oldPend = null; if (!L.length) return;
+    let m = base; L.forEach(p => { const sent = p.wid && (base.wids || []).includes(p.wid); m = mergeIn(sent ? p.sent : p.base, p.local, m); });
+    if (JSON.stringify(m) !== JSON.stringify(base)) { D = dirty ? mergeIn(base, D, m) : m; dirty = true; toast("Änderungen von diesem Gerät nachgetragen"); }
+    storePend();
   } catch (e) {}
 }
+const sameBody = (x, y) => { const a = { ...x }, b = { ...y }; ["rev", "wid", "wids"].forEach(k => { delete a[k]; delete b[k]; }); return JSON.stringify(a) === JSON.stringify(b) || sameData(a, b); };
 function flush(){
   if (flushing) return flushing;
   flushing = (async () => {
     while (dirty && ref && serverSeen) {
-      const last = inflight, f = inflight = { wid: uid(), base, raw: baseRaw, local: JSON.parse(JSON.stringify(D)) }; let body = "", merged = false;
+      const last = inflight, f = inflight = { wid: uid(), base, raw: baseRaw, local: JSON.parse(JSON.stringify(D)) }; let body = "", merged = false, back = false, skip = false;
       storePend();
       await runTransaction(db, async tx => {
         const sn = await tx.get(ref); let sv = null, sRaw = null;
         if (sn.exists() && sn.data().data !== undefined) { const r = sn.data().data; sRaw = typeof r === "string" ? r : JSON.stringify(r); if (sRaw !== f.raw) sv = normalize(JSON.parse(sRaw)); }
         // Kam ein früherer Versuch trotz Fehlermeldung an, gilt er als gespeichert (sonst würde Guthaben doppelt zählen).
-        const done = sv && last && (sv.wids || []).includes(last.wid); merged = !!sv && !done;
-        const out = sv ? mergeIn(done ? last.local : f.base, f.local, sv) : { ...f.local }, prev = sv || f.base || {};
-        out.rev = (prev.rev || 0) + 1; out.wid = f.wid; out.wids = [...(prev.wids || []), f.wid].slice(-20);
+        skip = !sv && !!f.base && f.raw !== null && sameBody(f.local, f.base); if (skip) return; // nur nachgesehen, nichts zu schreiben
+        const done = sv && last && (sv.wids || []).includes(last.wid); merged = !!sv && !done; back = !!sv && !done && !!f.base && fork(f.base, sv);
+        const out = !sv ? { ...f.local } : back ? heal(f.local, sv) : mergeIn(done ? last.local : f.base, f.local, sv), prev = sv || f.base || {};
+        out.rev = Math.max(prev.rev || 0, (f.base || {}).rev || 0) + 1; out.wid = f.wid; out.wids = [...new Set([...(back ? f.base.wids || [] : []), ...(prev.wids || []), f.wid])].slice(-200);
         body = JSON.stringify(out);
         tx.set(ref, { data: body, updated: serverTimestamp(), v: 1 }, { merge: true });
       });
-      if (inflight === f) applyRemote(body);
-      const a = { ...D }, b = { ...base }; ["rev", "wid", "wids"].forEach(k => { delete a[k]; delete b[k]; });
-      dirty = JSON.stringify(a) !== JSON.stringify(b) && !sameData(a, b);
+      if (skip) inflight = null;
+      else if (inflight === f) { if (back) { base = normalize(JSON.parse(body)); baseRaw = body; D = mergeIn(f.local, D, base); inflight = null; remember(base); } else applyRemote(body); }
+      dirty = !sameBody(D, base);
       if (!dirty) { D.rev = base.rev; D.wid = base.wid; D.wids = base.wids; }
       serverLogs = base.log.length; storePend(); backupLocal();
-      if (merged) { render(); toast("Änderungen von einem anderen Gerät übernommen und zusammengeführt"); }
+      if (merged || healed) { render(); toast(back || healed ? "Ein Gerät mit altem Stand hatte überschrieben. Automatisch repariert, nichts verloren." : "Änderungen von einem anderen Gerät übernommen und zusammengeführt"); healed = false; }
     }
     const t = new Date(); $("#sync").innerHTML = `<b>● Gespeichert</b> · ${pad(t.getHours())}:${pad(t.getMinutes())}`;
   })().catch(e => {
@@ -223,6 +254,7 @@ async function save(msg, xp, force) {
   celebrate(before, snapFx(), xp);
   if (msg) toast(msg);
   dirty = true; storePend();
+  if (!serverSeen) $("#sync").textContent = "Auf diesem Gerät gemerkt, wird gleich übertragen"; // der Server hat noch nicht geantwortet: Übertragung startet automatisch
   return flush();
 }
 
@@ -495,7 +527,8 @@ function render(){
   renderRestore();
   renderLib();
   if (!lastSync && loaded && D.sync.url) setTimeout(() => syncNow(false), 500);
-  if (dqDirty && serverSeen && safeToWrite()) { dqDirty = false; setDoc(ref, { data: JSON.stringify(D), updated: serverTimestamp(), v: 1 }, { merge: true }).catch(() => {}); }
+  // Neue Tages-/Wochenquests: immer über den geprüften Weg speichern, nie blind (das hat bis v83 Einträge anderer Geräte überschrieben)
+  if (dqDirty && serverSeen && loaded) { dqDirty = false; dirty = true; storePend(); setTimeout(flush, 0); }
 }
 
 // ---------- Gewohnheitspfad und Errungenschaften ----------
@@ -3001,7 +3034,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "83";
+const VERSION = "84";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();

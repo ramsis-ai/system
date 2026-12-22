@@ -25,7 +25,7 @@ def st(op,arg=None,ver=None):
 APP='export const initializeApp=()=>({});'
 AUTH='''export const getAuth=()=>({});export class GoogleAuthProvider{setCustomParameters(){}};export const signInWithPopup=async()=>{},signInWithRedirect=async()=>{},getRedirectResult=async()=>{},signOut=async()=>{};
 export const onAuthStateChanged=(a,f)=>setTimeout(()=>f({uid:"u",email:"test"}),10);'''
-FS='''const off=()=>window.__off;export const initializeFirestore=()=>({}),persistentLocalCache=()=>1,persistentMultipleTabManager=()=>1,doc=()=>({}),serverTimestamp=()=>1,deleteField=()=>"__del__";
+FS='''const off=()=>window.__off;export const initializeFirestore=()=>({}),persistentLocalCache=()=>1,persistentMultipleTabManager=()=>1,doc=()=>({}),serverTimestamp=()=>1,deleteField=()=>"__del__",clearIndexedDbPersistence=async()=>{};
 let cb,last=0;const snap=r=>({exists:()=>!!r.doc,data:()=>r.doc,metadata:{hasPendingWrites:false,fromCache:false}});
 const poll=async()=>{if(cb&&!off()&&!window.__asleep){const r=await st("get");if(r.ver!==last&&!window.__asleep){last=r.ver;cb(snap(r));}}};setInterval(poll,60);
 export const onSnapshot=(r,o,f)=>{cb=f;last=0;poll();return()=>{cb=null}};

@@ -10,6 +10,7 @@ export function eq(a, b){
   if (isObj(a) && isObj(b)) { const k = new Set([...Object.keys(a), ...Object.keys(b)]); for (const x of k) if (!eq(a[x], b[x])) return false; return true; }
   return false;
 }
+const AUTO = new Set(["dq", "wq", "evDyn"]);
 const POS = new Set(["builders", "ms"]);              // feste Plätze: Position zählt
 const WHOLE = new Set(["s", "order", "chestList"]);   // nur als Ganzes sinnvoll
 const ADD = new Set(["essenz", "seelen"]);            // Guthaben: beide Änderungen verrechnen
@@ -48,6 +49,13 @@ function mergeArr(b, l, r, name){
   });
   return out;
 }
+// Hat ein Gerät mit altem Stand überschrieben? Jeder Speichervorgang trägt seine Kennung (wid) in die Liste wids ein.
+// Fehlt die Kennung des letzten bekannten Stands im neuen Stand, stammt dieser nicht davon ab. Reicht die Liste nicht weit genug zurück, gilt er als in Ordnung.
+export function fork(known, next){
+  if (!known || !next || !known.wid || known.wid === next.wid) return false;
+  const w = next.wids || []; if (w.includes(known.wid)) return false;
+  return !((next.rev || 0) - (known.rev || 0) >= Math.max(1, w.length));
+}
 export function merge3(base, local, remote, name = ""){
   if (eq(local, remote)) return clone(local);
   if (eq(local, base)) return clone(remote);
@@ -55,6 +63,15 @@ export function merge3(base, local, remote, name = ""){
   if (Array.isArray(local) && Array.isArray(remote)) return mergeArr(base, local, remote, name);
   if (isObj(local) && isObj(remote)) {
     const b = isObj(base) ? base : {}, out = {};
+    // Automatisch erzeugte Quests und Ereignisse: Was schon im Konto steht, gilt (sonst verdoppeln zwei Geräte die Liste). Abgeholt bleibt abgeholt.
+    if (AUTO.has(name)) {
+      for (const k of new Set([...Object.keys(remote), ...Object.keys(local)])) {
+        const l = local[k], r = remote[k];
+        out[k] = clone(r === undefined ? l : l === undefined || b[k] === undefined || !eq(r, b[k]) ? r : l);
+        if (isObj(l) && isObj(r) && (l.claimed || r.claimed)) out[k].claimed = l.claimed || r.claimed;
+      }
+      return out;
+    }
     for (const k of new Set([...Object.keys(remote), ...Object.keys(local)])) { const v = merge3(b[k], local[k], remote[k], k); if (v !== undefined) out[k] = v; }
     return out;
   }
