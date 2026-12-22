@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=77";
-import { renderBase, initBase } from "./base.js?v=77";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=77";
-import { makeKeys, fetchSync } from "./sync.js?v=77";
-import { REIHEN } from "./reihen.js?v=77";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=77";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=78";
+import { renderBase, initBase } from "./base.js?v=78";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=78";
+import { makeKeys, fetchSync } from "./sync.js?v=78";
+import { REIHEN } from "./reihen.js?v=78";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=78";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -378,7 +378,7 @@ function render(){
   $("#msg").textContent = "[System] " + m;
 
   renderSeason();
-  renderBase({state, find, num, blocks, season, esc, $, deko: D.inv.deko, bskin: D.equip.bskin || "", coc: cocFortInfo()});
+  renderBase({state, find, num, blocks, season, esc, $, deko: D.inv.deko, bskin: D.equip.bskin || "", coc: cocFortInfo(), kino: {neu: (D.kinoNew || []).length, lauft: kinoList().filter(x => x.kino <= todayIso).length}});
   renderPath();
   renderEntry();
   renderPlan();
@@ -1418,6 +1418,9 @@ function doImp(ac, R){
   cocApplyExport(ac, R); cocUi = null; save(null);
   offerUndo(`${ac.name}: ${R.bau.length} Bauarbeiter${R.lab ? ", Labor" : ""}${R.pet ? ", Tierhaus" : ""} übernommen${age > 30 ? ` (Export ${fmtLeft(age * 60000)} alt)` : ""}`, snap);
 }
+const openKino = () => { layOpen("lib:0", true); save(null); libCat = "film"; libOpen = null; renderLib(); $("#libKino").scrollIntoView({behavior: "smooth", block: "start"}); };
+$("#village").addEventListener("click", e => { if (e.target.closest(".kinob")) openKino(); });
+$("#village").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest(".kinob")) { e.preventDefault(); openKino(); } });
 $("#village").addEventListener("click", e => { if (e.target.closest(".cocb")) { layOpen("cocsec:0", true); save(null); renderCoc(); $("#cocsec").scrollIntoView({behavior: "smooth", block: "start"}); } });
 $("#village").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest(".cocb")) { e.preventDefault(); layOpen("cocsec:0", true); save(null); renderCoc(); $("#cocsec").scrollIntoView({behavior: "smooth", block: "start"}); } });
 $("#cocBody").addEventListener("click", e => {
@@ -2746,7 +2749,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "77";
+const VERSION = "78";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();

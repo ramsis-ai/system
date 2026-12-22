@@ -1,7 +1,23 @@
 // Basis (isometrisches Dorf). Übernommen aus dem Artefakt „System Statusfenster“ (Basis v3).
 let ctx = null;
-let state, find, num, blocks, season, esc, $, deko = [], bskin = "", coc = null;
-const use = c => { ctx = c; ({state, find, num, blocks, season, esc, $} = c); deko = c.deko || []; bskin = c.bskin || ""; coc = c.coc || null; };
+let state, find, num, blocks, season, esc, $, deko = [], bskin = "", coc = null, kino = null;
+const use = c => { ctx = c; ({state, find, num, blocks, season, esc, $} = c); deko = c.deko || []; bskin = c.bskin || ""; coc = c.coc || null; kino = c.kino || null; };
+// Kino: öffnet die Kino-Leiste der Bibliothek; gelb = neue Kinostarts zum Durchsehen, grün = Filme deiner Liste laufen gerade
+function kinoHouse(x, y, c){
+  const pill = (cx, t, col) => { const w = 22 + t.length * 11; return `<g><rect x="${cx-w/2}" y="${y-104}" width="${w}" height="32" rx="16" fill="${col}" stroke="#fff" stroke-width="2"/><text x="${cx}" y="${y-81}" text-anchor="middle" font-size="22" font-weight="700" fill="#fff" font-family="Rajdhani,sans-serif">${t}</text></g>`; };
+  return `<g class="kinob" role="button" tabindex="0" aria-label="Kino: neue Filme ansehen" style="cursor:pointer">
+    <ellipse cx="${x+4}" cy="${y+6}" rx="58" ry="24" fill="#00000055"/>
+    <path d="M${x-48},${y} L${x},${y+24} L${x+48},${y} L${x},${y-24} Z" fill="#3a2a3e"/>
+    <path d="M${x-44},${y-4} L${x-44},${y-50} L${x},${y-28} L${x},${y+18} Z" fill="#7a2a3a"/><path d="M${x+44},${y-4} L${x+44},${y-50} L${x},${y-28} L${x},${y+18} Z" fill="#5a1d2b"/>
+    <path d="M${x-44},${y-50} L${x},${y-72} L${x+44},${y-50} L${x},${y-28} Z" fill="#2a1a22"/>
+    <path d="M${x-40},${y-46} L${x-2},${y-27} L${x-2},${y-12} L${x-40},${y-31} Z" fill="#ffd166"/><text x="${x-21}" y="${y-26}" text-anchor="middle" font-size="11" font-weight="700" fill="#7a2a3a" font-family="Rajdhani,sans-serif" transform="skewY(26.5) translate(0,${-(x-21)*0.5})">KINO</text>
+    ${[0,1,2,3,4].map(k => `<circle class="flick" cx="${x-38+k*8}" cy="${y-49+k*4}" r="1.8" fill="#fff6c8"/>`).join("")}
+    <rect x="${x+12}" y="${y-18}" width="16" height="20" rx="2" fill="#1d1013" transform="skewY(-26.5) translate(0,${(x+20)*0.5})"/>
+    <path d="M${x-30},${y+2} l6,-14 h10 l6,14 Z" fill="#fff" stroke="#c0392b" stroke-width="1.5"/><circle cx="${x-25}" cy="${y-14}" r="4" fill="#fff6c8"/><circle cx="${x-19}" cy="${y-15}" r="4" fill="#fff6c8"/><circle cx="${x-22}" cy="${y-18}" r="4" fill="#fff6c8"/>
+    ${c.neu ? pill(x - 30, "🎬 " + c.neu, "#d4a017") : ""}${c.lauft ? pill(x + 34, "▶ " + c.lauft, "#2f8f5a") : ""}
+    <text x="${x}" y="${y+44}" text-anchor="middle" font-size="13" font-weight="700" fill="#ffe3a8" stroke="#1a0d08" stroke-width="3" paint-order="stroke" font-family="Rajdhani,sans-serif">Kino</text>
+  </g>`;
+}
 // Kriegsfestung: öffnet die Clash-Zentrale, Abzeichen = freie Timer + offene Angriffe, leuchtet bei Kampf-/CWL-Tag oder wenn etwas frei ist
 function cocFort(x, y, c){
   const n = c.n || 0, hot = c.hot;
@@ -305,11 +321,13 @@ export function renderBase(c){
   const nowL = {};
   const dk = deko.slice(0, DEKO_SPOTS.length).map((n, k) => ({dk: n, ij: DEKO_SPOTS[k]}));
   const fort = coc && free.length ? [{coc: 1, ij: free.pop()}] : [];
+  if (kino && free.length) fort.push({kino: 1, ij: free.shift()});
   const items = [...bs, ...free.map((f,k) => ({deco:k, ij:f})), ...dk, ...fort].sort((a,b) => (a.ij[0]+a.ij[1]) - (b.ij[0]+b.ij[1]) || a.ij[0]-b.ij[0]);
   let lbl = "", bub = "";
   items.forEach(b => {
     const [x,y] = P(b.ij[0], b.ij[1]);
     if (b.coc){ g += cocFort(x, y, coc); return; }
+    if (b.kino){ g += kinoHouse(x, y, kino); return; }
     if (b.dk){ g += `<g class="dk"><title>${esc(b.dk.replace(/^Deko:\s*/, ""))}</title>${dekoSprite(b.dk, x, y)}</g>`; return; }
     if (b.deco !== undefined){
       const kind = (b.ij[0]*3 + b.ij[1]) % 4;
