@@ -1,10 +1,15 @@
 // Basis (isometrisches Dorf). Übernommen aus dem Artefakt „System Statusfenster“ (Basis v3).
 let ctx = null;
-let state, find, num, blocks, season, esc, $, deko = [], bskin = "", coc = null, kino = null;
-const use = c => { ctx = c; ({state, find, num, blocks, season, esc, $} = c); deko = c.deko || []; bskin = c.bskin || ""; coc = c.coc || null; kino = c.kino || null; };
+let state, find, num, blocks, season, esc, $, deko = [], bskin = "", coc = null, kino = null, pet = "";
+const use = c => { ctx = c; ({state, find, num, blocks, season, esc, $} = c); deko = c.deko || []; bskin = c.bskin || ""; coc = c.coc || null; kino = c.kino || null; pet = c.pet || ""; };
+// Namensschild und Zähler für Kino und Kriegsfestung: liegen über Bäumen und Mauern, damit sie immer lesbar sind
+function tags(x, y, name, L, cls, aria){
+  const P = L.filter(p => p[0]).map(([t, col]) => ({t, col, w: 24 + [...t].length * 12})), W = P.reduce((a, p) => a + p.w + 6, -6); let cx = x - W / 2;
+  const nw = name.length * 9.2 + 24;
+  return `<g class="${cls}" style="cursor:pointer" aria-hidden="true">${P.map(p => { const o = `<rect x="${cx}" y="${y + 26}" width="${p.w}" height="32" rx="16" fill="${p.col}" stroke="#fff" stroke-width="2"/><text x="${cx + p.w / 2}" y="${y + 49}" text-anchor="middle" font-size="21" font-weight="700" fill="#fff" font-family="Rajdhani,sans-serif">${p.t}</text>`; cx += p.w + 6; return o; }).join("")}<g transform="translate(${x} ${y + (P.length ? 76 : 44)})"><rect x="${-nw / 2}" y="-14" width="${nw}" height="26" rx="13" fill="#0d1a2ee6" stroke="#5a6b80" stroke-width="1.5"/><text y="5" text-anchor="middle" class="pl">${name}</text></g></g>`;
+}
 // Kino: öffnet die Kino-Leiste der Bibliothek; gelb = neue Kinostarts zum Durchsehen, grün = Filme deiner Liste laufen gerade
 function kinoHouse(x, y, c){
-  const pill = (cx, t, col) => { const w = 22 + t.length * 11; return `<g><rect x="${cx-w/2}" y="${y-104}" width="${w}" height="32" rx="16" fill="${col}" stroke="#fff" stroke-width="2"/><text x="${cx}" y="${y-81}" text-anchor="middle" font-size="22" font-weight="700" fill="#fff" font-family="Rajdhani,sans-serif">${t}</text></g>`; };
   return `<g class="kinob" role="button" tabindex="0" aria-label="Kino: neue Filme ansehen" style="cursor:pointer">
     <ellipse cx="${x+4}" cy="${y+6}" rx="58" ry="24" fill="#00000055"/>
     <path d="M${x-48},${y} L${x},${y+24} L${x+48},${y} L${x},${y-24} Z" fill="#3a2a3e"/>
@@ -14,8 +19,6 @@ function kinoHouse(x, y, c){
     ${[0,1,2,3,4].map(k => `<circle class="flick" cx="${x-38+k*8}" cy="${y-49+k*4}" r="1.8" fill="#fff6c8"/>`).join("")}
     <rect x="${x+12}" y="${y-18}" width="16" height="20" rx="2" fill="#1d1013" transform="skewY(-26.5) translate(0,${(x+20)*0.5})"/>
     <path d="M${x-30},${y+2} l6,-14 h10 l6,14 Z" fill="#fff" stroke="#c0392b" stroke-width="1.5"/><circle cx="${x-25}" cy="${y-14}" r="4" fill="#fff6c8"/><circle cx="${x-19}" cy="${y-15}" r="4" fill="#fff6c8"/><circle cx="${x-22}" cy="${y-18}" r="4" fill="#fff6c8"/>
-    ${c.neu ? pill(x - 30, "🎬 " + c.neu, "#d4a017") : ""}${c.lauft ? pill(x + 34, "▶ " + c.lauft, "#2f8f5a") : ""}
-    <text x="${x}" y="${y+44}" text-anchor="middle" font-size="13" font-weight="700" fill="#ffe3a8" stroke="#1a0d08" stroke-width="3" paint-order="stroke" font-family="Rajdhani,sans-serif">Kino</text>
   </g>`;
 }
 // Kriegsfestung: öffnet die Clash-Zentrale, Abzeichen = freie Timer + offene Angriffe, leuchtet bei Kampf-/CWL-Tag oder wenn etwas frei ist
@@ -31,9 +34,6 @@ function cocFort(x, y, c){
     <rect x="${x-2}" y="${y-110}" width="4" height="62" fill="#3a2a1a"/>
     <path class="flag" d="M${x+2},${y-108} q16,5 30,0 l-5,10 l5,10 q-14,5 -30,0 Z" fill="#c0392b" stroke="#5a1a12" stroke-width="1"/>
     <path d="M${x+9},${y-101} l14,10 M${x+23},${y-101} l-14,10" stroke="#ffd166" stroke-width="2.4" stroke-linecap="round"/>
-    ${c.free ? (() => { const t = "⚒ " + c.free, w = 22 + t.length * 11; return `<g><rect x="${x-46-w/2}" y="${y-96}" width="${w}" height="32" rx="16" fill="#2f8f5a" stroke="#fff" stroke-width="2"/><text x="${x-46}" y="${y-73}" text-anchor="middle" font-size="22" font-weight="700" fill="#fff" font-family="Rajdhani,sans-serif">${t}</text></g>`; })() : ""}
-    ${c.atk ? (() => { const t = "⚔ " + Math.min(99, c.atk), w = 22 + t.length * 11; return `<g><rect x="${x+46-w/2}" y="${y-96}" width="${w}" height="32" rx="16" fill="#e84a3c" stroke="#fff" stroke-width="2"/><text x="${x+46}" y="${y-73}" text-anchor="middle" font-size="22" font-weight="700" fill="#fff" font-family="Rajdhani,sans-serif">${t}</text></g>`; })() : ""}
-    <text x="${x}" y="${y+44}" text-anchor="middle" font-size="13" font-weight="700" fill="#ffd9c9" stroke="#1a0d08" stroke-width="3" paint-order="stroke" font-family="Rajdhani,sans-serif">Kriegsfestung</text>
   </g>`;
 }
 // Deko aus Shop und Lootboxen: feste Plätze an den Wegrändern, in Kaufreihenfolge belegt (Rasterkoordinaten i, j)
@@ -326,8 +326,8 @@ export function renderBase(c){
   let lbl = "", bub = "";
   items.forEach(b => {
     const [x,y] = P(b.ij[0], b.ij[1]);
-    if (b.coc){ g += cocFort(x, y, coc); return; }
-    if (b.kino){ g += kinoHouse(x, y, kino); return; }
+    if (b.coc){ g += cocFort(x, y, coc); lbl += tags(x, y, "Kriegsfestung", [[coc.free ? "⚒ " + coc.free : "", "#2f8f5a"], [coc.atk ? "⚔ " + Math.min(99, coc.atk) : "", "#e84a3c"]], "cocb"); return; }
+    if (b.kino){ g += kinoHouse(x, y, kino); lbl += tags(x, y, "Kino", [[kino.neu ? "🎬 " + kino.neu : "", "#d4a017"], [kino.lauft ? "▶ " + kino.lauft : "", "#2f8f5a"]], "kinob"); return; }
     if (b.dk){ g += `<g class="dk"><title>${esc(b.dk.replace(/^Deko:\s*/, ""))}</title>${dekoSprite(b.dk, x, y)}</g>`; return; }
     if (b.deco !== undefined){
       const kind = (b.ij[0]*3 + b.ij[1]) % 4;
@@ -369,6 +369,8 @@ export function renderBase(c){
       g += `<g>${person(cols[(k*2+n)%5], n ? "#2c2c2c" : null)}<animateMotion dur="${dur}s" begin="${-(n*dur/2)}s" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;0.5;1" calcMode="linear" path="${d}"/></g>`;
     }
   });
+  // Dein Haustier läuft durchs Dorf (dreht am Wegende um)
+  if (pet){ const a = P(1.5, 3.4), b = P(1.5, -0.3); g += `<g><g transform="translate(0 0)"><g transform="scale(1)"><animateTransform attributeName="transform" type="scale" values="1 1;-1 1" keyTimes="0;0.5" calcMode="discrete" dur="38s" repeatCount="indefinite"/><g transform="scale(.42) translate(-50 -92)">${pet}</g></g></g><animateMotion dur="38s" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;0.5;1" calcMode="linear" path="M${a.map(v => v.toFixed(1)).join(",")} L${b.map(v => v.toFixed(1)).join(",")}"/></g>`; }
   g += wallRing(t, true);
   fore.forEach(o => { const p = P(o[0],o[1]); g += tr() < .5 ? pine(p[0],p[1],0.9+tr()*0.3) : tree(p[0],p[1],0.8+tr()*0.3,tr); });
   g += `<g class="birds"><path d="M0,0 q6,-6 12,0 q6,-6 12,0" fill="none" stroke="#1d2a3a" stroke-width="2"/><path d="M22,14 q5,-5 10,0 q5,-5 10,0" fill="none" stroke="#1d2a3a" stroke-width="2"/><path d="M-18,18 q5,-5 10,0 q5,-5 10,0" fill="none" stroke="#1d2a3a" stroke-width="2"/></g>`;

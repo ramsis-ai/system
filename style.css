@@ -564,9 +564,41 @@ h3.sq{font-size:17px;color:var(--ice);margin:16px 0 8px}
 #shop .si .pr{color:#ffd166}
 #shop .si:disabled{opacity:.45;cursor:default}
 #shop .si.own{border-color:#2f7d4f}
-#chrBox .pet,#chrBox .mount{position:absolute;bottom:8px;font-size:34px;filter:drop-shadow(0 0 8px #7fdcff88);pointer-events:none}
-#chrBox .pet{right:10px}
-#chrBox .mount{left:10px;font-size:40px}
+#chrBox .pet{position:absolute;right:4px;bottom:6px;width:34%;max-width:92px;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#chrBox .pet.fly{bottom:34%}
+#chrBox .pet svg{transform:scaleX(-1);overflow:visible;filter:drop-shadow(0 0 7px #7fdcff55)}
+#chrBox:has(.riding) .pet{width:27%}
+#chrBox:has(.riding) .pet.fly{bottom:auto;top:6px;right:auto;left:6px}#chrBox:has(.riding) .pet.fly svg{transform:none}
+#chrBox .pet:focus-visible{outline:2px solid var(--ice);border-radius:8px}
+#chrBox .pet.hop svg{animation:t-hop .5s ease-out 2}
+@keyframes t-hop{40%{translate:0 -14px;scale:1 1.06}70%{translate:0 0;scale:1.06 .94}}
+#chrBox .herz{position:absolute;top:10%;font-style:normal;font-size:16px;color:#ff7a9a;opacity:0;pointer-events:none;animation:t-herz 1.2s ease-out forwards}
+@keyframes t-herz{15%{opacity:1}100%{opacity:0;transform:translateY(-38px) scale(1.3)}}
+/* Tiere */
+.tier{display:block}#shop .si .ic .tier{width:46px;height:46px}#invGrid .ic .tier{width:44px;height:40px;margin:0 auto}
+.t-tail{animation:t-tail 3.4s ease-in-out infinite}@keyframes t-tail{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(9deg)}}
+.t-wag{animation:t-wag .45s ease-in-out infinite alternate}@keyframes t-wag{from{transform:rotate(-12deg)}to{transform:rotate(14deg)}}
+.t-breath{animation:t-breath 2.8s ease-in-out infinite}@keyframes t-breath{50%{transform:scale(1.02,1.03)}}
+.t-head{animation:t-head 5.5s ease-in-out infinite}@keyframes t-head{0%,55%,100%{transform:none}65%,80%{transform:rotate(-7deg)}88%{transform:rotate(4deg)}}
+.t-tilt{animation:t-tilt 6s ease-in-out infinite}@keyframes t-tilt{0%,40%,100%{transform:none}50%,65%{transform:rotate(16deg)}78%,88%{transform:rotate(-12deg)}}
+.t-look{animation:t-look 6s ease-in-out infinite}@keyframes t-look{0%,20%,60%,100%{transform:none}30%,50%{transform:translateX(2.4px)}70%,85%{transform:translateX(-2.4px)}}
+.t-ear{animation:t-ear 4.3s ease-in-out infinite}@keyframes t-ear{0%,88%,96%,100%{transform:none}92%{transform:rotate(-12deg)}}
+.t-blink{animation:t-blink 4.6s linear infinite;transform-box:fill-box;transform-origin:50% 50%}@keyframes t-blink{0%,94%,100%{transform:none}97%{transform:scaleY(.08)}}
+.t-hover{animation:t-hover 2.6s ease-in-out infinite}@keyframes t-hover{50%{transform:translateY(-5px)}}
+.t-wingL{animation:t-wl .7s ease-in-out infinite alternate}@keyframes t-wl{from{transform:rotate(14deg)}to{transform:rotate(-16deg)}}
+.t-wingR{animation:t-wr .7s ease-in-out infinite alternate}@keyframes t-wr{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}
+.t-flap{animation:t-flap 2.4s ease-in-out infinite}@keyframes t-flap{50%{transform:rotate(-13deg) scaleY(.94)}}
+.t-flapB{animation:t-flapB 2.4s ease-in-out infinite}@keyframes t-flapB{50%{transform:rotate(12deg) scaleY(.94)}}
+.t-nod{animation:t-nod 4.2s ease-in-out infinite}@keyframes t-nod{0%,100%{transform:none}50%{transform:rotate(3.5deg)}}
+.t-stomp{animation:t-stomp 5s ease-in-out infinite}@keyframes t-stomp{0%,62%,86%,100%{transform:none}70%{transform:rotate(-13deg) translateY(-7px)}78%{transform:rotate(2deg)}}
+.t-paw{animation:t-stomp 6s ease-in-out infinite}
+.t-tongue{animation:t-tongue .5s ease-in-out infinite alternate}@keyframes t-tongue{to{transform:scaleY(1.25)}}
+.t-flame{animation:t-flame .8s ease-in-out infinite alternate}@keyframes t-flame{from{transform:scale(.92,.9) rotate(-5deg)}to{transform:scale(1.05,1.14) rotate(6deg)}}
+.t-glow{animation:t-glow 1.6s ease-in-out infinite alternate;opacity:.5}@keyframes t-glow{to{opacity:.2}}
+.t-puff{animation:t-puff 3s ease-out infinite;opacity:0}@keyframes t-puff{20%{opacity:.8}100%{opacity:0;transform:translateY(-26px)}}
+.t-fire{animation:t-fire 5s linear infinite;opacity:0}@keyframes t-fire{0%,70%,92%,100%{opacity:0;transform:scale(.3)}75%{opacity:1;transform:scale(1.15)}82%{opacity:1;transform:scale(.95)}88%{opacity:.8;transform:scale(1.2)}}
+.chr .ride{animation:ride 3.6s ease-in-out infinite;transform-origin:146px 268px}@keyframes ride{50%{transform:translateY(-1.5px) scaleY(1.006)}}
+.tier.still *{animation:none!important}.tier.still .t-puff,.tier.still .t-fire{opacity:0}
 
 /* Wunschliste */
 #wishKonto{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin:0 0 10px;padding:10px;background:#0b1a33;border:1px solid #6b4b0e;border-radius:6px}
@@ -828,3 +860,7 @@ body.dragmode .drg{cursor:grabbing}
 .cpg{margin-top:10px}.cpg summary{cursor:pointer;font-size:14px;padding:6px 0}
 .cpi{display:flex;gap:10px;align-items:flex-start;padding:7px 0;font-size:13px;border-top:1px solid rgba(127,220,255,.12)}
 .cpi input{flex:none;width:20px;height:20px;margin:0}.cpi span{overflow-wrap:anywhere}
+.bst{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px;font-size:12.5px;color:#d8a8ff}.bst span{border:1px solid #7a4bb0;border-radius:12px;padding:2px 9px}
+#shop .si b{overflow-wrap:anywhere;hyphens:auto}
+.bst .rdy{border-color:#2f8f5a;color:#7fe3a8}
+.hlp{margin-top:10px;padding-top:8px;border-top:1px solid rgba(127,220,255,.15)}.hlp label{margin-left:10px;font-size:13px}.hlp input{width:62px;display:inline-block}

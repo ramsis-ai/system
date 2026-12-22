@@ -1,5 +1,7 @@
 // Charakter: Schattenjäger im Stil von Solo Leveling. Rüstung wächst mit dem Level, Skins für Umhang, Waffe und Aura.
 
+import { MOUNTS } from "./tiere.js?v=83";
+
 export const ARMOR = [
   {n: "Lederrüstung", from: 1, c: "#6b4a2e", d: "#4a3220", t: "#a87a4a"},
   {n: "Eisenrüstung", from: 5, c: "#6f7680", d: "#4a5059", t: "#c3c8cf"},
@@ -40,20 +42,22 @@ export function drawChar(level, equip){
   else if (W.kind === "long") weapon = blade(140, 164, 92, -12, W.c, W.glow, 6);
   else weapon = blade(140, 166, 60, -16, W.c, W.glow || "#7fdcff", 5);
   const hood = U.hood, q = Math.random().toString(36).slice(2, 7);
-  return `<svg viewBox="0 0 200 290" class="chr" role="img" aria-label="Dein Charakter mit ${A.n}">
+  const M = MOUNTS[equip.mount], VB = M ? "0 0 300 290" : "0 0 200 290";
+  return `<svg viewBox="${VB}" class="chr${M ? " riding" : ""}" role="img" aria-label="Dein Charakter mit ${A.n}${M ? " auf " + M.n : ""}">
 <defs>
   <radialGradient id="auraG${q}" cx="50%" cy="55%" r="50%"><stop offset="0" stop-color="${Au}" stop-opacity=".55"/><stop offset=".55" stop-color="${Au}" stop-opacity=".18"/><stop offset="1" stop-color="${Au}" stop-opacity="0"/></radialGradient>
   <linearGradient id="armG${q}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${A.d}"/><stop offset=".5" stop-color="${A.c}"/><stop offset="1" stop-color="${A.d}"/></linearGradient>
   <linearGradient id="capeG${q}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${U.c}"/><stop offset="1" stop-color="${U.d}"/></linearGradient>
 </defs>
-<ellipse class="aura" cx="100" cy="160" rx="95" ry="135" fill="url(#auraG${q})"/>
+${M ? `<ellipse cx="146" cy="269" rx="104" ry="10" fill="#00000088"/>` : ""}<g${M ? ' transform="translate(42 0)"' : ""}><ellipse class="aura" cx="100" cy="160" rx="95" ry="135" fill="url(#auraG${q})"/>
 ${[0,1,2,3,4,5].map(k => `<circle class="mote" style="animation-delay:${k * 0.7}s" cx="${40 + k * 24}" cy="${250 - (k % 3) * 30}" r="${1.6 + (k % 2)}" fill="${Au}"/>`).join("")}
-<ellipse cx="100" cy="272" rx="52" ry="9" fill="#00000088"/>
-<g class="body">
-  <path class="cape" d="M70,96 Q60,180 52,262 Q76,252 100,266 Q124,252 148,262 Q140,180 130,96 Z" fill="url(#capeG${q})"/>
+${M ? "" : `<ellipse cx="100" cy="272" rx="52" ry="9" fill="#00000088"/>`}</g>
+${M ? `<g class="ride">${M.back()}<g transform="translate(58 14) scale(.84)">` : ""}<g class="body">
+  ${M ? `<path class="cape" d="M70,96 Q52,140 20,176 Q34,184 44,196 Q70,186 100,186 L130,96 Z" fill="url(#capeG${q})"/>${U.trim ? `<path class="cape" d="M20,176 Q34,184 44,196 Q70,186 100,186" stroke="${U.trim}" stroke-width="3" fill="none"/>` : ""}</g></g>${M.front()}<g transform="translate(58 14) scale(.84)"><g class="body">` : `<path class="cape" d="M70,96 Q60,180 52,262 Q76,252 100,266 Q124,252 148,262 Q140,180 130,96 Z" fill="url(#capeG${q})"/>
   ${U.trim ? `<path class="cape" d="M52,262 Q76,252 100,266 Q124,252 148,262" stroke="${U.trim}" stroke-width="3" fill="none"/>` : ""}
   <path d="M84,172 L80,246 L94,246 L99,176 Z" fill="#1b2230"/><path d="M116,172 L120,246 L106,246 L101,176 Z" fill="#161c28"/>
-  <path d="M76,244 h20 v14 h-24 Z" fill="${A.d}"/><path d="M104,244 h20 l4,14 h-24 Z" fill="${A.d}"/>
+  <path d="M76,244 h20 v14 h-24 Z" fill="${A.d}"/><path d="M104,244 h20 l4,14 h-24 Z" fill="${A.d}"/>`}
+  ${M ? `<path d="M88,170 L122,172 Q134,204 130,232 L112,232 Q112,206 92,186 Z" fill="#1b2230" stroke="#0a0e16" stroke-width="1.5"/><path d="M110,228 h22 l12,16 q0,5 -6,5 h-28 Z" fill="${A.d}" stroke="${A.t}" stroke-width="1.5"/>` : ""}
   <path d="M66,100 Q100,88 134,100 L126,176 L74,176 Z" fill="url(#armG${q})" stroke="${A.t}" stroke-width="1.5"/>
   <path d="M100,98 L100,170 M80,122 Q100,132 120,122 M78,146 Q100,154 122,146" stroke="${A.t}" stroke-width="1.6" fill="none" opacity=".8"/>
   <rect x="72" y="166" width="56" height="9" rx="2" fill="${A.d}" stroke="${A.t}" stroke-width="1.2"/><rect x="95" y="165" width="10" height="11" rx="2" fill="${A.t}"/>
@@ -67,6 +71,6 @@ ${[0,1,2,3,4,5].map(k => `<circle class="mote" style="animation-delay:${k * 0.7}
          : `<path d="M80,64 Q78,40 100,40 Q124,40 121,66 Q116,52 104,54 Q96,47 88,56 Q84,60 80,64 Z" fill="#14161c"/><path d="M80,64 Q76,58 84,50" stroke="#14161c" stroke-width="5" fill="none"/>`}
   <g class="eyes"><ellipse cx="92" cy="70" rx="3.2" ry="2.2" fill="${eye}"/><ellipse cx="108" cy="70" rx="3.2" ry="2.2" fill="${eye}"/><ellipse cx="92" cy="70" rx="7" ry="4" fill="${eye}" opacity=".35"/><ellipse cx="108" cy="70" rx="7" ry="4" fill="${eye}" opacity=".35"/></g>
   <path d="M95,82 Q100,84 105,82" stroke="#8a5a40" stroke-width="1.5" fill="none"/>
-</g>
+</g>${M ? "</g></g>" : ""}
 </svg>`;
 }

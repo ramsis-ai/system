@@ -2,13 +2,14 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=82";
-import { renderBase, initBase } from "./base.js?v=82";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=82";
-import { makeKeys, fetchSync } from "./sync.js?v=82";
-import { merge3, eq as sameData, dedupe, compareCopy, profileOf } from "./merge.js?v=82";
-import { REIHEN } from "./reihen.js?v=82";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=82";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=83";
+import { renderBase, initBase } from "./base.js?v=83";
+import { PETS, petSvg, mountSvg } from "./tiere.js?v=83";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=83";
+import { makeKeys, fetchSync } from "./sync.js?v=83";
+import { merge3, eq as sameData, dedupe, compareCopy, profileOf } from "./merge.js?v=83";
+import { REIHEN } from "./reihen.js?v=83";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=83";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -327,7 +328,7 @@ function renderSeason(){
   $("#pvBtn").textContent = state.preview ? "Vorschau beenden" : "Vorschau: Erwachen ansehen";
   const key = "sys_awake_" + (2026 + s.n);
   let seen = false; try { seen = !!localStorage.getItem(key); } catch(e) {}
-  if (s.real && !$("#awake").classList.contains("on") && (!seen || !(D.relics || []).some(r => r.year === 2026 + s.n))) showAwake(s, key);
+  if (s.real && loaded && serverSeen && !$("#awake").classList.contains("on") && (!seen || !(D.relics || []).some(r => r.year === 2026 + s.n))) showAwake(s, key);
   return s;
 }
 // Relikte: dauerhafte Boni, je Erwachen eins wählbar
@@ -355,7 +356,7 @@ function showAwake(s, key){
   });
   $("#awake").classList.add("on");
   ok.onclick = () => {
-    if (key && !has && pick) { D.relics = [...(D.relics || []), {id: pick, year, from: todayIso}]; save(RELICS[pick][0] + " gewählt"); }
+    if (key && pick && !(D.relics || []).some(r => r.year === year)) { D.relics = [...(D.relics || []), {id: pick, year, from: todayIso}]; save(RELICS[pick][0] + " gewählt"); }
     $("#awake").classList.remove("on");
     if (key && (has || pick)) { try { localStorage.setItem(key, "1"); } catch(e) {} }
   };
@@ -473,7 +474,7 @@ function render(){
   $("#msg").textContent = "[System] " + m;
 
   renderSeason();
-  renderBase({state, find, num, blocks, season, esc, $, deko: D.inv.deko, bskin: D.equip.bskin || "", coc: cocFortInfo(), kino: {neu: (D.kinoNew || []).length, lauft: kinoList().filter(x => x.kino <= todayIso).length}});
+  renderBase({pet: PETS[D.equip.pet] ? PETS[D.equip.pet].draw() : "", state, find, num, blocks, season, esc, $, deko: D.inv.deko, bskin: D.equip.bskin || "", coc: cocFortInfo(), kino: {neu: (D.kinoNew || []).length, lauft: kinoList().filter(x => x.kino <= todayIso).length}});
   renderPath();
   renderEntry();
   renderPlan();
@@ -1441,6 +1442,27 @@ function parseDur(s){
   return Math.round(min);
 }
 const fmtLeft = ms => { const m = Math.max(0, Math.round(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mm = m % 60; return d ? `${d}T ${h}h` : h ? `${h}h ${mm}m` : `${mm}m`; };
+// Tränke: 1 Stunde lang arbeiten Bauarbeiter 10x, Labor und Tierhaus 24x so schnell. Mehrere Tränke verlängern die Dauer, nicht das Tempo.
+const TRANK = {bau: [10, "Bauarbeitertrank", "⚒️", [0, 1, 2, 3, 4, 5]], lab: [24, "Forschungstrank", "🧪", [6]], pet: [24, "Haustiertrank", "🐾", [7]]}, STD = 36e5;
+const slotTy = i => i < 6 ? "bau" : i === 6 ? "lab" : "pet";
+const boostW = (ac, ty, now) => Math.max(0, ((ac.boost || {})[ty] || 0) - now);           // restliche Trankzeit
+// Helfer (Bauarbeiter-Gehilfe, Laborassistent): 1 Stunde pro Einsatz, jedes Level nimmt 1 Stunde zusätzlich vom Timer. Tränke wirken nicht auf sie, beides addiert sich.
+const HELFER = {bau: ["Gehilfe", "👷"], lab: ["Laborassistent", "🧑‍🔬"]}, HELP_CD = 23 * STD;
+// Tempo eines Platzes zum Zeitpunkt t; Abschnitte bis zum Ende von Trank bzw. Helfer
+const speedAt = (ac, i, t) => { const ty = slotTy(i), h = ((ac.builders || [])[i] || {}).help; return (t < ((ac.boost || {})[ty] || 0) ? TRANK[ty][0] : 1) + (h && t < h.until ? h.lv : 0); };
+const cuts = (ac, i, now) => [(ac.boost || {})[slotTy(i)] || 0, (((ac.builders || [])[i] || {}).help || {}).until || 0].filter(x => x > now).sort((a, b) => a - b);
+function endAt(ac, i, now, work){ let t = now; for (const c of cuts(ac, i, now)) { const v = speedAt(ac, i, t), w = (c - t) * v; if (work <= w) return Math.round(t + work / v); work -= w; t = c; } return Math.round(t + work); }
+function workOf(ac, i, now, end){ let t = now, work = 0; for (const c of [...cuts(ac, i, now), Infinity]) { const e = Math.min(c, end); if (e > t) { work += (e - t) * speedAt(ac, i, t); t = e; } } return work; }
+function useTrank(ac, ty){
+  const now = cocNow(), S = cocSlots(ac), run = TRANK[ty][3].filter(i => S[i].end > now), work = run.map(i => workOf(ac, i, now, S[i].end)); let best = 0;
+  (ac.boost = ac.boost || {})[ty] = now + boostW(ac, ty, now) + STD;
+  run.forEach((i, k) => { const e = endAt(ac, i, now, work[k]); best = Math.max(best, S[i].end - e); S[i].end = e; }); return {n: run.length, best};
+}
+function useHelp(ac, i){
+  const now = cocNow(), ty = slotTy(i), b = cocSlots(ac)[i], work = workOf(ac, i, now, b.end), old = b.end;
+  b.help = {until: now + STD, lv: (ac.helpLv || {})[ty] || 1}; b.end = endAt(ac, i, now, work); (ac.helpAt = ac.helpAt || {})[ty] = now; return old - b.end;
+}
+const helpReady = (ac, ty) => ((ac.helpAt || {})[ty] || 0) + HELP_CD;
 function cocIcs(ac, i){
   const b = ac.builders[i], end = new Date(b.end), z = d => d.toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
   const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//System Statusfenster//DE", "BEGIN:VEVENT", "UID:" + ac.id + "-" + i + "-" + b.end + "@system", "DTSTAMP:" + z(new Date()), "DTSTART:" + z(end), "DTEND:" + z(new Date(b.end + 15 * 60000)),
@@ -1475,7 +1497,7 @@ function cocParseExport(txt){
 }
 function cocApplyExport(ac, R){
   const S = cocSlots(ac);
-  const fill = (b, v) => { b.end = v ? v.end : 0; b.what = v ? v.what : ""; b.dur = v ? v.dur : 0; if (v) b.maxed = false; };
+  const fill = (b, v) => { if (!v || (b.help && (b.what !== v.what || b.help.until <= R.at))) delete b.help; b.end = v ? endAt(ac, S.indexOf(b), R.at, v.end - R.at) : 0; b.what = v ? v.what : ""; b.dur = v ? v.dur : 0; if (v) b.maxed = false; };
   const lanes = S.slice(0, 6).map((b, i) => i); let k = 0;
   lanes.forEach(i => { if (S[i].maxed && !R.bau[k]) return; fill(S[i], R.bau[k++] || null); });
   if (R.lab || !S[6].maxed) fill(S[6], R.lab); if (R.pet || !S[7].maxed) fill(S[7], R.pet);
@@ -1530,10 +1552,12 @@ function renderCoc(){
         <div class="trb"><input class="in" id="cocDur" placeholder="Dauer, z. B. 3T 4h" style="max-width:140px"><input class="in" id="cocWhat" placeholder="Was? (optional)" value="${busy ? esc(b.what || "") : ""}" style="max-width:160px"></div>
         <div class="trb"><button class="btn sm main" data-cocstart="1">${busy ? "Neu setzen" : "Upgrade starten"}</button>${busy ? `<button class="btn sm" data-cocics="1">📅 Erinnern</button><button class="btn sm" data-cocfree="1">Jetzt frei</button>` : ""}<button class="btn sm" data-cocmax="1">${b.maxed ? "Nicht mehr maxed" : "✓ Maxed"}</button><button class="btn sm" data-cocx="1">Schließen</button></div></div>`;
     }
-    const plan = m.bau ? planHtml(ac) : "";
+    if (cocUi && cocUi.tr === ac.id) ed = `<div class="cbed"><b>Tränke und Helfer</b><small class="pnote">Wirken 1 Stunde ab jetzt. Die Fertig-Zeiten werden sofort neu berechnet. Tippe erst, wenn du sie im Spiel einsetzt.</small><div class="trb">${Object.entries(TRANK).map(([ty, [f, l, ic]]) => `<button class="btn sm main" data-coctrok="${ac.id}:${ty}">${ic} ${l} (${f}x)</button>`).join("")}</div>${Object.entries(HELFER).map(([ty, [l, ic]]) => { const lv = (ac.helpLv || {})[ty] || "", rdy = helpReady(ac, ty), run = TRANK[ty][3].filter(i => ac.builders[i] && ac.builders[i].end > now); return `<div class="hlp"><b>${ic} ${l}</b><label>Level <input class="in" type="number" inputmode="numeric" min="1" max="20" value="${lv}" data-hlv="${ac.id}:${ty}"></label><small class="pnote">${lv ? `nimmt ${lv} Std. zusätzlich vom Timer · ${rdy > now ? "wieder bereit " + fmtAt(rdy) : "bereit"}` : "Level einmal eintragen"}</small><div class="trb">${run.map(i => `<button class="btn sm" data-cochelp="${ac.id}:${i}">${COC_SLOTS[i]}${ac.builders[i].what ? " " + esc(ac.builders[i].what.slice(0, 18)) : ""} · ${fmtLeft(ac.builders[i].end - now)}</button>`).join("") || `<small class="pnote">Gerade läuft hier nichts.</small>`}</div></div>`; }).join("")}<div class="trb"><button class="btn sm" data-cocx="1">Schließen</button></div></div>`;
+    const bst = m.bau ? Object.entries(TRANK).filter(([ty]) => boostW(ac, ty, now)).map(([ty, [f, l]]) => `<span>⚗️ ${l} (${f}x) noch ${fmtLeft(boostW(ac, ty, now))}</span>`).join("") + Object.entries(HELFER).map(([ty, [l, ic]]) => { if (!(ac.helpLv || {})[ty]) return ""; const run = TRANK[ty][3].filter(i => ac.builders[i] && ac.builders[i].end > now), a = run.find(i => (ac.builders[i].help || {}).until > now); return a !== undefined ? `<span>${ic} ${l} an ${COC_SLOTS[a]} noch ${fmtLeft(ac.builders[a].help.until - now)}</span>` : run.length && helpReady(ac, ty) <= now ? `<span class="rdy">${ic} ${l} bereit</span>` : ""; }).join("") : "";
+    const plan = (bst ? `<div class="bst">${bst}</div>` : "") + (m.bau ? planHtml(ac) : "");
     const lgAsk = m.rank && ac.league && ac.lgWk !== P.wk && ac.lgSince && ac.lgSince < P.wk ? `<div class="lgask"><span>Liga-Woche vorbei (${lgName(ac.league)}):</span><button class="btn sm" data-coclg="${ac.id}:1">▲ Aufgestiegen</button><button class="btn sm" data-coclg="${ac.id}:0">= Geblieben</button><button class="btn sm" data-coclg="${ac.id}:-1">▼ Abgestiegen</button></div>` : "";
     const chips = its.map(it => { if (it.pre) return `<span class="cc pre">🏰 ${esc(it.l)} <small>${esc(it.unit)}</small></span>`; const v = cocGet(ac.id, it.k), done = v >= it.n; return `<button type="button" class="cc${done ? " on" : ""}" data-cocc="${ac.id}|${it.k}|${it.n}|${it.pts ? 1 : 0}">${done ? "✓ " : ""}${esc(it.l)} <span>${it.pts ? `${v}/${it.n}` : it.n > 1 ? `${v}/${it.n}` : done ? "" : "offen"}</span><small>${esc(it.unit)}</small></button>`; }).join("");
-    return `<div class="cac"><div class="cah"><b>${esc(ac.name)}</b>${m.bau ? `<button class="x" data-cocexp="${ac.id}" title="Datenexport aus dem Spiel einfügen">📋</button>` : ""}<span class="cat">${m.ck ? `<button class="x${ac.inCk === false ? " off" : ""}" data-coctog="${ac.id}:inCk" title="Ist der Account im aktuellen Clankrieg?">CK ${ac.inCk === false ? "–" : "✓"}</button>` : ""}${m.cwl ? `<button class="x${ac.inCwl === false ? " off" : ""}" data-coctog="${ac.id}:inCwl" title="Ist der Account in der CWL?">CWL ${ac.inCwl === false ? "–" : "✓"}</button>` : ""}</span>${m.rank ? `<button class="x" data-cocrank="${ac.id}" title="Liga und Angriffe einstellen">${ac.league ? lgName(ac.league) + " · " : "Liga: "}${ac.rankN || 8}/${ac.rankDay ? "Tag" : "Wo"} ✏️</button>` : ""}</div>${bau}${ed}${plan}${lgAsk}<div class="ccs">${chips || `<small class="pnote">Heute nichts offen.</small>`}</div></div>`;
+    return `<div class="cac"><div class="cah"><b>${esc(ac.name)}</b>${m.bau ? `<button class="x" data-cocexp="${ac.id}" title="Datenexport aus dem Spiel einfügen">📋</button><button class="x" data-coctr="${ac.id}" title="Trank oder Helfer einsetzen">⚗️</button>` : ""}<span class="cat">${m.ck ? `<button class="x${ac.inCk === false ? " off" : ""}" data-coctog="${ac.id}:inCk" title="Ist der Account im aktuellen Clankrieg?">CK ${ac.inCk === false ? "–" : "✓"}</button>` : ""}${m.cwl ? `<button class="x${ac.inCwl === false ? " off" : ""}" data-coctog="${ac.id}:inCwl" title="Ist der Account in der CWL?">CWL ${ac.inCwl === false ? "–" : "✓"}</button>` : ""}</span>${m.rank ? `<button class="x" data-cocrank="${ac.id}" title="Liga und Angriffe einstellen">${ac.league ? lgName(ac.league) + " · " : "Liga: "}${ac.rankN || 8}/${ac.rankDay ? "Tag" : "Wo"} ✏️</button>` : ""}</div>${bau}${ed}${plan}${lgAsk}<div class="ccs">${chips || `<small class="pnote">Heute nichts offen.</small>`}</div></div>`;
   }).join("");
   const evs = (C.events || []).filter(e => e.end >= todayIso);
   $("#cocBody").innerHTML = P2 + body + `<div class="cocfoot"><div class="trb">${!P.cwl ? `<button class="btn sm" data-cocwar="ck">⚔️ ${P.ck.set ? "Kampftag ändern" : "Kampftag starten"}</button>` : ""}${P.cwl || P.cw.soon || +todayIso.slice(8) <= 12 || +todayIso.slice(8) >= 29 ? `<button class="btn sm" data-cocwar="cwl">🏆 ${P.cwl || P.cw.soon ? "CWL ändern" : "CWL starten"}</button>` : ""}<button class="btn sm" data-cocev="1">+ Event</button><button class="btn sm" data-cocset="1">Accounts</button></div>
@@ -1559,6 +1583,7 @@ $("#village").addEventListener("click", e => { if (e.target.closest(".kinob")) o
 $("#village").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest(".kinob")) { e.preventDefault(); openKino(); } });
 $("#village").addEventListener("click", e => { if (e.target.closest(".cocb")) { layOpen("cocsec:0", true); save(null); renderCoc(); $("#cocsec").scrollIntoView({behavior: "smooth", block: "start"}); } });
 $("#village").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest(".cocb")) { e.preventDefault(); layOpen("cocsec:0", true); save(null); renderCoc(); $("#cocsec").scrollIntoView({behavior: "smooth", block: "start"}); } });
+$("#cocBody").addEventListener("change", e => { const k = e.target.dataset.hlv; if (!k) return; const [id, ty] = k.split(":"), ac = D.coc.accts.find(a => a.id === id), v = Math.max(0, Math.min(20, parseInt(e.target.value) || 0)); (ac.helpLv = ac.helpLv || {})[ty] = v; save(`${HELFER[ty][0]}: Level ${v || "gelöscht"}`); });
 ["input", "change"].forEach(ev => $("#cocBody").addEventListener(ev, e => { if (e.target.id === "cocWarIn" || e.target.id === "cocWarM") warRel(); else if (e.target.id === "cocWarT") $("#cocWarIn").value = ""; }));
 $("#cocBody").addEventListener("click", e => {
   const b = e.target.closest("button, [data-cocevdel]"); if (!b) return;
@@ -1582,15 +1607,27 @@ $("#cocBody").addEventListener("click", e => {
     const snap = JSON.stringify(D);
     if (ds.cocfree) { const sn = slotName(cocUi.b); bl.end = 0; bl.what = ""; bl.dur = 0; cocUi = null; save(null); offerUndo(sn + " frei", snap); return; }
     const min = parseDur($("#cocDur").value); if (!min) { toast("Dauer z. B. als 3T 4h, 5h 30m oder 1:30"); return; }
-    bl.end = cocNow() + min * 60000; bl.dur = min; bl.what = $("#cocWhat").value.trim().slice(0, 40);
+    delete bl.help; bl.end = endAt(ac, cocUi.b, cocNow(), min * 60000); bl.dur = min; bl.what = $("#cocWhat").value.trim().slice(0, 40);
     if (cocUi.plan !== undefined && ac.plan && ac.plan[cocUi.plan]) { ac.plan.splice(cocUi.plan, 1); cocUi.plan = undefined; }
-    save(null); offerUndo(`${ac.name}: fertig in ${fmtLeft(min * 60000)}`, snap); renderCoc(); return;
+    save(null); offerUndo(`${ac.name}: fertig in ${fmtLeft(bl.end - cocNow())}`, snap); renderCoc(); return;
   }
   if (ds.cocc) {
     const [a, k, n, pts] = ds.cocc.split("|"), N = +n, v = cocGet(a, k), snap = JSON.stringify(D);
     if (+pts) { const r = prompt(`Clanspiele-Punkte (Ziel ${N}):`, v || ""); if (r === null) return; cocSet(a, k, Math.max(0, parseInt(r) || 0)); }
     else cocSet(a, k, v >= N ? 0 : v + 1);
     save(null); offerUndo(`${find(a).name}: ${k.split(":")[0] === "cg" && +pts ? cocGet(a, k) + " Punkte" : cocGet(a, k) >= N ? "erledigt" : cocGet(a, k) + "/" + N}`, snap); return;
+  }
+  if (ds.coctr) { cocUi = cocUi && cocUi.tr === ds.coctr ? null : {tr: ds.coctr}; renderCoc(); return; }
+  if (ds.coctrok) {
+    const [id, ty] = ds.coctrok.split(":"), ac = find(id), snap = JSON.stringify(D), r = useTrank(ac, ty);
+    if (!r.n) { Object.assign(D, JSON.parse(snap)); toast(ty === "bau" ? "Gerade baut kein Bauarbeiter." : ty === "lab" ? "Im Labor läuft gerade nichts." : "Im Tierhaus läuft gerade nichts."); return; }
+    cocUi = null; save(null); offerUndo(`${ac.name}: ${TRANK[ty][1]} wirkt, bis zu ${fmtLeft(r.best)} gespart`, snap); return;
+  }
+  if (ds.cochelp) {
+    const [id, i] = ds.cochelp.split(":"), ac = find(id), ty = slotTy(+i), rdy = helpReady(ac, ty);
+    if (!(ac.helpLv || {})[ty]) { toast("Trag zuerst das Level des Helfers ein."); return; }
+    if (rdy > cocNow() && !confirm(`${HELFER[ty][0]} ist laut App erst ab ${fmtAt(rdy)} wieder bereit. Trotzdem eintragen?`)) return;
+    const snap = JSON.stringify(D), g = useHelp(ac, +i); cocUi = null; save(null); offerUndo(`${ac.name}: ${HELFER[ty][0]} hilft, ${fmtLeft(g)} gespart`, snap); return;
   }
   if (ds.cocexp) {
     const ac = find(ds.cocexp);
@@ -2119,8 +2156,8 @@ function shopBlock(it){
 function renderShop(){
   $("#shopInfo").textContent = `✦ ${D.inv.essenz} · ◆ ${D.inv.seelen}`;
   const grps = [...new Set(SHOP.map(x => x.grp))];
-  $("#shop").innerHTML = grps.map(g => `<div class="sgrp"><h4>${g}</h4><div class="sgrid">${SHOP.filter(x => x.grp === g).map(it => { const bl = shopBlock(it), own = bl === "hast du"; return `<button type="button" class="si${own ? " own" : ""}" data-buy="${it.id}"${bl ? " disabled" : ""}><span class="ic">${it.ic}</span><b>${esc(it.n)}</b><small>${own ? "✓ hast du" : `<span class="pr">${it.p} ${CUR[it.cur]}</span>${bl ? " · " + esc(bl) : it.d ? " · " + esc(it.d) : ""}`}</small></button>`; }).join("")}</div></div>`).join("")
-    + `<p class="pnote">Echte Belohnungen (Filmabend, Gaming) gibt es nur aus Lootboxen, damit Essenz kein echtes Geld wird. Deko erscheint im Dorf, sobald Dorf-Deko gebaut ist.</p>`;
+  $("#shop").innerHTML = grps.map(g => `<div class="sgrp"><h4>${g}</h4><div class="sgrid">${SHOP.filter(x => x.grp === g).map(it => { const bl = shopBlock(it), own = bl === "hast du"; return `<button type="button" class="si${own ? " own" : ""}" data-buy="${it.id}"${bl ? " disabled" : ""}><span class="ic">${artOf(it)}</span><b>${esc(it.n)}</b><small>${own ? "✓ hast du" : `<span class="pr">${it.p} ${CUR[it.cur]}</span>${bl ? " · " + esc(bl) : it.d ? " · " + esc(it.d) : ""}`}</small></button>`; }).join("")}</div></div>`).join("")
+    + `<p class="pnote">Echte Belohnungen (Filmabend, Gaming) gibt es nur aus Lootboxen, damit Essenz kein echtes Geld wird. Deko erscheint im Dorf.</p>`;
 }
 $("#shop").addEventListener("click", e => {
   const b = e.target.closest("[data-buy]"); if (!b || b.disabled) return;
@@ -2163,8 +2200,7 @@ function renderLoot(){
   // Charakter
   const ex = state.extra, L = ex ? ex.level : 1, A = armorOf(L);
   for (const [k] of SLOTS) if (D.equip[k] && !D.inv.skins.includes(D.equip[k])) D.equip[k] = "";
-  const petOf = id => (SHOP.find(x => x.id === id) || {}).ic || "";
-  $("#chrBox").innerHTML = drawChar(L, D.equip) + (D.equip.mount ? `<span class="mount" aria-hidden="true">${petOf(D.equip.mount)}</span>` : "") + (D.equip.pet ? `<span class="pet" aria-hidden="true">${petOf(D.equip.pet)}</span>` : "");
+  $("#chrBox").innerHTML = drawChar(L, D.equip) + (PETS[D.equip.pet] ? `<button type="button" class="pet${PETS[D.equip.pet].fly ? " fly" : ""}" aria-label="${PETS[D.equip.pet].n} streicheln">${petSvg(D.equip.pet)}</button>` : "");
   const rank = RANKS[Math.min(5, Math.floor(L / 10))];
   $("#chrName").innerHTML = `<div class="nm">Ramsis</div><div class="tl">${esc(D.activeTitle || find(state.ch, "Gesamtlevel")[2] || "")}</div><div class="rk">Jäger Rang ${rank} · Level ${L}</div><div class="st">${STATS.map(([k, ab]) => `<span>${ab} <b>${esc(find(state.ch, k)[2] || "–")}</b></span>`).join("")}</div>`;
   $("#chrInfo").textContent = A.n;
@@ -2175,7 +2211,7 @@ function renderLoot(){
   tiles.push({ic: "✦", nm: "Essenz", ct: D.inv.essenz, r: "rare", act: ""});
   tiles.push({ic: "◆", nm: "Seelensteine", ct: D.inv.seelen, r: "epic", act: ""});
   D.inv.skins.forEach(n => { const si = skinInfo(n), eq = si.slot !== "sonst" ? D.equip[si.slot] === n : D.equip.bskin === n; tiles.push({ic: si.slot === "waffe" ? "🗡️" : si.slot === "aura" ? "🔥" : si.slot === "umhang" ? "🧥" : "🎭", nm: n.replace(/^[^:]*:\s*/, ""), r: rarityOf(n), act: `data-skin="${esc(n)}"`, eq}); });
-  D.inv.pets.forEach(id => { const it = SHOP.find(x => x.id === id); if (it) tiles.push({ic: it.ic, nm: it.n, r: "epic", act: `data-pet="${it.id}"`, eq: D.equip[it.kind] === it.id}); });
+  D.inv.pets.forEach(id => { const it = SHOP.find(x => x.id === id); if (it) tiles.push({ic: artOf(it), nm: it.n, r: "epic", act: `data-pet="${it.id}"`, eq: D.equip[it.kind] === it.id}); });
   const dk = {}; D.inv.deko.forEach(n => dk[n] = (dk[n] || 0) + 1);
   Object.entries(dk).forEach(([n, c]) => tiles.push({ic: "🏮", nm: n.replace(/^Deko:\s*/, ""), ct: c > 1 ? c : "", r: "common", act: `data-deko="1"`}));
   D.inv.rewards.filter(r => !r.used).forEach(r => tiles.push({ic: "🎁", nm: r.name, r: rarityOf(r.name), act: `data-redeem="${esc(r.id)}"`}));
@@ -2331,21 +2367,26 @@ const fullDay = d => { const as = (state.extra ? state.extra.log : []).filter(x 
 const countIn = (re, a, b) => (state.extra ? state.extra.log : []).filter(x => x.d >= a && x.d <= b && re.test(x.a)).reduce((s, x) => s + x.qty, 0);
 function eventList(){
   const ev = [], y = todayIso.slice(0, 4), m = todayIso.slice(0, 7);
-  const lastDay = addDays(addDays(m + "-01", 32).slice(0, 7) + "-01", -1);
+  // Ende des Jahres bzw. Monats: abgelaufene Events bleiben noch 7 Tage zum Abholen in der Liste
+  const calEv = (y, m) => {
+  const ev = [], lastDay = addDays(addDays(m + "-01", 32).slice(0, 7) + "-01", -1);
   ev.push({id: "winter" + y, ic: "🎄", name: "Winterfest", from: y + "-12-24", to: y + "-12-26", area: "diszi",
     desc: "An 2 der 3 Feiertage die Tagesquest komplett schaffen.", need: 2, have: (a, b) => { let n = 0; for (let d = a; d <= b; d = addDays(d, 1)) if (d <= todayIso && fullDay(d)) n++; return n; }, reward: {box: 1, essenz: 100}});
   ev.push({id: "wende" + y, ic: "🎆", name: "Jahreswende", from: y + "-12-29", to: (+y + 1) + "-01-01", area: "diszi",
     desc: "Jahresziele fürs neue Jahr festlegen und eintragen („Jahresziele festgelegt“).", need: 1, have: (a, b) => Math.max(countIn(/^Jahresziele festgelegt/, a, b), ((D.yg[+y + 1] || {}).goals || []).length ? 1 : 0), reward: {box: 1, title: "Visionär"}, act: "Jahresziele festgelegt"});
   ev.push({id: "finale" + m, ic: "💰", name: "Monatsfinale", from: addDays(lastDay, -2), to: lastDay, area: "finanz",
     desc: "Die letzten 3 Tage des Monats ohne Ausgabe.", need: 3, have: (a, b) => state.extra.days.filter(x => x.d >= a && x.d <= b && x.kons).length, reward: {essenz: 150}});
+  return ev; };
+  const pm = addDays(m + "-01", -1).slice(0, 7), ids = new Set();
+  [...calEv(pm.slice(0, 4), pm).filter(e => e.to >= addDays(todayIso, -7)), ...calEv(y, m)].forEach(e => { if (!ids.has(e.id)) { ids.add(e.id); ev.push(e); } });
   // Comeback: 7 Tage kein Training, startet automatisch und läuft 4 Tage
-  const lastTrain = (state.extra ? state.extra.log : []).filter(x => /^(Krafttraining|Ausdauertraining)/.test(x.a)).map(x => x.d).sort().pop();
+  const lastTrain = (state.extra ? state.extra.log : []).filter(x => /^(Krafttraining|Ausdauertraining|Sport gemacht)/.test(x.a)).map(x => x.d).sort().pop();
   const cbId = "comeback" + (lastTrain || "x");
   if (D.evDyn[cbId] || (lastTrain && lastTrain <= addDays(todayIso, -7))) {
     if (!D.evDyn[cbId] && loaded && serverSeen) { D.evDyn[cbId] = {from: todayIso, to: addDays(todayIso, 3)}; dqDirty = true; }
     const w = D.evDyn[cbId] || {from: todayIso, to: addDays(todayIso, 3)};
     ev.push({id: cbId, ic: "⚔️", name: "Rückkehr des Kriegers", from: w.from, to: w.to, area: "koerper",
-      desc: "Eine Woche ohne Training. Ein einziges Training (auch 10 Minuten) bringt dich zurück.", need: 1, have: (a, b) => countIn(/^(Krafttraining|Ausdauertraining)/, a, b), reward: {box: 1}});
+      desc: "Eine Woche ohne Training. Ein einziges Training (auch 10 Minuten) bringt dich zurück.", need: 1, have: (a, b) => countIn(/^(Krafttraining|Ausdauertraining|Sport gemacht)/, a, b), reward: {box: 1}});
   }
   // Momentum: 3 volle Tage in Folge
   let streak = 0; for (let d = todayIso; fullDay(d); d = addDays(d, -1)) streak++;
@@ -2612,6 +2653,16 @@ async function syncNow(manual){
 setInterval(() => { if (Date.now() - lastSync > 30 * 60000) syncNow(false); }, 60000);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Date.now() - lastSync > 10 * 60000) syncNow(false); });
 
+
+// Zeichnung statt Emoji für Haustiere und Reittiere (Shop, Inventar)
+function artOf(it){ return (it.kind === "pet" ? petSvg(it.id, true) : it.kind === "mount" ? mountSvg(it.id, true) : "") || it.ic; }
+// Haustier streicheln: hüpft, Herzen steigen auf
+$("#chrBox").addEventListener("click", e => {
+  const b = e.target.closest(".pet"); if (!b) return;
+  b.classList.remove("hop"); void b.offsetWidth; b.classList.add("hop");
+  for (let i = 0; i < 4; i++) { const h = document.createElement("i"); h.className = "herz"; h.textContent = "♥"; h.style.left = 15 + Math.random() * 70 + "%"; h.style.animationDelay = i * .12 + "s"; b.appendChild(h); setTimeout(() => h.remove(), 1700); }
+  const p = PETS[D.equip.pet]; if (p) toast(`${p.n} ${p.say}`);
+});
 
 // ---------- Bibliothek ----------
 const LIBCAT = {anime: ["Anime", "🍥", "Folge"], manga: ["Manga", "📕", "Kapitel"], serie: ["Serien", "📺", "Folge"], film: ["Filme", "🎬", ""], buch: ["Bücher", "📖", "Sitzung"], parfum: ["Parfums", "🧪", ""], spiel: ["Spiele", "🎲", "Partie"]};
@@ -2950,7 +3001,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "82";
+const VERSION = "83";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
