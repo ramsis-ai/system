@@ -10,3 +10,9 @@ und `gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC sdf.c -o sdf.so -l
 - `collage.py`: beschriftete 2x2-Übersicht.
 - `text.py ein.png aus.png "Titel" "Unterzeile"`: Beschriftung.
 - Kamera wie im Dorf: Blick aus (10,-10,9.3), Z oben, orthografisch. Für die App `szene(trans=True)` ohne `wiese()`.
+
+## Zeitalter 1, Wildnis (22.12.2026)
+- `kit.py`: gemeinsame Materialien und Bauteile. `wild.py <gebäude> <stufe 1-4> [Proben] [Breite] [t]`: alle 13 Gebäude, `t` = freigestellt mit Schatten. `wild.py dorf 4 56 1500`: ganzes Dorf. `fest_e.py`: Festung der Wildnis in Stufen.
+- `nacht.sh`: rendert alle 52 Stufen, die drei späteren Festungen und das Dorf (ca. 40 Min, macht nach Abbruch weiter). `boden.py wild|koenig|maschine|neon`: Böden.
+- Regel: Rathaus bestimmt das Zeitalter, das eigene Level die Ausbaustufe.
+- `../vorfuehrung`: antippbare Vorführseite. `aufstieg.js` ist das Animationsmodul für die App (stufe = Level-Aufstieg, sprung = Zeitalter-Sprung). Bilder entstehen mit `bilder.sh`, `film.py` macht Standbilder zum Prüfen.

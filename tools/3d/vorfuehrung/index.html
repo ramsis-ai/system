@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dorf-Aufstieg</title>
+<meta name="claude:search" content="Interaktive Vorschau für ein Aufbauspiel-Dorf: 13 Gebäude der Wildnis antippen und Level für Level ausbauen, mit Animationen für Level-Aufstieg und Zeitalter-Sprung. Bunter 3D-Look mit Holz, Knochen und Feuer, dazu Königreich, Maschinenzeit und Neonstadt. Ähnlich einem Dorf-Upgrade in einem Strategiespiel.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{--holz:#3a2114;--holz2:#5a3520;--gold:#ffc52e;--hell:#fff4dc;--licht:#ffb648;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#4f8f2c;color:var(--hell);font:600 16px/1.45 Nunito,system-ui,sans-serif;overflow:hidden}
+h1,.t,button b{font-family:"Lilita One",Nunito,sans-serif;font-weight:400}
+button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+</style></head><body>
+<style>
+main{height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) auto}
+.buehne{position:relative;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+.kopf{position:absolute;inset:12px 12px auto;display:flex;align-items:flex-start;gap:10px;pointer-events:none}
+.kopf>div{background:#24140bdd;border-radius:14px;padding:8px 14px 9px}
+h1{margin:0;font-size:26px;line-height:1.05}
+#epoche{color:var(--licht);font-weight:800;font-size:15px}
+.kopf button{pointer-events:auto;margin-left:auto;background:#24140bdd;border-radius:14px;min-height:44px;padding:0 14px;font-weight:800}
+#stern{position:absolute;left:50%;top:14%;translate:-50% 0;opacity:0;text-align:center;pointer-events:none;white-space:nowrap}
+#stern .t{font-size:clamp(44px,13vw,76px);line-height:1;color:var(--gold);-webkit-text-stroke:8px #3a1d08;paint-order:stroke fill}
+#stern.an{animation:stern 1.9s both}
+@keyframes stern{0%{opacity:0;scale:.2;rotate:-8deg}14%{opacity:1;scale:1.18;rotate:3deg}22%{scale:1;rotate:0deg}78%{opacity:1;translate:-50% 0}100%{opacity:0;translate:-50% -40px}}
+#fenster{position:absolute;inset:0 0 14px;display:grid;place-items:end center;pointer-events:none;visibility:hidden}
+#fenster>div{width:min(88%,430px);text-align:center;padding:12px 16px 12px;background:linear-gradient(#0a1230ee,#101a44ee);border:2px solid var(--licht);box-shadow:0 0 34px var(--licht),inset 0 0 26px #0008;clip-path:none}
+#fenster p{margin:0;font-weight:800}
+#fenster .t{font-size:clamp(34px,10vw,54px);line-height:1.05;margin:4px 0 6px;color:#fff;text-shadow:0 0 18px var(--licht)}
+#fenster.an{visibility:visible}
+#fenster.an>div{animation:auf 3.4s both}
+@keyframes auf{0%{opacity:0;transform:scaleY(.02)}9%{opacity:1;transform:scaleY(.02) scaleX(1)}18%{transform:scaleY(1.04)}22%{transform:none}86%{opacity:1;transform:none}100%{opacity:0;transform:scaleY(.02)}}
+@media(prefers-reduced-motion:reduce){#stern.an,#fenster.an>div{animation-duration:2.5s}}
+</style>
+<main>
+<section class="buehne" aria-label="Gebäude"><canvas id="c" role="img" aria-label="Das gewählte Gebäude in seiner aktuellen Stufe"></canvas>
+<div class="kopf"><div><h1 id="name">Rathaus</h1><span id="epoche">Wildnis, Level 1</span></div><button id="ton" aria-pressed="false">Ton an</button></div>
+<div id="stern" aria-live="polite"><div class="t"></div></div>
+<div id="fenster"><div><p>Neues Zeitalter</p><div class="t"></div><p id="ftext"></p></div></div>
+</section>
+<style>
+footer{background:var(--holz);border-top:4px solid #1f1008;padding:12px 0 max(12px,env(safe-area-inset-bottom))}
+.haupt{display:flex;gap:10px;padding:0 12px;max-width:640px;margin:auto}
+#hoch{flex:1;min-height:58px;border-radius:16px;background:linear-gradient(#ffd755,#f0a010);color:#3a1d04;box-shadow:0 5px 0 #a86400,inset 0 2px 0 #fff3b0;padding:6px 14px}
+#hoch b{display:block;font-size:22px;line-height:1.1}#hoch span{font-size:14px;font-weight:800;white-space:nowrap}
+#hoch:active{translate:0 4px;box-shadow:0 1px 0 #a86400}
+#hoch[disabled]{filter:saturate(.35) brightness(.85);cursor:default}
+#hoch.gross{background:linear-gradient(#9fe4ff,#3a8cff);color:#04163c;box-shadow:0 5px 0 #1c47a0,inset 0 2px 0 #fff}
+#neu{min-height:58px;border-radius:16px;background:var(--holz2);padding:0 14px;font-weight:800}
+.wahl{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding:14px 12px 2px;scrollbar-width:none}
+.wahl button{flex:none;width:84px;scroll-snap-align:center;background:var(--holz2);border-radius:14px;padding:2px 2px 6px;font-size:13px;font-weight:800;line-height:1.15}
+.wahl img{display:block;width:100%;height:66px;object-fit:cover}
+.wahl button[aria-pressed=true]{background:var(--gold);color:#3a1d04}
+@media(min-width:1200px){.wahl{justify-content:center}}
+</style>
+<footer><div class="haupt"><button id="hoch"><b>Ausbauen</b><span></span></button><button id="neu">Von vorn</button></div><div class="wahl" id="wahl" role="group" aria-label="Gebäude wählen"></div></footer>
+</main>
+<script src="aufstieg.js"></script>
+<script>
+{
+const G=[["rathaus","Rathaus"],["festung","Kriegsfestung"],["bib","Bibliothek"],["oper","Oper"],["halle","Trainingshalle"],["arena","Arena"],["dojo","Dojo"],["schatz","Schatzkammer"],["farm","Farm"],["brunnen","Brunnen"],["bank","Bank"],["radio","Radio"],["kino","Kino"]];
+const Z=[["wild","Wildnis",1],["koenig","Königreich",5,"Holz und Knochen weichen Stein und Stahl."],["maschine","Maschinenzeit",10,"Zahnräder greifen, Kanonen laden."],["neon","Neonstadt",15,"Die Straßen heben ab."]];
+const $=i=>document.getElementById(i),bild=n=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=no;i.src="img/"+n+".webp"}),cache={},hole=n=>cache[n]||(cache[n]=bild(n));
+const K=klaenge(),B=new Buehne($("c"),K.spiel);window.B=B;let g="rathaus",lv=1,z=0,frei=true;
+const datei=()=>z?"festung_z"+z:g+"_"+lv,level=()=>z?Z[z][2]:lv;
+function text(){const n=G.find(x=>x[0]===g)[1];$("name").textContent=n;$("epoche").textContent=Z[z][1]+", Level "+level();document.documentElement.style.setProperty("--licht",ZEITLICHT[Z[z][0]]);
+ const h=$("hoch"),b=h.firstChild,s=h.lastChild;h.classList.toggle("gross",!z&&lv===4||z>0&&z<3);h.disabled=!frei;
+ if(z===3){b.textContent="Nochmal von vorn";s.textContent="Das Schattenreich kommt noch"}
+ else if(z||lv===4&&g==="festung"){b.textContent="Zeitalter wechseln";s.textContent="Als Nächstes: "+Z[z+1][1]}
+ else if(lv===4){b.textContent="Zeitalter-Sprung zeigen";s.textContent="am Beispiel der Kriegsfestung"}
+ else{b.textContent="Ausbauen";s.textContent="auf Level "+(lv+1)}
+ for(const e of $("wahl").children)e.setAttribute("aria-pressed",e.dataset.g===g)}
+async function setze(n,l=1,q=0){g=n;lv=l;z=q;text();const i=await hole(datei());B.zeige(i,Z[z][0]);if(!z&&lv<4)hole(g+"_"+(lv+1))}
+const zeig=(e,t)=>{const q=e.querySelector(".t");q.textContent=t;e.classList.remove("an");void e.offsetWidth;e.classList.add("an")};
+async function sprung(){const neu=await hole("festung_z"+(z+1));B.beimWechsel=()=>{z++;document.documentElement.style.setProperty("--licht",ZEITLICHT[Z[z][0]])};B.beimLanden=()=>{$("ftext").textContent=Z[z][3];zeig($("fenster"),Z[z][1]);text()};await B.sprung(neu,Z[z+1][0])}
+$("hoch").onclick=async()=>{if(!frei)return;if(z===3)return setze("festung");frei=false;text();try{
+ if(z||lv===4){if(!z&&g!=="festung"){await setze("festung",4);$("wahl").children[1].scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"});await new Promise(r=>setTimeout(r,650))}await sprung()}
+ else{const n=await hole(g+"_"+(lv+1));B.beimLanden=()=>{lv++;zeig($("stern"),"Level "+lv);text()};await B.stufe(n)}
+}finally{frei=true;text();if(!z&&lv<4)hole(g+"_"+(lv+1))}};
+$("neu").onclick=()=>frei&&setze(g);
+$("ton").onclick=e=>{const a=e.currentTarget.getAttribute("aria-pressed")!=="true";e.currentTarget.setAttribute("aria-pressed",a);e.currentTarget.textContent=a?"Ton aus":"Ton an";K.schalte(a)};
+$("wahl").innerHTML=G.map(([i,n])=>`<button data-g="${i}" aria-pressed="false"><img src="img/${i}_4.webp" alt="" loading="lazy">${n==="Trainingshalle"?"Training":n==="Schatzkammer"?"Schatz":n==="Kriegsfestung"?"Festung":n}</button>`).join("");
+$("wahl").onclick=e=>{const b=e.target.closest("button");if(b&&frei){setze(b.dataset.g);b.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"})}};
+Promise.all(Z.map(async([k])=>{B.boden[k]=await bild("boden_"+k)}));setze("rathaus");
+}
+</script></body></html>

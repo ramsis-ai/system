@@ -1,38 +1,7 @@
-# Kriegsfestung: drei Entwürfe. python fest.py a|b|c|d|e [Proben] [Breite]
-import sys;from bl import *
-import bl
+# Kriegsfestung: Entwürfe. python fest.py a|b|c|d|e [Proben] [Breite]
+import sys;from kit import *
+import kit
 w=sys.argv[1];PR=int(sys.argv[2]) if len(sys.argv)>2 else 24;W=int(sys.argv[3]) if len(sys.argv)>3 else 540
-neu()
-gold=mat('#f7a81b',1,.24,.12,5,.5,'#ffe9a0',.55,'#5a2a00',.05);goldd=mat('#c9801a',1,.33,.2,6,.5,'#ffd77a',.5,'#3a1a00')
-stein=mat('#59647f',0,.72,.55,5,.55,'#a9b7d6',.75,'#0b0e1c',.2,verlauf=('#2b3350',.1,1.6,.55));stein2=mat('#7d88a3',0,.7,.5,5,.5,'#c6d0e6',.7,'#141829',.18);fels=mat('#64729c',.0,.6,.45,5,1,'#d2deff',.85,'#0a0e22',.16);klinge=mat('#c9d8f4',.55,.2,0,9,.9,'#ffffff',.45,'#1a2440',0);moer=mat('#1c2033',0,.9,.3)
-sockel=mat('#a79f92',0,.8,.5,4,.4,'#e6dfd0',.7,'#2a2420',.18);stahl=mat('#b4bfd4',.6,.34,.25,7,.6,'#ffffff',.6,'#0c0f1a');dstahl=mat('#3f4968',.6,.38,.25,6,.7,'#a8b8e0',.6,'#05060c');dach=mat('#2448b8',.1,.42,.25,8,.6,'#9ab8ff',.6,'#050a2a',.1);rot=mat('#c4182a',0,.55,.15,8,.35,'#ff7a6a',.6,'#2a0208',.1);rotm=mat('#bc142a',.35,.32,.2,6,.6,'#ff8f80',.6,'#1c0106')
-holz=mat('#7a4520',0,.65,.5,9,.5,'#c98a4e',.7,'#170a02',.25);knochen=mat('#f1e2bf',0,.42,.2,6,.3,'#ffffff',.6,'#6a4418',.12,coat=.3);horn=mat('#2a2436',.2,.3,.3,7,.6,'#b7a6e0',.5,'#020106',coat=.4)
-lava=leucht('#ff3a00',1.5,'#ff8410');feuer=flammmat();auge_=leucht('#ff6a04',1.6,'#ffc030');licht=leucht('#ffc860',1.9);blau=leucht('#1aa0ff',2.6,'#6fdcff');blauf=leucht('#1590ff',2.2);viol=leucht('#8a30ff',2.8,'#c98aff')
-def boden(n,r,rot_=0,h=.16,m=None):
-    P=ngon(n,r,rot_);q=Netz();q.prisma(P,-.02,h*.5,1,(.8,.8,.8));q.ob(sockel,.03);k=Netz()
-    for i in range(n):mauer(k,P[i-1],P[i],h*.45,h*.8,.34,.4,.5,jit=.006)
-    k.ob(sockel,.025);I=ngon(n,r-.3,rot_);Netz().prisma(I,0,h).ob(m or stein2,.02)
-    for i in range(70):# Pflaster und lose Steine
-        a=rnd.uniform(0,6.28);d=r+rnd.uniform(.03,.7)**1.3;s=rnd.uniform(.04,.13);kristallstein(d*cos(a),d*sin(a),s)
-    return P
-_st=Netz()
-def kristallstein(x,y,s):_st.box((0,0,0),(s*1.5,s*1.1,s),T(x,y,s*.3,rnd.random(),rnd.random(),rnd.random()*3),grau(.2),s*.2)
-def flamme(p,s=1,par=None,m=None):# Zungen, die sich nach oben verdrehen
-    for i in range(9):
-        a=i*2.4;q=0 if i==0 else .145;h=(.88 if i==0 else .3+.085*((i*5)%5))*s;w=(.135 if i==0 else .068)*s;b=rnd.uniform(-.5,.5)
-        x0,y0=p[0]+cos(a)*q*s,p[1]+sin(a)*q*s;rohr([(x0,y0,p[2]-.04*s),(x0+.05*s*cos(a+1),y0+.05*s*sin(a+1),p[2]+h*.35),(x0-.06*s*cos(a+b),y0-.06*s*sin(a+b),p[2]+h*.7),(x0+.03*s*cos(a),y0+.03*s*sin(a),p[2]+h)],lambda t:w*((1-t)**.9*(.7+1.7*t))+.002,m or feuer,8,par)
-def schale(p,s=1,par=None):
-    drehk([(.05*s,-.3*s),(.06*s,-.12*s),(.2*s,0),(.23*s,.1*s),(.17*s,.1*s),(.12*s,.03*s)],goldd,20,.01,par,T(*p));flamme((p[0],p[1],p[2]+.08*s),s,par)
-def fahne(p,l,h,m,par=None,rz=0,welle=.07,spitz=True):# hängendes Banner, Oberkante bei p
-    n=Netz();nx,nz=8,12;v=[];
-    for j in range(nz+1):
-        for i in range(nx+1):
-            u=i/nx-.5;t=j/nz;z=-t*h-(max(0,.5-abs(u)*1.0)*.5*l*t if spitz else 0);v.append((u*l*(1-.06*t),-welle*sin(u*7+t*3)*t-.02,z))
-    n.add(v,[(j*(nx+1)+i,(j+1)*(nx+1)+i,(j+1)*(nx+1)+i+1,j*(nx+1)+i+1) for j in range(nz) for i in range(nx)]);o=n.ob(m,0,2,True,par,T(*p,0,0,rz));q=o.modifiers.new('s','SOLIDIFY');q.thickness=.025
-    rohr([(-l*.62,0,.02),(l*.62,0,.02)],.028,gold,8,par,T(*p,0,0,rz),1);[kugel(V(T(*p,0,0,rz)@V((k*l*.64,0,.02))),.05,gold,par) for k in(-1,1)];return o
-def schwerter(par,M,s=1):# gekreuzte Klingen als Wappen
-    for k in(-1,1):
-        e=leer(M@T(0,-.02*k,0,0,k*.72,0,s),par);platte2d([(-.07,-.1),(-.075,.75),(0,.95),(.075,.75),(.07,-.1)],.05,stahl,.022,e);platte2d([(-.2,-.17),(-.22,-.08),(.22,-.08),(.2,-.17)],.09,gold,.02,e);rohr([(0,0,-.16),(0,0,-.4)],.035,rot,8,e,None,1);kugel((0,0,-.44),.06,gold,e)
 def a():
     P=boden(8,2.75,pi/8);g=leer(T(0,-.0,.14,0,0,.6))
     # Bergfried hinter dem Kopf
@@ -213,7 +182,7 @@ def fenster(cx,cy,ecken,ro,z0,z1,r0,r1,sp,ze,dichte=.75):# leuchtende Fenster au
                 N[c_].box((r*ap,(k_-(sp-1)/2)*br/sp,z),(.05,br/sp*.62,(z1-z0)/ze*.55),T(cx,cy,0,0,0,w0))
     for n_,m in zip(N,(blauf,licht,rosa,moer)):n_.ob(m,.006,1)
 def d():# Zeitalter 4: Neonstadt
-    global glas,rosa;glas=mat('#0b1a3a',.4,.06,0,5,0,None,0,coat=1);rosa=leucht('#ff1fa8',2.0,'#ff7ad0');weiss=mat('#e3e9f7',.25,.3,.04,8,.4,'#ffffff',.55,'#1a2240',.04,coat=.3);nacht=mat('#1d2750',.5,.28,.05,6,.7,'#7f9cff',.6,'#03040c',.08)
+    weiss=mat('#e3e9f7',.25,.3,.04,8,.4,'#ffffff',.55,'#1a2240',.04,coat=.3);nacht=mat('#1d2750',.5,.28,.05,6,.7,'#7f9cff',.6,'#03040c',.08)
     ro=-pi/4+pi/6;cam=-pi/4;Pg=ngon(6,3.0,ro);Netz().prisma(Pg,-.02,.14).ob(nacht,.04);leiste(ngon(6,2.94,ro),.1,.06,.06,blauf,.01);Netz().prisma(ngon(6,2.75,ro),.1,.19).ob(dstahl,.02)
     for i in range(6):# Leuchtlinien im Boden
         a_=ro+i*pi/3;rohr([(2.1*cos(a_),2.1*sin(a_),.2),(2.8*cos(a_),2.8*sin(a_),.2)],.022,rosa,6,None,None,1)
@@ -251,7 +220,7 @@ def d():# Zeitalter 4: Neonstadt
         M=T(*p,0,-.12,q);auto(M,c_,None,1.3);rohr([M@V((-.62-t*.22,.0,.1-t*.02)) for t in range(6)],lambda t:.05*(1-t)+.004,rosa,6)
     return dict(ziel=(0,0,3.05),breite=8.5,sonne=3.0,himmel=.5,hc=('#6f7dff','#ffb7d8'),sr=(-.75,-.6,.9),rand=2.2)
 def e():# Zeitalter 1: Wildnis
-    global holz;leder=mat('#b5834f',0,.8,.5,5,.35,'#f0cf9c',.6,'#2a1405',.22);roh=mat('#8a5a30',0,.75,.7,7,.6,'#dba66a',.8,'#1a0c04',.25);spitze=mat('#e2bd86',0,.7,.4,9,.3,'#fff0cf',.4,'#5a3410',.15);seil=mat('#c9a86a',0,.9,.5,20,.2,'#fff0c0',.6,'#3a2408',.1);erde=mat('#8a6440',0,.95,.6,3,.2,'#c49a6a',.5,'#2a1808',.22);cam=-pi/4
+    cam=-pi/4
     n=Netz();P=[(q*cos(i*2*pi/26),q*sin(i*2*pi/26)) for i in range(26) for q in[2.85+rnd.uniform(-.12,.15)]];n.prisma(P,-.02,.07,.97);n.ob(erde,.03)
     for i in range(70):a_=rnd.uniform(0,6.28);r_=2.85+rnd.uniform(-.1,.5);kristallstein(r_*cos(a_),r_*sin(a_),rnd.uniform(.05,.16))
     # Palisade

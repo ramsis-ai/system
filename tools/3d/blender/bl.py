@@ -228,6 +228,7 @@ def szene(ziel=(0,0,2),breite=7.4,W=1080,H=1350,proben=96,himmel=.5,sonne=3.7,sr
     a=cv2.imread(aus+'.a.png',-1);b=cv2.imread(aus+'.b.png',-1)
     g=b[...,:3].astype('f');k=W/1080;o=a[...,:3].astype('f')
     kl=cv2.resize(np.clip(g-105,0,255)*2.4,(W//4,H//4),interpolation=cv2.INTER_AREA)
-    gl=sum(cv2.GaussianBlur(kl,(0,0),r*k/4)*q for r,q in((6,.5),(20,.55),(60,.6)))*schein;gl=cv2.resize(gl,(W,H));o=255-(255-o)*(1-np.clip(gl,0,255)/255);x=np.clip(o/255,0,1);x=x+(x*x*(3-2*x)-x)*.35;lu=x@np.array([.114,.587,.299]);o=(lu[...,None]+(x-lu[...,None])*1.08)*255;o=np.clip(o,0,255).astype('uint8')
-    if trans:o=np.dstack([o,a[...,3]])
+    gl=sum(cv2.GaussianBlur(kl,(0,0),r*k/4)*q for r,q in((6,.5),(20,.55),(60,.6)))*schein;gl=cv2.resize(gl,(W,H));o0=o.copy();o=255-(255-o)*(1-np.clip(gl,0,255)/255);x=np.clip(o/255,0,1);x=x+(x*x*(3-2*x)-x)*.35;lu=x@np.array([.114,.587,.299]);o=(lu[...,None]+(x-lu[...,None])*1.08)*255;o=np.clip(o,0,255).astype('uint8')
+    if trans:
+        A=np.clip((a[...,3:].astype('f')/255-.05)/.93,0,1);yy,xx=np.mgrid[0:H,0:W];e_=np.minimum(np.minimum(xx/W,1-xx/W),np.minimum(yy/H,1-yy/H));A=A*np.clip(e_/.05,0,1)[...,None];G_=np.clip(gl,0,255);l=G_.max(2,keepdims=True)/255;P=(255-(255-o0*A)*(1-G_/255));A2=1-(1-A)*(1-l);o=np.clip(P/np.maximum(A2,1e-3),0,255);x=o/255;x=x+(x*x*(3-2*x)-x)*.35*A;lu=x@np.array([.114,.587,.299]);o=np.clip((lu[...,None]+(x-lu[...,None])*1.08)*255,0,255);o=np.dstack([o,A2*255]).astype('uint8')
     cv2.imwrite(aus,o);os.remove(aus+'.a.png');os.remove(aus+'.b.png')
