@@ -2,13 +2,13 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=81";
-import { renderBase, initBase } from "./base.js?v=81";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=81";
-import { makeKeys, fetchSync } from "./sync.js?v=81";
-import { merge3, eq as sameData, dedupe, compareCopy, profileOf } from "./merge.js?v=81";
-import { REIHEN } from "./reihen.js?v=81";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=81";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=82";
+import { renderBase, initBase } from "./base.js?v=82";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=82";
+import { makeKeys, fetchSync } from "./sync.js?v=82";
+import { merge3, eq as sameData, dedupe, compareCopy, profileOf } from "./merge.js?v=82";
+import { REIHEN } from "./reihen.js?v=82";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=82";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1406,7 +1406,12 @@ function warLine(P){
 function warForm(){
   if (!cocUi || !cocUi.war) return "";
   const cwl = cocUi.war === "cwl", {ck, cw} = cocWar(cocNow()), cur = cwl ? (cw.on || cw.soon ? D.coc.cwlAt : 0) : ck.on ? ck.start : ck.set ? ck.next : 0;
-  return `<div class="cbed"><b>${cwl ? "Wann startet der erste CWL-Kampftag?" : "Wann startet der Kampftag?"}</b><small class="pnote">${cwl ? "Danach zählt die App 7 Kampftage zu je 24 Stunden. Der Clankrieg endet dann und wird nach der CWL neu gestartet." : "Ab dann 24 Stunden Kampf, 24 Stunden Vorbereitung, im Wechsel. Startet ein Krieg später, hier einfach die Zeit korrigieren."}</small><div class="trb"><input class="in" type="datetime-local" id="cocWarT" value="${locVal(cur || cocNow())}" style="max-width:230px"><button class="btn sm" data-cocwarnow="1">Jetzt</button></div><div class="trb"><button class="btn sm main" data-cocwarok="1">Speichern</button>${cur ? `<button class="btn sm" data-cocwarend="1">${cwl ? "CWL" : "Clankrieg"} beenden</button>` : ""}<button class="btn sm" data-cocx="1">Abbrechen</button></div></div>`;
+  return `<div class="cbed"><b>${cwl ? "Wann startet der erste CWL-Kampftag?" : "Wann startet der Kampftag?"}</b><small class="pnote">${cwl ? "Danach zählt die App 7 Kampftage zu je 24 Stunden. Der Clankrieg endet dann und wird nach der CWL neu gestartet." : "Ab dann 24 Stunden Kampf, 24 Stunden Vorbereitung, im Wechsel. Startet ein Krieg später, hier einfach die Zeit korrigieren."}</small><div class="trb">${cwl ? `<span class="pnote" style="margin:0;align-self:center">startet in</span>` : `<select class="in" id="cocWarM" style="max-width:130px" aria-label="Startet oder endet"><option value="s"${ck.on ? "" : " selected"}>startet in</option><option value="e"${ck.on ? " selected" : ""}>endet in</option></select>`}<input class="in" id="cocWarIn" placeholder="z. B. 8h 52m" autocomplete="off" style="max-width:150px"></div><small class="pnote">oder genaue Startzeit:</small><div class="trb"><input class="in" type="datetime-local" id="cocWarT" value="${locVal(cur || cocNow())}" style="max-width:230px"><button class="btn sm" data-cocwarnow="1">Jetzt</button></div><div class="trb"><button class="btn sm main" data-cocwarok="1">Speichern</button>${cur ? `<button class="btn sm" data-cocwarend="1">${cwl ? "CWL" : "Clankrieg"} beenden</button>` : ""}<button class="btn sm" data-cocx="1">Abbrechen</button></div></div>`;
+}
+// „startet in 8h 52m“ bzw. „endet in 5h 10m“ (wie im Spiel angezeigt) → Startzeit ausrechnen und ins Datumsfeld schreiben
+function warRel(){
+  const min = parseDur($("#cocWarIn").value); if (!min) return false;
+  $("#cocWarT").value = locVal(cocNow() + min * 60000 - ($("#cocWarM") && $("#cocWarM").value === "e" ? DAY : 0)); return true;
 }
 function cocPeriod(){
   const C = D.coc, dom = +todayIso.slice(8), dow = new Date(todayIso + "T12:00:00").getDay();
@@ -1554,6 +1559,7 @@ $("#village").addEventListener("click", e => { if (e.target.closest(".kinob")) o
 $("#village").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest(".kinob")) { e.preventDefault(); openKino(); } });
 $("#village").addEventListener("click", e => { if (e.target.closest(".cocb")) { layOpen("cocsec:0", true); save(null); renderCoc(); $("#cocsec").scrollIntoView({behavior: "smooth", block: "start"}); } });
 $("#village").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest(".cocb")) { e.preventDefault(); layOpen("cocsec:0", true); save(null); renderCoc(); $("#cocsec").scrollIntoView({behavior: "smooth", block: "start"}); } });
+["input", "change"].forEach(ev => $("#cocBody").addEventListener(ev, e => { if (e.target.id === "cocWarIn" || e.target.id === "cocWarM") warRel(); else if (e.target.id === "cocWarT") $("#cocWarIn").value = ""; }));
 $("#cocBody").addEventListener("click", e => {
   const b = e.target.closest("button, [data-cocevdel]"); if (!b) return;
   const C = D.coc, ds = b.dataset, find = id => C.accts.find(a => a.id === id);
@@ -1622,10 +1628,11 @@ $("#cocBody").addEventListener("click", e => {
     const mem = (D.coc.lgN || {})[to]; if (mem) { ac.rankN = mem.n; ac.rankDay = mem.day; }
     save(null); offerUndo(`${ac.name}: ${+d > 0 ? "Aufgestiegen in " : +d < 0 ? "Abgestiegen in " : "Bleibt in "}${lgName(to)}${mem ? ` (${mem.n}/${mem.day ? "Tag" : "Woche"})` : to !== from ? ". Angriffe pro Woche ggf. mit ✏️ anpassen" : ""}`, snap); return;
   }
-  if (ds.cocwar) { cocUi = {war: ds.cocwar}; renderCoc(); $("#cocWarT").scrollIntoView({block: "center"}); return; }
-  if (ds.cocwarnow) { $("#cocWarT").value = locVal(cocNow()); return; }
+  if (ds.cocwar) { cocUi = {war: ds.cocwar}; renderCoc(); $("#cocWarIn").focus(); $("#cocWarT").scrollIntoView({block: "center"}); return; }
+  if (ds.cocwarnow) { $("#cocWarIn").value = ""; $("#cocWarT").value = locVal(cocNow()); return; }
   if (ds.cocwarend) { const snap = JSON.stringify(D), cwl = cocUi.war === "cwl"; if (cwl) C.cwlAt = 0; else { C.warAt = 0; C.warAnchor = ""; } cocUi = null; save(null); offerUndo(cwl ? "CWL beendet" : "Clankrieg beendet", snap); return; }
   if (ds.cocwarok) {
+    const rel = $("#cocWarIn").value.trim(); if (rel && !warRel()) { toast("Zeit z. B. als 8h 52m oder 1T 3h"); return; }
     const t = new Date($("#cocWarT").value).getTime(); if (!t) { toast("Bitte Datum und Uhrzeit wählen."); return; }
     const snap = JSON.stringify(D), old = cocWar(cocNow()).ck, cwl = cocUi.war === "cwl";
     if (cwl) C.cwlAt = t;
@@ -2943,7 +2950,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "81";
+const VERSION = "82";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
