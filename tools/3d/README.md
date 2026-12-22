@@ -8,3 +8,6 @@ Tests in `../test`: laufen mit nachgebautem Firebase und Testdaten (Pfade /home/
 - sf.js / tiere3.js / sf.html: Tiere, Drachen (glut, frost), Ruestungen j0-j4, Deko d0-d4. Rendern: `WH=1080,1080 python3 rs.py 40 glut frost`
 - alle.html: Gebaeude, neu1-3, stufenA/stufenB. Rendern: `python3 ra.py 48 stufenA`
 - inv.py: Inventar-Probe aus den gerenderten Bildern. Pfade erwarten /home/claude/d3 mit three in node_modules.
+
+## Ab 22.12. spätabends: Blender
+Neue Entwürfe liegen in `blender/` (README dort). Zuerst drei Entwürfe der Kriegsfestung.
