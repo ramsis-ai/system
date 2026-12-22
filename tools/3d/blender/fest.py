@@ -1,4 +1,4 @@
-# Kriegsfestung: drei Entwürfe. python fest.py a|b|c [Proben] [Breite]
+# Kriegsfestung: drei Entwürfe. python fest.py a|b|c|d|e [Proben] [Breite]
 import sys;from bl import *
 import bl
 w=sys.argv[1];PR=int(sys.argv[2]) if len(sys.argv)>2 else 24;W=int(sys.argv[3]) if len(sys.argv)>3 else 540
@@ -191,6 +191,113 @@ def c():
         a_=cam+d_;x,y=2.42*cos(a_),2.42*sin(a_);n=Netz();turm(n,x,y,.1,1.6,.46,.4,.26,.32,.16);n.ob(stein,.028);drehk([(.4,.1),(.34,1.7)],moer,16,0,None,T(x,y));n=Netz();n.prisma(ngon(8,.54,a_,x,y),1.68,1.84);zinnen(n,ngon(8,.46,a_,x,y),1.84,.18,.2,.16,.35);n.ob(stein2,.02);leiste(ngon(8,.54,a_,x,y),1.71,.08,.08,gold)
         q=leer(T(x,y,1.8,rnd.uniform(-.06,.06),0,cam+pi/2));platte2d([(-.13,-.1),(-.13,1.0),(.13,1.0),(.13,-.1)],.07,klinge,.03,q);Netz().box((0,0,.5),(.04,.1,.9)).ob(blauf,.005,1,True,q);platte2d([(-.42,1.12),(-.3,.98),(.3,.98),(.42,1.12),(.3,1.1),(-.3,1.1)],.12,gold,.02,q);rohr([(0,0,1.08),(0,0,1.42)],.05,dach,8,q,None,1);kugel((0,0,1.46),.08,gold,q)
     return dict(ziel=(0,0,2.95),breite=7.4)
-E={'a':a,'b':b,'c':c}
+
+def holo(c,st=1.5,al=.35):# Hologramm: Kanten hell, Fläche durchscheinend
+    m=leucht(c,st);n=m.node_tree;e=n.nodes['Emission'];o=n.nodes['Material Output'];t=n.nodes.new('ShaderNodeBsdfTransparent');x=n.nodes.new('ShaderNodeMixShader');lw=n.nodes.new('ShaderNodeLayerWeight');lw.inputs[0].default_value=.45;r=n.nodes.new('ShaderNodeMapRange');r.inputs[3].default_value=al;n.links.new(lw.outputs['Facing'],r.inputs[0]);n.links.new(r.outputs[0],x.inputs[0]);n.links.new(t.outputs[0],x.inputs[1]);n.links.new(e.outputs[0],x.inputs[2]);n.links.new(x.outputs[0],o.inputs[0]);return m
+def auto(M,farbe,par=None,s=1.0):# fliegendes Auto, fährt nach +x
+    e=leer(M@T(s=s),par);k=mat(farbe,.35,.22,0,5,.4,'#ffffff',.3,'#05060c',0,coat=.6)
+    platte2d([(-.4,.02),(-.44,.1),(-.3,.15),(.02,.16),(.3,.11),(.46,.05),(.42,0),(-.36,-.02)],.36,k,.035,e,None,3);platte2d([(-.24,.14),(-.12,.26),(.06,.265),(.22,.13)],.27,glas,.04,e,None,3)
+    for q in(-1,1):
+        platte2d([(-.42,.08),(-.52,.27),(-.38,.27),(-.22,.12)],.035,k,.012,e,T(0,q*.17,0));Netz().box((-.43,q*.11,.09),(.03,.1,.035)).ob(rosa,.006,1,True,e);Netz().box((.42,q*.11,.05),(.05,.09,.03)).ob(leucht('#eafcff',2.6),.006,1,True,e)
+        for x in(-.25,.24):drehk([(.1,-.05),(.115,0),(.1,.05)],dstahl,20,.01,e,T(x,q*.2,-.01));drehk([(1e-4,-.055),(.085,-.055)],blau,20,0,e,T(x,q*.2,-.01));torus(.1,.014,blauf,e,T(x,q*.2,-.045),24,6)
+    return e
+def fenster(cx,cy,ecken,ro,z0,z1,r0,r1,sp,ze,dichte=.75):# leuchtende Fenster auf Turmflächen
+    N=[Netz(),Netz(),Netz(),Netz()]
+    for i in range(ecken):
+        w0=ro+(i+.5)*2*pi/ecken;ap=cos(pi/ecken)
+        for j in range(ze):
+            z=z0+(z1-z0)*(j+.5)/ze;r=r0+(r1-r0)*(j+.5)/ze;br=2*r*sin(pi/ecken)*.8
+            for k_ in range(sp):
+                c_=0 if rnd.random()<.45 else 1 if rnd.random()<.5 else 2
+                if rnd.random()>dichte+.1:c_=3
+                N[c_].box((r*ap,(k_-(sp-1)/2)*br/sp,z),(.05,br/sp*.62,(z1-z0)/ze*.55),T(cx,cy,0,0,0,w0))
+    for n_,m in zip(N,(blauf,licht,rosa,moer)):n_.ob(m,.006,1)
+def d():# Zeitalter 4: Neonstadt
+    global glas,rosa;glas=mat('#0b1a3a',.4,.06,0,5,0,None,0,coat=1);rosa=leucht('#ff1fa8',2.0,'#ff7ad0');weiss=mat('#e3e9f7',.25,.3,.04,8,.4,'#ffffff',.55,'#1a2240',.04,coat=.3);nacht=mat('#1d2750',.5,.28,.05,6,.7,'#7f9cff',.6,'#03040c',.08)
+    ro=-pi/4+pi/6;cam=-pi/4;Pg=ngon(6,3.0,ro);Netz().prisma(Pg,-.02,.14).ob(nacht,.04);leiste(ngon(6,2.94,ro),.1,.06,.06,blauf,.01);Netz().prisma(ngon(6,2.75,ro),.1,.19).ob(dstahl,.02)
+    for i in range(6):# Leuchtlinien im Boden
+        a_=ro+i*pi/3;rohr([(2.1*cos(a_),2.1*sin(a_),.2),(2.8*cos(a_),2.8*sin(a_),.2)],.022,rosa,6,None,None,1)
+    Netz().prisma(ngon(6,2.3,ro),.14,1.25,.9).ob(weiss,.05);leiste(ngon(6,2.24,ro),.52,.13,.07,blauf,.01);leiste(ngon(6,2.3,ro),.18,.14,.12,nacht,.02);leiste(ngon(6,2.13,ro),1.17,.12,.12,gold,.02)
+    for i in range(6):
+        w0=cam+i*pi/3
+        if i:
+            for u in(-.62,0,.62):platte2d([(u-.24,.75),(u-.24,1.0),(u-.14,1.08),(u+.24,1.08),(u+.24,.83),(u+.14,.75)],.1,nacht,.015,leer(T(0,0,0,0,0,w0+pi/2)@T(0,-1.87,0,-.17,0,0)))
+        x,y=2.12*cos(ro+i*pi/3),2.12*sin(ro+i*pi/3);e=leer(T(x,y,.12,0,0,ro+i*pi/3));platte2d([(-.28,0),(.3,0),(.42,.7),(.3,1.9),(.12,2.25),(.02,1.6),(-.2,1.1)],.24,weiss,.04,e);platte2d([(.33,.15),(.445,.7),(.33,1.85),(.16,2.2),(.24,1.75),(.33,.72)],.29,rosa if i%2 else blauf,.01,e);Netz().box((.0,0,.55),(.42,.3,.08)).ob(gold,.015,2,True,e)
+    # Tor mit Kraftfeld
+    e=leer(T(0,0,.14,0,0,cam+pi/2)@T(0,-2.02,0));platte2d([(-.78,0),(-.88,.55),(-.5,1.22),(.5,1.22),(.88,.55),(.78,0)],.42,nacht,.05,e);platte2d([(-.6,0),(-.68,.52),(-.38,1.02),(.38,1.02),(.68,.52),(.6,0)],.5,gold,.03,e);platte2d([(-.52,.02),(-.59,.5),(-.33,.94),(.33,.94),(.59,.5),(.52,.02)],.54,blauf,.01,e);schwerter(e,T(0,-.31,.52),.52);Netz().box((0,-.4,.0),(1.2,.6,.09)).ob(weiss,.02,2,True,e)
+    # Haupttürme
+    def tu(cx,cy,n_,r,z0,h,ta,m,sp,ze,rot_):
+        Netz().prisma(ngon(n_,r,rot_,cx,cy),z0,z0+h,ta,(1,1,1),None,(cx,cy)).ob(m,.05);fenster(cx,cy,n_,rot_,z0+.15,z0+h-.15,r,r*ta,sp,ze);leiste(ngon(n_,r*ta+.03,rot_,cx,cy),z0+h-.05,.1,.1,gold,.02)
+    tu(0,.0,6,1.42,1.2,1.75,.84,nacht,5,6,ro);tu(0,0,6,.92,2.95,1.35,.8,glas,4,5,ro);Netz().prisma(ngon(6,1.3,ro),2.92,3.04).ob(weiss,.03);leiste(ngon(6,1.33,ro),2.95,.06,.05,rosa,.008)
+    for x,y,h,r in((-1.25,.75,2.6,.42),(.75,1.25,2.0,.42),(-.75,1.5,1.5,.4)):tu(x,y,4,r,1.1,h,.86,weiss if x<-1 else nacht,3,int(h*4),pi/8);rohr([(x,y,1.1+h),(x,y,1.75+h)],.022,stahl,6,None,None,1);kugel((x,y,1.78+h),.055,rosa)
+    # Sender und Hologramm-Schwert
+    drehk([(.7,4.3),(.62,4.42),(.35,4.5),(.42,4.66),(.3,4.7)],weiss,32,.02);torus(.42,.04,blauf,None,T(0,0,4.66),40);drehk([(1e-4,4.71),(.3,4.71)],blau,24,0);ho=holo('#28b4ff',1.9,.3);hr=holo('#ff3cc0',1.9,.4);drehk([(.28,4.72),(.85,5.35)],holo('#28b4ff',.9,.06),40,0,None,None,True,False,False)
+    q=leer(T(0,0,5.0,0,0,cam+pi/2+.2));platte2d([(-.24,.55),(-.27,1.75),(0,2.3),(.27,1.75),(.24,.55)],.12,ho,.02,q);platte2d([(-.06,.6),(-.06,1.8),(0,1.95),(.06,1.8),(.06,.6)],.17,blau,.01,q);platte2d([(-.8,.62),(-.55,.42),(.55,.42),(.8,.62),(.5,.56),(-.5,.56)],.16,hr,.02,q);platte2d([(-.06,.02),(-.06,.42),(.06,.42),(.06,.02)],.12,hr,.01,q);kugel((0,0,-.02),.1,hr,q)
+    for z,R_ in((5.35,.88),(6.35,.62)):torus(R_,.016,rosa if z>6 else blauf,None,T(0,0,z,.1,.12,0),60,6)
+    # Landeplatz mit Auto
+    lx,ly=2.55,.62;drehk([(.35,.9),(.72,1.35),(.78,1.42),(.78,1.5),(.0001,1.5)],nacht,6,.03,None,T(lx,ly,0));torus(.62,.028,rosa,None,T(lx,ly,1.51),6*8,6);rohr([(1.6,.3,.9),(2.3,.55,1.15)],.12,stahl,8,None,None,1);rohr([(lx,ly,.15),(lx,ly,1.0)],.09,stahl,8,None,None,1);auto(T(lx,ly,1.6,0,0,-.95),'#ffb01f',None,1.15)
+    # Schienengeschütze
+    for x,y,a_ in((-.35,-2.0,-1.75),(-1.75,-1.35,-2.3)):
+        e=leer(T(x*.95,y*.95,1.3,0,0,a_));drehk([(.3,0),(.26,.14),(.16,.2)],nacht,20,.02,e);w=leer(T(0,0,.28,0,-.3,0),e);Netz().box((.05,0,0),(.42,.34,.24)).ob(weiss,.05,3,True,w)
+        for q in(-1,1):Netz().box((.62,q*.09,.0),(.95,.07,.14)).ob(stahl,.015,2,True,w)
+        Netz().box((.62,0,0),(.9,.07,.05)).ob(rosa,.01,1,True,w)
+    # Fahrspur in der Luft mit Autos und Lichtspuren
+    sp=leer(T(0,0,3.35,.1,.06,0));Rb=2.75
+    for r_,m in((Rb-.3,blauf),(Rb+.3,blauf)):torus(r_,.018,m,sp,None,140,6)
+    torus(Rb,.3,holo('#1f7dff',.35,.05),sp,Matrix.Diagonal((1,1,.04,1)),140,8)
+    for i,(a_,c_) in enumerate([(-2.75,'#e8213c'),(-1.55,'#18b7c9'),(-.55,'#f3f6ff'),(.55,'#8a3cf0'),(2.0,'#ff7a18')]):
+        auto(T(Rb*cos(a_),Rb*sin(a_),.12,0,0,a_+pi/2),c_,sp,1.2);rohr([(Rb*cos(a_-.17-t*.09),Rb*sin(a_-.17-t*.09),.16) for t in range(7)],lambda t:.045*(1-t)+.004,rosa,6,sp)
+    for p,q,c_ in(((-1.9,-3.0,1.1),-.35,'#ffd21f'),((3.3,-.9,.75),1.9,'#19c26b')):
+        M=T(*p,0,-.12,q);auto(M,c_,None,1.3);rohr([M@V((-.62-t*.22,.0,.1-t*.02)) for t in range(6)],lambda t:.05*(1-t)+.004,rosa,6)
+    return dict(ziel=(0,0,3.05),breite=8.5,sonne=3.0,himmel=.5,hc=('#6f7dff','#ffb7d8'),sr=(-.75,-.6,.9),rand=2.2)
+def e():# Zeitalter 1: Wildnis
+    global holz;leder=mat('#b5834f',0,.8,.5,5,.35,'#f0cf9c',.6,'#2a1405',.22);roh=mat('#8a5a30',0,.75,.7,7,.6,'#dba66a',.8,'#1a0c04',.25);spitze=mat('#e2bd86',0,.7,.4,9,.3,'#fff0cf',.4,'#5a3410',.15);seil=mat('#c9a86a',0,.9,.5,20,.2,'#fff0c0',.6,'#3a2408',.1);erde=mat('#8a6440',0,.95,.6,3,.2,'#c49a6a',.5,'#2a1808',.22);cam=-pi/4
+    n=Netz();P=[(q*cos(i*2*pi/26),q*sin(i*2*pi/26)) for i in range(26) for q in[2.85+rnd.uniform(-.12,.15)]];n.prisma(P,-.02,.07,.97);n.ob(erde,.03)
+    for i in range(70):a_=rnd.uniform(0,6.28);r_=2.85+rnd.uniform(-.1,.5);kristallstein(r_*cos(a_),r_*sin(a_),rnd.uniform(.05,.16))
+    # Palisade
+    N_=44
+    for i in range(N_):
+        a_=cam+(i+.5)*2*pi/N_;u=abs((a_-cam+pi)%(2*pi)-pi)
+        if u<.36:continue
+        r_=2.45+rnd.uniform(-.04,.04);h=1.25+rnd.uniform(-.15,.2)+(.25 if i%7==0 else 0);x,y=r_*cos(a_),r_*sin(a_);w=.165;M=T(x,y,0,rnd.uniform(-.05,.05),rnd.uniform(-.05,.05),rnd.random()*6);c_=rnd.uniform(.75,1.2);o=drehk([(w*1.05,0),(w,.5),(w*.97,h)],roh,9,.012,None,M);o.data.color_attributes['col'].data.foreach_set('color',np.tile([c_,c_,c_,1],len(o.data.vertices)).astype('f'));drehk([(w*.96,h),(.02,h+.36)],spitze,9,.01,None,M)
+    for z in(.42,.95):
+        for r_ in(2.62,):rohr([(r_*cos(cam+t),r_*sin(cam+t),z+.03*sin(t*9)) for t in np.linspace(.4,2*pi-.4,40)],.055,seil,8,None,None,2)
+    # Tor aus Stoßzähnen mit Tierschädel
+    e_=leer(T(0,0,0,0,0,cam+pi/2)@T(0,-2.5,0))
+    for k in(-1,1):
+        drehk([(.23,0),(.2,1.9),(.17,2.0)],roh,10,.02,e_,T(k*.98,.05,0));[torus(.215,.045,seil,e_,T(k*.98,.05,z),20,8) for z in(.35,1.2,1.3,1.75)];rohr([(k*.95,-.1,1.0),(k*1.35,-.35,1.7),(k*1.15,-.45,2.5),(k*.55,-.35,2.95)],lambda t:.17*(1-t)**.7+.012,knochen,14,e_)
+        fahne((k*1.62,.1,1.55),.42,.85,rot,e_,k*.35);[drehk([(.05,0),(.045,1.7)],roh,8,0,e_,T(k*1.62,.18,0))]
+    rohr([(-1.25,.05,1.9),(0,.05,1.98),(1.25,.05,1.9)],.13,roh,10,e_)
+    f=Feld();f.e((0,0,.12),(.42,.36,.32),k=.1);f.k((0,-.1,.02),(0,-.62,-.2),.27,.17,.14);f.k((.16,-.15,.2),(.36,-.05,.22),.11,.12,.08);f.k((.28,-.05,-.08),(.2,-.4,-.2),.1,.07,.08);f.e((.2,-.3,.08),(.115,.14,.1),(0,0,-.4),.03,1);f.e((.06,-.76,-.12),(.045,.09,.06),k=.02,op=1);sk=leer(T(0,-.12,2.12,-.12,0,0,1.25),e_);f.netz((-.7,-1.05,-.6),(.7,.6,.7),.022,knochen,par=sk)
+    for k in(-1,1):
+        rohr([(k*.3,.05,.28),(k*.75,.1,.42),(k*1.08,-.05,.78),(k*1.05,-.25,1.2)],lambda t:.13*(1-t)**.8+.01,knochen,14,sk,None,8);kugel((k*.2,-.27,.07),.055,auge_,sk)
+        for i in range(4):kegel_=rohr([(k*(.12+.015*i),-.68+i*.11,-.28+i*.02),(k*(.125+.015*i),-.69+i*.11,-.44+i*.03)],lambda t:.035*(1-t)+.004,knochen,7,sk,None,1)
+    # Fels mit Steinschwert (Wahrzeichen)
+    f=Feld();[f.b((r_*cos(a_),r_*sin(a_)+.35,h/2),(.75,.65,h),(sin(a_)*.25,-cos(a_)*.25,a_),.04,.03,0,0) for i in range(9) for a_ in[i*2.4] for r_ in[.25+.62*((i*4)%9)/9] for h in[1.55-r_*.95+rnd.uniform(-.15,.2)]];o=f.netz((-1.8,-1.5,0),(1.8,2.2,2.4),.05,fels,glatt=False);q=o.modifiers.new('d','DECIMATE');q.ratio=.07;q=o.modifiers.new('b','BEVEL');q.width=.02;q.segments=1;q.limit_method='ANGLE'
+    feu=mat('#8b93a6',0,.6,.35,4,1,'#eef4ff',.8,'#141828',.2);s_=leer(T(0,.35,1.0,-.06,.1,cam+pi/2+.22));K=[(-.42,0),(-.5,.5),(-.4,.9),(-.52,1.4),(-.42,2.0),(-.34,2.3),(.36,2.3),(.4,1.9),(.52,1.5),(.42,1.0),(.5,.55),(.42,0)];v=[(x,0,z) for x,z in K]+[(x*.55+rnd.uniform(-.05,.05),-.16,z) for x,z in K]+[(x*.55,.16,z) for x,z in K];k=len(K);F=[tuple(range(k,2*k)),tuple(range(3*k-1,2*k-1,-1))]
+    for i in range(k):j=(i+1)%k;F+=[(i,j,k+j,k+i),(j,i,2*k+i,2*k+j)]
+    Netz().add(v,[f_[::-1] for f_ in F]).ob(feu,.02,1,False,s_)
+    for z,w_ in((.7,.1),(1.35,.12),(1.75,.1)):platte2d([(-w_,z),(0,z+.16),(w_,z),(0,z-.16)],.35,lava,.008,s_)
+    rohr([(-.95,0,2.48),(-.4,0,2.36),(.4,0,2.36),(.95,0,2.48)],lambda t:.15,roh,9,s_);[rohr([(k_*.9,0,2.47),(k_*1.2,0,2.6),(k_*1.32,0,2.95)],lambda t:.12*(1-t)+.01,knochen,10,s_) for k_ in(-1,1)];rohr([(0,0,2.3),(0,0,3.35)],.1,leder,10,s_,None,1);[torus(.115,.035,seil,s_,T(0,0,2.55+i*.11),20,8) for i in range(7)]
+    for a_ in(-.6,.6):rohr([(-.22,-.17,2.36-a_*.4),(.22,-.17,2.36+a_*.4)],.05,seil,8,s_,None,1)
+    kugel((0,0,3.42),.16,knochen,s_)
+    # Zelte
+    def zelt(x,y,r_,h,rz):
+        g_=leer(T(x,y,.05,0,0,rz));k=11;v=[];f_=[]
+        for i in range(k):a_=i*2*pi/k;q=r_*(1+.06*(i%2));v+=[(q*cos(a_),q*sin(a_),0),(q*.52*cos(a_),q*.52*sin(a_),h*.52-.05*(i%2)),(.07*cos(a_),.07*sin(a_),h)]
+        for i in range(k):
+            j=(i+1)%k;f_+=[(i*3,j*3,j*3+1,i*3+1),(i*3+1,j*3+1,j*3+2,i*3+2)]
+        o=Netz().add(v,f_).ob(leder,0,2,False,g_);o.modifiers.new('s','SOLIDIFY').thickness=.04
+        for i in range(5):a_=i*2*pi/5;rohr([(.2*cos(a_+pi)*.3,.2*sin(a_+pi)*.3,h*.85),(.28*cos(a_),.28*sin(a_),h*1.28)],.03,roh,6,g_,None,1)
+        platte2d([(-.24,0),(0,.75),(.24,0)],.06,moer,.01,g_,T(0,-r_*.86,0,-math.atan2(r_*.48,h*.52),0,0));torus(r_*.55,.03,rot,g_,T(0,0,h*.5),30,6)
+    zelt(-1.45,-.85,.68,1.35,.45);zelt(1.0,1.5,.62,1.25,1.0)
+    # Wachturm
+    wt=leer(T(-1.35,1.35,0,0,0,.3));[rohr([(x*.5,y*.5,0),(x*.32,y*.32,2.7)],.07,roh,8,wt,None,1) for x in(-1,1) for y in(-1,1)];[rohr([(x0*.46,y0*.46,.5),(x1*.4,y1*.4,1.6)],.04,roh,6,wt,None,1) for (x0,y0),(x1,y1) in(((-1,-1),(1,-1)),((1,-1),(1,1)))];n=Netz();[n.box((-.45+.18*i,0,2.72),(.16,1.05,.08),None,grau(.2),.01) for i in range(6)];n.ob(roh,.015,2,True,wt);[rohr([(x*.45,y*.45,2.75),(x*.45,y*.45,3.55)],.045,roh,8,wt,None,1) for x in(-1,1) for y in(-1,1)];[rohr([(a*.5,b*.5,3.05),(c_*.5,d_*.5,3.05)],.035,roh,6,wt,None,1) for a,b,c_,d_ in((-1,-1,1,-1),(1,-1,1,1))];o=drehk([(.82,3.45),(.42,3.85),(.05,4.35)],leder,7,0,wt,None,False,True,False);o.modifiers.new('s','SOLIDIFY').thickness=.05;rohr([(0,0,4.2),(0,0,4.95)],.03,roh,6,wt,None,1);fahne((.26,0,4.9),.5,.42,rot,wt)
+    # Lagerfeuer, Fackeln
+    fx,fy=1.42,-1.42;[kristallstein(fx+.34*cos(i),fy+.34*sin(i),.12) for i in range(7)];[rohr([(fx+.3*cos(i*1.25),fy+.3*sin(i*1.25),.1),(fx-.04*cos(i*1.25),fy-.04*sin(i*1.25),.38)],.05,roh,7,None,None,1) for i in range(5)];flamme((fx,fy,.2),.9);punktlicht((fx,fy,.8),25,'#ff7a2a')
+    for k in(-1,1):rohr([(k*.72,-.45,0),(k*.72,-.5,1.0)],.05,roh,8,e_,None,1);torus(.09,.03,seil,e_,T(k*.72,-.5,.95),16,6);flamme((k*.72,-.5,1.02),.75,e_)
+    return dict(ziel=(0,0,2.1),breite=7.6)
+E={'a':a,'b':b,'c':c,'d':d,'e':e}
+
 if __name__=='__main__':
     kw=E[w]();_st.ob(sockel,.02);wiese(12,2.75);import time;t=time.time();szene(W=W,H=W*5//4,proben=PR,aus=f'f_{w}.png',**kw);print(round(time.time()-t),'s')
