@@ -1,13 +1,14 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=79";
-import { renderBase, initBase } from "./base.js?v=79";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=79";
-import { makeKeys, fetchSync } from "./sync.js?v=79";
-import { REIHEN } from "./reihen.js?v=79";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=79";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=80";
+import { renderBase, initBase } from "./base.js?v=80";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=80";
+import { makeKeys, fetchSync } from "./sync.js?v=80";
+import { merge3, eq as sameData, dedupe, compareCopy, profileOf } from "./merge.js?v=80";
+import { REIHEN } from "./reihen.js?v=80";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=80";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -22,8 +23,16 @@ let today = deOf(todayIso);
 const state = {ch: [], wo: [], he: [], lo: [], ta: [], au: [], extra: null, live: true, preview: false};
 let D = normalize({});
 let ref = null, user = null, loaded = false, showAllTasks = false, serverLogs = 0, serverSeen = false, remoteBaks = [];
-// Schutz gegen Überschreiben zwischen Geräten: Jeder Speicherstand hat eine Nummer (D.rev). Gespeichert wird nur, wenn der Server noch dieselbe Nummer hat wie zuletzt gesehen.
-let baseRev = 0, saveChain = Promise.resolve();
+// Schutz gegen Überschreiben zwischen Geräten: base = letzter Stand vom Server. Beim Speichern wird in einer Transaktion geprüft, ob der Server
+// noch diesen Stand hat. Wenn nicht, werden beide Änderungen zusammengeführt (merge.js) statt eine zu verwerfen.
+let baseRaw = null, base = null, dirty = false, inflight = null, flushing = null, pendTried = false;
+// Rettungskopie: Die lokale Kopie dieses Geräts wird einmalig eingefroren, bevor irgendetwas gespeichert wird.
+let holdLocal = false, rettInfo = null, devCopies = [];
+try {
+  const b = localStorage.getItem("sys_bak");
+  if (!localStorage.getItem("sys_frz_v") && b) { localStorage.setItem("sys_frz", b); localStorage.setItem("sys_frz_v", "80"); }
+  else if (!b) localStorage.setItem("sys_frz_v", "80");
+} catch (e) { holdLocal = true; } // kein Platz für die Kopie: lokale Sicherung nicht mehr überschreiben, bis sie im Konto liegt
 // ---------- Sicherungskopien ----------
 // 1) Im Konto: zwei Plätze (bak0/bak1), einmal pro Tag abwechselnd. Normales Speichern fasst sie nie an.
 // 2) Auf jedem Gerät: letzte gute Kopie im Browser.
@@ -42,21 +51,40 @@ async function bakRaw(b){ return b ? (b.z ? await ungz(b.z) : b.data || null) : 
 const bakSize = b => b ? (b.z || b.data || "").length : 0;
 async function dailyBackup(){
   if (!ref || D.log.length < 10) return;
-  const day = Math.floor(Date.now() / 864e5), slot = "bak" + (day % 2), today = isoOf(new Date());
+  const today = isoOf(new Date());
   if (remoteBaks.some(b => b.d === today)) return;
+  const slot = !bakSlots.bak0 ? "bak0" : !bakSlots.bak1 ? "bak1" : (bakSlots.bak0.d || "") <= (bakSlots.bak1.d || "") ? "bak0" : "bak1"; // immer die ältere ersetzen
   const raw = JSON.stringify(D); let z = null;
   try { z = await gz(raw); } catch(e) {}
   const b = z ? { d: today, n: D.log.length, z } : { d: today, n: D.log.length, data: raw };
   setDoc(ref, { [slot]: b }, { merge: true }).catch(() => {});
   remoteBaks = [...remoteBaks.filter(x => x.d !== today).sort((a, c) => (c.d || "").localeCompare(a.d || "")).slice(0, 1), b];
 }
+let bakSlots = {};
+// Einmalig: die beiden Konto-Sicherungen und die eingefrorene Kopie dieses Geräts als eigene Felder ablegen, damit nichts sie überschreibt.
+const devName = () => (/iPhone/.test(navigator.userAgent) ? "iPhone" : /iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.platform || "") && navigator.maxTouchPoints > 1) ? "iPad" : "PC") + (navigator.standalone ? " (App)" : " (Browser)");
+let rescuing = false, rescued = false; // rescued: erst dann darf die tägliche Sicherung wieder überschreiben
+async function rescueCopies(raw){
+  if (!ref || rescuing) return rescued; rescuing = true;
+  try {
+    const up = {}; let tot = JSON.stringify(raw).length;
+    if (!raw.rett) { const list = [raw.bak0, raw.bak1].filter(Boolean); if (list.length && tot + list.reduce((a, b) => a + bakSize(b), 0) < 900 * 1024) { up.rett = { at: new Date().toISOString(), list }; tot += list.reduce((a, b) => a + bakSize(b), 0); } }
+    let f = null, id = null;
+    try { if (!localStorage.getItem("sys_frz_up")) f = JSON.parse(localStorage.getItem("sys_frz") || (holdLocal ? localStorage.getItem("sys_bak") : null) || "null"); id = localStorage.getItem("sys_dev"); if (!id) { id = uid(); localStorage.setItem("sys_dev", id); } } catch (e) {}
+    if (f && f.data && id) { const z = await gz(f.data).catch(() => null), b = z ? { z } : { data: f.data }; if (tot + bakSize(b) < 900 * 1024) up["dev_" + id] = { name: devName(), d: f.d, n: f.n, ...b }; }
+    if (Object.keys(up).length) { await setDoc(ref, up, { merge: true }); if (up["dev_" + id]) { try { localStorage.setItem("sys_frz_up", "1"); } catch (e) {} holdLocal = false; } }
+    rescued = !!raw.rett || !!up.rett || !(raw.bak0 || raw.bak1);
+  } catch (e) { rescuing = false; }
+  return rescued;
+}
 let sizeWarned = false;
 function storeInfo(){
-  const main = JSON.stringify(D).length, baks = remoteBaks.reduce((a, b) => a + bakSize(b), 0), tot = main + baks, kb = Math.round(tot / 1024);
+  const main = JSON.stringify(D).length, baks = [...remoteBaks, ...((rettInfo || {}).list || []), ...devCopies].reduce((a, b) => a + bakSize(b), 0), tot = main + baks, kb = Math.round(tot / 1024);
   if (tot > 750 * 1024 && !sizeWarned) { sizeWarned = true; toast(`Speicher fast voll (${kb} KB von 1.024 KB). Bitte Datei exportieren und Claude Bescheid geben.`); }
   return { main, baks, tot, kb, pct: Math.min(100, Math.round(tot / 1048576 * 100)) };
 }
 function backupLocal(){
+  if (holdLocal) return;
   try { const old = JSON.parse(localStorage.getItem("sys_bak") || "null"); if (!old || D.log.length >= old.n * 0.8) localStorage.setItem("sys_bak", JSON.stringify({ d: new Date().toISOString(), n: D.log.length, data: JSON.stringify(D) })); } catch(e) {}
 }
 // Schutz vor Datenverlust: nie einen Stand speichern, der deutlich weniger Einträge hat als der letzte Server-Stand
@@ -94,7 +122,7 @@ $("#outBtn").onclick = () => signOut(auth);
 
 let unsub = null;
 onAuthStateChanged(auth, u => {
-  user = u; serverSeen = false; loaded = false;
+  user = u; serverSeen = false; loaded = false; base = baseRaw = null; dirty = false; inflight = null; pendTried = false; rescuing = rescued = false;
   if (unsub) { unsub(); unsub = null; }
   if (!u) { $("#gate").hidden = false; $("#sync").textContent = "Nicht angemeldet"; return; }
   $("#gate").hidden = true;
@@ -106,21 +134,84 @@ onAuthStateChanged(auth, u => {
     // Schutz: Ein leerer Zwischenspeicher ist kein echter Stand. Erst auf den Server warten, sonst nichts speichern.
     if (!snap.exists() && cache) { $("#sync").textContent = "Lade Daten vom Server …"; return; }
     if (snap.exists()) {
-      const raw = snap.data();
-      try { D = normalize(typeof raw.data === "string" ? JSON.parse(raw.data) : raw.data); }
+      const raw = snap.data(), body = typeof raw.data === "string" ? raw.data : JSON.stringify(raw.data || {});
+      try { if (!cache || !dirty) applyRemote(body, cache); }
       catch (e) { loaded = false; $("#sync").textContent = "Daten nicht lesbar, Speichern gesperrt"; return; }
-    } else D = normalize({});
-    if (!cache && !pend) baseRev = D.rev || 0;
-    if (!cache) { serverLogs = D.log.length; serverSeen = true; remoteBaks = snap.exists() ? [snap.data().bak0, snap.data().bak1].filter(Boolean) : []; dailyBackup(); kinoNotice(); }
+    } else if (!dirty) { D = normalize({}); base = normalize({}); baseRaw = null; }
+    if (!cache) {
+      const raw = snap.exists() ? snap.data() : {};
+      serverLogs = base.log.length; serverSeen = true; bakSlots = { bak0: raw.bak0, bak1: raw.bak1 }; remoteBaks = [raw.bak0, raw.bak1].filter(Boolean);
+      rettInfo = raw.rett || null; devCopies = Object.keys(raw).filter(k => k.startsWith("dev_")).map(k => raw[k]);
+      if (!pendTried) { pendTried = true; loadPend(); }
+      if (snap.exists() && !pend) rescueCopies(raw).then(ok => ok && dailyBackup());
+      kinoNotice(); if (dirty) flush();
+    }
     loaded = true;
     const t = new Date();
-    $("#sync").innerHTML = pend ? "Speichere …" : cache ? "Offline · wird synchronisiert" : `<b>● Gespeichert</b> · ${pad(t.getHours())}:${pad(t.getMinutes())}`;
+    $("#sync").innerHTML = pend ? "Speichere …" : cache ? "Offline · wird synchronisiert" : dirty ? "Speichere …" : `<b>● Gespeichert</b> · ${pad(t.getHours())}:${pad(t.getMinutes())}`;
     if (!snap.exists() && !cache) toast("Noch keine Daten. Unten: Daten importieren.");
     render();
   }, err => {
     $("#sync").textContent = "Fehler beim Laden: " + (err.code || err.message);
   });
 });
+
+// Neuer Stand vom Server: eigene, noch nicht gespeicherte Änderungen bleiben erhalten.
+function applyRemote(body, cache){
+  if (body === baseRaw) { if (!dirty) D = normalize(JSON.parse(body)); return; }
+  const R = normalize(JSON.parse(body));
+  if (inflight && (R.wids || []).includes(inflight.wid)) { D = mergeIn(inflight.local, D, R); inflight = null; }
+  else if (dirty && base) { D = mergeIn(base, D, R); if (inflight) { inflight.local = mergeIn(inflight.base, inflight.local, R); inflight.base = R; inflight.raw = body; } }
+  else D = normalize(JSON.parse(body));
+  base = R; baseRaw = body;
+}
+const mergeIn = (b, l, r) => { const m = normalize(dedupe(merge3(b, l, r))); m.rev = r.rev; m.wid = r.wid; m.wids = r.wids; return m; };
+// Noch nicht übertragene Änderungen liegen zusätzlich auf dem Gerät (offline, App sofort geschlossen) und werden beim nächsten Öffnen eingearbeitet.
+function storePend(){
+  try { if (dirty) localStorage.setItem("sys_pend", JSON.stringify({ uid: user && user.uid, base, local: D, wid: inflight ? inflight.wid : "", sent: inflight ? inflight.local : null })); else localStorage.removeItem("sys_pend"); }
+  catch (e) { try { localStorage.removeItem("sys_pend"); } catch (x) {} } // lieber keine als eine veraltete Merkliste
+}
+function loadPend(){
+  try {
+    const p = JSON.parse(localStorage.getItem("sys_pend") || "null"); if (!p || dirty || !user || p.uid !== user.uid) return;
+    const sent = p.wid && (base.wids || []).includes(p.wid), m = mergeIn(sent ? p.sent : p.base, p.local, base);
+    if (JSON.stringify(m) === JSON.stringify(base)) { localStorage.removeItem("sys_pend"); return; }
+    D = m; dirty = true; toast("Änderungen von diesem Gerät nachgetragen");
+  } catch (e) {}
+}
+function flush(){
+  if (flushing) return flushing;
+  flushing = (async () => {
+    while (dirty && ref && serverSeen) {
+      const last = inflight, f = inflight = { wid: uid(), base, raw: baseRaw, local: JSON.parse(JSON.stringify(D)) }; let body = "", merged = false;
+      storePend();
+      await runTransaction(db, async tx => {
+        const sn = await tx.get(ref); let sv = null, sRaw = null;
+        if (sn.exists() && sn.data().data !== undefined) { const r = sn.data().data; sRaw = typeof r === "string" ? r : JSON.stringify(r); if (sRaw !== f.raw) sv = normalize(JSON.parse(sRaw)); }
+        // Kam ein früherer Versuch trotz Fehlermeldung an, gilt er als gespeichert (sonst würde Guthaben doppelt zählen).
+        const done = sv && last && (sv.wids || []).includes(last.wid); merged = !!sv && !done;
+        const out = sv ? mergeIn(done ? last.local : f.base, f.local, sv) : { ...f.local }, prev = sv || f.base || {};
+        out.rev = (prev.rev || 0) + 1; out.wid = f.wid; out.wids = [...(prev.wids || []), f.wid].slice(-20);
+        body = JSON.stringify(out);
+        tx.set(ref, { data: body, updated: serverTimestamp(), v: 1 }, { merge: true });
+      });
+      if (inflight === f) applyRemote(body);
+      const a = { ...D }, b = { ...base }; ["rev", "wid", "wids"].forEach(k => { delete a[k]; delete b[k]; });
+      dirty = JSON.stringify(a) !== JSON.stringify(b) && !sameData(a, b);
+      if (!dirty) { D.rev = base.rev; D.wid = base.wid; D.wids = base.wids; }
+      serverLogs = base.log.length; storePend(); backupLocal();
+      if (merged) { render(); toast("Änderungen von einem anderen Gerät übernommen und zusammengeführt"); }
+    }
+    const t = new Date(); $("#sync").innerHTML = `<b>● Gespeichert</b> · ${pad(t.getHours())}:${pad(t.getMinutes())}`;
+  })().catch(e => {
+    storePend();
+    if (!navigator.onLine || /unavailable|offline/i.test((e.code || "") + e.message)) { $("#sync").textContent = "Offline · auf diesem Gerät gemerkt, wird übertragen"; }
+    else toast("Speichern fehlgeschlagen: " + (e.code || e.message));
+  }).finally(() => { flushing = null; });
+  return flushing;
+}
+window.addEventListener("online", () => { if (dirty) flush(); });
+setInterval(() => { if (dirty) flush(); }, 30000);
 
 async function save(msg, xp, force) {
   if (!ref) return;
@@ -130,21 +221,8 @@ async function save(msg, xp, force) {
   render();
   celebrate(before, snapFx(), xp);
   if (msg) toast(msg);
-  const job = async () => {
-    const rev = baseRev + 1; D.rev = rev; const body = JSON.stringify(D);
-    if (!navigator.onLine) { await setDoc(ref, { data: body, updated: serverTimestamp(), v: 1 }, { merge: true }); baseRev = rev; backupLocal(); return; }
-    let conflict = false;
-    await runTransaction(db, async tx => {
-      const sn = await tx.get(ref); let sRev = 0;
-      if (sn.exists()) { try { const r = sn.data().data; sRev = (typeof r === "string" ? JSON.parse(r) : r || {}).rev || 0; } catch (e) {} }
-      if (sRev > baseRev) { conflict = true; return; }
-      tx.set(ref, { data: body, updated: serverTimestamp(), v: 1 }, { merge: true });
-    });
-    if (conflict) { toast("Auf einem anderen Gerät wurde inzwischen gespeichert. Ich habe den neuen Stand geladen, deine letzte Änderung bitte nochmal machen."); return; }
-    baseRev = rev; backupLocal();
-  };
-  saveChain = saveChain.then(job).catch(e => toast("Speichern fehlgeschlagen: " + (e.code || e.message)));
-  return saveChain;
+  dirty = true; storePend();
+  return flush();
 }
 
 let tt = null, undoFn = null;
@@ -154,7 +232,8 @@ function offerUndo(msg, snap){
   const el = $("#toast");
   el.innerHTML = `<span>${esc(msg)}</span> <button type="button" class="btn sm" id="undoBtn">↶ Rückgängig</button>`;
   el.classList.add("on", "act"); clearTimeout(tt);
-  undoFn = () => { D = normalize(JSON.parse(snap)); save("Rückgängig gemacht"); };
+  const after = JSON.stringify(D);
+  undoFn = () => { D = normalize(merge3(JSON.parse(after), normalize(JSON.parse(snap)), D)); save("Rückgängig gemacht"); }; // nur diese eine Änderung zurücknehmen
   tt = setTimeout(() => { el.classList.remove("on", "act"); undoFn = null; }, 6000);
 }
 $("#toast").addEventListener("click", e => { if (e.target.id === "undoBtn" && undoFn) { const f = undoFn; undoFn = null; f(); } });
@@ -1448,7 +1527,7 @@ $("#cocBody").addEventListener("click", e => {
     const lines = $("#cocSetT").value.split("\n").map(l => l.trim()).filter(Boolean); if (!lines.length) { toast("Mindestens ein Account."); return; }
     const snap = JSON.stringify(D), old = C.accts;
     C.accts = lines.map(l => { const main = l.startsWith("*"), name = l.replace(/^\*\s*/, "").slice(0, 40), o = old.find(a => a.name === name) || {};
-      return {id: o.id || uid(), name, main, rankN: o.rankN || 8, gamesGoal: main ? (o.gamesGoal || 4000) : 0,
+      return {...o, id: o.id || uid(), name, main, rankN: o.rankN || 8, gamesGoal: main ? (o.gamesGoal || 4000) : 0,
         mods: main ? {bau: 1, rank: 1, ck: 1, cwl: 1, raid: 1, games: 1, gold: 1, events: 1} : {rank: 1, ck: 1, cwl: 1, raid: 1, games: 1},
         builders: o.builders || Array.from({length: COC_SLOTS.length}, () => ({end: 0, what: ""}))}; });
     cocUi = null; save(null); offerUndo(`${C.accts.length} Accounts gespeichert`, snap); return;
@@ -2698,22 +2777,71 @@ $("#libAsk").onclick = async () => {
 };
 
 // ---------- Wiederherstellen ----------
-function renderRestore(){
-  let loc = null; try { loc = JSON.parse(localStorage.getItem("sys_bak") || "null"); } catch(e) {}
-  const list = [...remoteBaks.map((b, i) => ({src: "Konto", d: b.d, n: b.n, k: "r" + i})), ...(loc ? [{src: "dieses Gerät", d: loc.d.slice(0, 10), n: loc.n, k: "l"}] : [])];
-  const si = storeInfo();
-  $("#restore").innerHTML = `<div class="stinfo${si.pct >= 70 ? " warn" : ""}"><span>Speicher im Konto: ${si.kb} KB von 1.024 KB (${si.pct} %) · Daten ${Math.round(si.main / 1024)} KB, Sicherungen ${Math.round(si.baks / 1024)} KB</span><i style="width:${si.pct}%"></i></div>` + (list.length ? list.map(b => `<div class="connrow"><span style="flex:1">${esc(b.src)}: ${deOf(b.d)} · ${b.n} Einträge</span><button class="btn sm" type="button" data-rest="${b.k}">Wiederherstellen</button></div>`).join("") : `<p class="pnote">Noch keine Sicherung. Die erste entsteht beim nächsten Öffnen mit Daten.</p>`);
+let cmp = null, cmpFile = null, restSig = "";
+const cmpCache = new Map();
+function copyList(){
+  const L = [], ls = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
+  ((rettInfo || {}).list || []).forEach((b, i) => L.push({k: "s" + i, src: "Konto, eingefroren", b}));
+  devCopies.forEach((b, i) => L.push({k: "d" + i, src: b.name + ", eingefroren", b}));
+  remoteBaks.forEach((b, i) => { if (!L.some(x => bakSize(x.b) === bakSize(b) && (x.b.z || x.b.data) === (b.z || b.data))) L.push({k: "r" + i, src: "Konto", b}); });
+  const f = ls("sys_frz"), l = ls("sys_bak"), p = ls("sys_pre");
+  let up = false; try { up = !!localStorage.getItem("sys_frz_up"); } catch (e) {}
+  if (f && !up) L.push({k: "f", src: "dieses Gerät, eingefroren", b: f});
+  if (l && !(f && f.data === l.data)) L.push({k: "l", src: "dieses Gerät", b: l});
+  if (p) L.push({k: "p", src: "vor dem Zusammenführen", b: p});
+  if (cmpFile) L.push({k: "x", src: "Datei " + cmpFile.name, b: cmpFile});
+  return L;
 }
+async function copyData(c){
+  const id = (c.b.z || c.b.data || "").slice(-60) + bakSize(c.b); if (!cmpCache.has(id)) cmpCache.set(id, await bakRaw(c.b));
+  const raw = cmpCache.get(id); return raw ? normalize(JSON.parse(raw)) : null;
+}
+const cocLine = p => p.coc.accts ? `${p.coc.accts} Clash-Accounts, ⚒️ ${p.coc.run} laufen, ${p.coc.exp} abgelaufen${p.coc.lastEnd ? ` (zuletzt ${new Date(p.coc.lastEnd).toLocaleString("de-DE", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})})` : ""}, ${p.coc.empty} leer` : "keine Clash-Accounts";
+const lastLine = p => p.last ? `letzter Eintrag ${deOf(p.last.slice(0, 10))}${p.last.slice(10)}` : "";
+async function renderRestore(){
+  const box = $("#restore"), det = box.closest("details"), si = storeInfo(); if (cmp || !det.open) return;
+  const L = copyList(), sig = (baseRaw || "").length + "|" + D.rev + "|" + L.map(c => c.k + bakSize(c.b)).join(); if (sig === restSig) return; restSig = sig;
+  const P = profileOf(D), rows = [];
+  for (const c of L) { let n = null, m = 0, p = null; try { n = await copyData(c); } catch (e) {} if (n) { m = compareCopy(D, n).filter(x => x.on).length; p = profileOf(n); } rows.push({c, n, m, p}); }
+  if (cmp || sig !== restSig) return;
+  const max = Math.max(0, ...rows.map(r => r.m));
+  box.innerHTML = `<div class="stinfo${si.pct >= 70 ? " warn" : ""}"><span>Speicher im Konto: ${si.kb} KB von 1.024 KB (${si.pct} %) · Daten ${Math.round(si.main / 1024)} KB, Sicherungen ${Math.round(si.baks / 1024)} KB</span><i style="width:${si.pct}%"></i></div>
+    <div class="cprow now"><b>Aktueller Stand</b><small>${P.log} Einträge · ${P.tasks} Aufgaben · ${lastLine(P)}<br>${cocLine(P)}</small></div>` +
+    (rows.length ? rows.map(({c, n, m, p}) => `<div class="cprow"><b>${esc(c.src)} · ${deOf(String(c.b.d || "").slice(0, 10)) || "ohne Datum"}${m && m === max ? " ⭐" : ""}</b>${n ? `<small>${p.log} Einträge · ${p.tasks} Aufgaben · ${lastLine(p)}<br>${cocLine(p)}</small><span class="${m ? "cpm" : "cpo"}">${m ? `${m} Dinge daraus fehlen jetzt` : "Nichts daraus fehlt"}</span>` : "<small>nicht lesbar</small>"}<div class="trb"><button class="btn sm${m ? " main" : ""}" type="button" data-cmp="${c.k}"${n ? "" : " disabled"}>Vergleichen</button><button class="btn sm" type="button" data-rest="${c.k}"${n ? "" : " disabled"}>Komplett ersetzen</button></div></div>`).join("") : `<p class="pnote">Noch keine Sicherung. Die erste entsteht beim nächsten Öffnen mit Daten.</p>`) +
+    `<div class="trb"><button class="btn sm" type="button" data-cmpfile="1">Datei vergleichen</button>${rettInfo || devCopies.length ? `<button class="btn sm" type="button" data-cmpdrop="1">Eingefrorene Kopien löschen</button>` : ""}</div><p class="pnote">⭐ = daraus fehlt am meisten. „Vergleichen“ ergänzt nur, was fehlt. Neuere Einträge bleiben.</p>`;
+}
+$("#restore").closest("details").addEventListener("toggle", () => { restSig = ""; renderRestore(); });
+function renderCmp(){
+  const G = {}; cmp.items.forEach((x, i) => (G[x.g] = G[x.g] || []).push([x, i]));
+  $("#restore").innerHTML = `<b class="cpt">${esc(cmp.src)}: steht dort, fehlt jetzt oder ist anders</b>${cmp.items.length ? "" : `<p class="pnote">Aus dieser Kopie fehlt nichts.</p>`}` + Object.entries(G).map(([g, L]) => `<details class="cpg"${L.length <= 25 ? " open" : ""}><summary>${esc(g)} (${L.length})</summary><button class="x" type="button" data-cmpall="${esc(g)}">alle an/aus</button>${L.map(([x, i]) => `<label class="cpi"><input type="checkbox" data-ci="${i}"${x.on ? " checked" : ""}><span>${esc(x.t)}</span></label>`).join("")}</details>`).join("") +
+    `<p class="pnote">Hast du etwas absichtlich gelöscht, nimm den Haken weg. Ohne Haken = der aktuelle Wert bleibt.</p><div class="trb">${cmp.items.length ? `<button class="btn sm main" type="button" data-cmpok="1">Ausgewähltes ergänzen (${cmp.items.filter(x => x.on).length})</button>` : ""}<button class="btn sm" type="button" data-cmpx="1">Zurück</button></div>`;
+}
+$("#restore").addEventListener("change", e => { const i = e.target.dataset.ci; if (i === undefined) return; cmp.items[+i].on = e.target.checked; const b = $("#restore [data-cmpok]"); if (b) b.textContent = `Ausgewähltes ergänzen (${cmp.items.filter(x => x.on).length})`; });
+const cmpBack = () => { cmp = null; restSig = ""; renderRestore(); };
+const keepPre = () => { try { localStorage.setItem("sys_pre", JSON.stringify({ d: new Date().toISOString(), n: D.log.length, data: JSON.stringify(D) })); return true; } catch (e) { return confirm("Der Stand davor lässt sich auf diesem Gerät nicht zwischenspeichern. Trotzdem fortfahren?"); } };
 $("#restore").addEventListener("click", async e => {
-  const k = e.target.dataset.rest; if (!k) return;
-  let raw = null;
-  if (k === "l") { try { raw = JSON.parse(localStorage.getItem("sys_bak")).data; } catch(err) {} }
-  else { const b = remoteBaks[+k.slice(1)]; try { raw = await bakRaw(b); } catch(err) { raw = null; } if (!raw) { toast("Sicherung lädt erst nach dem nächsten Öffnen vollständig"); return; } }
-  if (!raw) return;
-  const n = normalize(JSON.parse(raw));
-  if (!confirm(`Diese Sicherung mit ${n.log.length} Einträgen wiederherstellen? Der aktuelle Stand (${D.log.length} Einträge) wird ersetzt.`)) return;
+  const ds = e.target.dataset, pick = async k => { const c = copyList().find(x => x.k === k); try { return c && [c, await copyData(c)]; } catch (err) { return null; } };
+  if (ds.cmp) { const r = await pick(ds.cmp); if (!r || !r[1]) { toast("Kopie nicht lesbar"); return; } cmp = {src: `${r[0].src} · ${deOf(String(r[0].b.d || "").slice(0, 10))}`, items: compareCopy(D, r[1])}; renderCmp(); return; }
+  if (ds.cmpx) return cmpBack();
+  if (ds.cmpall) { const L = cmp.items.filter(x => x.g === ds.cmpall), on = !L.every(x => x.on); L.forEach(x => x.on = on); renderCmp(); return; }
+  if (ds.cmpok) {
+    const L = cmp.items.filter(x => x.on); if (!L.length) { toast("Nichts ausgewählt"); return; }
+    if (!safeToWrite() || !keepPre()) return;
+    const snap = JSON.stringify(D); let n = 0; L.forEach(x => { try { x.fn(D); n++; } catch (err) {} });
+    D = normalize(D); const bad = L.length - n; cmpBack(); await save(null, 0, true); offerUndo(`${n} Dinge ergänzt${bad ? `, ${bad} gingen nicht` : ""}`, snap); return;
+  }
+  if (ds.cmpfile) { const i = document.createElement("input"); i.type = "file"; i.accept = ".json,application/json"; i.onchange = async () => { const f = i.files[0]; if (!f) return; try { const t = await f.text(), n = normalize(JSON.parse(t)); cmpFile = {name: f.name, d: isoOf(new Date(f.lastModified)), n: n.log.length, data: t}; restSig = ""; renderRestore(); } catch (err) { toast("Datei nicht lesbar"); } }; i.click(); return; }
+  if (ds.cmpdrop) {
+    if (!confirm("Alle eingefrorenen Kopien im Konto löschen? Erst machen, wenn alles wiederhergestellt ist. Das geht nicht rückgängig.")) return;
+    try { await runTransaction(db, async tx => { const sn = await tx.get(ref), up = { rett: { at: new Date().toISOString(), list: [] } }; Object.keys(sn.data() || {}).filter(k => k.startsWith("dev_")).forEach(k => up[k] = deleteField()); tx.set(ref, up, { merge: true }); }); try { localStorage.removeItem("sys_frz"); } catch (err) {} toast("Eingefrorene Kopien gelöscht"); restSig = ""; renderRestore(); } catch (err) { toast("Löschen fehlgeschlagen: " + (err.code || err.message)); }
+    return;
+  }
+  if (!ds.rest) return;
+  const r = await pick(ds.rest), n = r && r[1]; if (!n) { toast("Kopie nicht lesbar"); return; }
+  if (!confirm(`Diese Sicherung mit ${n.log.length} Einträgen wiederherstellen? Der aktuelle Stand (${D.log.length} Einträge) wird ersetzt. Sicherer ist „Vergleichen“.`)) return;
+  if (!keepPre()) return;
   if (!(n.sync && n.sync.priv) && D.sync.priv) n.sync = D.sync;
-  D = n; serverLogs = n.log.length; save("Sicherung wiederhergestellt", 0, true);
+  D = n; serverLogs = n.log.length; restSig = ""; save("Sicherung wiederhergestellt", 0, true);
 });
 
 // ---------- Titel ----------
@@ -2765,7 +2893,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "79";
+const VERSION = "80";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();

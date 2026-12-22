@@ -149,6 +149,7 @@ export function normalize(D) {
     woop: D.woop || [],
     yg: D.yg || {},
     rev: D.rev || 0,
+    wid: D.wid || "", wids: D.wids || [],
     ui: { col: {}, order: [], ...(D.ui || {}) },
     coc: { accts: [], done: {}, events: [], warAnchor: "", cwlTo: 8, gamesFrom: 22, gamesTo: 28, ...(D.coc || {}) },
     cal: { ev: [], at: "", stale: 0, ...(D.cal || {}) },

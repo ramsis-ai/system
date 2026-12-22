@@ -6,3 +6,4 @@ Privates Fortschrittssystem von Ramsis. Code öffentlich, Daten privat in Fireba
 - `app.js`: Login, Speichern (Firestore `users/{uid}`), Eintragen, Aufgaben
 - `engine.js`: Rechnet Level, XP, Gold, Streaks, Wochen wie das Sheet „Fortschritt“
 - `base.js`: Basis (Dorf)
+- `merge.js`: Stände zusammenführen (mehrere Geräte) und mit Sicherungen vergleichen
