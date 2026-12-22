@@ -593,6 +593,7 @@ h3.sq{font-size:17px;color:var(--ice);margin:16px 0 8px}
 .wi .wa > span{display:flex;align-items:center;gap:4px;margin-right:4px}
 .wi .tier{display:inline;text-align:left}
 #toast.act{pointer-events:auto;display:flex;gap:10px;align-items:center}
+#toast.act .btn{flex:none;white-space:nowrap}
 .wctl{display:flex;gap:6px;margin-bottom:8px}.wctl #wishQ{flex:1;margin:0}.wctl select{flex:0 0 auto}
 #daily li.done{cursor:pointer}
 .ibsug{border:1px solid var(--gold);border-radius:8px;padding:12px;margin-bottom:12px;background:linear-gradient(90deg,#1a1405,#081325)}

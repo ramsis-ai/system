@@ -151,7 +151,7 @@ export function normalize(D) {
     rev: D.rev || 0,
     wid: D.wid || "", wids: D.wids || [],
     ui: { col: {}, order: [], ...(D.ui || {}) },
-    coc: { accts: [], done: {}, events: [], warAnchor: "", cwlTo: 8, gamesFrom: 22, gamesTo: 28, ...(D.coc || {}) },
+    coc: { accts: [], done: {}, events: [], warAnchor: "", warAt: 0, cwlAt: 0, cwlTo: 8, gamesFrom: 22, gamesTo: 28, ...(D.coc || {}) },
     cal: { ev: [], at: "", stale: 0, ...(D.cal || {}) },
     kinoNew: D.kinoNew || [], kinoSeen: D.kinoSeen || [],
     sleep: { days: {}, ...(D.sleep || {}), goal: { hours: 8, ...((D.sleep || {}).goal || {}) } },

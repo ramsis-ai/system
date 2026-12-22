@@ -2,13 +2,13 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=80";
-import { renderBase, initBase } from "./base.js?v=80";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=80";
-import { makeKeys, fetchSync } from "./sync.js?v=80";
-import { merge3, eq as sameData, dedupe, compareCopy, profileOf } from "./merge.js?v=80";
-import { REIHEN } from "./reihen.js?v=80";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=80";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=81";
+import { renderBase, initBase } from "./base.js?v=81";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=81";
+import { makeKeys, fetchSync } from "./sync.js?v=81";
+import { merge3, eq as sameData, dedupe, compareCopy, profileOf } from "./merge.js?v=81";
+import { REIHEN } from "./reihen.js?v=81";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=81";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1376,21 +1376,52 @@ const cocSlots = ac => { ac.builders = ac.builders || []; while (ac.builders.len
 const cocNow = () => Date.now();
 const P_wk = () => cocMon(todayIso);
 const cocMon = iso => addDays(iso, -((new Date(iso + "T12:00:00").getDay() + 6) % 7));
+// Clankrieg: ab C.warAt (Start des Kampftags) 24 h Kampf, 24 h Vorbereitung im Wechsel. CWL: ab C.cwlAt 7 Kampftage zu je 24 h.
+// Mit dem CWL-Start endet der Clankrieg-Rhythmus und muss danach neu gestartet werden.
+const DAY = 864e5, CWL_DAYS = 7;
+function cocWar(now){
+  const C = D.coc, W = C.warAt || 0, L = C.cwlAt || 0, ck = {set: false, on: false, start: 0, end: 0, next: 0}, cw = {on: false, soon: L > now, start: L, day: 0, end: 0, over: false};
+  if (L && now >= L) { const i = Math.floor((now - L) / DAY); if (i < CWL_DAYS) { cw.on = true; cw.day = i + 1; cw.start = L + i * DAY; cw.end = cw.start + DAY; } else cw.over = true; }
+  if (W && !(L && W < L && now >= L)) {
+    ck.set = true;
+    if (now < W) ck.next = W;
+    else { const st = W + Math.floor((now - W) / (2 * DAY)) * 2 * DAY; ck.start = st; ck.end = st + DAY; ck.on = !cw.on && now < ck.end; ck.next = st + 2 * DAY; }
+  }
+  return {ck, cw};
+}
+const fmtAt = t => new Date(t).toLocaleString("de-DE", {weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"});
+const warKey = t => "ck:" + isoOf(new Date(t)), locVal = t => { const d = new Date(t); return `${isoOf(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+function warLine(P){
+  const {ck, cw} = P, now = cocNow(), out = [], dom = +todayIso.slice(8);
+  if (cw.on) out.push(`🏆 CWL Kampftag ${cw.day} von ${CWL_DAYS}, noch ${fmtLeft(cw.end - now)}.`);
+  else {
+    if (cw.soon) out.push(`🏆 CWL ab ${fmtAt(D.coc.cwlAt)}.`);
+    else if (dom <= 12 && !(D.coc.cwlAt && isoOf(new Date(D.coc.cwlAt)) >= addDays(todayIso.slice(0, 7) + "-01", -3))) out.push("🏆 CWL noch nicht gestartet.");
+    if (ck.on) out.push(`⚔️ Kampftag läuft, noch ${fmtLeft(ck.end - now)} (bis ${fmtAt(ck.end)}).`);
+    else if (ck.set) out.push(`🛡️ Kampftag ab ${fmtAt(ck.next)} (in ${fmtLeft(ck.next - now)}).`);
+    else out.push(cw.over && D.coc.warAt ? "⚔️ CWL vorbei: Clankrieg neu starten, sobald der nächste Krieg feststeht." : D.coc.warAnchor && !D.coc.warAt ? "⚔️ Neu: Trag einmal ein, um wie viel Uhr der Kampftag startet." : "⚔️ Kein Clankrieg eingetragen.");
+  }
+  return out.join(" ");
+}
+function warForm(){
+  if (!cocUi || !cocUi.war) return "";
+  const cwl = cocUi.war === "cwl", {ck, cw} = cocWar(cocNow()), cur = cwl ? (cw.on || cw.soon ? D.coc.cwlAt : 0) : ck.on ? ck.start : ck.set ? ck.next : 0;
+  return `<div class="cbed"><b>${cwl ? "Wann startet der erste CWL-Kampftag?" : "Wann startet der Kampftag?"}</b><small class="pnote">${cwl ? "Danach zählt die App 7 Kampftage zu je 24 Stunden. Der Clankrieg endet dann und wird nach der CWL neu gestartet." : "Ab dann 24 Stunden Kampf, 24 Stunden Vorbereitung, im Wechsel. Startet ein Krieg später, hier einfach die Zeit korrigieren."}</small><div class="trb"><input class="in" type="datetime-local" id="cocWarT" value="${locVal(cur || cocNow())}" style="max-width:230px"><button class="btn sm" data-cocwarnow="1">Jetzt</button></div><div class="trb"><button class="btn sm main" data-cocwarok="1">Speichern</button>${cur ? `<button class="btn sm" data-cocwarend="1">${cwl ? "CWL" : "Clankrieg"} beenden</button>` : ""}<button class="btn sm" data-cocx="1">Abbrechen</button></div></div>`;
+}
 function cocPeriod(){
   const C = D.coc, dom = +todayIso.slice(8), dow = new Date(todayIso + "T12:00:00").getDay();
-  const cwl = dom <= (C.cwlTo || 8);
-  const ckDay = !cwl && C.warAnchor ? Math.round((new Date(todayIso) - new Date(C.warAnchor)) / 864e5) % 2 === 0 : !cwl;
+  const {ck, cw} = cocWar(cocNow()), cwl = cw.on, ckDay = ck.on;
   const raid = dow === 5 || dow === 6 || dow === 0, fri = addDays(todayIso, -((dow + 2) % 7));
   const games = dom >= (C.gamesFrom || 22) && dom <= (C.gamesTo || 28);
-  return {cwl, ckDay, raid, games, wk: cocMon(todayIso), fri, ym: todayIso.slice(0, 7)};
+  return {ck, cw, cwl, ckDay, raid, games, wk: cocMon(todayIso), fri, ym: todayIso.slice(0, 7)};
 }
 const cocGet = (a, k) => ((D.coc.done[a] || {})[k]) || 0;
 function cocSet(a, k, v){ D.coc.done[a] = D.coc.done[a] || {}; if (v) D.coc.done[a][k] = v; else delete D.coc.done[a][k]; }
 function cocItems(ac){
   const P = cocPeriod(), m = ac.mods || {}, out = [];
   if (m.rank) out.push(ac.rankDay ? {k: "rkd:" + todayIso, l: "Liga", n: ac.rankN || 8, unit: "Angriffe heute"} : {k: "rk:" + P.wk, l: "Liga", n: ac.rankN || 8, unit: "Angriffe/Woche"});
-  if (m.cwl && P.cwl && ac.inCwl !== false) out.push({k: "cwl:" + todayIso, l: "CWL", n: 1, unit: "heute"});
-  if (m.ck && !P.cwl && P.ckDay && ac.inCk !== false) out.push({k: "ck:" + todayIso, l: "Clankrieg", n: 2, unit: "Angriffe"});
+  if (m.cwl && P.cwl && ac.inCwl !== false) out.push({k: "cwl:" + isoOf(new Date(P.cw.start)), l: "CWL", n: 1, unit: "noch " + fmtLeft(P.cw.end - cocNow())});
+  if (m.ck && !P.cwl && P.ckDay && ac.inCk !== false) out.push({k: warKey(P.ck.start), l: "Clankrieg", n: 2, unit: "noch " + fmtLeft(P.ck.end - cocNow())});
   if (m.raid && !P.raid && new Date(todayIso + "T12:00:00").getDay() === 4) out.push({k: "raidpre", l: "Clanstadt", n: 0, unit: "ab morgen", pre: true});
   if (m.raid && P.raid) out.push({k: "raid:" + P.fri, l: "Clanstadt", n: 6, unit: "Angriffe"});
   if (m.games && P.games) out.push(ac.gamesGoal ? {k: "cg:" + P.ym, l: "Clanspiele", n: ac.gamesGoal, unit: "Punkte", pts: true} : {k: "cg:" + P.ym, l: "Clanspiele", n: 1, unit: "Aufgabe"});
@@ -1482,7 +1513,7 @@ function renderCoc(){
   const CC = A.map(ac => [ac, cocCounts(ac)]), TT = CC.reduce((t, [, c]) => { for (const k in c) t[k] = (t[k] || 0) + c[k]; return t; }, {});
   const cell = v => v ? `<b>${v}</b>` : `<span class="z">–</span>`;
   const ovw = `<table class="covw"><thead><tr><th></th><th title="Frei: Bauarbeiter, Labor, Tierhaus">⚒️ frei</th><th>Liga</th><th>${P.cwl ? "CWL" : "CK"}</th><th>🏰</th><th>Rest</th></tr></thead><tbody>${CC.map(([ac, c]) => `<tr><td>${esc(ac.name)}</td><td>${(ac.mods || {}).bau ? cell(c.free) : ""}</td><td>${cell(c.rank)}</td><td>${cell(c.war)}</td><td>${cell(c.raid)}</td><td>${cell(c.other)}</td></tr>`).join("")}<tr class="tot"><td>Gesamt</td><td>${cell(TT.free)}</td><td>${cell(TT.rank)}</td><td>${cell(TT.war)}</td><td>${cell(TT.raid)}</td><td>${cell(TT.other)}</td></tr></tbody></table>`;
-  const P2 = ovw + `<p class="pnote">${P.cwl ? "🏆 CWL-Phase: jeden Tag 1 Angriff." : C.warAnchor ? (P.ckDay ? "⚔️ Heute Kampftag im Clankrieg." : "Heute kein Kampftag.") : "Clankrieg: Tipp auf „Heute Kampftag“, damit der 2-Tage-Rhythmus stimmt."}${P.raid ? " 🏰 Clanstadt-Wochenende." : ""}${P.games ? " 🎲 Clanspiele laufen." : ""}</p>`;
+  const P2 = ovw + `<p class="pnote">${warLine(P)}${P.raid ? " 🏰 Clanstadt-Wochenende." : ""}${P.games ? " 🎲 Clanspiele laufen." : ""}</p>` + warForm();
   const body = A.map(ac => {
     const m = ac.mods || {}, its = cocItems(ac);
     const bau = m.bau ? `<div class="cbau">${(() => { const S = cocSlots(ac), idx = [0, 1, 2, 3, 4, 5].sort((x, y) => { const f = j => S[j].maxed ? 3 : (!S[j].end || S[j].end <= now) ? 2 : 1; return f(x) - f(y) || (f(x) === 1 ? S[x].end - S[y].end : x - y); }); return [...idx, 6, 7].map(i => [S[i], i]); })().map(([b, i]) => { const busy = b.end && b.end > now, tot = b.dur ? b.dur * 60000 : 0; if (b.maxed) return `<button type="button" class="cb maxed${cocUi && cocUi.a === ac.id && cocUi.b === i ? " sel" : ""}" data-cocb="${ac.id}:${i}"><b>max</b><small>${COC_SLOTS[i]}</small></button>`;
@@ -1500,11 +1531,16 @@ function renderCoc(){
     return `<div class="cac"><div class="cah"><b>${esc(ac.name)}</b>${m.bau ? `<button class="x" data-cocexp="${ac.id}" title="Datenexport aus dem Spiel einfügen">📋</button>` : ""}<span class="cat">${m.ck ? `<button class="x${ac.inCk === false ? " off" : ""}" data-coctog="${ac.id}:inCk" title="Ist der Account im aktuellen Clankrieg?">CK ${ac.inCk === false ? "–" : "✓"}</button>` : ""}${m.cwl ? `<button class="x${ac.inCwl === false ? " off" : ""}" data-coctog="${ac.id}:inCwl" title="Ist der Account in der CWL?">CWL ${ac.inCwl === false ? "–" : "✓"}</button>` : ""}</span>${m.rank ? `<button class="x" data-cocrank="${ac.id}" title="Liga und Angriffe einstellen">${ac.league ? lgName(ac.league) + " · " : "Liga: "}${ac.rankN || 8}/${ac.rankDay ? "Tag" : "Wo"} ✏️</button>` : ""}</div>${bau}${ed}${plan}${lgAsk}<div class="ccs">${chips || `<small class="pnote">Heute nichts offen.</small>`}</div></div>`;
   }).join("");
   const evs = (C.events || []).filter(e => e.end >= todayIso);
-  $("#cocBody").innerHTML = P2 + body + `<div class="cocfoot"><div class="trb">${!P.cwl ? `<button class="btn sm" data-cocwar="1">⚔️ Heute Kampftag</button>` : ""}<button class="btn sm" data-cocev="1">+ Event</button><button class="btn sm" data-cocset="1">Accounts</button></div>
+  $("#cocBody").innerHTML = P2 + body + `<div class="cocfoot"><div class="trb">${!P.cwl ? `<button class="btn sm" data-cocwar="ck">⚔️ ${P.ck.set ? "Kampftag ändern" : "Kampftag starten"}</button>` : ""}${P.cwl || P.cw.soon || +todayIso.slice(8) <= 12 || +todayIso.slice(8) >= 29 ? `<button class="btn sm" data-cocwar="cwl">🏆 ${P.cwl || P.cw.soon ? "CWL ändern" : "CWL starten"}</button>` : ""}<button class="btn sm" data-cocev="1">+ Event</button><button class="btn sm" data-cocset="1">Accounts</button></div>
     ${evs.length ? `<small class="pnote">Events: ${evs.map(e => `${esc(e.t)} bis ${deOf(e.end)} <span class="x" data-cocevdel="${e.id}">✕</span>`).join(" · ")}</small>` : ""}
-    <small class="pnote">Tippen zählt hoch (voll → nochmal tippen setzt zurück). Liga pro Woche ab Montag oder pro Tag (✏️), Clanstadt Fr–So, CWL bis zum ${C.cwlTo}., Clanspiele ${C.gamesFrom}.–${C.gamesTo}. Keine XP, nur Überblick. 📋 beim Account liest den Datenexport aus dem Spiel und setzt alle Timer.</small></div>`;
+    <small class="pnote">Tippen zählt hoch (voll → nochmal tippen setzt zurück). Liga pro Woche ab Montag oder pro Tag (✏️), Clanstadt Fr–So, Clanspiele ${C.gamesFrom}.–${C.gamesTo}. Keine XP, nur Überblick. 📋 beim Account liest den Datenexport aus dem Spiel und setzt alle Timer.</small></div>`;
 }
-setInterval(() => { if (D && D.ui && !D.ui.col["cocsec:0"] && !cocUi) renderCoc(); }, 60000);
+let fortSig = "";
+setInterval(() => {
+  if (D && D.ui && !D.ui.col["cocsec:0"] && !cocUi) renderCoc();
+  const g = JSON.stringify(cocFortInfo()), ae = document.activeElement; // Kampftag beginnt/endet oder Timer läuft ab: Abzeichen im Dorf nachziehen
+  if (g !== fortSig && !cocUi && !(ae && ae.matches("input,textarea,select"))) { if (fortSig) render(); fortSig = g; }
+}, 60000);
 function doImp(ac, R){
   const other = D.coc.accts.find(a => a.tag && a.tag === R.tag && a.id !== ac.id);
   if (other && !confirm(`Dieser Export gehört zu ${other.name}. Trotzdem bei ${ac.name} eintragen?`)) return;
@@ -1586,7 +1622,21 @@ $("#cocBody").addEventListener("click", e => {
     const mem = (D.coc.lgN || {})[to]; if (mem) { ac.rankN = mem.n; ac.rankDay = mem.day; }
     save(null); offerUndo(`${ac.name}: ${+d > 0 ? "Aufgestiegen in " : +d < 0 ? "Abgestiegen in " : "Bleibt in "}${lgName(to)}${mem ? ` (${mem.n}/${mem.day ? "Tag" : "Woche"})` : to !== from ? ". Angriffe pro Woche ggf. mit ✏️ anpassen" : ""}`, snap); return;
   }
-  if (ds.cocwar) { const snap = JSON.stringify(D); C.warAnchor = todayIso; save(null); offerUndo("Heute ist Kampftag, ab jetzt alle 2 Tage", snap); return; }
+  if (ds.cocwar) { cocUi = {war: ds.cocwar}; renderCoc(); $("#cocWarT").scrollIntoView({block: "center"}); return; }
+  if (ds.cocwarnow) { $("#cocWarT").value = locVal(cocNow()); return; }
+  if (ds.cocwarend) { const snap = JSON.stringify(D), cwl = cocUi.war === "cwl"; if (cwl) C.cwlAt = 0; else { C.warAt = 0; C.warAnchor = ""; } cocUi = null; save(null); offerUndo(cwl ? "CWL beendet" : "Clankrieg beendet", snap); return; }
+  if (ds.cocwarok) {
+    const t = new Date($("#cocWarT").value).getTime(); if (!t) { toast("Bitte Datum und Uhrzeit wählen."); return; }
+    const snap = JSON.stringify(D), old = cocWar(cocNow()).ck, cwl = cocUi.war === "cwl";
+    if (cwl) C.cwlAt = t;
+    else {
+      // Nur die Uhrzeit des laufenden Kriegs korrigiert: schon gezählte Angriffe mitnehmen
+      const a = old.on ? warKey(old.start) : "", b = warKey(t);
+      if (a && a !== b && Math.abs(t - old.start) < DAY) C.accts.forEach(x => { const v = cocGet(x.id, a); if (v) { cocSet(x.id, b, v); cocSet(x.id, a, 0); } });
+      C.warAt = t; C.warAnchor = "";
+    }
+    cocUi = null; save(null); offerUndo(`${cwl ? "CWL" : "Kampftag"} ab ${fmtAt(t)}`, snap); return;
+  }
   if (ds.cocev) { const t = prompt("Name des Events:"); if (!t) return; const d = prompt("Bis wann? (TT.MM.)"); const m = String(d || "").match(/(\d{1,2})\.(\d{1,2})/); if (!m) { toast("Datum als TT.MM."); return; }
     let y = +todayIso.slice(0, 4); const iso = `${y}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`; const snap = JSON.stringify(D); C.events.push({id: uid(), t: t.slice(0, 40), end: iso < todayIso ? `${y + 1}${iso.slice(4)}` : iso}); save(null); offerUndo("Event angelegt", snap); return; }
   if (ds.cocevdel) { const snap = JSON.stringify(D); C.events = C.events.filter(x => x.id !== ds.cocevdel); save(null); offerUndo("Event entfernt", snap); }
@@ -2893,7 +2943,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "80";
+const VERSION = "81";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
