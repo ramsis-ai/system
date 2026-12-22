@@ -153,7 +153,7 @@ export function normalize(D) {
     cal: { ev: [], at: "", stale: 0, ...(D.cal || {}) },
     kinoNew: D.kinoNew || [], kinoSeen: D.kinoSeen || [],
     sleep: { days: {}, ...(D.sleep || {}), goal: { hours: 8, ...((D.sleep || {}).goal || {}) } },
-    wish: { star: [], bought: {}, want: {}, price: {}, st: {}, custom: [], ...(D.wish || {}) },
+    wish: { star: [], bought: {}, want: {}, price: {}, st: {}, custom: [], hidden: [], ...(D.wish || {}) },
     dq: D.dq || {}, ibosses: D.ibosses || [], wq: D.wq || {}, evDyn: D.evDyn || {}, evClaim: D.evClaim || {}, profile: D.profile || [], lib: D.lib || [], libGone: D.libGone || [], libUndo: D.libUndo || null, plans: D.plans || {}, reihen: D.reihen || {}, relics: D.relics || [],
     sync: { url: "", pub: "", priv: null, seen: [], plan: null, at: "", ...(D.sync || {}) },
     body: { weights: [], food: [], steps: [], at: "", ...(D.body || {}) }

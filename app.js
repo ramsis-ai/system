@@ -2,12 +2,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=76";
-import { renderBase, initBase } from "./base.js?v=76";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=76";
-import { makeKeys, fetchSync } from "./sync.js?v=76";
-import { REIHEN } from "./reihen.js?v=76";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=76";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=77";
+import { renderBase, initBase } from "./base.js?v=77";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=77";
+import { makeKeys, fetchSync } from "./sync.js?v=77";
+import { REIHEN } from "./reihen.js?v=77";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=77";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1623,7 +1623,8 @@ const WCAT = {star: ["Sparziele", "⭐"], parfum: ["Parfums", "🌸"], proben: [
 const WBASE = {parfum: PARFUM, proben: PROBEN, brett: BRETT, testen: TESTEN, mehr: ERLEBNIS};
 let wishCat = "star", wishN = 60, wishSort = "";
 const WSORT = {"": "Standard", name: "Name A–Z", brand: "Marke/Firma A–Z", pa: "Preis ↑", pd: "Preis ↓"};
-const wItems = c => [...(WBASE[c] || []), ...D.wish.custom.filter(x => x.cat === c)];
+const wItems = c => [...(WBASE[c] || []), ...D.wish.custom.filter(x => x.cat === c)].filter(x => !(D.wish.hidden || []).includes(x.id));
+const wHidden = c => (WBASE[c] || []).filter(x => (D.wish.hidden || []).includes(x.id));
 const wAll = () => Object.fromEntries(["parfum", "proben", "brett", "testen", "manga", "kleidung", "mehr"].flatMap(c => wItems(c).map(x => [x.id, {...x, cat: c}])));
 const wPrice = it => it.id in D.wish.price ? D.wish.price[it.id] : it.eur != null ? it.eur : it.chf != null ? Math.round(it.chf * EUR_PER_CHF * 100) / 100 : null;
 const wTier = p => p == null ? "" : p < 20 ? "klein" : p <= 60 ? "mittel" : "groß";
@@ -1646,7 +1647,8 @@ function wRow(it, extra){
     else if (t === "groß" && Date.now() - want < W48) acts += `<button class="btn sm" disabled>⏳ noch ${Math.ceil((W48 - (Date.now() - want)) / 3600e3)} h</button><button class="x" data-w="unwant" data-id="${id}" title="Kaufwunsch zurückziehen" aria-label="Kaufwunsch zurückziehen">✕</button>`;
     else acts += `<button class="btn sm" data-w="buy" data-id="${id}">✓ Gekauft</button>`;
   }
-  if (it.custom) acts += `<button class="x" data-w="ren" data-id="${id}" aria-label="Umbenennen" title="Umbenennen">✏️</button><button class="x" data-w="del" data-id="${id}" aria-label="Entfernen">✕</button>`;
+  if (it.custom) acts += `<button class="x" data-w="ren" data-id="${id}" aria-label="Umbenennen" title="Umbenennen">✏️</button>`;
+  acts += `<button class="x" data-w="del" data-id="${id}" aria-label="Löschen" title="Von der Liste löschen">✕</button>`;
   return `<li class="wi${star && !bought ? " st" : ""}${bought ? " bt" : ""}"><div class="wm${it.of ? " ex" : ""}"><b>${it.of ? "↳ " : ""}${esc(it.n)}</b><small>${esc(sub.filter(Boolean).join(" · "))}</small></div>
     <div class="wa"><span><button type="button" class="pr${p == null ? " none" : ""}" data-w="price" data-id="${id}">${p == null ? "Preis?" : eur2(p)}</button><span class="tier">${t}</span></span>${acts}</div>${extra || ""}</li>`;
 }
@@ -1676,6 +1678,8 @@ function renderWish(){
     const cmp = {name: (a, b) => col.compare(a.n, b.n), brand: (a, b) => col.compare(a.b || a.of || a.n, b.b || b.of || b.n) || col.compare(a.n, b.n), pa: (a, b) => pk(a) - pk(b), pd: (a, b) => pk(b, 1) - pk(a, 1)}[wishSort] || (() => 0);
     const list = wItems(wishCat).map(x => ({...x, cat: wishCat})).filter(match).sort((a, b) => (!!w.bought[a.id] - !!w.bought[b.id]) || cmp(a, b));
     html = list.slice(0, wishN).map(it => wRow(it)).join("") || `<li class="wi"><div class="wm"><b>Nichts gefunden.</b></div></li>`;
+    const hid = wHidden(wishCat).length;
+    if (hid) html += `<li class="wi"><div class="wm"><small>${hid} gelöscht</small></div><div class="wa"><button class="btn sm" data-wunhide="${wishCat}">↺ wieder anzeigen</button></div></li>`;
     $("#wishMore").hidden = list.length <= wishN;
     $("#wishMore").textContent = `Weitere ${Math.min(60, list.length - wishN)} anzeigen (${list.length} insgesamt)`;
   }
@@ -1696,6 +1700,7 @@ $("#wishAdd").addEventListener("submit", e => {
   wishCat = cat; save("Wunsch hinzugefügt");
 });
 $("#wishList").addEventListener("click", e => {
+  const u = e.target.closest("[data-wunhide]"); if (u) { const snap = JSON.stringify(D), ids = wHidden(u.dataset.wunhide).map(x => x.id); D.wish.hidden = D.wish.hidden.filter(x => !ids.includes(x)); save(null); offerUndo(`${ids.length} wieder auf der Liste`, snap); return; }
   const b = e.target.closest("[data-w]"); if (!b || b.disabled) return;
   const w = D.wish, it = wAll()[b.dataset.id]; if (!it) return;
   const k = b.dataset.w, id = it.id;
@@ -1726,7 +1731,7 @@ $("#wishList").addEventListener("click", e => {
     w.custom.push({id: nid, cat, n: it.n, b: it.b, y: it.y, typ: it.typ, chf: it.chf, of: it.of, fit: it.fit, eur: null, src: it.cat === "proben" ? "von der Merkliste, Preis offen" : "", custom: true});
     save(`„${it.n}“ steht jetzt bei ${cat === "parfum" ? "Parfums" : "Brettspiele"}`);
   }
-  else if (k === "del") { if (!confirm(`„${it.n}“ entfernen?`)) return; const snap = JSON.stringify(D); w.custom = w.custom.filter(x => x.id !== id); w.star = w.star.filter(x => x !== id); save(null); offerUndo("Entfernt", snap); }
+  else if (k === "del") { const snap = JSON.stringify(D); if (it.custom) w.custom = w.custom.filter(x => x.id !== id); else w.hidden = [...new Set([...(w.hidden || []), id])]; w.star = w.star.filter(x => x !== id); delete w.want[id]; save(null); offerUndo(`Gelöscht: ${it.n}`, snap); }
 });
 
 // ---------- Reihen (geordnete Listen, z. B. Marvel) ----------
@@ -2741,7 +2746,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "76";
+const VERSION = "77";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
