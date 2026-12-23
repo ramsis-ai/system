@@ -9,7 +9,7 @@ def tafel(titel,unter,L,aus,sp=2,W=1080,pf=Q):
     for i,(f,n) in enumerate(L):
         x,y=i%sp*z,150+i//sp*(z+20);k=Image.new('RGB',(z-16,z+4),BG[1]);dk=ImageDraw.Draw(k);cx,cy=(z-16)//2,int(z*.72)
         for r in range(40):q=1-r/40;dk.ellipse((cx-z*.62*q,cy-z*.42*q,cx+z*.62*q,cy+z*.42*q),fill=tuple(int(b+(a-b)*(1-q)) for a,b in zip(*BG)))
-        p=Image.open(pf+f+'.png').resize((z+10,z+10),Image.LANCZOS);k.paste(p,(-13,-22),p);t=F(34 if sp==2 else 24);w=dk.textlength(n,font=t);dk.rounded_rectangle((cx-w/2-18,z-58,cx+w/2+18,z-8),14,fill=(16,24,48));dk.text((cx-w/2,z-54),n,font=t,fill=(255,255,255));im.paste(k,(x+8,y+4))
+        p=Image.open(pf+f+'.png').resize((z+10,z+10),Image.LANCZOS);k.paste(p,(-13,-4),p);t=F(34 if sp==2 else 24);w=dk.textlength(n,font=t);dk.rounded_rectangle((cx-w/2-18,z-58,cx+w/2+18,z-8),14,fill=(16,24,48));dk.text((cx-w/2,z-54),n,font=t,fill=(255,255,255));im.paste(k,(x+8,y+4))
     im.save(aus,quality=90)
 if was=='dorf':
     im=Image.open(f'{k_}dorf_gut.png').convert('RGB');w,h=im.size;im=im.crop((int(w*.01),int(h*.08),int(w*.99),int(h*.9)));o=Image.new('RGB',(im.width,im.height+110),(16,24,48));o.paste(im,(0,110));ImageDraw.Draw(o).text((36,28),NM+': das ganze Dorf, voll ausgebaut',font=F(48),fill=(255,214,96));o.save(f'{NM}_0_Dorf.jpg',quality=90)
