@@ -1,5 +1,5 @@
 // Basis (isometrisches Dorf). Übernommen aus dem Artefakt „System Statusfenster“ (Basis v3).
-import { ZEIT, KOMMT, zeitVon, zielStufe, bild, bildUrl, FEUER } from "./dorf.js?v=88";
+import { ZEIT, KOMMT, zeitVon, zielStufe, bild, bildUrl, FEUER } from "./dorf.js?v=89";
 let ctx = null;
 let state, find, num, blocks, season, esc, $, deko = [], bskin = "", coc = null, kino = null, pet = "";
 const use = c => { ctx = c; ({state, find, num, blocks, season, esc, $} = c); deko = c.deko || []; bskin = c.bskin || ""; coc = c.coc || null; kino = c.kino || null; pet = c.pet || ""; };
@@ -302,6 +302,36 @@ function bauBlase(x, y, t){ // rund mit Pfeil, mit Text nur beim Zeitalter-Sprun
   const w = t.length * 12 + 30;
   return `<g class="bub bau3" style="transform-origin:${x}px ${y}px"><path d="M${x-9},${y-3} h18 l-9,12 Z" fill="#7fdcff" stroke="#04163c" stroke-width="2.5"/><rect x="${x-w/2}" y="${y-38}" width="${w}" height="37" rx="18" fill="#7fdcff" stroke="#04163c" stroke-width="2.5"/><text x="${x}" y="${y-13}" text-anchor="middle" font-family="Rajdhani,sans-serif" font-weight="700" font-size="21" fill="#04163c">${t}</text></g>`;
 }
+// ---------- Bewohner laufen durchs Dorf ----------
+// Tiefe: Alles im Dorf ist nach seiner Bodenhöhe im Bild (data-y) sortiert. Läuft jemand an einem Gebäude vorbei, wandert er in der Reihenfolge mit:
+// vor dem Gebäude ist er ganz zu sehen, dahinter wird er verdeckt. Beete (data-y -1) liegen flach am Boden.
+const ROUTEN = [[[1.5,3.72],[1.5,1.5],[3.4,1.5]], [[-0.4,1.5],[1.5,1.5],[1.5,-0.4]], [[0.5,-0.4],[0.5,0.5],[-0.4,0.5]], [[2.5,3.4],[2.5,1.5],[0.5,1.5],[0.5,0.5]]]
+  .flatMap((r, k) => [0, 1].map(n => strecke(r, 22 + k * 5 + n * 7, n * .5, k + n * 2, n ? 7 : -7)));
+const PETWEG = strecke([[1.5,3.4],[1.5,-0.3]], 38, 0, 0, 0);
+function strecke(r, dauer, start, f, quer){ // dauer = hin und zurück in Sekunden, quer = Versatz neben die Wegmitte
+  const p = r.map(q => P(q[0], q[1])), l = [0]; for (let i = 1; i < p.length; i++) l.push(l[i-1] + Math.hypot(p[i][0] - p[i-1][0], p[i][1] - p[i-1][1]));
+  return {p, l, dauer, start, f, quer};
+}
+function ort(w, t){ // Ort und Blickrichtung zur Zeit t
+  const u = (t / w.dauer + w.start) % 1, hin = u < .5, s = (hin ? u * 2 : 2 - u * 2) * w.l[w.l.length - 1]; let i = 1; while (i < w.l.length - 1 && s > w.l[i]) i++;
+  const [a, b] = [w.p[i-1], w.p[i]], k = (s - w.l[i-1]) / (w.l[i] - w.l[i-1]), dx = b[0] - a[0];
+  return {x: a[0] + dx * k, y: a[1] + (b[1] - a[1]) * k + w.quer * .5, links: hin ? dx < 0 : dx > 0};
+}
+let laeuft = 0;
+function gehen(svg){
+  const lay = svg.querySelector("#v3a"), fest = [...lay.children].filter(e => e.dataset.y).map(e => [+e.dataset.y, e]).sort((p, q) => p[0] - q[0]); fest.forEach(([, e]) => lay.appendChild(e));
+  const L = [...lay.querySelectorAll(".wk")].map(e => ({e, w: e.dataset.w === "pet" ? PETWEG : ROUTEN[+e.dataset.w], n: -1})), nr = ++laeuft, ruhig = matchMedia("(prefers-reduced-motion:reduce)").matches; let alt = 0;
+  const schritt = ms => {
+    if (nr !== laeuft || !lay.isConnected) return;
+    if (ms - alt > 32) { alt = ms; const r = svg.getBoundingClientRect(); if (r.width && r.bottom > 0 && r.top < innerHeight || L[0] && L[0].n < 0) L.forEach(o => {
+      const q = ort(o.w, ruhig ? 7 : ms / 1000); let n = 0; while (n < fest.length && fest[n][0] <= q.y) n++;
+      if (n !== o.n) { o.n = n; lay.insertBefore(o.e, n < fest.length ? fest[n][1] : null); }
+      o.e.setAttribute("transform", `translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})${q.links ? " scale(-1 1)" : ""}`);
+    }); }
+    if (!ruhig || !alt) requestAnimationFrame(schritt);
+  };
+  schritt(performance.now());
+}
 export function renderBase(c){
   if (c) use(c);
   if (!ctx) return;
@@ -312,24 +342,22 @@ export function renderBase(c){
   const items = [...bs, {id: "kino", ij: [2,0], name: "Kino", lvl: town, kino: 1}, {id: "festung", ij: [3,2], name: "Kriegsfestung", lvl: town, coc: 1}, ...deko.slice(0, DEKO_SPOTS.length).map((n, k) => ({dk: n, ij: DEKO_SPOTS[k]}))]
     .filter(b => !b.coc || coc).sort((p, q) => (p.ij[0]+p.ij[1]) - (q.ij[0]+q.ij[1]) || p.ij[0]-q.ij[0]);
   let g = "", lbl = "", bub = "", glut = "";
-  // Bewohner und Haustier laufen auf den Wegen, Gebäude davor verdecken sie
-  [[[1.5,3.72],[1.5,1.5],[3.4,1.5]], [[-0.4,1.5],[1.5,1.5],[1.5,-0.4]], [[0.5,-0.4],[0.5,0.5],[-0.4,0.5]], [[2.5,3.4],[2.5,1.5],[0.5,1.5],[0.5,0.5]]].forEach((rt, k) => {
-    const d = "M" + rt.map(q => P(q[0],q[1]).map(v => v.toFixed(1)).join(",")).join(" L");
-    for (let n = 0; n < 2; n++){ const dur = 22 + k*5 + n*7; g += `<g>${geher(a, k + n * 2)}<animateMotion dur="${dur}s" begin="${-(n*dur/2)}s" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;0.5;1" calcMode="linear" path="${d}"/></g>`; }
-  });
-  if (pet){ const p = P(1.5, 3.4), q = P(1.5, -0.3); g += `<g><g><animateTransform attributeName="transform" type="scale" values="1 1;-1 1" keyTimes="0;0.5" calcMode="discrete" dur="38s" repeatCount="indefinite"/><g transform="scale(.42) translate(-50 -92)">${pet}</g></g><animateMotion dur="38s" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;0.5;1" calcMode="linear" path="M${p.map(v => v.toFixed(1)).join(",")} L${q.map(v => v.toFixed(1)).join(",")}"/></g>`; }
+  // Bewohner und Haustier: Bewegung und Tiefe übernimmt gehen(), hier entstehen nur die Figuren
+  let wg = ROUTEN.map((r, k) => `<g class="wk" data-w="${k}">${geher(a, r.f)}</g>`).join("");
+  if (pet) wg += `<g class="wk" data-w="pet"><g transform="scale(.42) translate(-50 -92)">${pet}</g></g>`;
   items.forEach(b => {
     const [x, y] = P(b.ij[0], b.ij[1]);
-    if (b.dk){ g += `<g class="dk"><title>${esc(b.dk.replace(/^Deko:\s*/, ""))}</title>${dekoSprite(b.dk, x, y)}</g>`; return; }
+    if (b.dk){ g += `<g class="dk" data-y="${/beet/i.test(b.dk) ? -1 : y.toFixed(1)}"><title>${esc(b.dk.replace(/^Deko:\s*/, ""))}</title>${dekoSprite(b.dk, x, y)}</g>`; return; }
     const ziel = b.lock ? 1 : zielStufe(b.lvl, a, town), zeigt = Math.min(ziel, st[b.id] || 1), neu = !b.lock && ziel > zeigt, jump = sprung && b.id === "rathaus" && !neu;
     const bau = neu ? ` data-bau="${b.id}:${zeigt}:${zeigt+1}"` : jump ? ` data-bau="zeit:${a}:${a+1}"` : "", hoch = b.lock ? 40 : 58 + zeigt * 14;
     const cls = b.coc ? "cocb" : b.kino ? "kinob" : "b" + (selB === b.id ? " sel" : ""), name = b.coc ? "Kriegsfestung: Clash-Zentrale öffnen" : b.kino ? "Kino: neue Filme ansehen" : b.name + (b.lock ? "" : ", Stufe " + b.lvl);
     const skin = b.id === "rathaus" && /Obsidian/.test(bskin);
-    g += `<g class="${cls} g3" data-id="${b.id}"${bau} tabindex="0" role="button" aria-label="${esc(neu ? b.name + " ausbauen auf Stufe " + (zeigt+1) : jump ? "Neues Zeitalter beginnen" : name)}" style="cursor:pointer">` +
+    g += `<g data-y="${y.toFixed(1)}"><g class="${cls} g3" data-id="${b.id}"${bau} tabindex="0" role="button" aria-label="${esc(neu ? b.name + " ausbauen auf Stufe " + (zeigt+1) : jump ? "Neues Zeitalter beginnen" : name)}" style="cursor:pointer">` +
       (b.coc && coc.hot ? `<ellipse class="gl2" cx="${x}" cy="${y-10}" rx="110" ry="62" fill="#ff5a3c33" pointer-events="none"/>` : "") + `<ellipse class="gl" cx="${x}" cy="${y}" rx="96" ry="48" fill="#fff6c822" stroke="#ffe08a" stroke-width="3" pointer-events="none"/>` +
       `<g class="bd${skin ? " obsidian" : ""}" style="transform-origin:${x}px ${y+20}px">${b.lock ? bild(a, "bauplatz", 1, x, y) : bild(a, b.id, zeigt, x, y)}</g>${treffer(x, y, hoch)}</g>`;
     if (b.lock) g += bauer(a, x-34, y+22);
-    else (L[b.id + "_" + zeigt] || []).forEach(([dx, dy, s], k) => { const f = b.coc ? .92 : 1, X = (x+dx*f).toFixed(1), Y = (y+dy*f-6*s).toFixed(1); glut += `<circle class="flick" style="animation-delay:${(k*.13%.35).toFixed(2)}s" cx="${X}" cy="${Y}" r="${((dunkel ? 42 : 18)*s).toFixed(0)}" fill="url(#${dunkel ? "schein" : "lamp"})"/>`; if (k === 0 && /^(oper|radio|kino|halle|festung)$/.test(b.id)) glut += rauch(+X, +Y - 14); });
+    g += `</g>`;
+    if (!b.lock) (L[b.id + "_" + zeigt] || []).forEach(([dx, dy, s], k) => { const f = b.coc ? .92 : 1, X = (x+dx*f).toFixed(1), Y = (y+dy*f-6*s).toFixed(1); glut += `<circle class="flick" style="animation-delay:${(k*.13%.35).toFixed(2)}s" cx="${X}" cy="${Y}" r="${((dunkel ? 42 : 18)*s).toFixed(0)}" fill="url(#${dunkel ? "schein" : "lamp"})"/>`; if (k === 0 && /^(oper|radio|kino|halle|festung)$/.test(b.id)) glut += rauch(+X, +Y - 14); });
     if (b.coc) lbl += tags(x, y, "Kriegsfestung", [[coc.free ? "⚒ " + coc.free : "", "#2f8f5a"], [coc.atk ? "⚔ " + Math.min(99, coc.atk) : "", "#e84a3c"]], "cocb");
     else if (b.kino) lbl += tags(x, y - 14, "Kino", kino ? [[kino.neu ? "🎬 " + kino.neu : "", "#d4a017"], [kino.lauft ? "▶ " + kino.lauft : "", "#2f8f5a"]] : [], "kinob");
     else lbl += plate(x, y + 40, b.name, b.lvl, b.lock, selB === b.id);
@@ -349,8 +377,8 @@ export function renderBase(c){
   const svg = $("#village"), flaeche = n => `<image href="${bildUrl(a, n)}" x="0" y="0" width="1200" height="860" preserveAspectRatio="none" pointer-events="none"/>`;
   if (svg.dataset.zeit !== Z.id || !svg.querySelector("#v3a")) { svg.dataset.zeit = Z.id; letztes = ""; svg.innerHTML = VDEFS + `<g>${flaeche("gelaende")}</g><g id="v3a"></g><g>${flaeche("vorn")}</g><g id="v3b"></g><g>${vogel}${wolke}</g><g id="v3c"></g>`; }
   svg.dataset.phase = phase;
-  const neuS = g + "§" + oben + glut + "§" + bub + lbl; if (neuS === letztes) return; letztes = neuS;
-  svg.querySelector("#v3a").innerHTML = g; svg.querySelector("#v3b").innerHTML = oben + `<g pointer-events="none">${glut}</g>`; svg.querySelector("#v3c").innerHTML = bub + lbl;
+  const neuS = g + wg + "§" + oben + glut + "§" + bub + lbl; if (neuS === letztes) return; letztes = neuS;
+  svg.querySelector("#v3a").innerHTML = g + wg; gehen(svg); svg.querySelector("#v3b").innerHTML = oben + `<g pointer-events="none">${glut}</g>`; svg.querySelector("#v3c").innerHTML = bub + lbl;
 }
 
 function renderAlt(){
