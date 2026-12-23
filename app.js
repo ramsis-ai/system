@@ -2,17 +2,17 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, zeitraum, normalize, isoOf, deOf, addDays } from "./engine.js?v=95";
-import { renderBase, initBase, jahresDorf, malHoefe, sternSvg } from "./base.js?v=95";
-import { PETS, petSvg, mountSvg } from "./tiere.js?v=95";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=95";
-import { makeKeys, fetchSync } from "./sync.js?v=95";
-import { merge3, eq as sameData, dedupe, sterneAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=95";
-import "./aufstieg.js?v=95";
-import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=95";
-import { gebaeude, sterneVon, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord } from "./stand.js?v=95";
-import { REIHEN } from "./reihen.js?v=95";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=95";
+import { compute, zeitraum, normalize, isoOf, deOf, addDays } from "./engine.js?v=96";
+import { renderBase, initBase, jahresDorf, malHoefe, sternSvg } from "./base.js?v=96";
+import { PETS, petSvg, mountSvg } from "./tiere.js?v=96";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=96";
+import { makeKeys, fetchSync } from "./sync.js?v=96";
+import { merge3, eq as sameData, dedupe, sterneAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=96";
+import "./aufstieg.js?v=96";
+import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=96";
+import { gebaeude, sterneVon, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord } from "./stand.js?v=96";
+import { REIHEN } from "./reihen.js?v=96";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=96";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -415,7 +415,7 @@ async function spielBau({id, von, bis}){ // Gebäude: von/bis = Stufen, id "land
     };
     await new Promise(ok => setTimeout(ok, 350));
     await (land ? buehne.umland(ZEIT[u1].id) : wechsel ? buehne.sprung(neu, ZEIT[B.a].id, true) : buehne.stufe(neu));
-    const n = document.querySelector(`#village [data-bau^="${id}:"]`) || document.querySelector('#village [data-bau^="land:"]') || document.querySelector("#village [data-bau]");
+    const n = document.querySelector('#village [data-bau^="rathaus:"]') || document.querySelector(`#village [data-bau^="${id}:"]`) || document.querySelector('#village [data-bau^="land:"]') || document.querySelector("#village [data-bau]");
     if (n) { const [i, v, b] = n.dataset.bau.split(":"); bauWeiter = {id: i, von: +v, bis: +b}; $("#bauM").textContent = i === "land" ? "Neues Zeitalter fürs Umland" : i === id ? "Weiter ausbauen" : `Nächstes: ${DORFN[i]}`; $("#bauM").hidden = false; }
   } catch (e) { toast("Bild konnte nicht geladen werden. Bitte später nochmal."); }
   finally { bauLauf = false; const el = $("#bau"); if (el) { el.classList.remove("lauf"); if (!el.hidden) (bauWeiter ? $("#bauM") : $("#bauX")).focus({preventScroll: true}); } }
@@ -3228,7 +3228,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "95";
+const VERSION = "96";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();

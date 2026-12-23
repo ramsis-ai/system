@@ -1,6 +1,6 @@
 // Charakter: Schattenjäger im Stil von Solo Leveling. Rüstung wächst mit dem Level, Skins für Umhang, Waffe und Aura.
 
-import { MOUNTS } from "./tiere.js?v=95";
+import { MOUNTS } from "./tiere.js?v=96";
 
 export const ARMOR = [
   {n: "Lederrüstung", from: 1, c: "#6b4a2e", d: "#4a3220", t: "#a87a4a"},

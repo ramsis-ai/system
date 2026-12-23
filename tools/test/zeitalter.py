@@ -43,14 +43,15 @@ exec(pre+r'''
     x0=C["2026"]["xp"];eintrag("Lernblock (30 Min)","2026-12-31",2);g=seite("2027-01-02T09:00:00");assert data()["ui"]["chronik"]["2026"]["xp"]>x0;g.context.close()
     # 4) 12.01.: einzelne Pfeile, Umland zieht nach
     for a,n in(("Lernblock (30 Min)",16),("Krafttraining",10),("Ausdauertraining",6),("Ernährungsgewohnheit gehalten",9),("Vortrag geübt + aufgenommen",6),("Tagesplanung gemacht",10),("Podcast gehört",20)):eintrag(a,"2027-01-08",n)
-    g=seite("2027-01-12T18:00:00");print("12.01.",g.inner_text("#baseInfo"));print(karte(g));print("Pfeile",pf(g));assert ":1:2" in pf(g)
+    g=seite("2027-01-12T18:00:00");print("12.01.",g.inner_text("#baseInfo"));print(karte(g));print("Pfeile",pf(g));assert set(pf(g).split())=={"rathaus:1:2"} and "Erst das Rathaus" in g.inner_text("#baseInfo")
     n=0
     while g.locator("#village .bau3").count() and n<60:
         z=g.evaluate("(()=>{const e=document.querySelector('#village .bau3').parentNode;const v=e.dataset.bau;e.dispatchEvent(new MouseEvent('click',{bubbles:true}));return v})()")
         g.wait_for_selector("#bau:not([hidden])",timeout=20000)
         if z.startswith(("land","rathaus:3")):
             for i in range(6):g.wait_for_timeout(900);g.screenshot(path=O+"z_%s%d.jpg"%(z.split(":")[0],i),type="jpeg",quality=80)
-        g.wait_for_selector("#bau:not(.lauf)",timeout=60000);g.evaluate("document.querySelector('#bauX').click()");g.wait_for_timeout(250);n+=1;print(z,end=" ")
+        g.wait_for_selector("#bau:not(.lauf)",timeout=60000);g.evaluate("document.querySelector('#bauX').click()");g.wait_for_timeout(250);n+=1;print(z,end=" ");q=data()["ui"]["geb"]["s"];assert all(v<=q["rathaus"] for v in q.values()),q
+        if n==4:g.locator("#village").screenshot(path=O+"z_warten.png")
     g.wait_for_timeout(800);d=data();print("\nnach",n,"Ausbauten",d["ui"]["geb"],g.inner_text("#baseInfo"));g.locator("#village").screenshot(path=O+"z_1201.png");karteOk(g);g.context.close()
     # 5) 2028: Rekord, Wimpel, Chronik 2027, Prolog fest
     c26=data()["ui"]["chronik"]["2026"];eintrag("Lernblock (30 Min)","2026-12-30",5);g=seite("2028-01-01T10:00:00");d=data();print("2028",g.inner_text("#baseInfo"),"\n",d["ui"]["chronik"]["2027"]);assert d["ui"]["chronik"]["2026"]==c26 and "Rekord 2027" in g.inner_text("#bcards") and g.locator("#village .flag").count()>=3
