@@ -31,5 +31,14 @@ const X=E.compute(D,"2027-01-12").extra,z=(a,b)=>E.zeitraum(X,a,b).xp;assert.equ
 const g=S.gebaeude(X,"2027-01-01"),f=id=>g.find(b=>b.id===id);assert(f("bib").raw>=1&&f("bib").lvl<=f("rathaus").lvl);assert.equal(f("schatz").raw,S.gebaeude(X,"2027-01-01").find(b=>b.id==="schatz").raw);
 assert.deepEqual([0,1,2,3,4,6,7,15,30,99].map(S.sterneVon),[0,0,1,1,2,3,3,7,15,15]);assert.deepEqual(S.sternTeile(4),{schein:1,rand:0,kreis:0});assert.equal(S.sternName(12),"Diamant 3");
 assert.equal(S.umlandZiel([1,1,0,0]),1);assert.equal(S.umlandZiel([2,2,1,0]),2);assert.equal(S.umlandZiel([1,0,0]),0);assert.equal(S.umlandZiel([]),0);
-const C={2026:{g:{bib:[7,9]}},2027:{g:{bib:[5,14]}},2028:{g:{bib:[5,8]}}};assert.deepEqual(S.rekord(C,"bib",2028),{jahr:2027,raw:14});assert.equal(S.rekord(C,"bib",2027),null);assert.equal(S.wimpel(C,"bib",2027,0),1);
+const C={2026:{g:{bib:[7,9]}},2027:{g:{bib:[5,14]}},2028:{g:{bib:[5,8]}}};assert.deepEqual(S.rekord(C,"bib",2028),{jahr:2027,stufe:5,sterne:7,wert:705});assert.equal(S.rekord(C,"bib",2027),null);assert.equal(S.wimpel(C,"bib",2027,0),1);
+
+// Ab 2027: erst Rathaus, dann Maximum, dann Sterne. Preise nach eigenem Tempo.
+const jahr=(f,extraA=[])=>{const L=[];let i=0;const d0=new Date("2026-11-02T12:00:00Z");for(let t=0;t<424;t++){const d=new Date(+d0+t*864e5).toISOString().slice(0,10),k=d<"2027"?1:f;
+ const add=(a,n)=>L.push({id:"y"+i++,d,a,n});add("Lernblock (30 Min)",1.25*k);if(t%4==0)add("Krafttraining",k);if(t%8==3)add("Ausdauertraining",k);if(t%4)add("Ernährungsgewohnheit gehalten",k);if(t%7==2)add("Vortrag geübt + aufgenommen",k);add("Tagesplanung gemacht",2.5*k);if(t%4==1)add("Podcast gehört",k)}
+ return E.compute(normalize({log:L}),"2027-12-31").extra},zeile=x=>S.gebaeude(x,"2027-01-01","2028-01-01").filter(b=>!b.lock);
+for(const f of[.5,1,1.5]){const G=zeile(jahr(f)),r=G.find(b=>b.id==="rathaus");console.log("Tempo",f,G.map(b=>b.id+" "+b.lvl+"/"+b.sterne).join(", "));G.forEach(b=>{assert(b.lvl<=r.lvl);assert(b.sterne>=0&&b.sterne<=15);assert(!(b.sterne===0&&b.voll&&b.pct<0))});assert.equal(r.sterne,0)}
+const n1=zeile(jahr(1)).find(b=>b.id==="halle").sterne,n5=zeile(jahr(.5)).find(b=>b.id==="halle").sterne,n15=zeile(jahr(1.5)).find(b=>b.id==="halle").sterne;assert(n5<n1&&n1<n15&&n1>=10);
+// Unter dem Rathaus gibt es keine Sterne: nur Lernen, dann bleibt die Halle bei 0
+const nur=E.compute(normalize({log:[...Array(200)].map((_,i)=>({id:"z"+i,d:"2027-01-"+String(1+i%28).padStart(2,"0"),a:"Lernblock (30 Min)",n:1}))}),"2027-02-01").extra,GN=S.gebaeude(nur,"2027-01-01");assert.equal(GN.find(b=>b.id==="halle").sterne,0);assert.equal(GN.find(b=>b.id==="halle").lvl,1);assert(GN.find(b=>b.id==="bib").lvl<=GN.find(b=>b.id==="rathaus").lvl);
 console.log("unit ok");

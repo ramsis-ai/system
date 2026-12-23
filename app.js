@@ -2,17 +2,17 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, zeitraum, normalize, isoOf, deOf, addDays } from "./engine.js?v=96";
-import { renderBase, initBase, jahresDorf, malHoefe, sternSvg } from "./base.js?v=96";
-import { PETS, petSvg, mountSvg } from "./tiere.js?v=96";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=96";
-import { makeKeys, fetchSync } from "./sync.js?v=96";
-import { merge3, eq as sameData, dedupe, sterneAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=96";
-import "./aufstieg.js?v=96";
-import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=96";
-import { gebaeude, sterneVon, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord } from "./stand.js?v=96";
-import { REIHEN } from "./reihen.js?v=96";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=96";
+import { compute, zeitraum, normalize, isoOf, deOf, addDays } from "./engine.js?v=97";
+import { renderBase, initBase, jahresDorf, malHoefe, sternSvg } from "./base.js?v=97";
+import { PETS, petSvg, mountSvg } from "./tiere.js?v=97";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=97";
+import { makeKeys, fetchSync } from "./sync.js?v=97";
+import { merge3, eq as sameData, dedupe, sterneAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=97";
+import "./aufstieg.js?v=97";
+import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=97";
+import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord } from "./stand.js?v=97";
+import { REIHEN } from "./reihen.js?v=97";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=97";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -286,7 +286,7 @@ function snapFx(){
     level: num(find(ch, "Gesamtlevel")[1]),
     skills: Object.fromEntries(["Körper","Geist","Auftreten","Disziplin"].map(k => [k, num(find(ch, k)[2])])),
     badges: state.extra.badges.filter(b => b.ok).map(b => b.name),
-    geb: Object.fromEntries((state.geb || []).filter(b => !b.lock).map(b => [b.id, b.raw])), dDone: state.dDone || 0, met: state.met || 0, ib: ibossWon().map(b => b.name), wqDone: !!(weekQuest() || {}).done,
+    geb: Object.fromEntries((state.geb || []).filter(b => !b.lock).map(b => [b.id, wert(b.lvl, b.sterne)])), dDone: state.dDone || 0, met: state.met || 0, ib: ibossWon().map(b => b.name), wqDone: !!(weekQuest() || {}).done,
     habits: Object.fromEntries(HABITS.map(([n]) => [n, habitStage(n)]))
   };
 }
@@ -299,7 +299,7 @@ function celebrate(a, b, xp){
   if (!a || !b) return;
   if (b.level > a.level) celeQ.push([`LEVEL ${b.level}`, "Level aufgestiegen. Dein Rathaus wächst.", true]);
   for (const k in b.skills) if (b.skills[k] > a.skills[k]) celeQ.push([`${k} ${b.skills[k]}`, `Skill-Level aufgestiegen`, false]);
-  if (!state.preview) for (const k in b.geb) { const x = rekord(D.ui.chronik, k, dorfK()); if (x && a.geb[k] <= x.raw && b.geb[k] > x.raw) celeQ.push(["Neuer Rekord", `${DORFN[k]}: Level ${b.geb[k]}. Besser als ${x.jahr} (${x.raw}).`, true]); }
+  if (!state.preview) for (const k in b.geb) { const x = rekord(D.ui.chronik, k, dorfK()); if (x && a.geb[k] <= x.wert && b.geb[k] > x.wert) celeQ.push(["Neuer Rekord", `${DORFN[k]}: Du bist weiter als ${x.jahr} (Stufe ${x.stufe}${x.sterne ? ", " + sternName(x.sterne) : ""}).`, true]); }
   b.badges.filter(n => !a.badges.includes(n)).forEach(n => celeQ.push(["Abzeichen", `„${n}“ freigeschaltet. +1 Truhe`, true]));
   if (b.dDone === DAILY_N && a.dDone < DAILY_N) celeQ.push(["Quest erfüllt", "Alle täglichen Aufgaben geschafft.", false]);
   b.ib.filter(n => !a.ib.includes(n)).forEach(n => celeQ.push(["Boss besiegt", `${n} ist gefallen. +1 Lootbox und Titel „Bezwinger“.`, true]));
@@ -337,7 +337,7 @@ function umgestellt(k){
   const u = Math.min(umlandZiel(Object.values(s).map(zeitVon)), ZEIT.length - 1); s.kino = s.festung = Math.min(rat, m); return {k, u, s};
 }
 // ---------- Meistersterne: Essenz gibt es je Stern einmal pro Saison. Vermerkt in D.ui.sterne = [{id: "2027-bib-3", e, d}] ----------
-const sterneJetzt = () => { const k = dorfK(), L = []; (state.geb || []).forEach(b => { if (b.lock || STERNLOS.has(b.id)) return; for (let n = 1; n <= sterneVon(b.raw); n++) L.push({id: `${k}-${b.id}-${n}`, b, n}); }); const da = new Set((D.ui.sterne || []).map(x => x.id)); return L.filter(x => !da.has(x.id)); };
+const sterneJetzt = () => { const k = dorfK(), L = []; (state.geb || []).forEach(b => { if (b.lock || STERNLOS.has(b.id)) return; for (let n = 1; n <= b.sterne; n++) L.push({id: `${k}-${b.id}-${n}`, b, n}); }); const da = new Set((D.ui.sterne || []).map(x => x.id)); return L.filter(x => !da.has(x.id)); };
 function sterneGutschreiben(){
   if (!loaded || state.preview || !(D.ui.sterne || []).length) return false;
   const neu = sterneJetzt(); if (!neu.length) return false;
@@ -359,9 +359,9 @@ function pflegeBasis(){
 let chrJahr = null;
 function zeigeChronik(j){
   const jahr = now.getFullYear(), C = {...(D.ui.chronik || {})}; C[jahr] = seite(state.extra, jahr, BILDER()); // laufendes Jahr als Vorschau
-  const J = Object.keys(C).map(Number).sort((a, b) => b - a), nm = y => y === JAHR0 ? "Prolog 2026" : "Saison " + y; chrJahr = C[j] ? j : jahr; const s = C[chrJahr], rat = s.g.rathaus[0], N = Object.fromEntries(state.geb.map(b => [b.id, b.name])), L = Object.keys(s.g).sort((a, b) => a === "rathaus" ? -1 : b === "rathaus" ? 1 : s.g[b][1] - s.g[a][1]);
-  const ges = L.reduce((q, id) => q + sterneVon(s.g[id][1]), 0);
-  $("#chrB").innerHTML = `<div class="chrj">${J.map(y => `<button type="button" class="btn sm${y === chrJahr ? " on" : ""}" data-chrj="${y}">${nm(y)}</button>`).join("")}</div>${jahresDorf(s)}<p class="chrk"><b>Rathaus ${rat}</b> · ${String(s.xp).replace(/\B(?=(\d{3})+$)/g, ".")} XP · ⭐ ${ges} ${ges === 1 ? "Meisterstern" : "Meistersterne"}${chrJahr === jahr ? ` · <span>läuft noch, wird am 31.12. zur Seite</span>` : ""}</p><div class="chrl">${L.map(id => { const [l, raw] = s.g[id], v = ansicht(Math.min(l, s.mb)), n = sterneVon(raw); return `<div><svg class="abz" viewBox="-26 -33 52 61" aria-hidden="true">${abzeichen(v.a, l)}</svg><b>${esc(N[id] || id)}</b><small>${ZEIT[v.a].n}, Stufe ${l}</small><span style="color:${n ? FARBEN[farbeVon(n)].c : "var(--dim)"}">${n ? sternSvg(n) + " " + sternName(n) : "noch kein Stern"}</span></div>`; }).join("")}</div>`;
+  const J = Object.keys(C).map(Number).sort((a, b) => b - a), nm = y => y === JAHR0 ? "Prolog 2026" : "Saison " + y; chrJahr = C[j] ? j : jahr; const s = C[chrJahr], rat = s.g.rathaus[0], N = Object.fromEntries(state.geb.map(b => [b.id, b.name])), L = Object.keys(s.g).sort((a, b) => a === "rathaus" ? -1 : b === "rathaus" ? 1 : wert(s.g[b][0], sterneAus(s.g[b])) - wert(s.g[a][0], sterneAus(s.g[a])));
+  const ges = L.reduce((q, id) => q + sterneAus(s.g[id]), 0);
+  $("#chrB").innerHTML = `<div class="chrj">${J.map(y => `<button type="button" class="btn sm${y === chrJahr ? " on" : ""}" data-chrj="${y}">${nm(y)}</button>`).join("")}</div>${jahresDorf(s)}<p class="chrk"><b>Rathaus ${rat}</b> · ${String(s.xp).replace(/\B(?=(\d{3})+$)/g, ".")} XP · ⭐ ${ges} ${ges === 1 ? "Meisterstern" : "Meistersterne"}${chrJahr === jahr ? ` · <span>läuft noch, wird am 31.12. zur Seite</span>` : ""}</p><div class="chrl">${L.map(id => { const l = s.g[id][0], v = ansicht(Math.min(l, s.mb)), n = sterneAus(s.g[id]); return `<div><svg class="abz" viewBox="-26 -33 52 61" aria-hidden="true">${abzeichen(v.a, l)}</svg><b>${esc(N[id] || id)}</b><small>${ZEIT[v.a].n}, Stufe ${l}</small><span style="color:${n ? FARBEN[farbeVon(n)].c : "var(--dim)"}">${n ? sternSvg(n) + " " + sternName(n) : "noch kein Stern"}</span></div>`; }).join("")}</div>`;
   $("#chronik").classList.add("on"); malHoefe($("#chrB")); $("#chrX").focus({preventScroll: true});
 }
 document.addEventListener("click", e => { const t = e.target.closest("[data-chronik],[data-chrj],#chrX"); if (!t) { if (e.target.id === "chronik") e.target.classList.remove("on"); return; } if (t.id === "chrX") $("#chronik").classList.remove("on"); else zeigeChronik(+t.dataset.chrj || now.getFullYear()); });
@@ -3228,7 +3228,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "96";
+const VERSION = "97";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();

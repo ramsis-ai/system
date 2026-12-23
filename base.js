@@ -1,6 +1,6 @@
 // Basis (isometrisches Dorf). Übernommen aus dem Artefakt „System Statusfenster“ (Basis v3).
-import { ZEIT, KOMMT, JE, BILDER, abLevel, zeitVon, ansicht, abzeichen, bild, bildUrl, hoeheVon, FEUER, DORFMASS } from "./dorf.js?v=96";
-import { BUILD, FARBEN, STERNLOS, sterneVon, farbeVon, sternName, sternTeile, umlandZiel, rekord, wimpel } from "./stand.js?v=96";
+import { ZEIT, KOMMT, JE, BILDER, abLevel, zeitVon, ansicht, abzeichen, bild, bildUrl, hoeheVon, FEUER, DORFMASS } from "./dorf.js?v=97";
+import { BUILD, FARBEN, STERNLOS, sterneAus, farbeVon, sternName, sternTeile, umlandZiel, rekord, wimpel } from "./stand.js?v=97";
 let ctx = null;
 let state, find, num, blocks, season, esc, $, deko = [], bskin = "", coc = null, kino = null, pet = "";
 const use = c => { ctx = c; ({state, find, num, blocks, season, esc, $} = c); deko = c.deko || []; bskin = c.bskin || ""; coc = c.coc || null; kino = c.kino || null; pet = c.pet || ""; };
@@ -291,9 +291,9 @@ const abzSvg = (a, z) => `<svg class="abz" viewBox="-26 -33 52 61" aria-hidden="
 function cards(bs){
   const rat = bs.find(b => b.id === "rathaus"), town = rat.lvl, C = ctx.chronik || {}, J = ctx.jahr;
   $("#bcards").innerHTML = bs.map(b => {
-    const n = STERNLOS.has(b.id) ? 0 : sterneVon(b.raw), v = b.lock ? null : ansicht(b.lvl), rek = b.lock ? null : rekord(C, b.id, J), voll = b.raw > b.lvl;
-    const ziel = n < 15 ? ` · Stern ${n + 1} (${sternName(n + 1)}) bei Level ${(n + 1) * 2}` : "";
-    return `<div class="bc${b.lock?" lock":""}${selB===b.id?" sel":""}" data-id="${b.id}" id="bc-${b.id}"><div class="t">${v ? abzSvg(v.a, b.lvl) : ""}<b>${esc(b.name)}</b><span class="s">${b.lock ? "Bauplatz" : `Stufe ${b.lvl}` + (n ? ` · <span class="st" style="color:${FARBEN[farbeVon(n)].c}" title="${sternName(n)}">${sternSvg(n)} ${n}</span>` : "")}</span></div><div class="a">${esc(b.area)}${v ? " · " + ZEIT[v.a].n : ""}${n ? " · " + sternName(n) : ""}</div>${b.lock ? "" : `<div class="bar"><i style="width:${Math.max(3,Math.min(100,b.pct))}%"></i></div>`}<div class="h">${esc(b.lock ? b.lock : b.next + ziel)}${voll ? `<br>Eigenes Level ${b.raw}: Das Aussehen wartet aufs Rathaus, die Sterne laufen weiter.` : ""}${rek ? `<br><span class="rek">🏅 Rekord ${rek.jahr}: Stufe ${rek.raw}${sterneVon(rek.raw) ? ", " + sternName(sterneVon(rek.raw)) : ""}</span>` : ""}${b.lock ? "" : `<br>Ausbau durch: ${esc(b.how)}`}</div>${b.id === "rathaus" ? `<button type="button" class="btn sm" data-chronik="1">📖 Chronik</button>` : ""}</div>`; }).join("");
+    const n = STERNLOS.has(b.id) ? 0 : b.sterne, v = b.lock ? null : ansicht(b.lvl), rek = b.lock ? null : rekord(C, b.id, J), voll = b.raw > b.lvl;
+    const ziel = J > 2026 ? "" : n < 15 ? ` · Stern ${n + 1} (${sternName(n + 1)}) bei Level ${(n + 1) * 2}` : "";
+    return `<div class="bc${b.lock?" lock":""}${selB===b.id?" sel":""}" data-id="${b.id}" id="bc-${b.id}"><div class="t">${v ? abzSvg(v.a, b.lvl) : ""}<b>${esc(b.name)}</b><span class="s">${b.lock ? "Bauplatz" : `Stufe ${b.lvl}` + (n ? ` · <span class="st" style="color:${FARBEN[farbeVon(n)].c}" title="${sternName(n)}">${sternSvg(n)} ${n}</span>` : "")}</span></div><div class="a">${esc(b.area)}${v ? " · " + ZEIT[v.a].n : ""}${n ? " · " + sternName(n) : ""}</div>${b.lock ? "" : `<div class="bar"><i style="width:${Math.max(3,Math.min(100,b.pct))}%${b.voll ? `;background:${FARBEN[Math.min(4, Math.floor(n / 3))].c}` : ""}"></i></div>`}<div class="h">${b.voll ? "<b class=\"mx\">Maximum erreicht, sammelt Sterne</b><br>" : ""}${esc(b.lock ? b.lock : b.next + ziel)}${voll ? `<br>Eigenes Level ${b.raw}: Das Aussehen wartet aufs Rathaus, die Sterne laufen weiter.` : ""}${rek ? `<br><span class="rek">🏅 Rekord ${rek.jahr}: Stufe ${rek.stufe}${rek.sterne ? ", " + sternName(rek.sterne) : ""}</span>` : ""}${b.lock ? "" : `<br>Ausbau durch: ${esc(b.how)}${b.tempo ? ` · Dein Normaltempo: ${b.tempo} pro Woche` : ""}`}</div>${b.id === "rathaus" ? `<button type="button" class="btn sm" data-chronik="1">📖 Chronik</button>` : ""}</div>`; }).join("");
   // Legende: welches Abzeichen gehört zu welchem Zeitalter
   const offen = bs.filter(b => !b.lock), el = $("#zeitL");
   if (el) el.innerHTML = ZEIT.map((z, a) => { const k = offen.filter(b => ansicht(b.lvl).a === a).length; return `<span class="${k ? "" : "leer"}">${abzSvg(a, k || "")}<b>${z.n}</b><small>${k === 1 ? "1 Gebäude" : k ? k + " Gebäude" : "ab Stufe " + abLevel(a)}</small></span>`; }).join("");
@@ -360,7 +360,7 @@ export function renderBase(c){
   items.forEach(b => {
     const [x, y] = P(b.ij[0], b.ij[1]);
     if (b.dk){ g += `<g class="dk" data-y="${/beet/i.test(b.dk) ? -1 : y.toFixed(1)}"><title>${esc(b.dk.replace(/^Deko:\s*/, ""))}</title>${dekoSprite(b.dk, x, y)}</g>`; return; }
-    const zeigt = b.lock ? 1 : zeigtVon(b), neu = !b.lock && offenBis(b) > zeigt, wartet = !b.lock && !neu && Math.min(b.lvl, BILDER()) > zeigt, n = b.lock || STERNLOS.has(b.id) ? 0 : sterneVon(b.raw);
+    const zeigt = b.lock ? 1 : zeigtVon(b), neu = !b.lock && offenBis(b) > zeigt, wartet = !b.lock && !neu && Math.min(b.lvl, BILDER()) > zeigt, n = b.lock || STERNLOS.has(b.id) ? 0 : b.sterne;
     const h = b.lock ? null : gebaeudeBild(b.id, zeigt, n, x, y), bau = neu ? ` data-bau="${b.id}:${zeigt}:${zeigt+1}"` : "", hoch = b.lock ? 40 : h.top, wi = n >= 0 && !b.lock && !b.coc && !b.kino ? wimpel(ctx.chronik, b.id, ctx.jahr, n) : -1;
     const cls = b.coc ? "cocb" : b.kino ? "kinob" : "b" + (selB === b.id ? " sel" : ""), name = b.coc ? "Kriegsfestung: Clash-Zentrale öffnen" : b.kino ? "Kino: neue Filme ansehen" : b.name + (b.lock ? "" : `, Stufe ${b.lvl}, ${ZEIT[h.v.a].n}` + (n ? `, Meisterstern ${sternName(n)}` : ""));
     const skin = b.id === "rathaus" && /Obsidian/.test(bskin);
@@ -399,7 +399,7 @@ export function jahresDorf(s){
   const G = s.g, L = id => Math.min(G[id] ? G[id][0] : 1, s.mb || BILDER()), rat = L("rathaus"), a = Math.min(umlandZiel(Object.keys(G).map(id => zeitVon(L(id)))), ZEIT.length - 1);
   const fl = n => `<image href="${bildUrl(a, n)}" x="0" y="0" width="1200" height="860" preserveAspectRatio="none"/>`, B = [...BUILD.filter(b => b.id !== "kino"), {id: "kino", ij: [2,0]}, {id: "festung", ij: [3,2]}].sort((p, q) => (p.ij[0]+p.ij[1]) - (q.ij[0]+q.ij[1]) || p.ij[0]-q.ij[0]); let g = "", l = "";
   B.forEach(b => { const [x, y] = P(...b.ij), da = G[b.id], frei = b.id === "kino" || b.id === "festung"; if (!da && !frei) { g += bild(a, "bauplatz", 1, x, y); return; }
-    const lv = frei ? rat : L(b.id), n = frei ? 0 : sterneVon(da[1]), h = gebaeudeBild(b.id, lv, n, x, y); g += h.hinten + h.haus + h.vorn; l += h.oben + (frei ? "" : plate(x, y + 44, "", da[0], false, false, h.v.a)); });
+    const lv = frei ? rat : L(b.id), n = frei ? 0 : sterneAus(da), h = gebaeudeBild(b.id, lv, n, x, y); g += h.hinten + h.haus + h.vorn; l += h.oben + (frei ? "" : plate(x, y + 44, "", da[0], false, false, h.v.a)); });
   return `<svg class="jd" viewBox="90 60 1020 740" role="img" aria-label="Dorf am Jahresende">${VDEFS}${fl("gelaende")}${g}${fl("vorn")}${l}</svg>`;
 }
 export const malHoefe = hoefe;

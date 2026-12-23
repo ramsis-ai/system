@@ -1,6 +1,6 @@
 // Stand der Gebäude: eigene Level, Zeitalter, Meistersterne, Chronik. Reine Rechnung ohne DOM (Konzept vom 23.12.2026).
 // Grundlage ist immer ein Zeitraum: ab 01.01. zählen nur Punkte der Saison. Das eigene Level (raw) läuft weiter, die Stufe (lvl) ist durchs Rathaus begrenzt.
-import { zeitraum } from "./engine.js?v=96";
+import { zeitraum } from "./engine.js?v=97";
 
 const triLvl = p => Math.floor((Math.sqrt(8 * Math.max(0, p) + 1) - 1) / 2) + 1, tri = n => n * (n + 1) / 2;
 const skillLvl = x => Math.floor((1 + Math.sqrt(1 + .16 * Math.max(0, x))) / 2), skillXp = l => 25 * l * (l - 1);
@@ -23,22 +23,63 @@ export const BUILD = [
   {id:"bank", ij:[3,0], name:"Bank", area:"Echtgeld", lock:"Kommt mit dem Echtgeld-Tracking"}
 ];
 
+// ---------- Ab Saison 2027 (Ramsis 23.12.): erst das Rathaus, dann das Gebäude bis zum Maximum, danach sammelt es Sterne ----------
+// Jeder Punkt zählt genau einmal: solange das Gebäude unter dem Rathaus liegt fürs Level, sonst für den nächsten Stern.
+// Preise in Wochen deines eigenen Normaltempos, für alle Gebäude gleich. Schwerer wird es mit jeder Farbe.
+export const LEVEL_WO = .5, STERN_WO = [1, 2, 4, 6, 8];
+// Startwerte je Woche, falls es noch zu wenig eigene Daten gibt. Grenzen fürs eigene Tempo: 0,5- bis 2,5-mal so viel.
+const NORMAL = {bib: 220, oper: 30, dojo: 175, halle: 2, arena: 1, farm: 5, radio: 2 / 3, schatz: 4};
+const HOCH = 1.1, RUNTER = .8; // Anpassung je Vierteljahr: höchstens 10 % schwerer oder 20 % leichter
+const tagPlus = (iso, n) => { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+// Punkte je Tag und Gebäude aus Log, Aufgaben und konsumfreien Tagen
+function tagwerk(extra){
+  const T = new Map(), tag = d => { let t = T.get(d); if (!t) T.set(d, t = {xp: 0, skill: {}, sums: {}, kons: 0}); return t; }, plus = (d, k, x) => { const t = tag(d); t.xp += x; t.skill[k] = (t.skill[k] || 0) + x; }, sub = extra.taskSub ?? 5;
+  extra.log.forEach(r => { if (!r.d) return; plus(r.d, r.skill, r.xp); const s = tag(r.d).sums; s[r.a] = (s[r.a] || 0) + r.qty; });
+  extra.tasks.forEach(t => { if (t.done) plus(t.done, "Disziplin", t.xp); (t.subDone || []).forEach(d => plus(d, "Disziplin", sub)); });
+  extra.days.forEach(x => { plus(x.d, "Körper", x.kxp); if (x.kons && x.d !== extra.today) tag(x.d).kons = 1; });
+  const pre = q => p => Object.keys(q).filter(k => k.startsWith(p)).reduce((s, k) => s + q[k], 0);
+  return [...T].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([d, t]) => { const c = pre(t.sums), p = {}; BUILD.forEach(b => { if (NORMAL[b.id]) p[b.id] = b.id === "schatz" ? t.kons : b.skill ? t.skill[b.skill] || 0 : b.pts(c); }); return {d, xp: t.xp, p}; });
+}
+// Eigenes Normaltempo je Vierteljahr: [{ab, w: {Gebäude: Punkte je Woche}}]
+export function tempo(extra, jahr, T = tagwerk(extra)){
+  const erster = (extra.days[0] || {}).d || jahr + "-01-01", schnitt = (id, von, bis) => { const a = von > erster ? von : erster, wo = (Date.parse(bis) - Date.parse(a)) / 6048e5; return wo < 2 ? null : T.reduce((s, t) => s + (t.d >= a && t.d < bis ? t.p[id] : 0), 0) / wo; };
+  const V = ["01-01", "04-01", "07-01", "10-01"].map(x => jahr + "-" + x), L = [];
+  V.forEach((ab, i) => { const w = {}; Object.keys(NORMAL).forEach(id => {
+    const n = NORMAL[id], alt = i ? L[i - 1].w[id] : 0, s = ab > extra.today && i ? null : schnitt(id, tagPlus(ab, i ? -91 : -56), ab), eng = x => Math.max(n * .5, Math.min(n * 2.5, x));
+    w[id] = !i ? eng(s ?? n) : s === null ? alt : eng(Math.min(alt * HOCH, Math.max(alt * RUNTER, s)));
+  }); L.push({ab, w}); });
+  return L;
+}
+function saison(extra, von, bis, offen){
+  const T = tagwerk(extra), Q = tempo(extra, von.slice(0, 4), T), S = {}, ids = Object.keys(NORMAL).filter(offen); let xp = 0, town = 1, w = Q[0].w;
+  ids.forEach(id => { S[id] = {l: 1, p: 0, s: 0, q: 0}; });
+  T.forEach(t => { if (t.d < von || t.d >= bis) return; Q.forEach(q => { if (q.ab <= t.d) w = q.w; }); xp += t.xp; town = townLvl(xp);
+    ids.forEach(id => { const b = S[id]; let x = t.p[id] / w[id];
+      while (x > 1e-9) { const st = b.l >= town; if (st && b.s >= 15) break; const k = st ? "q" : "p", preis = st ? STERN_WO[Math.floor(b.s / 3)] : LEVEL_WO, n = Math.min(preis - b[k], x); b[k] += n; x -= n; if (b[k] >= preis - 1e-9) { b[k] = 0; st ? b.s++ : b.l++; } } }); });
+  return {S, town, w};
+}
+const WORT = {bib: "XP", oper: "XP", dojo: "XP", schatz: "Tage"}, menge = (x, id) => { const w = WORT[id] || "Punkte", z = w === "XP" ? String(Math.ceil(x - 1e-6)) : zahl(Math.max(.1, Math.ceil(x * 10 - 1e-6) / 10)); return `${z} ${z === "1" ? {Tage: "Tag", Punkte: "Punkt"}[w] || w : w}`; };
 // Alle Gebäude für einen Zeitraum [von, bis). Freigeschaltet bleibt freigeschaltet (ganzes Log bis „bis“), nur die Punkte beginnen neu.
 export function gebaeude(extra, von = "", bis = "9999"){
   const z = zeitraum(extra, von, bis), summe = q => pre => Object.keys(q).filter(k => k.startsWith(pre)).reduce((s, k) => s + q[k], 0);
-  const c = summe(z.sums), immer = summe(von ? zeitraum(extra, "", bis).sums : z.sums), town = townLvl(z.xp);
+  const neu = von >= "2027", c = summe(z.sums), immer = summe(von ? zeitraum(extra, "", bis).sums : z.sums), town = townLvl(z.xp), N = neu ? saison(extra, von, bis, id => { const b = BUILD.find(x => x.id === id); return !b.lock || !!(b.unlock && b.unlock(immer)); }) : null;
   return BUILD.map(b => {
-    if (b.lock && !(b.unlock && b.unlock(immer))) return {...b, lvl: 0, raw: 0, pct: 0};
+    if (b.lock && !(b.unlock && b.unlock(immer))) return {...b, lvl: 0, raw: 0, sterne: 0, pct: 0};
     if (b.lock) b = {...b, lock: undefined};
+    if (neu && b.id !== "rathaus") {
+      const q = N.S[b.id], voll = q.l >= town, w = N.w[b.id], preis = voll ? STERN_WO[Math.min(4, Math.floor(q.s / 3))] : LEVEL_WO, da = voll ? q.q : q.p;
+      return {...b, how: b.id === "schatz" ? "Jeder konsumfreie Tag, sobald er vorbei ist" : b.how, lvl: q.l, raw: q.l, sterne: q.s, voll, tempo: menge(w, b.id), pct: q.s >= 15 && voll ? 100 : da / preis * 100,
+        next: voll ? q.s >= 15 ? "Alle Meistersterne gesammelt" : `noch ${menge((preis - da) * w, b.id)} bis ${sternName(q.s + 1)}` : `noch ${menge((preis - da) * w, b.id)} bis Level ${q.l + 1}`};
+    }
     let raw, lo, hi, x, wort;
     if (b.id === "rathaus") { x = z.xp; raw = town; lo = townXp(raw); hi = townXp(raw + 1); wort = "XP"; }
     else if (b.skill) { x = z.skill[b.skill] || 0; raw = skillLvl(x); lo = skillXp(raw); hi = skillXp(raw + 1); wort = "XP"; }
     else { x = b.pts(c, z); raw = triLvl(x); lo = tri(raw - 1); hi = tri(raw); wort = b.id === "schatz" ? "Tage" : "Punkte"; }
-    return {...b, lvl: Math.min(raw, town), raw, pct: (x - lo) / (hi - lo) * 100, next: `noch ${zahl(hi - x)} ${zahl(hi - x) === "1" ? {Tage: "Tag", Punkte: "Punkt"}[wort] || wort : wort} bis Level ${raw + 1}`};
+    return {...b, lvl: Math.min(raw, town), raw, sterne: neu ? 0 : sterneVon(raw), pct: (x - lo) / (hi - lo) * 100, next: `noch ${zahl(hi - x)} ${zahl(hi - x) === "1" ? {Tage: "Tag", Punkte: "Punkt"}[wort] || wort : wort} bis Level ${raw + 1}`};
   });
 }
 
-// ---------- Meistersterne: 1 Stern je 2 eigene Level, auch über dem Rathaus, höchstens 15 (5 Farben mal 3) ----------
+// ---------- Meistersterne: höchstens 15 (5 Farben mal 3). Im Prolog 2026 gab es 1 Stern je 2 eigene Level, ab 2027 siehe saison() ----------
 export const FARBEN = [
   {n: "Bronze", c: "#d68046", h: "#ffc48c", e: 10}, {n: "Silber", c: "#b0c0d6", h: "#ffffff", e: 20}, {n: "Gold", c: "#ffb820", h: "#fff0aa", e: 30},
   {n: "Diamant", c: "#3cd6ff", h: "#dcfcff", e: 40}, {n: "Legende", c: "#ff5a8a", h: "#ffdc78", e: 50}
@@ -58,15 +99,18 @@ export function umlandZiel(zeiten){ let a = 0; while (zeiten.length && zeiten.fi
 export const JAHR0 = 2026; // Prolog
 export function seite(extra, jahr, bilder){ // bilder = so viele Stufen hatten damals ein eigenes Aussehen
   const von = jahr === JAHR0 ? "" : jahr + "-01-01", bis = (jahr + 1) + "-01-01", g = {};
-  gebaeude(extra, von, bis).forEach(b => { if (!b.lock) g[b.id] = [b.lvl, b.raw]; });
+  gebaeude(extra, von, bis).forEach(b => { if (!b.lock) g[b.id] = [b.lvl, b.raw, b.sterne]; });
   return {xp: Math.round(zeitraum(extra, von, bis).xp), mb: bilder, g};
 }
+// Seite: [Stufe, eigenes Level, Sterne]. Vergleichswert: erst Sterne, dann Stufe
+export const sterneAus = x => x[2] ?? sterneVon(x[1]);
+export const wert = (stufe, sterne) => sterne * 100 + stufe;
 // Rekord eines Gebäudes aus den abgeschlossenen Jahren vor „jahr“. Der Prolog ist nur Erinnerung und zählt nicht.
 export function rekord(chronik, id, jahr){
-  let r = null; Object.keys(chronik || {}).forEach(j => { const x = (chronik[j].g || {})[id]; if (+j > JAHR0 && +j < jahr && x && (!r || x[1] > r.raw)) r = {jahr: +j, raw: x[1]}; }); return r;
+  let r = null; Object.keys(chronik || {}).forEach(j => { const x = (chronik[j].g || {})[id]; if (+j > JAHR0 && +j < jahr && x && (!r || wert(x[0], sterneAus(x)) > r.wert)) r = {jahr: +j, stufe: x[0], sterne: sterneAus(x), wert: wert(x[0], sterneAus(x))}; }); return r;
 }
 // Beste je erreichte Sternfarbe (abgeschlossene Jahre, auch der Prolog): weht als Wimpel am Gebäude
 export function wimpel(chronik, id, jahr, jetzt){
-  let n = 0; Object.keys(chronik || {}).forEach(j => { const x = (chronik[j].g || {})[id]; if (+j < jahr && x) n = Math.max(n, sterneVon(x[1])); });
+  let n = 0; Object.keys(chronik || {}).forEach(j => { const x = (chronik[j].g || {})[id]; if (+j < jahr && x) n = Math.max(n, sterneAus(x)); });
   return n ? farbeVon(Math.max(n, jetzt || 0)) : -1;
 }
