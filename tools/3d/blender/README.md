@@ -41,3 +41,4 @@ und `gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC sdf.c -o sdf.so -l
 - Schattenreich: Farbrichtung über die Umgebungsvariable `SCH`: `nacht` (Mitternacht, gewählt am 23.12., Standard), `blut` (Blutmond), `geist` (Geisterlicht). Blut und Geist sind Farbvorlagen für spätere eigene Szenerien oder Zeitalter.
 - `tiere.py wolf|ross [Proben] [Breite] [t]`: Reittiere mit Fell (`fell`) und Rüstung, die sich dem Körper anpasst (`ruest`).
 - `prestige.py`, `prestige2.py`: Entwurf der Meistersterne. Schein, Rand und Kreis liegen nur über den fertigen Bildern, es braucht keine neuen 3D-Bilder.
+- `misch.py`: Vorschau eines Dorfs, in dem jedes Gebäude sein eigenes Zeitalter hat (Konzept 23.12., 3 Level je Zeitalter, Bilder der Stufen 1, 3 und 5).
