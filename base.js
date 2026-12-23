@@ -372,7 +372,7 @@ export function renderBase(c){
   const tint = {night:["#0a1a4f",.5], dusk:["#ff7a3c",.16], dawn:["#ffb36b",.12], day:["#000",0]}[phase]; let oben = "";
   if (tint[1]) oben += `<rect x="0" y="0" width="1200" height="860" fill="${tint[0]}" opacity="${tint[1]}" pointer-events="none"/>`;
   if (phase === "night"){ const r = rng(5); for (let k = 0; k < 26; k++){ const p = P(-0.5 + r()*4, -0.5 + r()*4); oben += `<circle class="fly" style="animation-delay:${(r()*3).toFixed(1)}s" cx="${p[0].toFixed(0)}" cy="${(p[1]-20-r()*40).toFixed(0)}" r="2.2" fill="#fff6a8" pointer-events="none"/>`; } }
-  $("#baseInfo").textContent = `Zeitalter: ${Z.n}` + (() => { const n = KOMMT.find(k => k[1] > Z.von); return n ? town >= n[1] ? ` · ${n[0]} ist im Bau` : ` · ${n[0]} ab Rathaus ${n[1]}` : ""; })() + ` · ${{night:"Nacht",dusk:"Abend",dawn:"Morgen",day:"Tag"}[phase]}`;
+  $("#baseInfo").textContent = `Zeitalter: ${Z.n}` + (() => { const n = KOMMT.find(k => k[1] > Z.von); return n ? town >= n[1] ? ZEIT.some(z => z.n === n[0]) ? ` · ${n[0]} wartet am Rathaus` : ` · ${n[0]} ist im Bau` : ` · ${n[0]} ab Rathaus ${n[1]}` : ""; })() + ` · ${{night:"Nacht",dusk:"Abend",dawn:"Morgen",day:"Tag"}[phase]}`;
   // Nur neu zeichnen, wenn sich etwas geändert hat (sonst flackern Bilder und Bewegungen); Gelände bleibt stehen
   const svg = $("#village"), flaeche = n => `<image href="${bildUrl(a, n)}" x="0" y="0" width="1200" height="860" preserveAspectRatio="none" pointer-events="none"/>`;
   if (svg.dataset.zeit !== Z.id || !svg.querySelector("#v3a")) { svg.dataset.zeit = Z.id; letztes = ""; svg.innerHTML = VDEFS + `<g>${flaeche("gelaende")}</g><g id="v3a"></g><g>${flaeche("vorn")}</g><g id="v3b"></g><g>${vogel}${wolke}</g><g id="v3c"></g>`; }
