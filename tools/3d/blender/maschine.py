@@ -220,6 +220,15 @@ def setze(f,st,M=None):
         p=leer(M)
         for o in set(bpy.context.scene.collection.objects)-vor-{p}:
             if o.parent is None:o.parent=p
+if __name__=='__main__' and sys.argv[1]=='punkte':# Laternen aller Gebäude als Lichtpunkte fürs Dorf
+    import json;out={}
+    for n in G:
+        for q in(1,2,3,4,5):
+            if n=='bauplatz':continue
+            [bpy.data.objects.remove(o) for o in list(bpy.data.objects)];FL.clear();setze(G[n],q);bpy.context.view_layer.update();L=[]
+            for x,y,z,s_,par in FL:v=(par.matrix_world if par else Matrix.Identity(4))@V((x,y,z));L.append([round((v.x+v.y)*.7071*28.76,1),round(((v.x-v.y)*.35355-v.z*.866)*28.76,1),s_])
+            if L:out[f'{n}_{q}']=L
+    json.dump(out,open('mfeuer.json','w'),separators=(',',':'));print(len(out));sys.exit()
 if __name__=='__main__':
     import time;t0_=time.time();nm=sys.argv[1];PR=int(sys.argv[3]) if len(sys.argv)>3 else 16;W=int(sys.argv[4]) if len(sys.argv)>4 else 400;tr='t' in sys.argv[5:]
     ST=[int(x) for x in sys.argv[2].split(',')];NM=list(G) if nm=='alle' else nm.split(',')
