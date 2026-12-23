@@ -18,7 +18,9 @@ def boden(n,r,rot_=0,h=.16,m=None):
     return P
 _st=Netz()
 def kristallstein(x,y,s):_st.box((0,0,0),(s*1.5,s*1.1,s),T(x,y,s*.3,rnd.random(),rnd.random(),rnd.random()*3),grau(.2),s*.2)
+FEUER=[]
 def flamme(p,s=1,par=None,m=None):# Zungen, die sich nach oben verdrehen
+    FEUER.append((tuple(p),s,par))
     for i in range(9):
         a=i*2.4;q=0 if i==0 else .145;h=(.88 if i==0 else .3+.085*((i*5)%5))*s;w=(.135 if i==0 else .068)*s;b=rnd.uniform(-.5,.5)
         x0,y0=p[0]+cos(a)*q*s,p[1]+sin(a)*q*s;rohr([(x0,y0,p[2]-.04*s),(x0+.05*s*cos(a+1),y0+.05*s*sin(a+1),p[2]+h*.35),(x0-.06*s*cos(a+b),y0-.06*s*sin(a+b),p[2]+h*.7),(x0+.03*s*cos(a),y0+.03*s*sin(a),p[2]+h)],lambda t:w*((1-t)**.9*(.7+1.7*t))+.002,m or feuer,8,par)

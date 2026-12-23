@@ -16,3 +16,9 @@ und `gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC sdf.c -o sdf.so -l
 - `nacht.sh`: rendert alle 52 Stufen, die drei späteren Festungen und das Dorf (ca. 40 Min, macht nach Abbruch weiter). `boden.py wild|koenig|maschine|neon`: Böden.
 - Regel: Rathaus bestimmt das Zeitalter, das eigene Level die Ausbaustufe.
 - `../vorfuehrung`: antippbare Vorführseite. `aufstieg.js` ist das Animationsmodul für die App (stufe = Level-Aufstieg, sprung = Zeitalter-Sprung). Bilder entstehen mit `bilder.sh`, `film.py` macht Standbilder zum Prüfen.
+
+## In der App (ab v85)
+- Bilder liegen in `img/<zeitalter>/`: `<gebäude>_<stufe>.webp`, `bauplatz_1`, `gelaende` (alles), `vorn` (nur was Gebäude verdeckt), `boden` (Hintergrund der Ausbau-Animation). Erzeugen: `nacht.sh`, `gelaende.sh`, `boden.py wild`, dann `app_bilder.py`.
+- `wild.py punkte 1` schreibt `feuer.json` (Feuerstellen für das Flackern), Inhalt nach `dorf.js` (FEUER).
+- Neues Zeitalter: Bilder ablegen, Zeile in `ZEIT` (dorf.js) ergänzen, FEUER ergänzen, Lichtfarbe in `LICHT` (aufstieg.js). Der Zeitalter-Sprung am Rathaus kommt dann von selbst.
+- Tests: `tools/test/dorf.py`, `komplett.py` (bedient alle Knöpfe auf Laptop und Handy), `verlust.py`.

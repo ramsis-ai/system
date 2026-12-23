@@ -1,4 +1,5 @@
 // Basis (isometrisches Dorf). Übernommen aus dem Artefakt „System Statusfenster“ (Basis v3).
+import { ZEIT, KOMMT, zeitVon, zielStufe, bild, bildUrl, FEUER } from "./dorf.js?v=85";
 let ctx = null;
 let state, find, num, blocks, season, esc, $, deko = [], bskin = "", coc = null, kino = null, pet = "";
 const use = c => { ctx = c; ({state, find, num, blocks, season, esc, $} = c); deko = c.deko || []; bskin = c.bskin || ""; coc = c.coc || null; kino = c.kino || null; pet = c.pet || ""; };
@@ -57,10 +58,10 @@ const triLvl = p => Math.floor((Math.sqrt(8 * Math.max(0, p) + 1) - 1) / 2) + 1;
 const tri = n => n * (n + 1) / 2;
 
 const MAT = [
-  {n:"Holzdorf", from:1, wall:["#9a6a40","#6a4226","#7f5431"], trim:"#3f2716", base:null, line:"#2a180c66", roof:["#8e3626","#b04a34"]},
-  {n:"Steinburg", from:5, wall:["#a9aeb6","#6b717a","#868c95"], trim:"#454a52", base:["#6b7079","#464b53","#575c65"], line:"#3a3f4766", roof:["#2f4f7a","#3d6598"]},
-  {n:"Goldene Stadt", from:10, wall:["#f1e9d6","#b5aa90","#d6ccb2"], trim:"#c9982f", base:["#a89d84","#7d735e","#938973"], line:"#8a7f6644", roof:["#c18f26","#e6b84a"]},
-  {n:"Kristall-Zitadelle", from:15, wall:["#5279b5","#26406b","#3a5c90"], trim:"#7fdcff", base:["#22385c","#15253f","#1c2f4e"], line:"#9fe8ff44", roof:["#35a4ff","#8fe2ff"]},
+  {n:"Wildnis", from:1, wall:["#9a6a40","#6a4226","#7f5431"], trim:"#3f2716", base:null, line:"#2a180c66", roof:["#8e3626","#b04a34"]},
+  {n:"Königreich", from:5, wall:["#a9aeb6","#6b717a","#868c95"], trim:"#454a52", base:["#6b7079","#464b53","#575c65"], line:"#3a3f4766", roof:["#2f4f7a","#3d6598"]},
+  {n:"Maschinenzeit", from:10, wall:["#f1e9d6","#b5aa90","#d6ccb2"], trim:"#c9982f", base:["#a89d84","#7d735e","#938973"], line:"#8a7f6644", roof:["#c18f26","#e6b84a"]},
+  {n:"Neonstadt", from:15, wall:["#5279b5","#26406b","#3a5c90"], trim:"#7fdcff", base:["#22385c","#15253f","#1c2f4e"], line:"#9fe8ff44", roof:["#35a4ff","#8fe2ff"]},
   {n:"Schattenreich", from:20, wall:["#4a3768","#231735","#34254c"], trim:"#c084ff", base:["#20162e","#130d1c","#1a1226"], line:"#c084ff44", roof:["#6b3fa0","#9a63de"]}
 ];
 const tierOf = L => { let t = 0; MAT.forEach((m, k) => { if (L >= m.from) t = k; }); return t; };
@@ -283,9 +284,69 @@ function plate(x,y,name,lvl,lock,full){
 }
 function dayPhase(){ const h = new Date().getHours() + new Date().getMinutes()/60; return h >= 20 || h < 6.5 ? "night" : (h >= 17.5 ? "dusk" : (h < 8 ? "dawn" : "day")); }
 
+function cards(bs){
+  const town = bs.find(b => b.id === "rathaus").lvl;
+  $("#bcards").innerHTML = bs.map(b => `<div class="bc${b.lock?" lock":""}${selB===b.id?" sel":""}" data-id="${b.id}" id="bc-${b.id}"><div class="t"><b>${esc(b.name)}</b><span class="s">${b.lock ? "Bauplatz" : "Stufe " + b.lvl}</span></div><div class="a">${esc(b.area)}</div>${b.lock ? "" : `<div class="bar"><i style="width:${Math.max(3,Math.min(100,b.pct))}%"></i></div>`}<div class="h">${esc(b.lock ? b.lock : "Ausbau durch: " + b.how + (b.next ? " · " + b.next : "") + (b.raw > b.lvl ? " · gedeckelt durchs Rathaus" : ""))}</div></div>`).join("");
+  return town;
+}
+// ---------- Dorf in 3D ----------
+let ohne3d = false, letztes = "";
+{ const i = new Image(); i.onerror = () => { ohne3d = true; letztes = ""; renderBase(); }; i.src = bildUrl(0, "gelaende"); } // Bilder nicht erreichbar: altes gezeichnetes Dorf
+const treffer = (x, y, h) => `<path d="M${x-78},${y} L${x-62},${y-h} L${x+62},${y-h} L${x+78},${y} L${x},${y+39} Z" fill="#000" fill-opacity="0" pointer-events="all"/>`;
+function bauBlase(x, y, t){ // rund mit Pfeil, mit Text nur beim Zeitalter-Sprung
+  if (!t) return `<g class="bub bau3" style="transform-origin:${x}px ${y}px"><circle cx="${x}" cy="${y-20}" r="34" fill="#000" fill-opacity="0"/><path d="M${x-8},${y-4} h16 l-8,11 Z" fill="#ffc52e" stroke="#3a1d04" stroke-width="2.5"/><circle cx="${x}" cy="${y-22}" r="21" fill="#ffc52e" stroke="#3a1d04" stroke-width="2.5"/><path d="M${x},${y-36} l13,14 h-7.5 v11 h-11 v-11 h-7.5 Z" fill="#3a1d04"/></g>`;
+  const w = t.length * 12 + 30;
+  return `<g class="bub bau3" style="transform-origin:${x}px ${y}px"><path d="M${x-9},${y-3} h18 l-9,12 Z" fill="#7fdcff" stroke="#04163c" stroke-width="2.5"/><rect x="${x-w/2}" y="${y-38}" width="${w}" height="37" rx="18" fill="#7fdcff" stroke="#04163c" stroke-width="2.5"/><text x="${x}" y="${y-13}" text-anchor="middle" font-family="Rajdhani,sans-serif" font-weight="700" font-size="21" fill="#04163c">${t}</text></g>`;
+}
 export function renderBase(c){
   if (c) use(c);
   if (!ctx) return;
+  if (ohne3d) return renderAlt();
+  const bs = baseData().filter(b => b.id !== "kino"), town = cards(bs), phase = dayPhase(), dunkel = phase === "night" || phase === "dusk";
+  const a = Math.min(ctx.dorf.a, zeitVon(town)), Z = ZEIT[a], sprung = zeitVon(town) > a, st = ctx.dorf.st || {}, L = FEUER[Z.id] || {};
+  // Gebäude ohne eigenes Level (Kino, Festung) wachsen mit dem Rathaus
+  const items = [...bs, {id: "kino", ij: [2,0], name: "Kino", lvl: town, kino: 1}, {id: "festung", ij: [3,2], name: "Kriegsfestung", lvl: town, coc: 1}, ...deko.slice(0, DEKO_SPOTS.length).map((n, k) => ({dk: n, ij: DEKO_SPOTS[k]}))]
+    .filter(b => !b.coc || coc).sort((p, q) => (p.ij[0]+p.ij[1]) - (q.ij[0]+q.ij[1]) || p.ij[0]-q.ij[0]);
+  let g = "", lbl = "", bub = "", glut = "";
+  // Bewohner und Haustier laufen auf den Wegen, Gebäude davor verdecken sie
+  [[[1.5,3.72],[1.5,1.5],[3.4,1.5]], [[-0.4,1.5],[1.5,1.5],[1.5,-0.4]], [[0.5,-0.4],[0.5,0.5],[-0.4,0.5]], [[2.5,3.4],[2.5,1.5],[0.5,1.5],[0.5,0.5]]].forEach((rt, k) => {
+    const d = "M" + rt.map(q => P(q[0],q[1]).map(v => v.toFixed(1)).join(",")).join(" L"), cols = ["#c0392b","#27ae60","#8e44ad","#d35400","#2f6fd0"];
+    for (let n = 0; n < 2; n++){ const dur = 22 + k*5 + n*7; g += `<g>${person(cols[(k*2+n)%5], n ? "#2c2c2c" : null)}<animateMotion dur="${dur}s" begin="${-(n*dur/2)}s" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;0.5;1" calcMode="linear" path="${d}"/></g>`; }
+  });
+  if (pet){ const p = P(1.5, 3.4), q = P(1.5, -0.3); g += `<g><g><animateTransform attributeName="transform" type="scale" values="1 1;-1 1" keyTimes="0;0.5" calcMode="discrete" dur="38s" repeatCount="indefinite"/><g transform="scale(.42) translate(-50 -92)">${pet}</g></g><animateMotion dur="38s" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;0.5;1" calcMode="linear" path="M${p.map(v => v.toFixed(1)).join(",")} L${q.map(v => v.toFixed(1)).join(",")}"/></g>`; }
+  items.forEach(b => {
+    const [x, y] = P(b.ij[0], b.ij[1]);
+    if (b.dk){ g += `<g class="dk"><title>${esc(b.dk.replace(/^Deko:\s*/, ""))}</title>${dekoSprite(b.dk, x, y)}</g>`; return; }
+    const ziel = b.lock ? 1 : zielStufe(b.lvl, a, town), zeigt = Math.min(ziel, st[b.id] || 1), neu = !b.lock && ziel > zeigt, jump = sprung && b.id === "rathaus" && !neu;
+    const bau = neu ? ` data-bau="${b.id}:${zeigt}:${zeigt+1}"` : jump ? ` data-bau="zeit:${a}:${a+1}"` : "", hoch = b.lock ? 40 : 58 + zeigt * 14;
+    const cls = b.coc ? "cocb" : b.kino ? "kinob" : "b" + (selB === b.id ? " sel" : ""), name = b.coc ? "Kriegsfestung: Clash-Zentrale öffnen" : b.kino ? "Kino: neue Filme ansehen" : b.name + (b.lock ? "" : ", Stufe " + b.lvl);
+    const skin = b.id === "rathaus" && /Obsidian/.test(bskin);
+    g += `<g class="${cls} g3" data-id="${b.id}"${bau} tabindex="0" role="button" aria-label="${esc(neu ? b.name + " ausbauen auf Stufe " + (zeigt+1) : jump ? "Neues Zeitalter beginnen" : name)}" style="cursor:pointer">` +
+      (b.coc && coc.hot ? `<ellipse class="gl2" cx="${x}" cy="${y-10}" rx="110" ry="62" fill="#ff5a3c33" pointer-events="none"/>` : "") + `<ellipse class="gl" cx="${x}" cy="${y}" rx="96" ry="48" fill="#fff6c822" stroke="#ffe08a" stroke-width="3" pointer-events="none"/>` +
+      `<g class="bd${skin ? " obsidian" : ""}" style="transform-origin:${x}px ${y+20}px">${b.lock ? bild(a, "bauplatz", 1, x, y) : bild(a, b.id, zeigt, x, y)}</g>${treffer(x, y, hoch)}</g>`;
+    if (b.lock) g += builder(x-30, y+18);
+    else (L[b.id + "_" + zeigt] || []).forEach(([dx, dy, s], k) => { const f = b.coc ? .92 : 1, X = (x+dx*f).toFixed(1), Y = (y+dy*f-6*s).toFixed(1); glut += `<circle class="flick" style="animation-delay:${(k*.13%.35).toFixed(2)}s" cx="${X}" cy="${Y}" r="${((dunkel ? 74 : 24)*s).toFixed(0)}" fill="url(#lamp)"/>`; if (k === 0 && /^(oper|radio|kino|halle|festung)$/.test(b.id)) glut += smoke(+X, +Y - 14); });
+    if (b.coc) lbl += tags(x, y, "Kriegsfestung", [[coc.free ? "⚒ " + coc.free : "", "#2f8f5a"], [coc.atk ? "⚔ " + Math.min(99, coc.atk) : "", "#e84a3c"]], "cocb");
+    else if (b.kino) lbl += tags(x, y - 14, "Kino", kino ? [[kino.neu ? "🎬 " + kino.neu : "", "#d4a017"], [kino.lauft ? "▶ " + kino.lauft : "", "#2f8f5a"]] : [], "kinob");
+    else lbl += plate(x, y + 40, b.name, b.lvl, b.lock, selB === b.id);
+    if (neu) bub += `<g data-bau="${b.id}:${zeigt}:${zeigt+1}" style="cursor:pointer">${bauBlase(x, y - hoch - 8)}</g>`;
+    else if (jump) bub += `<g data-bau="zeit:${a}:${a+1}" style="cursor:pointer">${bauBlase(x, y - hoch - 14, "Neues Zeitalter")}</g>`;
+    else if (!b.lock && !b.coc && !b.kino && b.raw > b.lvl) bub += bubble(x, y - hoch - 6, "cap");
+  });
+  const wolke = `<g class="cloud"><ellipse cx="0" cy="430" rx="170" ry="60" fill="#00000018"/><g opacity=".85"><ellipse cx="0" cy="120" rx="90" ry="30" fill="#fff"/><ellipse cx="-50" cy="128" rx="55" ry="22" fill="#fff"/><ellipse cx="40" cy="104" rx="55" ry="30" fill="#fff"/><ellipse cx="0" cy="134" rx="100" ry="14" fill="#dfe9f5"/></g></g>`;
+  const vogel = `<g class="birds"><path d="M0,0 q6,-6 12,0 q6,-6 12,0" fill="none" stroke="#1d2a3a" stroke-width="2"/><path d="M22,14 q5,-5 10,0 q5,-5 10,0" fill="none" stroke="#1d2a3a" stroke-width="2"/></g>`;
+  const tint = {night:["#0a1a4f",.5], dusk:["#ff7a3c",.16], dawn:["#ffb36b",.12], day:["#000",0]}[phase]; let oben = "";
+  if (tint[1]) oben += `<rect x="0" y="0" width="1200" height="860" fill="${tint[0]}" opacity="${tint[1]}" pointer-events="none"/>`;
+  if (phase === "night"){ const r = rng(5); for (let k = 0; k < 26; k++){ const p = P(-0.5 + r()*4, -0.5 + r()*4); oben += `<circle class="fly" style="animation-delay:${(r()*3).toFixed(1)}s" cx="${p[0].toFixed(0)}" cy="${(p[1]-20-r()*40).toFixed(0)}" r="2.2" fill="#fff6a8" pointer-events="none"/>`; } }
+  $("#baseInfo").textContent = `Zeitalter: ${Z.n}` + (() => { const n = KOMMT.find(k => k[1] > Z.von); return n ? town >= n[1] ? ` · ${n[0]} ist im Bau` : ` · ${n[0]} ab Rathaus ${n[1]}` : ""; })() + ` · ${{night:"Nacht",dusk:"Abend",dawn:"Morgen",day:"Tag"}[phase]}`;
+  // Nur neu zeichnen, wenn sich etwas geändert hat (sonst flackern Bilder und Bewegungen); Gelände bleibt stehen
+  const svg = $("#village"), flaeche = n => `<image href="${bildUrl(a, n)}" x="0" y="0" width="1200" height="860" preserveAspectRatio="none" pointer-events="none"/>`;
+  if (svg.dataset.zeit !== Z.id || !svg.querySelector("#v3a")) { svg.dataset.zeit = Z.id; letztes = ""; svg.innerHTML = VDEFS + `<g>${flaeche("gelaende")}</g><g id="v3a"></g><g>${flaeche("vorn")}</g><g id="v3b"></g><g>${vogel}${wolke}</g><g id="v3c"></g>`; }
+  const neuS = g + "§" + oben + glut + "§" + bub + lbl; if (neuS === letztes) return; letztes = neuS;
+  svg.querySelector("#v3a").innerHTML = g; svg.querySelector("#v3b").innerHTML = oben + `<g pointer-events="none">${glut}</g>`; svg.querySelector("#v3c").innerHTML = bub + lbl;
+}
+
+function renderAlt(){
   const bs = baseData();
   const r = rng(7);
   const town = bs.find(b => b.id === "rathaus").lvl, t = tierOf(town);
@@ -446,12 +507,16 @@ function initZoom(q){
   svgEl.addEventListener("dblclick", e => { const [sx, sy] = toSvg(e.clientX, e.clientY); zoomAt(V.w < V0.w / 2.5 ? 0.25 : 2, sx, sy); });
   svgEl.addEventListener("wheel", e => { if (!e.ctrlKey && !svgEl.classList.contains("zoomed")) return; e.preventDefault(); const [sx, sy] = toSvg(e.clientX, e.clientY); zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.002)), sx, sy); }, {passive: false});
   ["gesturestart","gesturechange"].forEach(t => svgEl.addEventListener(t, e => e.preventDefault()));
-  const start = () => { V = window.innerWidth < 700 ? {x: 170, y: 110, w: 860, h: 0} : {...V0}; applyV(); };
+  const start = () => { V = window.innerWidth < 700 ? {x: 150, y: 120, w: 900, h: 0} : {...V0}; applyV(); };
   start();
 }
 
 export function initBase(q){
   initZoom(q);
+  // Offener Ausbau: Antippen spielt die Animation ab (vor allen anderen Klicks)
+  const bau = e => { const g = e.target.closest("[data-bau]"); if (!g || moved > 8) return false; e.preventDefault(); e.stopImmediatePropagation(); const [id, von, bis] = g.dataset.bau.split(":"); document.dispatchEvent(new CustomEvent("dorf-bau", {detail: {id, von: +von, bis: +bis}})); return true; };
+  q("#village").addEventListener("click", bau);
+  q("#village").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") bau(e); });
   q("#village").addEventListener("click", e => { const g = e.target.closest(".b"); if (g) pickB(g.dataset.id); });
   q("#village").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest(".b")) { e.preventDefault(); pickB(e.target.closest(".b").dataset.id); } });
   q("#bcards").addEventListener("click", e => { const c = e.target.closest(".bc"); if (c) { selB = c.dataset.id; renderBase(); } });

@@ -2,14 +2,16 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=84";
-import { renderBase, initBase } from "./base.js?v=84";
-import { PETS, petSvg, mountSvg } from "./tiere.js?v=84";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=84";
-import { makeKeys, fetchSync } from "./sync.js?v=84";
-import { merge3, eq as sameData, dedupe, compareCopy, profileOf, fork } from "./merge.js?v=84";
-import { REIHEN } from "./reihen.js?v=84";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=84";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=85";
+import { renderBase, initBase } from "./base.js?v=85";
+import { PETS, petSvg, mountSvg } from "./tiere.js?v=85";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=85";
+import { makeKeys, fetchSync } from "./sync.js?v=85";
+import { merge3, eq as sameData, dedupe, compareCopy, profileOf, fork } from "./merge.js?v=85";
+import "./aufstieg.js?v=85";
+import { ZEIT, bildUrl, zeitVon } from "./dorf.js?v=85";
+import { REIHEN } from "./reihen.js?v=85";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=85";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -315,6 +317,58 @@ function nextCele(){
 }
 $("#cele").addEventListener("click", () => { clearTimeout(nextCele.t); nextCele(); });
 
+// ---------- Dorf: Ausbau antippen, Animation ansehen ----------
+// D.ui.dorf = {k: Saison, a: gezeigtes Zeitalter, st: {Gebäude: gezeigte Stufe}}. Jede Saison beginnt wieder bei der ersten Stufe. In der Vorschau wird nichts gespeichert.
+let dorfVor = null;
+const dorfK = () => { const s = season(); return s.on ? 2026 + s.n : 0; };
+function dorfStand(){
+  if (state.preview && now < SEASON0) return dorfVor || (dorfVor = {k: "v", a: 0, st: {}});
+  dorfVor = null; const d = D.ui.dorf, k = dorfK(); return d && d.k === k ? d : {k, a: 0, st: {}};
+}
+const DORFN = {rathaus: "Rathaus", bib: "Bibliothek", oper: "Oper", halle: "Trainingshalle", arena: "Arena", dojo: "Dojo", schatz: "Schatzkammer", farm: "Farm", brunnen: "Brunnen", bank: "Bank", radio: "Radio", kino: "Kino", festung: "Kriegsfestung"};
+let buehne = null, bauLauf = false, bauWeiter = null, klang = null;
+const dorfBild = u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("Bild fehlt")); i.src = u; });
+function bauFenster(){
+  if ($("#bau")) return;
+  const el = document.createElement("div"); el.id = "bau"; el.hidden = true; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Ausbau");
+  el.innerHTML = `<canvas></canvas><div class="bk"><div><b id="bauN"></b><span id="bauZ"></span></div><button type="button" id="bauTon" aria-pressed="false">Ton an</button></div><div id="bauS" aria-live="polite"></div><div id="bauF"><div><p>Neues Zeitalter</p><b></b><p></p></div></div><div class="bu"><button type="button" id="bauM" hidden></button><button type="button" id="bauX">Zum Dorf</button></div>`;
+  document.body.appendChild(el);
+  klang = klaenge(); let an = false; try { an = localStorage.getItem("sys_ton") === "1"; } catch (e) {}
+  const ton = v => { an = v; klang.schalte(v); $("#bauTon").textContent = v ? "Ton aus" : "Ton an"; $("#bauTon").setAttribute("aria-pressed", v); }; if (an) ton(true);
+  $("#bauTon").onclick = () => { ton(!an); try { localStorage.setItem("sys_ton", an ? "1" : "0"); } catch (e) {} };
+  $("#bauX").onclick = () => { if (bauLauf) return; el.hidden = true; buehne.aus = true; document.documentElement.classList.remove("bauoffen"); renderBase(); };
+  $("#bauM").onclick = () => { if (!bauLauf && bauWeiter) spielBau(bauWeiter); };
+  el.addEventListener("keydown", e => { if (e.key === "Escape") $("#bauX").click(); });
+}
+const blinke = (el, t) => { el.textContent = t; el.classList.remove("an"); void el.offsetWidth; el.classList.add("an"); };
+async function spielBau({id, von, bis}){
+  if (bauLauf || !loaded) return; bauLauf = true; bauWeiter = null;
+  const zeit = id === "zeit", geb = zeit ? "rathaus" : id, a0 = dorfStand().a, a1 = zeit ? bis : a0;
+  try {
+    const [alt, neu, bodenA, bodenB] = await Promise.all([bildUrl(a0, geb + "_" + (zeit ? ZEIT[a0].max : von)), bildUrl(a1, geb + "_" + (zeit ? 1 : bis)), bildUrl(a0, "boden"), bildUrl(a1, "boden")].map(dorfBild));
+    bauFenster(); const el = $("#bau"); el.hidden = false; document.documentElement.classList.add("bauoffen"); el.classList.add("lauf"); $("#bauM").hidden = true;
+    if (!buehne) buehne = new Buehne(el.querySelector("canvas"), n => klang.spiel(n)); buehne.aus = false; buehne.mass();
+    const farbe = z => el.style.setProperty("--licht", ZEIT[z].licht); farbe(a0);
+    $("#bauN").textContent = DORFN[geb]; $("#bauZ").textContent = `${ZEIT[a0].n}, Stufe ${zeit ? ZEIT[a0].max : von}`; $("#bauS").classList.remove("an"); $("#bauF").classList.remove("an");
+    buehne.boden[ZEIT[a0].id] = bodenA; buehne.boden[ZEIT[a1].id] = bodenB; buehne.zeige(alt, ZEIT[a0].id);
+    buehne.beimWechsel = () => farbe(a1);
+    buehne.beimLanden = () => {
+      if (zeit) { const f = $("#bauF"); f.querySelector("b").textContent = ZEIT[a1].n; f.querySelectorAll("p")[1].textContent = ZEIT[a1].text; f.classList.remove("an"); void f.offsetWidth; f.classList.add("an"); }
+      else blinke($("#bauS"), (id === "rathaus" ? "Level " : "Stufe ") + bis);
+      $("#bauZ").textContent = `${ZEIT[a1].n}, Stufe ${zeit ? 1 : bis}`;
+      // Gezeigte Stufe merken: Stand frisch holen, falls inzwischen ein anderes Gerät gespeichert hat
+      const d = dorfStand(), x = zeit ? {k: d.k, a: bis, st: {}} : {k: d.k, a: d.a, st: {...d.st, [id]: Math.max(bis, d.st[id] || 1)}};
+      if (dorfVor) { dorfVor = x; render(); } else { D.ui.dorf = x; save(null); }
+    };
+    await new Promise(ok => setTimeout(ok, 350));
+    await (zeit ? buehne.sprung(neu, ZEIT[a1].id) : buehne.stufe(neu));
+    const n = document.querySelector(`#village [data-bau^="${zeit ? "zeit" : id}:"]`) || document.querySelector("#village [data-bau]");
+    if (n) { const [i, v, b] = n.dataset.bau.split(":"); bauWeiter = {id: i, von: +v, bis: +b}; $("#bauM").textContent = i === "zeit" ? "Neues Zeitalter" : i === id ? "Weiter ausbauen" : `Nächstes: ${DORFN[i]}`; $("#bauM").hidden = false; }
+  } catch (e) { toast("Bild konnte nicht geladen werden. Bitte später nochmal."); }
+  finally { bauLauf = false; const el = $("#bau"); if (el) { el.classList.remove("lauf"); if (!el.hidden) (bauWeiter ? $("#bauM") : $("#bauX")).focus({preventScroll: true}); } }
+}
+document.addEventListener("dorf-bau", e => spielBau(e.detail));
+
 // ---------- Saison und Erwachen ----------
 const SEASON0 = new Date(2027, 0, 1);
 const lvOf = xp => Math.max(1, Math.floor((1 + Math.sqrt(1 + 0.08 * Math.max(0, xp))) / 2));
@@ -378,7 +432,7 @@ function showAwake(s, key){
   let pick = null;
   $("#awBody").innerHTML = `<p class="sys" style="color:var(--ice);font-size:20px">[System] Saison ${year} beginnt.</p><p>Prolog abgeschlossen: <b>Level ${s.prologLv}</b>.</p><p>Belohnung: <b style="color:var(--gold)">Prestige-Stern ${s.n}</b> und der Titel <b>„Der Erwachte“</b>.</p>` +
     (has ? `<p>Gewähltes Relikt: <b>${esc(relicLine())}</b></p>` : `<p><b>Wähle ein Relikt.</b> Es wirkt dauerhaft; mit jedem Erwachen kommt eins dazu.</p><div class="relics">${offer.map(id => `<button type="button" class="relic" data-relic="${id}"><span class="ri">${RELICS[id][1]}</span><b>${RELICS[id][0]}</b><small>${RELICS[id][2]}${relicN(id) ? " · hast du schon " + relicN(id) + "x" : ""}</small></button>`).join("")}</div>${key ? "" : `<p style="color:var(--dim)">Vorschau: Die Wahl wird erst am 01.01. gespeichert.</p>`}`) +
-    `<p style="color:var(--dim)">Deine Basis beginnt neu bei Rathaus 1. Gewohnheitstage, Errungenschaften und dein Gesamtlevel bleiben erhalten.</p>`;
+    `<p style="color:var(--dim)">Deine Basis beginnt neu bei Rathaus 1. Gewohnheitstage, Errungenschaften, dein Gesamtlevel und dein Rang bleiben erhalten: Sie zählen über alle Jahre.</p>`;
   const ok = $("#awOk");
   ok.disabled = !has && !!key;
   $("#awBody").querySelectorAll("[data-relic]").forEach(b => b.onclick = () => {
@@ -395,6 +449,7 @@ function showAwake(s, key){
   ok.focus();
 }
 $("#pvBtn").addEventListener("click", () => {
+  dorfVor = null;
   state.preview = !state.preview;
   try { localStorage.removeItem("sys_base"); } catch(err) {}
   render();
@@ -506,7 +561,7 @@ function render(){
   $("#msg").textContent = "[System] " + m;
 
   renderSeason();
-  renderBase({pet: PETS[D.equip.pet] ? PETS[D.equip.pet].draw() : "", state, find, num, blocks, season, esc, $, deko: D.inv.deko, bskin: D.equip.bskin || "", coc: cocFortInfo(), kino: {neu: (D.kinoNew || []).length, lauft: kinoList().filter(x => x.kino <= todayIso).length}});
+  renderBase({dorf: dorfStand(), pet: PETS[D.equip.pet] ? PETS[D.equip.pet].draw() : "", state, find, num, blocks, season, esc, $, deko: D.inv.deko, bskin: D.equip.bskin || "", coc: cocFortInfo(), kino: {neu: (D.kinoNew || []).length, lauft: kinoList().filter(x => x.kino <= todayIso).length}});
   renderPath();
   renderEntry();
   renderPlan();
@@ -692,10 +747,13 @@ $("#daily").addEventListener("keydown", e => { if (e.key === "Enter" || e.key ==
 // ---------- Aufgaben ----------
 function renderTasks(){
   const ex = state.extra; if (!ex) return;
-  const open = ex.tasks.filter(t => !t.done).sort((a, b) => (a.due || "9999") < (b.due || "9999") ? -1 : (a.due || "9999") > (b.due || "9999") ? 1 : (b.frog - a.frog));
+  // Reihenfolge: heute fällig (gelb) zuerst, dann überfällig (rot), dann kommende, zuletzt ohne Frist
+  const grp = t => t.done ? 4 : t.due === todayIso ? 0 : t.due && t.due < todayIso ? 1 : t.due ? 2 : 3;
+  const open = ex.tasks.filter(t => !t.done).sort((a, b) => grp(a) - grp(b) || (a.due || "").localeCompare(b.due || "") || (b.frog - a.frog));
   const od = open.filter(t => t.status.startsWith("🔴"));
   const doneToday = ex.tasks.filter(t => t.done === todayIso).length;
-  $("#odCount").textContent = `${open.length} offen · ${od.length} überfällig · heute ${doneToday} erledigt`;
+  const heute = open.filter(t => grp(t) === 0).length;
+  $("#odCount").textContent = `${heute ? `heute dran: ${heute} · ` : ""}${od.length} überfällig · ${open.length} offen · heute ${doneToday} erledigt`;
   const frog = open.find(t => t.frog);
   $("#frog").innerHTML = frog ? `<b>Hauptquest (Frosch):</b> ${esc(frog.t)} <span style="color:var(--dim)">· Frist ${esc(deOf(frog.due) || "keine")}</span> <button class="btn sm main" data-sesstask="${esc(frog.id)}">▶ Session</button>` : `<b>Kein Frosch gesetzt.</b> <span style="color:var(--dim)">Wähl bei der Tagesplanung eine Hauptquest.</span>`;
   const q = $("#tSearch").value.trim().toLowerCase();
@@ -711,7 +769,8 @@ function renderTasks(){
     if (taskUi.mode === "del") return `<div class="tui">Wiederkehrende Aufgabe: <button class="btn sm" data-t="skip" data-id="${i}">Nur diesmal auslassen</button><button class="btn sm" data-t="delall" data-id="${i}">Ganze Serie löschen</button><button class="x" data-t="close" data-id="${i}" aria-label="Schließen">✕</button></div>`;
     return "";
   };
-  $("#taskList").innerHTML = shown.map(t => t.done ? `<li class="dn"><div><div class="tt">${esc(t.t)}</div><div class="m">erledigt am ${deOf(t.done)} · ${esc(t.status)}${t.subs && t.subs.length ? ` · ${t.subs.filter(x => x.d).length}/${t.subs.length} Unterziele` : ""}</div></div><div class="acts"><button class="btn sm" data-t="reopen" data-id="${esc(t.id)}" title="Wieder öffnen">↺ Wieder öffnen</button></div></li>` : `<li class="${t.status.startsWith("🔴") ? "od" : ""}"><div><div class="tt${t.frog ? " frog" : ""}">${esc(t.t)}${t.rep ? ` <small class="rep">🔁 ${esc(repLabel(t.rep))}</small>` : ""}</div><div class="m">${t.due ? "Frist " + deOf(t.due) : "ohne Frist"}${t.moved ? " · " + t.moved + "x verschoben" : ""} · ${esc(t.status)}</div></div><div class="acts"><button class="btn sm" data-t="done" data-id="${esc(t.id)}" title="Erledigt">✓</button><button class="btn sm" data-sesstask="${esc(t.id)}" title="Session dafür starten" aria-label="Session starten">▶</button><button class="btn sm" data-t="move" data-id="${esc(t.id)}" title="Verschieben">Verschieben</button><button class="btn sm" data-t="rep" data-id="${esc(t.id)}" title="Wiederholen" aria-label="Wiederholen">🔁</button><button class="btn sm" data-t="edit" data-id="${esc(t.id)}" title="Bearbeiten" aria-label="Aufgabe bearbeiten">✏️</button><button class="x" data-t="del" data-id="${esc(t.id)}" title="Streichen" aria-label="Streichen">✕</button></div>${subsHtml(t, taskUi && taskUi.id === t.id && taskUi.mode === "edit")}${panel(t)}</li>`).join("") || `<li><div class="m">${q ? "Keine Aufgabe gefunden." : "Keine offenen Aufgaben."}</div></li>`;
+  const GT = ["Heute dran", "Überfällig", "Kommt noch", "Ohne Frist", "Erledigt"], kopf = (t, i) => i && grp(shown[i - 1]) === grp(t) ? "" : `<li class="tgk g${grp(t)}">${GT[grp(t)]}</li>`;
+  $("#taskList").innerHTML = shown.map((t, i) => kopf(t, i) + (t.done ? `<li class="dn"><div><div class="tt">${esc(t.t)}</div><div class="m">erledigt am ${deOf(t.done)} · ${esc(t.status)}${t.subs && t.subs.length ? ` · ${t.subs.filter(x => x.d).length}/${t.subs.length} Unterziele` : ""}</div></div><div class="acts"><button class="btn sm" data-t="reopen" data-id="${esc(t.id)}" title="Wieder öffnen">↺ Wieder öffnen</button></div></li>` : `<li class="${t.status.startsWith("🔴") ? "od" : grp(t) === 0 ? "hd" : ""}"><div><div class="tt${t.frog ? " frog" : ""}">${esc(t.t)}${t.rep ? ` <small class="rep">🔁 ${esc(repLabel(t.rep))}</small>` : ""}</div><div class="m">${t.due ? "Frist " + deOf(t.due) : "ohne Frist"}${t.moved ? " · " + t.moved + "x verschoben" : ""} · ${esc(t.status)}</div></div><div class="acts"><button class="btn sm" data-t="done" data-id="${esc(t.id)}" title="Erledigt">✓</button><button class="btn sm" data-sesstask="${esc(t.id)}" title="Session dafür starten" aria-label="Session starten">▶</button><button class="btn sm" data-t="move" data-id="${esc(t.id)}" title="Verschieben">Verschieben</button><button class="btn sm" data-t="rep" data-id="${esc(t.id)}" title="Wiederholen" aria-label="Wiederholen">🔁</button><button class="btn sm" data-t="edit" data-id="${esc(t.id)}" title="Bearbeiten" aria-label="Aufgabe bearbeiten">✏️</button><button class="x" data-t="del" data-id="${esc(t.id)}" title="Streichen" aria-label="Streichen">✕</button></div>${subsHtml(t, taskUi && taskUi.id === t.id && taskUi.mode === "edit")}${panel(t)}</li>`)).join("") || `<li><div class="m">${q ? "Keine Aufgabe gefunden." : "Keine offenen Aufgaben."}</div></li>`;
   const nTidy = tidyGroups().length;
   $("#tidyBtn").hidden = !nTidy;
   $("#tidyBtn").textContent = `🧹 Aufräumen · ${nTidy} ${nTidy === 1 ? "Karte" : "Karten"}`;
@@ -3034,7 +3093,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "84";
+const VERSION = "85";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();

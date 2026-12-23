@@ -412,6 +412,15 @@ def kino(st):
 @geb
 def festung(st):
     import fest_e;fest_e.bau(st);return 6.4,1.6
+@geb
+def bauplatz(st):
+    S(131);platz(2.3);e=leer(T(rz=pi/4))
+    Q=[(-1.5,-1.3),(1.5,-1.3),(1.5,1.3),(-1.5,1.3)];[pfahl(x,y,.62,.07,e) for x,y in Q];[rohr([(*a,.5),((a[0]+b[0])/2,(a[1]+b[1])/2,.36),(*b,.5)],.022,seil,6,e) for a,b in zip(Q,Q[1:]+Q[:1])]
+    for i,(x,z) in enumerate(((-.3,.16),(0,.16),(.3,.16),(-.15,.42),(.15,.42))):stamm((x-.75,-.35,z),(x-.75,.95,z),.15,e)
+    [stamm((k*.55+.75,.75,0),(.75,.6,1.9),.075,e) for k in(-1,1)];stamm((.75,1.3,0),(.75,.55,1.95),.075,e);rohr([(.75,.6,1.85),(.75,.6,1.05)],.02,seil,5,e,None,1);Netz().box((.75,.6,.82),(.5,.42,.42)).ob(fels_,.06,2,True,e)
+    for i,(x,y,z) in enumerate(((.55,-.6,.17),(.98,-.55,.17),(.76,-.58,.48))):Netz().box((0,0,0),(.4,.36,.3),T(x,y,z,0,0,i*.3)).ob(fels_,.05,2,True,e)
+    stamm((-.1,-.95,0),(-.1,-.95,.85),.05,e);platte2d([(-.42,.0),(-.38,.42),(.4,.45),(.36,.02)],.07,spitze,.02,e,T(-.1,-1.02,.62,0,.04,0));q=leer(T(-.1,-1.08,.83,0,.75,0,.62),e);rohr([(0,0,-.28),(0,0,.2)],.035,roh,6,q,None,1);Netz().box((0,0,.2),(.26,.08,.14)).ob(stein2,.02,2,True,q)
+    return 0,0
 def setze(f,st,M=None):
     vor=set(bpy.context.scene.collection.objects);kit._st.__init__();r=f(st);kit._st.ob(fels_,.02) if kit._st.n else 0
     if M is not None:
@@ -422,6 +431,15 @@ def setze(f,st,M=None):
 RI=(10,-10,8.165)
 if __name__=='__main__':
     import time;t0_=time.time();nm=sys.argv[1];st=int(sys.argv[2]);PR=int(sys.argv[3]) if len(sys.argv)>3 else 16;W=int(sys.argv[4]) if len(sys.argv)>4 else 400;tr='t' in sys.argv[5:]
+    if nm=='punkte':# Feuerstellen aller Gebäude in Bildschirm-Koordinaten des Dorfs (1 Baueinheit = 28.76 px)
+        import json;out={}
+        for n in G:
+            for q in(1,2,3,4):
+                bpy.ops.object.select_all(action='SELECT') if 0 else [bpy.data.objects.remove(o) for o in list(bpy.data.objects)];kit.FEUER.clear();setze(G[n],q);bpy.context.view_layer.update();L=[]
+                for p,s_,par in kit.FEUER:
+                    v=(par.matrix_world if par else Matrix.Identity(4))@V(p);L.append([round((v.x+v.y)*.7071*28.76,1),round(((v.x-v.y)*.35355-v.z*.866)*28.76,1),round(s_,2)])
+                out[f'{n}_{q}']=L
+        json.dump(out,open('feuer.json','w'));print(sum(map(len,out.values())),'Feuer');sys.exit()
     if nm!='dorf':
         kw={}
         if nm.startswith('fest_'):
@@ -430,34 +448,51 @@ if __name__=='__main__':
         if tr:o=Netz().add([(-9,-9,0),(9,-9,0),(9,9,0),(-9,9,0)],[(0,1,2,3)]).ob(erde,0);o.is_shadow_catcher=True
         else:wiese(9,2.6)
         gr=nm.startswith('fest');szene((0,0,2.75 if gr else 1.95),9.4 if gr else 7.7,W,W,PR,aus=f'w_{nm}_{st}.png',richt=RI,trans=tr,**kw)
-    else:
-        PL={'rathaus':(0,0),'bib':(1,0),'oper':(0,1),'schatz':(1,1),'kino':(2,0),'halle':(2,1),'radio':(0,2),'dojo':(1,2),'brunnen':(2,2),'bank':(3,0),'arena':(3,1),'farm':(0,3),'festung':(3,2)};D_=5.9
-        for n,(i,j) in PL.items():
-            x,y=(i-1.5)*D_,-(j-1.5)*D_;setze(G[n],st if st else 1+(i*3+j*5)%4,T(x,y,0,0,0,0,.92 if n=='festung' else 1))
-        S(200);weg=mat('#b98d55',0,.95,.5,2,.1,None,.3,'#4a2c10',.2);L=1.5*D_
-        for k in(-1,0,1):
-            for q in(0,1):
-                P=[(k*D_+U(-.1,.1),t) if q else (t,k*D_+U(-.1,.1)) for t in np.linspace(-2.05*D_,2.05*D_,34)];n_=Netz()
-                for a,b in zip(P,P[1:]):w_=.42+U(-.06,.06);n_.add([(a[0]-w_*q,a[1]-w_*(1-q),.012+.004*q),(a[0]+w_*q,a[1]+w_*(1-q),.012+.004*q),(b[0]+w_*q,b[1]+w_*(1-q),.012+.004*q),(b[0]-w_*q,b[1]-w_*(1-q),.012+.004*q)],[(0,1,2,3) if q else (3,2,1,0)])
-                n_.ob(weg,0)
-        nadel=mat('#1f7048',0,.8,.4,6,0,None,.5,'#04180c',.2)
-        def tanne(x,y,s):
+    else:# Gelände ohne Gebäude: st 0 = alles, 1 = nur was vor den Gebäuden steht (freigestellt)
+        D_=5.9;vorn=st==1;K=28.76
+        nadel=mat('#1f7048',0,.8,.4,6,0,None,.5,'#04180c',.2);nadel2=mat('#2f8a3e',0,.8,.4,6,0,None,.5,'#04180c',.2)
+        def tanne(x,y,s,m):
             stamm((x,y,0),(x,y,.6*s),.12*s,None,None,False)
-            for l in range(4):q=1-l*.21;z=(.45+l*.52)*s;n_=11;v=[(0,0,z+.95*s*q+.15*s)]+[((.95*q if i%2 else .72*q)*s*cos(i*pi/n_)+x*0,(.95*q if i%2 else .72*q)*s*sin(i*pi/n_),z-(.12*s if i%2 else 0)) for i in range(2*n_)];o=Netz().add(v,[(0,1+i,1+(i+1)%(2*n_)) for i in range(2*n_)]).ob(nadel,0,1,False,None,T(x,y,0,0,0,l));ton(o,.75+.17*l)
-        S(210);R_=2.12*D_
-        for i in range(74):
-            a=i*2*pi/74+U(-.03,.03);d=R_*1.0+U(.2,3.2);x,y=d*cos(a),d*sin(a)
-            q=max(abs(x),abs(y));f=(2.2*D_+U(0,3))/q if q<2.2*D_ else 1;(tanne(x*f,y*f,U(.9,1.5)) if y-x>-6 or i%3==0 else 0)
-        for x,y in((2.5*D_-.5*D_,-2*D_),):pass
-        for (i,j) in((2,3),(1,3),(3,3)):
-            x,y=(i-1.5)*D_,-(j-1.5)*D_
-            for k in range(5):tanne(x+U(-1.9,1.9),y+U(-1.9,1.9),U(.75,1.25))
-            busch(x+U(-2,2),y+U(-2,2),.6);fels([(x+U(-1,1),y+U(-1,1),.8,.6)])
-        # Palisade um das Dorf
-        L=2.08*D_;S(220)
+            for l in range(4):q=1-l*.21;z=(.45+l*.52)*s;n_=11;v=[(0,0,z+1.1*s*q)]+[((.95*q if i%2 else .72*q)*s*cos(i*pi/n_),(.95*q if i%2 else .72*q)*s*sin(i*pi/n_),z-(.12*s if i%2 else 0)) for i in range(2*n_)];ton(Netz().add(v,[(0,1+i,1+(i+1)%(2*n_)) for i in range(2*n_)]).ob(m,0,1,False,None,T(x,y,0,0,0,l)),.75+.17*l)
+        L=2.08*D_
+        # Bäume: Waldrand rundum, zur Kamera hin lockerer; auf den drei freien Plätzen kleine Haine
+        S(210);B_=[]
+        for _ in range(4000):
+            u,v=U(-22,22),U(-18,17);x=(u/.7071+v/.35355)/2;y=(u/.7071-v/.35355)/2 # u rechts, v nach unten
+            a=max(abs(x),abs(y));fr=max(x,-y)>L
+            if a<L+1.1 or min(abs(x),abs(y))<1.25 and a<L+7:continue
+            if fr and a<L+2.2 and U(0,1)<.6:continue
+            if any((x-p)**2+(y-q)**2<(1.35 if not fr else 2.1)**2 for p,q,_s in B_):continue
+            B_.append((x,y,U(.95,1.6)))
+            if len(B_)>300:break
+        print(len(B_),'Bäume')
+        for i,(x,y,s) in enumerate(B_):
+            f=max(x,-y)>L
+            if f or not vorn:tanne(x,y,s*(.85 if f else 1),nadel if i%3 else nadel2)
+            else:pass
+        for (i,j) in((2,3),(3,3)):
+            S(300+i);x,y=(i-1.5)*D_,-(j-1.5)*D_;[tanne(x+dx+U(-.3,.3),y+dy+U(-.3,.3),U(.75,1.2),nadel2 if k%2 else nadel) for k,(dx,dy) in enumerate(((-1.5,1.4),(.2,1.5),(1.5,.9),(-1.2,-.4),(.9,-.8)))];busch(x-.2,y-1.6,.55);fels([(x+1.7,y-1.7,.7,.55)])
+        S(320);x,y=-.5*D_,-1.5*D_;drehk([(2.0,.02),(2.0,.05)],wasser,40,0,None,T(x,y));[Netz().box((0,0,0),(.42*s,.34,.3*s),T(x+2.05*cos(a),y+2.05*sin(a),.08,0,0,a+pi/2)).ob(fels_,.07) for a in np.arange(0,6.2,.24) for s in[U(.7,1.2)]];[rohr([(x+1.55*cos(a),y+1.55*sin(a),0),(x+1.6*cos(a)+U(-.1,.1),y+1.6*sin(a),U(.5,.9))],lambda t:.03*(1-t)+.01,gruen,5) for a in np.arange(1.2,3.4,.13)];tanne(x-1.9,y+2.3,1.0,nadel);busch(x+2.2,y+1.6,.5)
+        S(220)
         for s_,ax in((1,0),(-1,0),(1,1),(-1,1)):
-            for t in np.arange(-L,L,.3):
-                if abs(t)<.75 or abs(abs(t)-D_)<.0:continue
-                h=1.0+U(-.1,.12);pfahl(*((s_*L,t) if ax else (t,s_*L)),h if (s_>0)!=bool(ax) else h*.75,.15)
-        wiese(26,.1,halme=26000) if 0 else wiese(24,2.0,halme=16000);szene((0.0,0,1.3),29.5,W,int(W*.8),PR,aus=f'dorf_{st}.png',richt=RI)
+            fr=(ax==1 and s_>0)or(ax==0 and s_<0)
+            if vorn and not fr:continue
+            for t in np.arange(-L,L+.01,.31):
+                if abs(t)<.8:continue
+                pfahl(*((s_*L,t) if ax else (t,s_*L)),(.95 if fr else 1.25)+U(-.1,.12),.155)
+            for z in(.35,.7):
+                for a,b in((-L,-.8),(.8,L)):P=[(s_*(L+.16),t,z) if ax else (t,s_*(L+.16),z) for t in np.linspace(a,b,18)];rohr(P,.04,seil,7,None,None,1)
+            for k in(-.95,.95):# Tor
+                x,y=(s_*L,k) if ax else (k,s_*L);drehk([(.24,0),(.2,2.1)],roh,10,.02,None,T(x,y));wickel((x,y,1.6),.23);wickel((x,y,.5),.24);kugel((x,y,2.2),.2,knochen)
+                if fr:flamme((x,y,2.3),.8)
+        if not vorn:
+            S(200);weg=mat('#b98d55',0,.95,.5,2,.1,None,.3,'#4a2c10',.2)
+            for k in(-1,0,1):
+                for q in(0,1):
+                    e_=3.4*D_ if k==0 else 2.0*D_;P=[(k*D_+U(-.1,.1),t) if q else (t,k*D_+U(-.1,.1)) for t in np.linspace(-e_,e_,40)];n_=Netz()
+                    for a,b in zip(P,P[1:]):w_=.45+U(-.06,.06);n_.add([(a[0]-w_*q,a[1]-w_*(1-q),.012+.004*q),(a[0]+w_*q,a[1]+w_*(1-q),.012+.004*q),(b[0]+w_*q,b[1]+w_*(1-q),.012+.004*q),(b[0]-w_*q,b[1]-w_*(1-q),.012+.004*q)],[(0,1,2,3) if q else (3,2,1,0)])
+                    n_.ob(weg,0)
+            wiese(30,.1,halme=30000)
+        kit._st.ob(fels_,.02) if kit._st.n else 0
+        szene((0,0,1.606),1200/K,W,round(W*860/1200),PR,aus='gelaende_vorn.png' if vorn else 'gelaende.png',richt=RI,trans=vorn)
     print(nm,st,round(time.time()-t0_),'s')
