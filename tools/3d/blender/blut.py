@@ -336,6 +336,143 @@ def schatz(st):# Rubingruft, Wahrzeichen: Truhe
     if a==0:[obelisk(g,q*1.32,-.35,.75) for q in(-1,1)];busch6(g,-1.15,-1.05,.9,0,3);return
     [obelisk(g,q*1.42,-.3,[0,1.25,1.6][a]) for q in(-1,1)];[kandel(g,q*.72,-1.42,.9) for q in(-1,1)];mz(-1.12,-1.15,0,.26,.16,50,g);ranke(g,[(-b*.5,y0-b*.48,.02),(-b*.44,y0-b*.46,.45),(-b*.3,y0-b*.42,.7),(-b*.2,y0-b*.4,1.0)],.035,1,4,.1,1.2)
     if a>1:[obelisk(g,q*1.5,1.15,1.7) for q in(-1,1)];ranke(g,[(b*.5,y0-b*.48,.02),(b*.44,y0-b*.46,.45),(b*.3,y0-b*.42,.7),(b*.22,y0-b*.36,1.15)],.035,1,4,.1,1.2);zaun6(g,1.8,-pi/2+.45,-pi/2+1.3);zaun6(g,1.8,-pi/2-.45,-pi/2-1.3);[fleder(g,p,s_,rz,k_) for p,s_,rz,k_ in(((-1.35,-.2,3.9),.3,.3,1),((1.4,-.4,3.6),.26,-.3,0))]
+trauben=mat('#5a1a4a',0,.25,.1,8,.3,'#d070b0',.5,'#12020e',.12,coat=.6);panel=mat('#ff9a78',0,.12,0,5,0,None,0,var=0,coat=1,emi='#ff7a4a',es=.55);panel2=mat('#c04a48',0,.12,0,5,0,None,0,var=0,coat=1,emi='#ff3028',es=.4);mondw=mat('#7a0a1a',.1,.04,.3,3,0,None,0,var=.1,coat=1,emi='#d0142c',es=.16);strahl6=mat('#ff5a68',0,.06,.2,5,0,None,0,var=0,coat=1,emi='#ff3048',es=.35);eisen6=mat('#24202a',.7,.32,.15,6,.8,'#b0a8b4',.6,'#040205',.06)
+MZ=lambda *q:hier(wild,lambda:wild.muenzen(*q),gold=bgold,goldd=bgold)
+FL6=lambda g,L:[fleder(g,p,s,rz,k) for p,s,rz,k in L]
+def hantel6(par,M,r,l):return hier(schatten,lambda:schatten.hantel5(par,M,r,l),obs=eisen6,obsd=dmarm,vio=rotg,mag=rotg,dgold=bgold,bein=stahlb)
+def hellebarde(par,M,h=1.6):e=leer(M,par);rohr([(0,0,0),(0,0,h)],.026,eiche6,8,e,None,1);platte2d([(-.03,h*.98),(0,h*1.24),(.03,h*.98)],.04,stahlb,.008,e);platte2d([(.0,h*.8),(.24,h*.74),(.3,h*.9),(.24,h*1.02),(.0,h*.95)],.04,stahlb,.01,e);platte2d([(0,h*.93),(-.22,h*.88),(0,h*.83)],.04,stahlb,.008,e);[torus(.034,.013,bgold,e,T(0,0,h*q),12,5) for q in(.78,.98)];return e
+def puppe6(par,x,y,rz=0):e=leer(T(x,y,0,0,0,rz),par);rohr([(0,0,0),(0,0,.95)],.045,eiche6,8,e,None,1);rohr([(-.3,0,.68),(.3,0,.68)],.04,eiche6,8,e,None,1);drehk([(.1,.34),(.17,.5),(.18,.72),(.09,.82)],rosed,14,.01,e);kugel((0,0,.95),.1,hmarm,e,n=12);torus(.09,.02,bgold,e,T(0,-.17,.58,pi/2,0,0),16,5);Netz().prisma(ngon(8,.2),0,.07).ob(dmarm,.01,1,True,e)
+@geb
+def halle(st):# Waffenkammer, Wahrzeichen: Hantel auf Dornenarmen
+    S(31);g=teich(2.55,st);a=PH(st);w=[1.8,2.2,2.4][a];h=[.85,1.05,1.2][a];y0=.5;yv=y0-.6;S(32);Netz().box((0,y0,.08),(w+.22,1.42,.18)).ob(dmarm,.025,2,True,g);Netz().box((0,y0,h/2),(w,1.2,h)).ob(smarm,.025,2,True,g);giebeld(g,0,y0,h,w,1.2,[.5,.62,.7][a],None,True);k=[1,3,3][a]
+    for i in range(k):# Zwerchgiebel
+        x=(i-(k-1)/2)*w*.33;b=[.85,.62,.68][a];hg=h+[.42,.34,.4][a];Netz().box((x,yv+.06,hg/2),(b,.34,hg)).ob(smarm,.02,2,True,g);giebeld(g,x,yv+.06,hg,b,.34,b*.85);platte2d([(-b*.5,0),(0,b*.78),(b*.5,0)],.08,smarm,.01,g,T(x,yv-.13,hg-.01));rosette(g,T(x,yv-.15,hg+b*.2),b*.17,1,6)
+        if x or k==1:
+            if x:lanz(g,T(x,yv-.12,.24),.24,h*.72,1)
+    tor6(g,T(0,yv-.12,0),.46,h*.78);[strebe(g,q*w*.5,yv+.02,0,h*1.0,.15,.18,.42) for q in(-1,1)];S(33)
+    for q in(-1,1):# gekreuzte Hellebarden
+        hellebarde(g,T(q*.34,yv-.26,h*.52,0,-q*.62,0)@T(0,0,-.75),1.35) if a else hellebarde(g,T(q*w*.36,yv-.22,.05),1.2)
+    s=[.5,.64,.78][a];z=h+[.5,.62,.7][a]+.1;zz=z+s*1.15
+    for q in(-1,1):x=q*s*.62;rohr([(q*w*.36,y0,z-.35),(q*w*.42,y0-.05,z+.15),(x*1.35,y0-.08,zz-s*.35),(x,y0-.08,zz+s*.12)],lambda t:.095*(1-t)+.03,ast,9,g);[dorn(g,(q*w*.41,y0-.1,z+.1*j),(q,-.5,.3),.16,.04) for j in(-1,0.5,1.8)]
+    (mond6(g,0,y0+.75,zz+.25,[0,.82,1.0][a],st) if a else sichel(g,T(0,y0+.5,zz-.45),.62,mondf,.08,rand=True,of=.45));hantel6(g,T(0,y0-.12,zz,0,-.07,-.55),s,s*2.9);S(34)
+    hantel6(g,T(1.15,-1.2,.24,0,0,-.75),.24,.85);puppe6(g,-1.3,-.95,.3)
+    if a==0:busch6(g,.75,-1.4,.6,0,2);return
+    [turm6(g,q*(w*.5+.14),.95,.27,[0,1.25,1.75][a],[0,.85,1.15][a],fe=2,an=2,dm=dachs_) for q in(-1,1)];[kandel(g,q*.7,-1.42,.9) for q in(-1,1)];puppe6(g,1.62,-.55,-.4);[busch6(g,q*1.05,-1.5,.6,1,3) for q in(-1,)]
+    for i in range(3):e=leer(T(-1.62+.13*i,-.42+.02*i,0,0,.06*(i-1),0),g);klinge6(e,T(0,0,0),.8)
+    if a>1:[hellebarde(g,T(q*1.75,.15,0,0,q*.05,0),1.5) for q in(-1,1)];ranke(g,[(w*.5,yv-.12,0),(w*.47,yv-.2,.5),(w*.38,yv-.2,.95),(w*.3,yv-.18,1.3)],.035,1,4,.1,1.2);FL6(g,(((-1.4,-.2,3.6),.3,.3,1),((1.45,-.4,3.9),.26,-.3,0)))
+def spalier(par,x,y,l,auf,rz=0,wein=True):# Rebzeile
+    e=leer(T(x,y,0,0,0,rz),par);k=max(2,int(l/.45));[rohr([(-l/2+l*i/k,0,0),(-l/2+l*i/k,0,.62)],.022,eiche6,6,e,None,1) for i in range(k+1)];[rohr([(-l/2,0,z),(l/2,0,z)],.01,bgold,5,e,None,1) for z in(.32,.55)];Netz().box((0,0,.05),(l+.12,.26,.1)).ob(ast,.02,1,True,e)
+    for i in range(k):
+        cx=-l/2+l*(i+.5)/k;rohr([(cx,0,.05),(cx+.05,0,.3),(cx-.03,0,.56)],.024,ast,6,e)
+        for j in range(15):blattn(e,(cx+U(-.2,.2),-.04+U(-.05,.05),U(.28,.66)),.13)
+        if wein:[kugeln([(cx+dx+U(-.035,.035)*(1-q/4),-.12+U(-.02,.02),.42-.035*q+U(-.01,.01)) for q in range(5) for _ in range(3 if q<3 else 1)],.03,trauben,e,8) for dx in(-.1,.1)]
+        elif auf>=0:[rose(e,(cx+dx,-.1,zz),.085,auf,None,.9) for dx,zz in((-.12,.5),(.08,.36),(.14,.58))]
+def apfel6(par,M):return hier(koenig,lambda:koenig.apfel(par,M,schatten.apfelm),eiche=ast,gruen=blatt)
+@geb
+def farm(st):# Glashaus mit Rosen und Wein, Wahrzeichen: Apfel
+    S(71);g=teich(2.55,st);a=PH(st);R=[.82,.92,1.02][a];h=[.62,.8,.95][a];y0=.5;n=8;ro=-pi/2+pi/n;S(72)
+    def glash(x,y,r,hh,dh,nn=8):# achteckiges Glashaus mit Spitzkuppel
+        q0=-pi/2+pi/nn;Netz().prisma(ngon(nn,r*1.06,q0,x,y),0,.2).ob(dmarm,.02,2,True,g);pr=[(1.0,.18),(1.0,hh),(.93,hh+dh*.3),(.7,hh+dh*.66),(.36,hh+dh*.92),(.14,hh+dh*1.04)];v=[(x+r*q*cos(q0+i*2*pi/nn),y+r*q*sin(q0+i*2*pi/nn),z) for q,z in pr for i in range(nn)];k=len(pr);F=[[],[]]
+        for j in range(k-1):
+            for i in range(nn):F[(i+j)%2].append((j*nn+i,j*nn+(i+1)%nn,(j+1)*nn+(i+1)%nn,(j+1)*nn+i))
+        [Netz().add(v,f).ob(m,0,1,False,g) for f,m in zip(F,(panel,panel2))]
+        for i in range(nn):
+            if sin(q0+i*2*pi/nn)>.75:continue
+            rohr([v[j*nn+i] for j in range(k)],.026,bgold,6,g,None,1);A,B=[(V(v[j*nn+i]),V(v[j*nn+(i+1)%nn])) for j in range(k)],0;[rohr([(p+q)/2 for p,q in A],.011,eisen6,5,g,None,1)];[rohr([p.lerp(q,t) for t in(0,1)],.02,bgold,6,g,None,1) for p,q in A[1:]]
+        for i in range(nn):# Rosen hinter den Scheiben als Schatten
+            w=q0+(i+.5)*2*pi/nn
+            if sin(w)<.2:q=r*cos(pi/nn)+.012;[blattn(g,(x+q*cos(w)+U(-.16,.16)*sin(w),y+q*sin(w)+U(-.16,.16)*-cos(w),U(.22,hh*.7)),.12) for _ in range(7)]
+        return hh+dh*1.04
+    z=glash(0,y0,R,h,[.7,.85,1.0][a]);yv=y0-R*.95;Netz().box((0,yv+.02,.38),(.62,.3,.76)).ob(smarm,.02,2,True,g);giebeld(g,0,yv+.02,.74,.62,.3,.42);tor6(g,T(0,yv-.14,0),.32,.6);S(73)
+    s=[.66,.84,.98][a];(mond6(g,0,y0+.45,z+.42*s+.25,[0,.7,.88][a],st) if a else sichel(g,T(0,y0+.3,z-.12),.52,mondf,.08,rand=True,of=.4));halter(g,0,y0,z+.12,.42*s,.3);apfel6(g,T(0,y0-.05,z+.02,0,.08,0,s));S(74)
+    spalier(g,1.05,-1.15,.9,a>0,.0);spalier(g,-1.05,-1.15,.9,a>0,0,False)
+    if a==0:return
+    [glash(q*(R+.42),y0-.02,[0,.38,.46][a],[0,.5,.68][a],[0,.42,.52][a],6) and fiale(g,q*(R+.42),y0-.02,[0,.93,1.2][a],.4,.05) for q in(-1,1)];spalier(g,1.45,-.62,.7,1);spalier(g,-1.45,-.62,.7,1,0,False);[kandel(g,q*.42,-1.62,.85) for q in(-1,1)]
+    f=leer(T(.42,-1.02,.14,0,pi/2,.3),g) if 0 else None
+    if a>1:
+        ahornb(g,1.72,.75,.85,2);ahornb(g,-1.72,.75,.85,0)
+        for x,y in((.62,-.72),(-.62,-.72)):drehk([(.13,0),(.17,.14),(.17,.22),(.13,.36)],eiche6,16,.01,g,T(x,y,0));[torus(.165,.016,bgold,g,T(x,y,zz),20,5) for zz in(.09,.27)]
+        FL6(g,(((-1.3,-.2,3.5),.3,.3,1),((1.35,-.4,3.8),.26,-.3,0)))
+def herz6(par,M):e=leer(M,par);K=[(0,.42),(.22,.62),(.47,.6),(.62,.38),(.58,.08),(.34,-.28),(0,-.62),(-.34,-.28),(-.58,.08),(-.62,.38),(-.47,.6),(-.22,.62)];platte2d([(x*1.17,z*1.17-.01) for x,z in K],.16,goldh,.03,e,T(0,.1,0));herz2(e,T());return e
+@geb
+def brunnen(st):# Kelch mit rotem Mondwasser, Wahrzeichen: Herz
+    S(81);g=teich(2.4,st);a=PH(st);R=[1.0,1.15,1.28][a];S(82);P=vpass(R*1.12,64,.42,.6);[Netz().prisma([(x*q,y*q) for x,y in P],z0,z1).ob(m,.02,2,True,g) for q,z0,z1,m in((1.12,0,.12,hmarm),(1.0,.1,.4,smarm))];rohr([(x*1.0,y*1.0,.4) for x,y in P]+[(*P[0],.4)],.035,bgold,7,g,None,1);Netz().add([(x*.93,y*.93,.41) for x,y in P],[tuple(range(len(P)))]).ob(mondw,0,0,False,g)
+    def schale6(z,r):drehk([(r*.1,z),(r*.5,z+.05),(r*.9,z+.2),(r,z+.32),(r*.93,z+.32),(r*.8,z+.26),(1e-4,z+.24)],(bgold if a>1 else hmarm),40,.01,g);[torus(r*q_,.012,dmarm,g,T(0,0,z+zz_),40,5) for q_,zz_ in((.72,.12),(.94,.23))];torus(r*.99,.026,bgold,g,T(0,0,z+.32),50,7);drehk([(r*.93,z+.285),(1e-4,z+.285)],mondw,40,0,g)
+    def fall(z,r,zu,n,w0=0):[rohr([(r*cos(q),r*sin(q),z),((r+.1)*cos(q),(r+.1)*sin(q),z-.03),((r+.17)*cos(q),(r+.17)*sin(q),(z*.55+zu*.45)),((r+.2)*cos(q),(r+.2)*sin(q),zu)],lambda t:.03*(1-.4*t),strahl6,7,g) for q in[w0+i*2*pi/n for i in range(n)]]
+    L=[[(.85,.5)],[(.82,.66),(1.5,.36)],[(.82,.78),(1.5,.5),(2.1,.28)]][a];drehk([(.34,.35),(.26,.5),(.13,.62),(.11,L[0][0]+.05)],rmarm,20,.012,g);zp=.41
+    for i,(z,r) in enumerate(L):schale6(z,r);fall(z+.3,r*.97,zp,[7,8,6][i] if a else 6,i*.35-.2);zp=z+.29;(drehk([(.12,z+.24),(.08,z+.4),(.09,L[i+1][0]+.04)],bgold,14,.006,g) if i<len(L)-1 else 0)
+    z=L[-1][0]+.3;s=[.56,.72,.86][a];S(83);drehk([(.1,z-.08),(.05,z+.1),(.07,z+.16)],bgold,12,.005,g);zh=z+.16+.68*s;(mond6(g,0,.45,zh+.12,[0,.78,.98][a],st) if a else sichel(g,T(0,.25,zh-.62),.62,mondf,.08,rand=True,of=.4));herz6(g,T(0,-.05,zh,0,0,0,s));S(84)
+    [busch6(g,q*1.3,-.95,.75,a>0,3+a) for q in(-1,1)]
+    if a==0:return
+    for q in(-1,1):# geflügelte Wasserspeier
+        speier(g,T(q*R*1.02,-R*.62,.38,0,0,q*.5),.8);[strebe(g,q*1.5,.9,0,[0,.9,1.3][a],.18,.18,.5)]
+    [kandel(g,q*.68,-1.42,.9) for q in(-1,1)];ranke(g,[(-R*.8,-R*.75,.05),(-R*.4,-R*1.1,.42),(0,-R*1.14,.36),(R*.4,-R*1.1,.42),(R*.8,-R*.75,.05)],.035,1,6,.1,1.1)
+    if a>1:zaun6(g,1.68,-pi/2+.5,-pi/2+1.3);zaun6(g,1.68,-pi/2-.5,-pi/2-1.3);FL6(g,(((-1.25,-.2,3.6),.3,.3,1),((1.3,-.4,3.9),.26,-.3,0)))
+def speier(par,M,s=1):# Wasserspeier, kauernd
+    e=leer(M@T(s=s),par);kugel((0,.02,.2),.18,dmarm,e,(.85,1.15,1.05),14);rohr([(0,-.05,.3),(0,-.2,.42),(0,-.32,.44)],.09,dmarm,10,e);kugel((0,-.3,.47),.11,dmarm,e,(.95,1.25,.9),14);rohr([(0,-.36,.44),(0,-.48,.41)],lambda t:.07*(1-t)+.02,dmarm,8,e,None,1)
+    for k in(-1,1):horn_((k*.06,-.26,.55),(k*.14,-.2,.66),(k*.1,-.14,.76),.035,e,bgold);kugel((k*.055,-.4,.5),.022,rotg,e,n=8);platte2d([(0,0),(k*.12,.34),(k*.42,.52),(k*.36,.22),(k*.42,.05),(k*.22,.06)],.035,dmarm,.008,e,T(k*.08,.08,.26,-.2,0,-k*.3));rohr([(k*.12,-.1,.12),(k*.13,-.22,.02)],.055,dmarm,8,e,None,1)
+def treppeng(b,h,n):P=[(-b/2,0)];[P.extend([(-b/2+b*.42*i/n,h*(i+1)/n),(-b/2+b*.42*(i+1)/n,h*(i+1)/n)]) for i in range(n)];return P+[(-x,z) for x,z in P[::-1]]
+def hausg(par,x,y,w,d,h,hg,n,st,tor=False):# Haus mit Treppengiebel
+    Netz().box((x,y,.08),(w+.14,d+.14,.17)).ob(dmarm,.02,2,True,par);Netz().box((x,y,h/2),(w,d,h)).ob(smarm,.02,2,True,par);platte2d([(-w/2,0),(0,hg*.86),(w/2,0)],d,dachr,.01,par,T(x,y+.04,h-.02));yy=y-d/2-.02;Pt=treppeng(w,hg,n);platte2d(Pt,.14,smarm,.012,par,T(x,yy,h-.03));rohr([(x+u,yy-.08,h-.03+z) for u,z in Pt],.018,bgold,6,par,None,1)
+    [(Netz().box((x+s*(w/2-w*.42*(i+.5)/n),yy,h+hg*(i+1)/n),(w*.42/n*.9,.2,.05)).ob(bgold,.01,1,True,par),fiale(par,x+s*(w/2-w*.42*(i+.5)/n),yy,h+hg*(i+1)/n,.26,.032)) for i in range(n) for s in(-1,1)];leiste([(x-w/2,y-d/2),(x+w/2,y-d/2),(x+w/2,y+d/2),(x-w/2,y+d/2)],h-.08,.07,.12,bgold,.008,par)
+    k=max(2,round(w/.36));[lanz(par,T(x+w*((i+.5)/k-.5),yy-.0,h*.5),w/k*.46,h*.36,1 if st>1 or i%2 else 0,None,False) for i in range(k)];[lanz(par,T(x+w*((i+.5)/k-.5),yy-.0,.2),w/k*.46,h*.28,st>1,None,False) for i in range(k) if not tor or abs((i+.5)/k-.5)>.2]
+@geb
+def bank(st):# Münzhaus mit Treppengiebeln und Wasserspeiern, Wahrzeichen: Goldmünze
+    S(91);g=teich(2.55,st);a=PH(st);w=[1.25,1.35,1.45][a];h=[1.05,1.45,1.75][a];hg=[.6,.75,.85][a];y0=.45;S(92);hausg(g,0,y0,w,1.2,h,hg,4,st,True);yv=y0-.62
+    if a:[hausg(g,q*(w/2+.42),y0+.1,.84,1.0,[0,.95,1.2][a],[0,.5,.6][a],3,st) for q in(-1,1)]
+    tor6(g,T(0,yv-.0,0),.42,h*.5);rosette(g,T(0,yv-.08,h+hg*.3),[.17,.21,.25][a],1,8);[speier(g,T(q*(w/2+.02),yv-.02,h-.12,0,0,q*.35),[.5,.6,.68][a]) for q in(-1,1)];S(93)
+    s=[.5,.62,.74][a];z=h+hg+.05+s;yM=y0-.35;(mond6(g,0,yM+.6,z+.18,[0,.88,1.05][a],st) if a else sichel(g,T(0,yM+.25,z-.72),.7,mondf,.08,rand=True,of=.45));halter(g,0,yM,z-s*.75,s*.9,.35);m=leer(T(0,yM-.05,z,0,0,0,s),g);wild.muenze(m,Matrix.Identity(4),goldh,rosed);torus(1.02,.04,bgold,m,T(rx=pi/2),60,6);S(94);MZ(1.2,-1.2,0,.28+.05*a,.16+.06*a,45+30*a,g)
+    if a==0:busch6(g,-1.15,-1.05,.85,0,3);return
+    MZ(-.95,-1.45,0,.2,.12,30,g);q=leer(T(-1.4,-1.0,0,0,0,.2),g);drehk([(.16,0),(.12,.05),(.03,.1),(.03,1.1),(.06,1.14)],bgold,12,.005,q);rohr([(-.42,0,.98),(0,0,1.12),(.42,0,1.05)],.026,bgold,7,q)
+    for k,zz in((-1,.98),(1,1.05)):[rohr([(k*.42,0,zz),(k*.42+x,0,zz-.36)],.007,bgold,4,q,None,1) for x in(-.13,.13)];drehk([(1e-4,-.05),(.13,-.03),(.18,.03)],bgold,20,0,q,T(k*.42,0,zz-.38))
+    rose(q,(-.42,0,.6),.1,1);kugel((.42,0,.71),.075,goldh,q,(1,1,.6),12);[kandel(g,q_*.6,-1.45,.9) for q_ in(-1,1)];busch6(g,1.5,-.75,.75,1,3)
+    if a>1:zaun6(g,1.82,-pi/2+.75,-pi/2+1.3);FL6(g,(((-1.4,-.2,3.7),.3,.3,1),((1.45,-.4,4.0),.26,-.3,0),((1.6,0,2.9),.22,-.2,1)));ranke(g,[(w*.45,yv-.05,0),(w*.42,yv-.12,.6),(w*.36,yv-.12,1.2),(w*.2,yv-.12,1.75)],.035,1,4,.1,1.2)
+def glocke(par,M,s=1):e=leer(M@T(s=s),par);drehk([(.34,0),(.3,.06),(.22,.28),(.18,.44),(.08,.52),(1e-4,.53)],bgold,28,.006,e);[torus(q,.016,goldh,e,T(0,0,z),28,5) for q,z in((.315,.05),(.21,.33))];kugel((0,0,-.03),.06,eisen6,e,n=10);torus(.05,.016,bgold,e,T(0,0,.57,pi/2,0,0),12,5)
+def horn6(par,M,s=1):return hier(schatten,lambda:schatten.trichter5(par,M,s),obsd=goldh,dgold=bgold,bein=porz,portm=teichm,vio=rotg)
+@geb
+def radio(st):# Glockenturm mit Fledermäusen, Wahrzeichen: Horn
+    S(101);g=teich(2.35,st);a=PH(st);b=[.46,.5,.54][a];H=[1.0,1.5,1.85][a];y0=.4;S(102);[Netz().box((0,y0,z),(b*2*q,b*2*q,.16)).ob(m,.02,2,True,g) for z,q,m in((.08,1.4,dmarm),(.22,1.22,smarm))];Netz().box((0,y0,.3+(H-.3)/2),(b*2,b*2,H-.3),None,(1,1,1),0,.92).ob(smarm,.02,2,True,g)
+    for sx in(-1,1):
+        for sy in(-1,1):Netz().box((sx*b*.98,y0+sy*b*.98,H*.5+.1),(.17,.17,H-.2),None,(1,1,1),0,.8).ob(dmarm,.02,2,True,g)
+    k=[1,2,3][a]
+    for i in range(k):zz=.3+(H-.4)*(i+.0)/k+(.55 if i==0 and k==1 else 0)*0;(lanz(g,T(q*b*.42,y0-b*.985+.02*i,zz+.12),.17,(H-.4)/k*.68,1,None,False) for q in(-1,1)).__class__;[lanz(g,T(q*b*.42,y0-b*.99+.02*i,zz+.1),.18,(H-.4)/k*.7,1 if i or a else 0,None,False) for q in(-1,1)] if i else 0
+    tor6(g,T(0,y0-b*1.2,0),.34,[.62,.55,.6][a]);[leiste([(-q,y0-q),(q,y0-q),(q,y0+q),(-q,y0+q)],z,.05,.08,bgold,.008,g) for q,z in((b*.98,H*.5),(b*.95,H-.04))]
+    # offene Glockenstube
+    hb=[.62,.74,.82][a];q=b*.98;Netz().box((0,y0,H+.05),(q*2.3,q*2.3,.12)).ob(dmarm,.02,2,True,g);[drehk([(.075,0),(.06,.05),(.055,hb-.06),(.085,hb)],rmarm,12,.006,g,T(sx*q*.88,y0+sy*q*.88,H+.1)) for sx in(-1,1) for sy in(-1,1)];zb=H+.1+hb
+    for M_,l in((T(0,y0-q*.9,0),q*1.76),(T(-q*.9,y0,0,0,0,-pi/2),q*1.76),(T(q*.9,y0,0,0,0,pi/2),q*1.76)):e=leer(M_,g);A=spb(l*.8,.42,9)[1:-1];z0=zb-.34;platte2d([(-l/2,zb+.02),(-l/2,z0)]+[(x,z0-.08+z) for x,z in A if z>.08]+[(l/2,z0),(l/2,zb+.02)],.1,smarm,.01,e);rohr([(x,-.06,z0-.08+z) for x,z in A if z>.08],.016,bgold,6,e,None,1)
+    glocke(g,T(0,y0,H+.2),[.85,1.0,1.15][a]);kugel((0,y0+.2,H+.45),.1,kerze,g,n=10);Netz().box((0,y0,zb+.06),(q*2.4,q*2.4,.14)).ob(dmarm,.02,2,True,g);leiste([(-q*1.2,y0-q*1.2),(q*1.2,y0-q*1.2),(q*1.2,y0+q*1.2),(-q*1.2,y0+q*1.2)],zb+.1,.05,.07,bgold,.008,g);[fiale(g,sx*q*1.1,y0+sy*q*1.1,zb+.12,.5,.065) for sx in(-1,1) for sy in(-1,1)]
+    # Pyramidendach, darauf das Horn
+    hd=[.35,.42,.48][a];Netz().prisma(ngon(4,q*1.5,pi/4,0,y0),zb+.12,zb+.12+hd,.4,(1,1,1),None,(0,y0)).ob(dachr,.012,1,False,g);z=zb+.12+hd;s=[.82,.96,1.1][a];S(103);(mond6(g,0,y0+.75,z+.62*s,[0,.8,1.0][a],st) if a else sichel(g,T(0,y0+.5,z-.0),.62,mondf,.08,rand=True,of=.45));e,k_=horn6(g,T(0,y0,z-.02,0,0,-.75),s)
+    if a:[torus(.72+.19*i,.022,goldh,e,k_@T(0,0,.72+.17*i),50,6) for i in range(a)]
+    S(104);busch6(g,-1.15,-.9,.85,a>0,3+a)
+    if a==0:glocke(g,T(1.1,-.95,.03,0,.25,0),.7);return
+    [kandel(g,q_*.72,-1.3,.9) for q_ in(-1,1)];[strebe(g,q_*(b*2.1),y0-.1,0,[0,.95,1.3][a],.17,.17,.5) or bogen6(g,(q_*b*2.05,y0-.1,[0,.85,1.2][a]),(q_*b*1.02,y0-.1,[0,1.3,1.7][a]),.12,.09) for q_ in(-1,1)];busch6(g,1.2,-.85,.8,1,4)
+    FL6(g,(((-1.15,-.2,H+1.0),.3,.3,1),((1.2,-.3,H+.75),.26,-.3,0),((-.95,-.5,H+.2),.22,.2,0),((1.05,-.4,H+1.5),.24,-.2,1))[:4 if a>1 else 2])
+    if a>1:zaun6(g,1.65,-pi/2+.45,-pi/2+1.3);zaun6(g,1.65,-pi/2-.45,-pi/2-1.3)
+def rolle6(par,M,s=1):# Filmrolle
+    r=leer(M@T(s=s),par);drehk([(.8,-.1),(.86,-.07),(.86,.07),(.8,.1),(1e-4,.1)],eisen6,44,.015,r);[torus(.86,.045,bgold,r,T(0,0,q),50,6) for q in(.05,-.05)];torus(.74,.022,rotg,r,T(0,0,.11),50,6);[drehk([(.19,.09),(.19,.115),(1e-4,.115)],kerzl if i%2 else bunt,20,0,r,T(.46*cos(w),.46*sin(w),0)) or torus(.2,.032,bgold,r,T(.46*cos(w),.46*sin(w),.115),22,6) for i,w in enumerate(np.arange(pi/2,6.2+pi/2,2*pi/5))];kugel((0,0,.1),.12,rubin,r);return r
+leinw=vflamm('#ffe2a0','#ff9a50','#a01828',1.15)
+@geb
+def kino(st):# Schattentheater, Wahrzeichen: Filmrolle
+    S(111);g=teich(2.6,st);a=PH(st);b=[1.5,1.8,2.0][a];h=[1.25,1.5,1.7][a];y0=.95;S(112);Netz().box((0,y0,.13),(b+.5,.95,.26)).ob(dmarm,.025,2,True,g);Netz().box((0,y0+.18,.2+h/2),(b+.3,.5,h)).ob(smarm,.025,2,True,g);giebeld(g,0,y0+.18,h+.18,b+.3,.5,[.6,.72,.8][a]);yv=y0-.1;platte2d([(-(b+.3)/2,0),(0,[.54,.64,.72][a]),((b+.3)/2,0)],.12,smarm,.012,g,T(0,yv-.02,h+.16));P=spb(b,h*1.02,11)
+    platte2d([(x,min(z,h*.98)) for x,z in P],.06,leinw,0,g,T(0,yv-.0,.24));yb=yv-.07;S(7)# Leinwand mit Schattenfiguren
+    sc=lambda L,z0=.24:platte2d(L,.03,nachts,0,g,T(0,yb,z0));B=b*.5
+    sc([(-B*.98,0),(-B*.98,h*.1),(-B*.6,h*.16),(-B*.2,h*.1),(B*.3,h*.14),(B*.98,h*.08),(B*.98,0)]);[sc([(x-w,h*.08),(x-w,hh*.72),(x,hh),(x+w,hh*.72),(x+w,h*.08)]) for x,w,hh in((-B*.58,.06,h*.5),(-B*.42,.09,h*.62),(-B*.26,.055,h*.44))]
+    for k,x in((-1,B*.16),(1,B*.42)):e=leer(T(x,yb,.24+h*.12,0,0,0,h*.36),g);platte2d([(-.2,0),(-.07,.55),(-.1,.72),(.1,.72),(.07,.55),(.2,0)] if k<0 else [(-.11,0),(-.09,.75),(.09,.75),(.11,0)],.05,nachts,0,e);kugel((0,0,.86),.1,nachts,e,(1,.3,1),12);rohr([(-k*.06,0,.66),(-k*.2,0,.62),(-k*.3,0,.74)],.035,nachts,6,e)
+    drehk([(h*.12,0),(1e-4,.01)],mondf,30,0,g,T(B*.05,yb+.02,.24+h*.74,pi/2,0,0));e=leer(T(B*.45,yb-.01,.24+h*.62),g);platte2d([(0,.05),(.1,.12),(.24,.1),(.17,.02),(.1,.03),(0,-.05),(-.1,.03),(-.17,.02),(-.24,.1),(-.1,.12)],.02,nachts,0,e)
+    S(113)
+    for k in(-1,1):# Samtvorhang, seitlich gerafft
+        n=[6,7,7][a]
+        for i in range(n):x0=k*(B*1.02-i*B*.5/n);x1=k*(B*1.04-i*B*.16/n);rohr([(x0,yb-.1-.03*(i%2),.2+h*.98-abs(i)*.0),(x0*.99,yb-.12-.04*(i%2),.2+h*.62),(x1,yb-.13-.03*(i%2),.2+h*.36),(x1*1.0+k*-.03*i,yb-.12-.04*(i%2),.24)],B*.5/n*.72,(dachr,rosed)[i%2],8,g)
+        torus(.13,.03,bgold,g,T(k*B*.96,yb-.14,.2+h*.36,0,0,0,(1,.9,1.6)),18,6);strebe(g,k*(B+.2),yv-.12,0,h+.3,.17,.2,.5)
+    N=9;[platte2d([(-.0,0),(b/N*.5,-.2),(b/N,0)],.05,dachr if i%2 else rosed,.01,g,T(-B+b*i/N,yb-.17,.2+h*.99)) for i in range(N)];rohr([(-B-.05,yb-.18,.2+h*1.0),(B+.05,yb-.18,.2+h*1.0)],.04,bgold,8,g,None,1);rohr([(-B,yb-.12,.27),(B,yb-.12,.27)],.03,bgold,7,g,None,1);kugeln([(-B+b*(i+.5)/10,yb-.16,.31) for i in range(10)],.032,kerze,g,8)
+    z=h+.18+[.6,.72,.8][a];s=[.5,.62,.74][a];S(114);yR=y0-.05;(mond6(g,0,yR+.7,z+.75*s+.18,[0,.84,1.02][a],st) if a else sichel(g,T(0,yR+.4,z-.25),.62,mondf,.08,rand=True,of=.45));halter(g,0,yR,z+.12,.8*s,.3);rolle6(g,T(0,yR-.05,z+.8*s,pi/2,0,0),s)
+    for j in range([1,2,2][a]):# Samtsessel
+        for i,x in enumerate((-.84,-.28,.28,.84) if j%2==0 else(-.56,0,.56)):
+            yy=-.35-.5*j;e=leer(T(x,yy,0,0,0,pi),g);Netz().box((0,-.0,.15),(.34,.3,.12)).ob(rosed,.04,2,True,e);platte2d([(x_*1.0,z_) for x_,z_ in spb(.36,.5)],.08,dachr,.03,e,T(0,-.17,.08));rohr([(x_,-.2,.08+z_) for x_,z_ in spb(.38,.52)],.016,bgold,6,e,None,1);[Netz().box((k*.19,0,.17),(.05,.3,.2)).ob(bgold,.012,1,True,e) for k in(-1,1)]
+    if a==0:[busch6(g,q*1.35,-.7,.8,0,3) for q in(-1,1)];return
+    [kandel(g,q*1.35,-.95,1.0) for q in(-1,1)];[busch6(g,q*1.5,-.35,.75,1,4) for q in(-1,1)]
+    if a>1:[turm6(g,q*(B+.42),y0+.25,.26,1.75,1.1,fe=2,an=2,dm=dachs_) for q in(-1,1)];zaun6(g,1.84,-pi/2+.4,-pi/2+1.1);zaun6(g,1.84,-pi/2-.4,-pi/2-1.1);FL6(g,(((-1.35,-.2,3.6),.3,.3,1),((1.4,-.4,3.9),.26,-.3,0)))
 @geb
 def bauplatz(st):# leeres Becken, Marmorblöcke, erster Rosentrieb
     S(131);g=teich(2.45,1);S(132)
@@ -343,18 +480,18 @@ def bauplatz(st):# leeres Becken, Marmorblöcke, erster Rosentrieb
     [drehk([(.2,0),(.2,.3)],hmarm,18,.02,g,T(x,y,z,rx,0,.4)) for x,y,z,rx in((1.0,-.2,.2,pi/2),(1.28,.1,0,0),(1.28,.1,.32,0))]
     [strebe(g,k*.42,-.1,0,[.7,1.15][k>0],.17,.2,.001) if 0 else Netz().box((k*.5,-.15,.35+.2*(k>0)),(.2,.24,.7+.4*(k>0))).ob(dmarm,.02,2,True,g) for k in(-1,1)];rohr([(.5,-.15,1.1),(.45,-.15,1.4),(.25,-.15,1.62)],.09,dmarm,8,g);bogen_=[(x,-.28,z) for x,z in spb(.98,1.75,9)];rohr(bogen_,.014,bgold,6,g,None,1)
     ranke(g,[(-.5,-.3,0),(-.62,-.34,.35),(-.45,-.34,.7),(-.5,-.32,.98)],.03,0,2,.09,1.2);kandel(g,-1.25,-.65,.85);busch6(g,1.05,-.95,.8,0,3);sichel(g,T(0,-.15,.72),.24,mondf,.06,rand=True,of=.4);rohr([(0,-.15,0),(0,-.15,.76)],.03,bgold,8,g,None,1)
-SK={}
+SK={('radio',5):.93,('radio',3):.97}
 def rotlicht():# Gegenlicht vom Mond und warmes Licht von vorn links
     def sun(dv,e,c,w):l=bpy.data.lights.new('s','SUN');l.energy=e;l.color=lin(c);l.angle=w;o=bpy.data.objects.new('s',l);o.visible_glossy=False;bpy.context.scene.collection.objects.link(o);o.rotation_euler=(-V(dv)).to_track_quat('-Z','Y').to_euler()
     sun((-1.0,1.0,.32),2.6,'#ff3a40',.15);sun((-1.2,-.5,.5),.8,'#ffd0b0',.3);sun((.9,-.3,.6),.8,'#d8c8e0',.3)
 def setze(f,st,M=None):
-    sk=SK.get((f.__name__,st))
+    allein=M is None;sk=SK.get((f.__name__,st))
     if sk:M=(M or Matrix.Identity(4))@T(s=sk)
     vor=set(bpy.context.scene.collection.objects);kit._st.__init__();f(st)
     if M is not None:
         p=leer(M)
         for o in set(bpy.context.scene.collection.objects)-vor-{p}:
             if o.parent is None:o.parent=p
-    if M is None or sk:rotlicht()
+    if allein:rotlicht()
 LICHTB=dict(sonne=2.7,himmel=.5,hc=('#5c5260','#a08e92'),rand=0,schein=.7,bel=.25)
 if __name__=='__main__':haupt(G,setze,FL,'b','bfeuer.json',LICHTB,mat('#3a3440',0,.8,.4,5))
