@@ -1,5 +1,5 @@
 // Basis (isometrisches Dorf). Übernommen aus dem Artefakt „System Statusfenster“ (Basis v3).
-import { ZEIT, KOMMT, zeitVon, zielStufe, bild, bildUrl, FEUER } from "./dorf.js?v=90";
+import { ZEIT, KOMMT, zeitVon, zielStufe, bild, bildUrl, FEUER } from "./dorf.js?v=91";
 let ctx = null;
 let state, find, num, blocks, season, esc, $, deko = [], bskin = "", coc = null, kino = null, pet = "";
 const use = c => { ctx = c; ({state, find, num, blocks, season, esc, $} = c); deko = c.deko || []; bskin = c.bskin || ""; coc = c.coc || null; kino = c.kino || null; pet = c.pet || ""; };
