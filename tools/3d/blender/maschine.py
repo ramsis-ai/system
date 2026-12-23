@@ -213,7 +213,7 @@ def bauplatz(st):
     S(131);werkhof(2.35,1);e=leer(VIERTEL);Q=[(-1.6,-1.4),(1.6,-1.4),(1.6,1.4),(-1.6,1.4)];[rohr([(x,y,0),(x,y,.6)],.05,eisen,8,e,None,1) for x,y in Q];[rohr([(*a,z),(*b,z)],.022,(rotk,weissf)[z>.4],6,e,None,1) for a,b in zip(Q,Q[1:]+Q[:1]) for z in(.3,.52)];n=Netz();[mauer(n,p,q,.05,h_,.2,.13,.28) for p,q,h_ in(((-1.1,.9),(.3,.9),.8),((-1.1,-.3),(-1.1,.9),.55))];n.ob(ziegel,.01,1,True,e)
     k=leer(T(.9,.5,0),e);[rohr([(x*.18,y*.18,0),(x*.12,y*.12,2.2)],.035,eisen,6,k,None,1) for x in(-1,1) for y in(-1,1)];[rohr([(-.17,-.17,z),(.15,-.15,z+.4)],.02,kupfer,5,k,None,1) for z in np.arange(.1,1.8,.45)];rohr([(-1.5,-.3,2.3),(.6,.12,2.3)],.06,messing,8,k,None,1);Netz().box((.45,.1,2.2),(.3,.3,.25)).ob(beton,.02,2,True,k);rohr([(-1.2,-.24,2.3),(-1.2,-.24,1.4)],.015,stahl,5,k,None,1);Netz().box((-1.2,-.24,1.3),(.7,.08,.1)).ob(eisen,.02,2,True,k);rad(k,T(0,-.2,2.05,pi/2,0,0),.2,.06);[Netz().box((x,y,z),(.5,.24,.12)).ob(ziegel,.01,1,True,e) for x,y,z in((.7,-.85,.14),(.75,-.55,.14),(.72,-.7,.27))]
 def setze(f,st,M=None):
-    sk={('rathaus',5):.95,('oper',5):.95,('radio',5):.95,('radio',4):.97,('kino',5):.96,('dojo',5):.97}.get((f.__name__,st))
+    sk={('rathaus',5):.93,('bank',5):.92,('oper',5):.95,('radio',5):.95,('radio',4):.97,('kino',5):.96,('dojo',5):.97}.get((f.__name__,st))
     if sk:M=(M or Matrix.Identity(4))@T(s=sk)
     vor=set(bpy.context.scene.collection.objects);kit._st.__init__();f(st);kit._st.ob(fels_,.02) if kit._st.n else 0
     if M is not None:
