@@ -2,17 +2,17 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, zeitraum, normalize, isoOf, deOf, addDays } from "./engine.js?v=94";
-import { renderBase, initBase, jahresDorf, malHoefe, sternSvg } from "./base.js?v=94";
-import { PETS, petSvg, mountSvg } from "./tiere.js?v=94";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=94";
-import { makeKeys, fetchSync } from "./sync.js?v=94";
-import { merge3, eq as sameData, dedupe, sterneAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=94";
-import "./aufstieg.js?v=94";
-import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=94";
-import { gebaeude, sterneVon, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord } from "./stand.js?v=94";
-import { REIHEN } from "./reihen.js?v=94";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=94";
+import { compute, zeitraum, normalize, isoOf, deOf, addDays } from "./engine.js?v=95";
+import { renderBase, initBase, jahresDorf, malHoefe, sternSvg } from "./base.js?v=95";
+import { PETS, petSvg, mountSvg } from "./tiere.js?v=95";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=95";
+import { makeKeys, fetchSync } from "./sync.js?v=95";
+import { merge3, eq as sameData, dedupe, sterneAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=95";
+import "./aufstieg.js?v=95";
+import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=95";
+import { gebaeude, sterneVon, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord } from "./stand.js?v=95";
+import { REIHEN } from "./reihen.js?v=95";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=95";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -3228,7 +3228,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "94";
+const VERSION = "95";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
