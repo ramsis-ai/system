@@ -22,3 +22,12 @@ und `gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC sdf.c -o sdf.so -l
 - `wild.py punkte 1` schreibt `feuer.json` (Feuerstellen für das Flackern), Inhalt nach `dorf.js` (FEUER).
 - Neues Zeitalter: Bilder ablegen, Zeile in `ZEIT` (dorf.js) ergänzen, FEUER ergänzen, Lichtfarbe in `LICHT` (aufstieg.js). Der Zeitalter-Sprung am Rathaus kommt dann von selbst.
 - Tests: `tools/test/dorf.py`, `komplett.py` (bedient alle Knöpfe auf Laptop und Handy), `verlust.py`.
+
+## Ein neues Zeitalter bauen (Ablauf seit 23.12.2026)
+1. Einrichten: `python3 -m venv bl && bl/bin/pip install bpy scikit-image scipy opencv-python-headless pillow`, alles aus diesem Ordner in einen Arbeitsordner kopieren, `sdf.c` zu `sdf.so` übersetzen (gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC sdf.c -o sdf.so -lm).
+2. Gebäude: neue Datei nach dem Vorbild `maschine.py` (13 Gebäude plus `bauplatz`, Stufen 1 bis 5, Wahrzeichen bleibt). Vorschau: `python maschine.py alle 5 5 300`, dann `alle 1,2,3,4 4 250`. Zu hohe Gebäude über `sk` in `setze()` verkleinern (Bildrand oben prüfen).
+3. Umgebung: nach dem Vorbild `dorfm.py` (`leute`, `geher`, `buehne`, `gelaende 0|1`, `dorf <Stufe>`). Raster 6,7 Baueinheiten, Gebäude im Dorf auf 88 %.
+4. Rendern: Schlange wie `mhd.sh` (etwa 60 s je Gebäudebild bei 960 px, ein Zeitalter dauert rund 80 bis 90 Minuten). Programme werden beendet, sobald der Chat ruht.
+5. In die App: `python ein.py <zeit> <ordner> <kürzel> <repo>`, Lichtpunkte mit `python maschine.py punkte`, Eintrag in `dorf.js` (ZEIT, FEUER), Lampen in `aufstieg.js` (Buehne.LAMPEN), Stimmung in `umgebung()`.
+6. Tafeln für Ramsis: `tafel.py`. Test: `tools/test/koenigreich.py` anpassen.
+`wild67.py` ist die Wildnis mit dem neuen Abstand (ersetzt `wild.py dorf`).
