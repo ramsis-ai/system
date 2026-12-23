@@ -55,7 +55,7 @@ def a():
     for k in(-1,1):# Goldplatten auf Nase und Braue
         for i in range(3):kristall((k*.0,-1.62+i*.36,2.48+i*.2),.13-.0*i,.2+.05*i,gold,g,(.5,0,0),4,.35) if k>0 else 0
     return dict(ziel=(0,0,2.5),breite=8.4)
-def b():
+def b(st=5):
     P=boden(6,2.95,-pi/4+pi/6);g=leer();ro=-pi/4+pi/6
     H0,H1=.14,1.75;A=ngon(6,2.35,ro);B=ngon(6,2.0,ro);k=Netz();k.prisma(A,H0,H1,2.0/2.35);k.ob(dstahl,.03)
     sf=[-pi/4+i*pi/3 for i in range(6)]
@@ -67,7 +67,7 @@ def b():
             platte2d([(u-.45,.12),(u-.45,1.2),(u-.3,1.42),(u+.3,1.42),(u+.45,1.2),(u+.45,.12)],.16,rotm,.035,e);platte2d([(u-.3,.3),(u-.3,1.05),(u-.2,1.2),(u+.2,1.2),(u+.3,1.05),(u+.3,.3)],.24,stahl if i%2 else dstahl,.03,e)
             for x,z in((-.38,.2),(.38,.2),(-.38,1.1),(.38,1.1)):kugel((u+x,-.09,z),.04,gold,e)
         for z in(.02,1.5):Netz().box((0,-.03,z+.03),(2.25-.1*z,.22,.13)).ob(gold,.025,2,True,e)
-        if i in(1,5):# Geschützpforten
+        if i in(1,5) and st>1:# Geschützpforten
             for u in(-.52,.52):
                 torus(.21,.05,gold,e,T(u,-.13,.72,pi/2,0,0),28);drehk([(.17,0),(.15,.35),(.14,.6),(.19,.63),(.19,.76),(.11,.76),(.1,.5)],stahl,24,.012,e,T(u,-.05,.72,pi/2,0,0));kugel((u,-.62,.72),.095,blau,e,(1,.4,1));torus(.155,.022,blauf,e,T(u,-.33,.72,pi/2,0,0),24)
     for i,(x,y) in enumerate(A):# Eckpfeiler
@@ -75,11 +75,12 @@ def b():
         for u in(-.0,):M=T(x*.97,y*.97,0,0,0,a_+pi/2);e=leer(M);Netz().box((0,-.33,.95),(.12,.05,.75)).ob(blauf,.01,1,True,e)
     # Deck, Lichterkette, Zahnkranz
     n=Netz();n.prisma(ngon(6,2.12,ro),H1,H1+.14);n.ob(dstahl,.03);leiste(ngon(6,2.12,ro),H1+.02,.1,.12,gold);lampen(ngon(6,2.22,ro),H1-.06,licht,.055,.26)
+    if st<3:schwerter(None,T(0,0,2.75+.15*st,0,0,pi/4),1.5+.3*st);drehk([(.7,1.85),(.6,2.1),(.35,2.2)],gold,24,.02)
     n=Netz();n.prisma(ngon(48,1.5),1.88,2.12)
     for i in range(24):a_=i*pi/12;n.box((1.58,0,2.0),(.24,.2,.22),T(rz=a_),(1,1,1),0,1)
     n.ob(goldd,.02);drehk([(1.42,2.1),(1.42,2.18)],blauf,48,0);drehk([(1.36,2.1),(1.36,2.3)],dstahl,48,.03)
     # Drehturm
-    t=leer(T(0,0,0,0,0,.2));
+    t=leer(T(0,0,0,0,0,.2) if st>4 else T(0,0,2.24*(1-[1,1,.72,.87,1][st-1]),0,0,.2,[1,1,.72,.87,1][st-1]));vor_=set(bpy.data.objects)
     drehk([(1.38,2.24),(1.5,2.36),(1.5,2.75),(1.3,3.15),(.8,3.42),(.55,3.45)],rotm,12,.05,t,T(rz=pi/12),True);leiste(ngon(12,1.5,pi/12),2.4,.12,.1,gold,.02,t);leiste(ngon(12,1.44,pi/12),2.76,.09,.12,gold,.02,t)
     for i in range(12):# Rippen
         a_=i*pi/6+pi/12;rohr([(1.47*cos(a_),1.47*sin(a_),2.8),(1.32*cos(a_),1.32*sin(a_),3.17),(.82*cos(a_),.82*sin(a_),3.44)],.045,gold,6,t,None,1)
@@ -95,7 +96,8 @@ def b():
     drehk([(.5,3.42),(.42,3.6),(.3,3.66)],gold,24,.02,t);s_=leer(T(0,.35,3.95,0,0,.265),t)
     schwerter(t,T(0,.32,4.4,0,0,.585),1.75);platte2d([(-.42,.42),(0,.52),(.42,.42),(.4,-.1),(0,-.55),(-.4,-.1)],.16,gold,.03,t,T(0,.24,4.45,0,0,.585,1.35));platte2d([(-.33,.34),(0,.42),(.33,.34),(.31,-.08),(0,-.43),(-.31,-.08)],.24,rot,.03,t,T(0,.24,4.45,0,0,.585,1.35));kristall((.1,.09,4.22),.15,.5,blau,t,(0,0,0),6,.5)
     # Schornsteine hinten
-    for x,y,h in((-.75,.85,4.5),(.85,.75,4.1)):drehk([(.26,2.9),(.2,h-.2),(.27,h-.12),(.27,h),(.18,h),(.16,h-.3)],dstahl,20,.02,t,T(x,y));torus(.23,.03,gold,t,T(x,y,h-.45),24);drehk([(1e-4,h-.06),(.17,h-.06)],lava,20,0,t,T(x,y))
+    for x,y,h in((-.75,.85,4.5),(.85,.75,4.1))[:2 if st>3 else 0]:drehk([(.26,2.9),(.2,h-.2),(.27,h-.12),(.27,h),(.18,h),(.16,h-.3)],dstahl,20,.02,t,T(x,y));torus(.23,.03,gold,t,T(x,y,h-.45),24);drehk([(1e-4,h-.06),(.17,h-.06)],lava,20,0,t,T(x,y))
+    if st<3:[bpy.data.objects.remove(o) for o in set(bpy.data.objects)-vor_ if o!=t]
     # Tor
     e=leer(T(0,0,0,0,0,sf[0]+pi/2)@T(0,-2.1,H0));bo=[(-.62,0),(-.62,.85)]+[(.62*cos(q),.85+.5*sin(q)) for q in(pi*.85,pi*.7,pi*.5,pi*.3,pi*.15)]+[(.62,.85),(.62,0)]
     platte2d([(x*1.3,z*1.13) for x,z in bo],.5,gold,.05,e);platte2d(bo,.6,dstahl,.03,e);
@@ -104,6 +106,7 @@ def b():
     for k_ in(-1,1):schale((k_*1.02,-.35,.95),1.1,e);drehk([(.13,0),(.08,.1),(.07,.65)],goldd,16,.01,e,T(k_*1.02,-.35));Netz().box((k_*.98,.0,.72),(.3,.36,1.45),None,(1,1,1),0,.9).ob(stahl,.04,2,True,e)
     L=[(0,0,0),(.3,0,0),(.6,0,0),(.15,.26,0),(.45,.26,0),(.15,.09,.25),(.45,.09,.25),(.3,.17,.49)];kugeln([(1.0+x*.95,-2.95-y*.9+.15,.16+z) for x,y,z in L],.15,dstahl,None,20)
     return dict(ziel=(-.1,.1,2.35),breite=7.0)
+def b_stufe(st):return b(st)
 def c_stufe(st):return c(st)
 def c(st=5):
     P=boden(12,2.85,pi/12);cam=-pi/4

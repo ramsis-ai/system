@@ -322,13 +322,22 @@ def bauplatz(st):# eingezäunter Bauplatz mit Holzkran und Quadern
     n=Netz();[mauer(n,(-1.1,y),(.2,y),.05,h,.26,.24,.4) for y,h in((.9,.75),(-.35,.35))];mauer(n,(-1.1,.9),(-1.1,-.35),.05,.55,.26,.24,.4);n.ob(quad,.02,2,True,e)
     rohr([(.85,.6,0),(.85,.6,2.0)],.08,eiche,8,e,None,1);rohr([(.1,.35,2.05),(1.35,.78,1.85)],.06,eiche,8,e,None,1);rohr([(.85,.6,1.3),(.4,.45,1.95)],.045,eiche,7,e,None,1);rohr([(.15,.37,2.0),(.15,.37,1.25)],.018,seil,5,e,None,1);Netz().box((.15,.37,1.05),(.42,.36,.34)).ob(quad,.04,2,True,e);[Netz().box((0,0,0),(.4,.34,.28),T(x,y,z,0,0,i*.3)).ob(quad,.04,2,True,e) for i,(x,y,z) in enumerate(((.95,-.75,.18),(1.35,-.65,.18),(1.13,-.7,.47)))]
 def setze(f,st,M=None):
-    sk={('rathaus',5):.9,('oper',5):.92,('bank',5):.94,('bib',5):.94,('schatz',5):.96}.get((f.__name__,st))
+    sk={('rathaus',5):.9,('oper',5):.92,('bank',5):.94,('bib',5):.94,('schatz',5):.96,('radio',5):.93}.get((f.__name__,st))
     if sk:M=(M or Matrix.Identity(4))@T(s=sk)
     vor=set(bpy.context.scene.collection.objects);kit._st.__init__();f(st);kit._st.ob(fels_,.02) if kit._st.n else 0
     if M is not None:
         p=leer(M)
         for o in set(bpy.context.scene.collection.objects)-vor-{p}:
             if o.parent is None:o.parent=p
+if __name__=='__main__' and sys.argv[1]=='punkte':# Laternen aller Gebäude als Lichtpunkte fürs Dorf
+    import json;out={}
+    for n in G:
+        for q in(1,2,3,4,5):
+            if n=='bauplatz':continue
+            [bpy.data.objects.remove(o) for o in list(bpy.data.objects)];FL.clear();setze(G[n],q);bpy.context.view_layer.update();L=[]
+            for x,y,z,s_,par in FL:v=(par.matrix_world if par else Matrix.Identity(4))@V((x,y,z));L.append([round((v.x+v.y)*.7071*28.76,1),round(((v.x-v.y)*.35355-v.z*.866)*28.76,1),s_])
+            if L:out[f'{n}_{q}']=L
+    json.dump(out,open('kfeuer.json','w'),separators=(',',':'));print(len(out));sys.exit()
 if __name__=='__main__':
     import time;t0_=time.time();nm=sys.argv[1];PR=int(sys.argv[3]) if len(sys.argv)>3 else 16;W=int(sys.argv[4]) if len(sys.argv)>4 else 400;tr='t' in sys.argv[5:]
     ST=[int(x) for x in sys.argv[2].split(',')];NM=list(G) if nm=='alle' else nm.split(',')

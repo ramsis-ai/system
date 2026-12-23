@@ -1,5 +1,5 @@
 // Basis (isometrisches Dorf). Übernommen aus dem Artefakt „System Statusfenster“ (Basis v3).
-import { ZEIT, KOMMT, zeitVon, zielStufe, bild, bildUrl, FEUER } from "./dorf.js?v=89";
+import { ZEIT, KOMMT, zeitVon, zielStufe, bild, bildUrl, FEUER, DORFMASS } from "./dorf.js?v=89";
 let ctx = null;
 let state, find, num, blocks, season, esc, $, deko = [], bskin = "", coc = null, kino = null, pet = "";
 const use = c => { ctx = c; ({state, find, num, blocks, season, esc, $} = c); deko = c.deko || []; bskin = c.bskin || ""; coc = c.coc || null; kino = c.kino || null; pet = c.pet || ""; };
@@ -49,7 +49,7 @@ function dekoSprite(n, x, y){
   return sh(6,3) + `<circle cx="${x}" cy="${y-8}" r="7" fill="#e0b03a"/>`;
 }
 
-const TW = 240, TH = 120, OX = 600, OY = 290;
+const TW = 272.5, TH = 136.25, OX = 600, OY = 265.6; // 6,7 Baueinheiten Abstand (vorher 5,9)
 const P = (i, j) => [(i - j) * TW / 2 + OX, (i + j) * TH / 2 + OY];
 const pts = a => a.map(p => p.map(v => Math.round(v * 10) / 10).join(",")).join(" ");
 const poly = (a, f, extra) => `<polygon points="${pts(a)}" fill="${f}" ${extra || ""}/>`;
@@ -267,7 +267,7 @@ function person(c, hat){
 }
 // Bewohner je Zeitalter als gerenderte Figur (img/<zeit>/geher_0..3), Füße bei 85,6 % der Bildhöhe
 const geher = (a, i, s = 46) => `<ellipse cx="0" cy="1" rx="${(s*.17).toFixed(1)}" ry="${(s*.07).toFixed(1)}" fill="#00000050"/><g class="bob"><image href="${bildUrl(a, "geher_" + i % 4)}" x="${-s/2}" y="${(-s*.856).toFixed(1)}" width="${s}" height="${s}"/></g>`;
-const bauer = (a, x, y) => { const b = builder(0, 0), h = b.slice(b.indexOf('<g class="hammer"')); return `<g transform="translate(${x} ${y})">${geher(a, 1, 50)}<g transform="translate(6 2)">${h}</g>`; };
+const bauer = (a, x, y) => { const b = builder(0, 0), h = b.slice(b.indexOf('<g class="hammer"')); return `<g transform="translate(${x} ${y})">${geher(a, 2, 50)}<g transform="translate(6 2)">${h}</g>`; };
 function builder(x,y){
   return `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="1" rx="7" ry="3" fill="#00000055"/><rect x="-4" y="-9" width="3" height="9" fill="#3a2a1e"/><rect x="1" y="-9" width="3" height="9" fill="#3a2a1e"/><rect x="-6" y="-21" width="12" height="13" rx="3" fill="#2f6fd0"/><circle cx="0" cy="-26" r="5.5" fill="#f1c9a0"/><path d="M-7,-28 Q0,-38 7,-28 Z" fill="#ffd166"/><g class="hammer" style="transform-origin:5px -17px"><rect x="4" y="-19" width="3" height="14" fill="#7a5232" transform="rotate(-40 5 -17)"/><rect x="0" y="-29" width="10" height="6" rx="1" fill="#8c96a3" transform="rotate(-40 5 -17)"/></g><circle class="spark" cx="13" cy="-4" r="2" fill="#ffd166"/></g>`;
 }
@@ -357,7 +357,7 @@ export function renderBase(c){
       `<g class="bd${skin ? " obsidian" : ""}" style="transform-origin:${x}px ${y+20}px">${b.lock ? bild(a, "bauplatz", 1, x, y) : bild(a, b.id, zeigt, x, y)}</g>${treffer(x, y, hoch)}</g>`;
     if (b.lock) g += bauer(a, x-34, y+22);
     g += `</g>`;
-    if (!b.lock) (L[b.id + "_" + zeigt] || []).forEach(([dx, dy, s], k) => { const f = b.coc ? .92 : 1, X = (x+dx*f).toFixed(1), Y = (y+dy*f-6*s).toFixed(1); glut += `<circle class="flick" style="animation-delay:${(k*.13%.35).toFixed(2)}s" cx="${X}" cy="${Y}" r="${((dunkel ? 42 : 18)*s).toFixed(0)}" fill="url(#${dunkel ? "schein" : "lamp"})"/>`; if (k === 0 && /^(oper|radio|kino|halle|festung)$/.test(b.id)) glut += rauch(+X, +Y - 14); });
+    if (!b.lock) (L[b.id + "_" + zeigt] || []).forEach(([dx, dy, s], k) => { const f = (b.coc ? .92 : 1) * DORFMASS, X = (x+dx*f).toFixed(1), Y = (y+dy*f-6*s).toFixed(1); glut += `<circle class="flick" style="animation-delay:${(k*.13%.35).toFixed(2)}s" cx="${X}" cy="${Y}" r="${((dunkel ? 42 : 18)*s).toFixed(0)}" fill="url(#${dunkel ? "schein" : "lamp"})"/>`; if (k === 0 && Z.id === "wild" && /^(oper|radio|kino|halle|festung)$/.test(b.id)) glut += rauch(+X, +Y - 14); });
     if (b.coc) lbl += tags(x, y, "Kriegsfestung", [[coc.free ? "⚒ " + coc.free : "", "#2f8f5a"], [coc.atk ? "⚔ " + Math.min(99, coc.atk) : "", "#e84a3c"]], "cocb");
     else if (b.kino) lbl += tags(x, y - 14, "Kino", kino ? [[kino.neu ? "🎬 " + kino.neu : "", "#d4a017"], [kino.lauft ? "▶ " + kino.lauft : "", "#2f8f5a"]] : [], "kinob");
     else lbl += plate(x, y + 40, b.name, b.lvl, b.lock, selB === b.id);
