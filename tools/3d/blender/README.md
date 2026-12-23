@@ -36,7 +36,7 @@ und `gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC sdf.c -o sdf.so -l
 - `neon.py` (Neonstadt) und `schatten.py` (Schattenreich, schwebende Inseln): je 13 Gebäude plus `bauplatz`, Stufen 1 bis 5. Aufruf wie `maschine.py`. Bilder heißen `n_<gebäude>_<stufe>.png` und `s_<gebäude>_<stufe>.png`.
 - `dorfn.py` und `dorfs.py`: Bewohner, Bühne, Gelände, ganzes Dorf (Aufruf wie `dorfm.py`). `fest.py`: Festung d hat jetzt 5 Stufen (`d(st)`).
 - `tafel4.py neon|schatten dorf|geb|stufen|leute`: beschriftete Tafeln fürs Handy.
-- Nach der Freigabe: `nhd.sh` rendert die Neonstadt in Endqualität (nichts anderes nebenher laufen lassen), für das Schattenreich dieselbe Schlange mit `schatten.py`/`dorfs.py`. Danach `ein.py neon nhd n <repo>` bzw. `ein.py schatten shd s <repo>`.
+- Nach der Freigabe: `nhd.sh` rendert die Neonstadt in Endqualität (nichts anderes nebenher laufen lassen), `shd.sh` das Schattenreich. Danach `ein.py neon nhd n <repo>` bzw. `ein.py schatten shd s <repo>`.
 - Lichtpunkte: `python neon.py punkte` und `python schatten.py punkte`.
 - Schattenreich: Farbrichtung über die Umgebungsvariable `SCH`: `nacht` (Mitternacht, gewählt am 23.12., Standard), `blut` (Blutmond), `geist` (Geisterlicht). Blut und Geist sind Farbvorlagen für spätere eigene Szenerien oder Zeitalter.
 - `tiere.py wolf|ross [Proben] [Breite] [t]`: Reittiere mit Fell (`fell`) und Rüstung, die sich dem Körper anpasst (`ruest`).
