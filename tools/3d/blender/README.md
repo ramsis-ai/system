@@ -38,3 +38,6 @@ und `gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC sdf.c -o sdf.so -l
 - `tafel4.py neon|schatten dorf|geb|stufen|leute`: beschriftete Tafeln fürs Handy.
 - Nach der Freigabe: `nhd.sh` rendert die Neonstadt in Endqualität (nichts anderes nebenher laufen lassen), für das Schattenreich dieselbe Schlange mit `schatten.py`/`dorfs.py`. Danach `ein.py neon nhd n <repo>` bzw. `ein.py schatten shd s <repo>`.
 - Lichtpunkte: `python neon.py punkte` und `python schatten.py punkte`.
+- Schattenreich: Farbrichtung über die Umgebungsvariable `SCH`: `nacht` (Mitternacht, gewählt am 23.12., Standard), `blut` (Blutmond), `geist` (Geisterlicht). Blut und Geist sind Farbvorlagen für spätere eigene Szenerien oder Zeitalter.
+- `tiere.py wolf|ross [Proben] [Breite] [t]`: Reittiere mit Fell (`fell`) und Rüstung, die sich dem Körper anpasst (`ruest`).
+- `prestige.py`, `prestige2.py`: Entwurf der Meistersterne. Schein, Rand und Kreis liegen nur über den fertigen Bildern, es braucht keine neuen 3D-Bilder.

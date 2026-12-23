@@ -2,9 +2,9 @@
 import sys;import schatten;from schatten import *
 import kit
 a=sys.argv[1];q2=.70710678;P=lambda u,t:((u-t)*q2,(u+t)*q2)
-GR=dict(farbe='#3b4c8c',halm='#3f5cd0',blueten=('#e06cff','#8fe0ff','#ffffff'));wegm=mat('#7c70ac',0,.7,.45,5,.5,'#d8ccfa',.7,'#140c28',.16)
+GR=dict(farbe=Q['feld'],halm=Q['halm'],blueten=Q['bl']);wegm=mat(Q['weg'],0,.7,.45,5,.5,Q['pfk'],.7,'#0c0a0e',.16)
 def pfad5(A,B,w,z=.0,haupt=False):# Steinplatten über glühendem Spalt
-    A,B=V((*A,0)),V((*B,0));d=(B-A);L=d.length;d/=L;s=V((-d.y,d.x,0));rz=math.atan2(d.y,d.x);m=(A+B)/2;Netz().box((0,0,z+.004),(L,w*1.75,.02),T(m.x,m.y,0,0,0,rz)).ob(leucht('#6a28d8',.8) if haupt else leucht('#4a1cb0',.7),0);n=Netz();k=max(1,int(L/.62))
+    A,B=V((*A,0)),V((*B,0));d=(B-A);L=d.length;d/=L;s=V((-d.y,d.x,0));rz=math.atan2(d.y,d.x);m=(A+B)/2;Netz().box((0,0,z+.004),(L,w*1.75,.02),T(m.x,m.y,0,0,0,rz)).ob(leucht(Q['glut'],.8) if haupt else leucht(Q['glut'],.45),0);n=Netz();k=max(1,int(L/.62))
     for i in range(k):
         for j in(-1,1):p=A+d*((i+.5+.25*j)*L/k)+s*(j*w/2);n.box((0,0,z+.03),(L/k*.88,w*.92,.07+U(0,.02)),T(p.x,p.y,0,0,0,rz+U(-.05,.05)),grau(.14),.02)
     n.ob(wegm,.02)
@@ -45,7 +45,7 @@ elif a=='buehne':
     for q in range(1,13):
         d=q*.31-.15;c=max(5,int(2*pi*d/.5));o=U(0,1)
         for i in range(c):w=(i+o)*2*pi/c;n.box((0,0,.01),(.285,2*pi*d/c*.93,.07+U(0,.02)),T(d*cos(w),d*sin(w),0,0,0,w),grau(.16),.01)
-    n.ob(pfl,.018,1);Netz().add([(x,y,.018) for x,y in ngon(60,r-.05)],[tuple(range(60))]).ob(leucht('#5a1cc0',.8),0);torus(r,.13,obsd,None,T(0,0,.03),70,8);runen(None,T(0,0,.075),3.35,vio,40,.022);runen(None,T(0,0,.075),4.15,eisl,48,.018)
+    n.ob(pfl,.018,1);Netz().add([(x,y,.018) for x,y in ngon(60,r-.05)],[tuple(range(60))]).ob(leucht(Q['glut'],.7),0);torus(r,.13,obsd,None,T(0,0,.03),70,8);runen(None,T(0,0,.075),3.35,vio,40,.022);runen(None,T(0,0,.075),4.15,eisl,48,.018)
     pfad5(P(0,-3.7),P(0,-24),.95,0,True);pfad5(P(-2.7,2.7),P(-7,7),.6);pfad5(P(2.7,2.7),P(7,7),.6);pfad5(P(0,3.7),P(0,9.6),.7)
     for nm,st,u,t in(('farm',4,-7.4,5.8),('schatz',4,7.2,6.0),('rathaus',4,0,12.2),('radio',3,-8.4,13.4),('bib',4,8.3,13.4),('halle',3,-11.0,-1.6),('brunnen',4,11.0,-1.2)):setze(G[nm],st,T(*P(u,t),0))
     kit._st.__init__();S(5);[lat5(*P(u,t),1.7,None,m) for u,t,m in((-3.95,1.7,sfeuer),(3.95,1.7,efeuer),(-3.95,-2.6,efeuer),(3.95,-2.6,sfeuer))]

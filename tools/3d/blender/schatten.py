@@ -1,11 +1,18 @@
 # Zeitalter 5, Schattenreich: schwebende Inseln, Obsidian, Hörner, violettes Seelenfeuer, Portale. python schatten.py <name> <stufe 1-5> [Proben] [Breite] [t]
 import sys;import neon;from neon import *
 import kit
-obs=mat('#3b3c74',.25,.36,.22,5,.75,'#b8a4ff',.75,'#07040f',.16,coat=.25);obsd=mat('#1e1b3c',.3,.34,.2,5,.8,'#8f7ce0',.7,'#040208',.14,coat=.3);insf=mat('#5a4a86',0,.7,.6,3,.7,'#c0a8f0',.8,'#0c0618',.22);pfl=mat('#6b5c98',0,.65,.4,5,.5,'#cdbcf6',.75,'#120a24',.16);dgold=mat('#d99a3a',.8,.32,.15,6,.5,'#ffe2a0',.45,'#3a1806',.06,emi='#ff8a20',es=.1);bein=mat('#d9cfe8',0,.5,.25,6,.4,'#ffffff',.65,'#2a1c44',.12,coat=.2);samt=mat('#7a24cc',0,.55,.2,8,.4,'#c890ff',.6,'#12021e',.1);blutr=mat('#b0184a',0,.5,.2,8,.4,'#ff90b0',.6,'#22020c',.1);laub5=[mat(c,0,.6,.3,6,.4,k,.5,'#0a0214',.2,emi=e,es=.12) for c,k,e in(('#5a2ab0','#c8a0ff','#7a30ff'),('#8a2a9c','#ffa8ff','#d030ff'),('#2a4aa8','#a0c8ff','#3070ff'))]
-vio=leucht('#8f35ff',2.4,'#c890ff');viol_=leucht('#8f35ff',2.0);mag=leucht('#e040ff',1.9);eis=leucht('#58c8ff',2.0,'#b8ecff');eisl=leucht('#58c8ff',1.7);violf=leucht('#ffa6f4',1.5);magf=leucht('#7fdcff',1.5);hellw=mat('#ffffff',0,.5,0,5,0,None,0,var=0,emi='#ffffff',es=.5);nachts=mat('#05040c',0,.7,0,5,0,None,0,var=0);quell=mat('#2a7cff',0,.06,.25,5,0,None,0,var=0,coat=1,emi='#1a7cff',es=.6);seele=mat('#7a3cff',0,.06,.25,5,0,None,0,var=0,coat=1,emi='#6a20ff',es=.55)
+import os
+# Farbrichtungen: SCH=nacht (Mondasche), blut (Blutmond), geist (Geisterlicht). Stein immer fast schwarz und grau, nur wenig Leuchtfarbe
+FARBE=os.environ.get('SCH','nacht')
+Q=dict(
+ nacht=dict(obs='#2c2a38',obk='#837ca8',obsd='#15141d',odk='#5c5678',insf='#3b3945',ink='#8e8aa4',pfl='#504e5c',pfk='#aaa6be',samt='#35195e',sak='#8258cc',l=(('#2b2440','#6a5a98'),('#38254e','#8a68b0'),('#23283c','#66749a')),v='#6a2cff',v2='#b294ff',m='#9468ff',e='#cfdaff',e2='#ffffff',f1='#8a5cff',f2='#d5deff',glut='#3c1a96',feld='#34333f',halm='#3a3658',bl=('#8a68ff','#cfdaff','#6a6880'),fl=('#efe6ff','#7c3cff','#2c0c90'),fl2=('#ffffff','#b8c8ff','#5060b0'),p=('#d8c8ff','#5a22d8','#0a0420'),p2=('#ffffff','#8c9cd8','#0c1024'),weg='#565462'),
+ blut=dict(obs='#30282a',obk='#94787a',obsd='#171214',odk='#6a4e50',insf='#3e3638',ink='#94888a',pfl='#524a4c',pfk='#b2a6a6',samt='#58101c',sak='#d0505c',l=(('#3a1a1e','#a04a4e'),('#4c1218','#c84048'),('#2c2426','#806a6a')),v='#ff1c2c',v2='#ff8c78',m='#ff4a24',e='#ffcdb4',e2='#ffffff',f1='#ff3c30',f2='#ffb478',glut='#8c1010',feld='#383032',halm='#4c2024',bl=('#ff3a3a','#d8b0a0','#6a5656'),fl=('#ffe8d0','#ff2a20','#8c0410'),fl2=('#fff4e0','#ff8a40','#b02808'),p=('#ffc0a8','#d8101c','#1c0204'),p2=('#ffe8d0','#e85020','#200804'),weg='#5a5052'),
+ geist=dict(obs='#252e30',obk='#6e9490',obsd='#10171a',odk='#456462',insf='#343e3e',ink='#849896',pfl='#485452',pfk='#a4b8b2',samt='#103c3a',sak='#48a898',l=(('#1c3632','#58a08c'),('#164440','#50b8a4'),('#26302e','#6c8880')),v='#14f090',v2='#a4ffd8',m='#38f0c8',e='#d8fff0',e2='#ffffff',f1='#30f0a0',f2='#d4ffe4',glut='#0a6a4c',feld='#2e3837',halm='#1f5044',bl=('#40ffb0','#d8fff0','#506a64'),fl=('#ecfff6','#18f098','#046a50'),fl2=('#ffffff','#70ffe0','#108c80'),p=('#c8ffe4','#0cb878','#02140e'),p2=('#f0fff8','#48c8b0','#04140f'),weg='#4e5a58'))[FARBE]
+obs=mat(Q['obs'],.25,.36,.22,5,.75,Q['obk'],.75,'#040306',.16,coat=.25);obsd=mat(Q['obsd'],.3,.34,.2,5,.8,Q['odk'],.7,'#020103',.14,coat=.3);insf=mat(Q['insf'],0,.7,.6,3,.7,Q['ink'],.8,'#08070a',.22);pfl=mat(Q['pfl'],0,.65,.4,5,.5,Q['pfk'],.75,'#0c0a0e',.16);dgold=mat('#b07a34',.85,.32,.15,6,.5,'#ffdc9c',.5,'#241004',.06,emi='#ff8a20',es=.05);bein=mat('#cfc8c4',0,.5,.25,6,.4,'#ffffff',.65,'#1c1820',.12,coat=.2);samt=mat(Q['samt'],0,.55,.2,8,.4,Q['sak'],.6,'#060208',.1);blutr=mat('#7c1226',0,.5,.2,8,.4,'#e0606c',.6,'#140206',.1);laub5=[mat(c,0,.6,.3,6,.4,k,.6,'#060408',.2) for c,k in Q['l']]
+vio=leucht(Q['v'],2.4,Q['v2']);viol_=leucht(Q['v'],1.7);mag=leucht(Q['m'],1.7);eis=leucht(Q['e'],1.6,Q['e2']);eisl=leucht(Q['e'],1.15);violf=leucht(Q['f1'],1.35);magf=leucht(Q['f2'],1.25);seele=mat(Q['v'],0,.06,.25,5,0,None,0,var=0,coat=1,emi=Q['v'],es=.4);quell=mat('#1c4c9c',0,.06,.25,5,0,None,0,var=0,coat=1,emi='#1a68e0',es=.35);hellw=mat('#ffffff',0,.5,0,5,0,None,0,var=0,emi='#ffffff',es=.5);nachts=mat('#05040c',0,.7,0,5,0,None,0,var=0);petrol=mat('#1f4a50',.3,.35,.05,6,.7,'#70b0b0',.6,'#020a0c',.08);weiss=bein
 def vflamm(a,b,c,s=1.35):
     m=leucht(b,s);n=m.node_tree;e=n.nodes['Emission'];tc=n.nodes.new('ShaderNodeTexCoord');q=n.nodes.new('ShaderNodeSeparateXYZ');n.links.new(tc.outputs['Generated'],q.inputs[0]);r=n.nodes.new('ShaderNodeValToRGB');n.links.new(q.outputs[2],r.inputs[0]);k=r.color_ramp.elements;k[0].color=(*lin(a),1);k[0].position=.1;k[1].color=(*lin(c),1);k[1].position=.95;x=k.new(.5);x.color=(*lin(b),1);n.links.new(r.outputs[0],e.inputs[0]);return m
-sfeuer=vflamm('#f0d8ff','#a040ff','#5a10d0');efeuer=vflamm('#e8fbff','#40b0ff','#2050e0')
+sfeuer=vflamm(*Q['fl']);efeuer=vflamm(*Q['fl2'])
 IZ=.85
 def insel(r=2.55,st=1,a=vio,b=eisl):# schwebende Felsinsel, gibt den Standplatz zurück (Oberkante = 0)
     r*=.95
@@ -16,7 +23,7 @@ def insel(r=2.55,st=1,a=vio,b=eisl):# schwebende Felsinsel, gibt den Standplatz 
     for q in range(1,int(r*.95/.34)+1):# Pflaster in Ringen mit glühenden Fugen
         d=q*.34-.17;c=max(5,int(2*pi*d/.46));o=U(0,1)
         for i in range(c):w=(i+o)*2*pi/c;n.box((0,0,IZ+.01),(.315,2*pi*d/c*.93,.07+U(0,.025)),T(d*cos(w),d*sin(w),0,0,0,w),grau(.16),.01)
-    n.ob(pfl,.018,1);Netz().add([(x,y,IZ+.022) for x,y in ngon(40,r*.9)],[tuple(range(40))]).ob(leucht('#5a1cc0',.8),0)
+    n.ob(pfl,.018,1);Netz().add([(x,y,IZ+.022) for x,y in ngon(40,r*.9)],[tuple(range(40))]).ob(leucht(Q['glut'],.7),0)
     [kristall((q*r*.62*cos(w),q*r*.62*sin(w),IZ-.5+.1*q),.1,.42,(a,b)[i%2],None,(pi+U(-.2,.2),0,0),6,.4) for i,(w,q) in enumerate(((-pi/4,1),(-pi/4-.8,1.1),(-pi/4+.75,1.05),(-pi/4-1.5,1),(-pi/4+1.45,1)))]
     for i in range(6+2*st):w=-pi/4+U(-1.9,1.9);d=r*U(1.02,1.14);s=U(.06,.16);Netz().box((0,0,0),(s*1.5,s*1.2,s),T(d*cos(w),d*sin(w),U(.15,IZ-.1),U(0,3),U(0,3),U(0,3)),grau(.2),s*.2).ob(insf,.01,1,False)
     if st>1:[kristgr(r*.93*cos(w),r*.93*sin(w),IZ,.7+.08*st,(a,b)[i%2],w) for i,w in enumerate([-pi/4+x for x in(1.25,-1.25,1.9,-1.9)][:2*min(2,st-1)])]
@@ -51,13 +58,15 @@ def tor5(par,M,b=.7,h=1.0,m=None):# Portal: Spitzbogen aus Hörnern, dahinter Wi
     e=leer(M,par);B=lambda s,o:[(-b*s/2,0),(-b*s/2,h*.55),(-b*s*.34,h*.82),(0,h+o),(b*s*.34,h*.82),(b*s/2,h*.55),(b*s/2,0)];platte2d(B(1.5,.24),.22,obsd,.04,e);platte2d(B(1.2,.1),.27,dgold,.015,e);platte2d(B(1.0,0),.3,m or portm,.004,e);[horn_((k*b*.72,-.05,h*.5),(k*b*1.02,-.1,h*.86),(k*b*.7,-.06,h*1.35),.08,e) for k in(-1,1)];horn_((0,-.08,h*1.1),(0,-.16,h*1.3),(0,-.06,h*1.62),.07,e);Netz().box((0,-.36,.03),(b*1.6,.5,.08)).ob(obsd,.02,2,True,e)
 def wirbelm(a='#f0c8ff',b='#8a2cff',c='#1a0660'):# Strudel im Portal
     m=leucht(b,1.35);n=m.node_tree;N,L=n.nodes,n.links;tc=N.new('ShaderNodeTexCoord');mp=N.new('ShaderNodeMapping');L.new(tc.outputs['Object'],mp.inputs[0]);w=N.new('ShaderNodeTexWave');w.wave_type='RINGS';w.rings_direction='SPHERICAL';w.inputs['Scale'].default_value=1.5;w.inputs['Distortion'].default_value=5;w.inputs['Detail'].default_value=3;w.inputs['Detail Scale'].default_value=1.4;mp.inputs[1].default_value=(0,0,-.5);L.new(mp.outputs[0],w.inputs[0]);r=N.new('ShaderNodeValToRGB');L.new(w.outputs[0],r.inputs[0]);k=r.color_ramp.elements;k[0].color=(*lin(c),1);k[0].position=.1;k[1].color=(*lin(a),1);k[1].position=1;x=k.new(.6);x.color=(*lin(b),1);L.new(r.outputs[0],N['Emission'].inputs[0]);return m
-portm=wirbelm();porte=wirbelm('#d8f8ff','#2a90ff','#081a60')
+portm=wirbelm(*Q['p']);porte=wirbelm(*Q['p2'])
 def lat5(x,y,h=1.15,par=None,m=None):# Krallenlaterne mit Seelenfeuer
     e=leer(T(x,y,0),par);drehk([(.13,0),(.09,.08),(.04,.16),(.035,h*.8)],obsd,8,.005,e);[horn_((0,0,h*.72),(.2*cos(a),.2*sin(a),h*.84),(.1*cos(a),.1*sin(a),h*1.12),.035,e) for a in(pi/2,pi/2+2.1,pi/2+4.2)];flamme((0,0,h*.86),.42,e,m or sfeuer);FL.append((x,y,h,.5,par))
-def baum5(par,x,y,s=1,i=0):# Schattenbaum mit Kristalllaub
-    e=leer(T(x,y,0,0,0,i*1.7,s),par);rohr([(0,0,-.05),(.08,0,.35),(-.03,.04,.75),(.05,0,1.05)],lambda t:.11*(1-t)+.03,obsd,7,e);m=laub5[i%3]
-    for j,(dx,dy,z) in enumerate(((.42,.1,1.15),(-.4,.08,1.2),(.05,-.38,1.1),(0,.3,1.35),(.02,0,1.5))):rohr([(0,0,.7),(dx*.6,dy*.6,z-.25),(dx,dy,z)],lambda t:.05*(1-t)+.015,obsd,6,e);ton(kugel((dx,dy,z+.05),U(.24,.33),m,e,(1,1,.75),8),U(.8,1.25))
-    kugeln([(.5*cos(a),.5*sin(a),1.15+U(-.2,.35)) for a in[U(0,6.28) for _ in range(8)]],.035,(vio,mag,eis)[i%3],e)
+def baum5(par,x,y,s=1,i=0):# toter Schattenbaum, nur jeder dritte trägt noch Laub
+    e=leer(T(x,y,0,0,0,i*1.7,s),par);rohr([(0,0,-.05),(.1,0,.35),(-.05,.04,.75),(.05,0,1.1),(-.02,.02,1.5)],lambda t:.13*(1-t)+.02,obsd,7,e);laub=i%3==2
+    for j,(dx,dy,z) in enumerate(((.5,.12,1.2),(-.48,.08,1.3),(.08,-.45,1.2),(0,.38,1.45),(.25,-.1,1.7),(-.22,-.12,1.75))):
+        z0=.55+.13*j;rohr([(0,0,z0),(dx*.55,dy*.55,z0+.12),(dx,dy,z)],lambda t:.055*(1-t)+.008,obsd,6,e);rohr([(dx*.6,dy*.6,z0+(z-z0)*.45),(dx*1.05+.1,dy*.9-.08,z0+(z-z0)*.6)],lambda t:.025*(1-t)+.005,obsd,5,e,None,1)
+        if laub:ton(kugel((dx,dy,z+.03),U(.17,.27),laub5[(i//3)%3],e,(1,1,.7),8),U(.75,1.25))
+    kugeln([(.5*cos(a),.5*sin(a),1.3+U(-.3,.45)) for a in[U(0,6.28) for _ in range(3)]],.026,(vio,eis)[i%2],e)
 def runen(par,M,r,m=None,n=14,w=.02):# Runenkreis
     e=leer(M,par);m=m or vio;torus(r,w,m,e,None,70,6);torus(r*.84,w*.6,m,e,None,60,5);N=Netz()
     for i in range(n):a=i*2*pi/n;M_=T(r*.92*cos(a),r*.92*sin(a),0,0,0,a);[N.box(c,d,M_) for c,d in(((0,0,0),(r*.11,.018,.012)),((r*.025*(i%3-1),r*.03,0),(.018,r*.06,.012)))[:1+i%2]]
@@ -277,7 +286,7 @@ def festung(st):# Zitadelle des Schattenschwerts
 @geb
 def bauplatz(st):
     S(131);e=insel(2.35,1);runen(e,T(0,.1,.05),1.35,vio,20,.024);runen(e,T(0,.1,.05),.8,eisl,14,.018);[horn_((x,y,0),(x*1.12,y*1.12,.45),(x,y,.95),.09,e) for x,y in((-1.5,-1.1),(1.5,-1.1),(1.5,1.3),(-1.5,1.3))];[kette(e,a,b) for a,b in(((-1.5,-1.1,.6),(1.5,-1.1,.6)),((1.5,-1.1,.6),(1.5,1.3,.6)),((-1.5,-1.1,.6),(-1.5,1.3,.6)))]
-    [Netz().box((0,0,0),(.55,.4,.3),T(*p,*q),grau(.1)).ob(m,.04,2,True,e) for p,q,m in(((-.4,.2,.18),(0,0,.1),obs),((.25,.25,.18),(0,0,-.1),obsd),((-.08,.2,.55),(.1,.2,.3),obs),((.35,.1,1.05),(.4,.3,.6),obsd),((-.45,.25,1.3),(-.3,.4,.2),obs),((.05,.3,1.7),(.6,.2,1),obsd))];strahl(e,0,.2,.06,.5,.75,1.8,holo('#9a50ff',.9,.06));krieger(leer(T(1.0,-.55,0,0,0,-.4),e),.85,False);kristgr(-1.05,-.6,.05,.6,vio,.2,e)
+    [Netz().box((0,0,0),(.55,.4,.3),T(*p,*q),grau(.1)).ob(m,.04,2,True,e) for p,q,m in(((-.4,.2,.18),(0,0,.1),obs),((.25,.25,.18),(0,0,-.1),obsd),((-.08,.2,.55),(.1,.2,.3),obs),((.35,.1,1.05),(.4,.3,.6),obsd),((-.45,.25,1.3),(-.3,.4,.2),obs),((.05,.3,1.7),(.6,.2,1),obsd))];strahl(e,0,.2,.06,.5,.75,1.8,holo(Q['v'],.9,.06));krieger(leer(T(1.0,-.55,0,0,0,-.4),e),.85,False);kristgr(-1.05,-.6,.05,.6,vio,.2,e)
 SK={('dojo',5):.92,('dojo',4):.95,('radio',5):.94,('radio',4):.97,('bank',5):.93,('bib',5):.95,('rathaus',5):.97,('kino',5):.96}
 def setze(f,st,M=None):
     sk=SK.get((f.__name__,st))
@@ -287,5 +296,5 @@ def setze(f,st,M=None):
         p=leer(M)
         for o in set(bpy.context.scene.collection.objects)-vor-{p}:
             if o.parent is None:o.parent=p
-LICHTS=dict(sonne=3.3,himmel=.55,hc=('#8f7dff','#e0b8ff'),rand=2.4)
-if __name__=='__main__':haupt(G,setze,FL,'s','sfeuer.json',LICHTS,mat('#3a467e',0,.8,.4,5))
+LICHTS=dict(sonne=2.3,himmel=.42,hc=('#5c6480','#8c8894'),rand=3.0,schein=.75,bel=.3)
+if __name__=='__main__':haupt(G,setze,FL,'s','sfeuer.json',LICHTS,mat(Q['feld'],0,.8,.4,5))
