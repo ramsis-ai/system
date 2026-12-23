@@ -198,12 +198,12 @@ def ausnetz(v,f,m,farbe=None,par=None,M=None,glatt=True):
     if farbe is not None:c[:,:3]=farbe(v)
     a=me.color_attributes.new('col','FLOAT_COLOR','POINT');a.data.foreach_set('color',c.ravel());return fertig(me,m,0,2,glatt,par,M)
 # ---------- Szene ----------
-def wiese(r=11,frei=2.6,seed=3,farbe='#69a344',halme=9000):
+def wiese(r=11,frei=2.6,seed=3,farbe='#69a344',halme=9000,halm='#4f8f26',blueten=('#ffd84a','#ffffff','#ff8fb0')):
     rg=np.random.default_rng(seed);m=mat(farbe,0,.95,.35,2.2,var=.13);n=Netz();n.add([(-60,-60,0),(60,-60,0),(60,60,0),(-60,60,0)],[(0,1,2,3)]);o=n.ob(m,0);o.visible_glossy=False
-    gm=leucht('#4f8f26',.62)
+    gm=leucht(halm,.62)
     P=np.concatenate([c+rg.normal(0,.13,(9,2)) for c in rg.uniform(-r,r,(halme//9,2))]);P=P[np.hypot(P[:,0],P[:,1])>frei];N=len(P);a=pi/4+rg.uniform(-.5,.5,N);h=rg.uniform(.07,.17,N);d=np.c_[np.cos(a),np.sin(a),a*0]*.022;q=np.c_[P,a*0];l=np.c_[rg.uniform(-.07,.07,(N,2)),h]
     v=np.stack([q-d,q+d,q+l],1).reshape(-1,3);me=bpy.data.meshes.new('g');me.from_pydata(v,[],np.arange(3*N).reshape(-1,3));c=np.repeat(rg.uniform(.8,1.25,N),3);C=np.stack([c*np.tile([.8,.8,1.15],N)]*3+[c*0+1],1).astype('f');me.color_attributes.new('col','FLOAT_COLOR','POINT').data.foreach_set('color',C.ravel());o=fertig(me,gm,0,1,False);o.visible_glossy=False;o.visible_shadow=False
-    BL=[mat(q,0,.6,var=0) for q in('#ffd84a','#ffffff','#ff8fb0')]
+    BL=[mat(q,0,.6,var=0) for q in blueten]
     for i in range(40):
         x,y=rg.uniform(-7,7,2)
         if math.hypot(x,y)<frei+.4:continue

@@ -31,3 +31,10 @@ und `gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC sdf.c -o sdf.so -l
 5. In die App: `python ein.py <zeit> <ordner> <kürzel> <repo>`, Lichtpunkte mit `python maschine.py punkte`, Eintrag in `dorf.js` (ZEIT, FEUER), Lampen in `aufstieg.js` (Buehne.LAMPEN), Stimmung in `umgebung()`.
 6. Tafeln für Ramsis: `tafel.py`. Test: `tools/test/koenigreich.py` anpassen.
 `wild67.py` ist die Wildnis mit dem neuen Abstand (ersetzt `wild.py dorf`).
+
+## Zeitalter 4 und 5 (Entwurf 23.12.2026, noch nicht in der App)
+- `neon.py` (Neonstadt) und `schatten.py` (Schattenreich, schwebende Inseln): je 13 Gebäude plus `bauplatz`, Stufen 1 bis 5. Aufruf wie `maschine.py`. Bilder heißen `n_<gebäude>_<stufe>.png` und `s_<gebäude>_<stufe>.png`.
+- `dorfn.py` und `dorfs.py`: Bewohner, Bühne, Gelände, ganzes Dorf (Aufruf wie `dorfm.py`). `fest.py`: Festung d hat jetzt 5 Stufen (`d(st)`).
+- `tafel4.py neon|schatten dorf|geb|stufen|leute`: beschriftete Tafeln fürs Handy.
+- Nach der Freigabe: `nhd.sh` rendert die Neonstadt in Endqualität (nichts anderes nebenher laufen lassen), für das Schattenreich dieselbe Schlange mit `schatten.py`/`dorfs.py`. Danach `ein.py neon nhd n <repo>` bzw. `ein.py schatten shd s <repo>`.
+- Lichtpunkte: `python neon.py punkte` und `python schatten.py punkte`.

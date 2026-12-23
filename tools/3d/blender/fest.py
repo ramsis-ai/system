@@ -170,7 +170,7 @@ def c(st=5):
 def holo(c,st=1.5,al=.35):# Hologramm: Kanten hell, Fläche durchscheinend
     m=leucht(c,st);n=m.node_tree;e=n.nodes['Emission'];o=n.nodes['Material Output'];t=n.nodes.new('ShaderNodeBsdfTransparent');x=n.nodes.new('ShaderNodeMixShader');lw=n.nodes.new('ShaderNodeLayerWeight');lw.inputs[0].default_value=.45;r=n.nodes.new('ShaderNodeMapRange');r.inputs[3].default_value=al;n.links.new(lw.outputs['Facing'],r.inputs[0]);n.links.new(r.outputs[0],x.inputs[0]);n.links.new(t.outputs[0],x.inputs[1]);n.links.new(e.outputs[0],x.inputs[2]);n.links.new(x.outputs[0],o.inputs[0]);return m
 def auto(M,farbe,par=None,s=1.0):# fliegendes Auto, fährt nach +x
-    e=leer(M@T(s=s),par);k=mat(farbe,.35,.22,0,5,.4,'#ffffff',.3,'#05060c',0,coat=.6)
+    e=leer(M@T(s=s),par);k=mat(farbe,.05,.3,0,5,.4,'#ffffff',.2,'#05060c',0,coat=.6,emi=farbe,es=.18)
     platte2d([(-.4,.02),(-.44,.1),(-.3,.15),(.02,.16),(.3,.11),(.46,.05),(.42,0),(-.36,-.02)],.36,k,.035,e,None,3);platte2d([(-.24,.14),(-.12,.26),(.06,.265),(.22,.13)],.27,glas,.04,e,None,3)
     for q in(-1,1):
         platte2d([(-.42,.08),(-.52,.27),(-.38,.27),(-.22,.12)],.035,k,.012,e,T(0,q*.17,0));Netz().box((-.43,q*.11,.09),(.03,.1,.035)).ob(rosa,.006,1,True,e);Netz().box((.42,q*.11,.05),(.05,.09,.03)).ob(leucht('#eafcff',2.6),.006,1,True,e)
@@ -187,7 +187,7 @@ def fenster(cx,cy,ecken,ro,z0,z1,r0,r1,sp,ze,dichte=.75):# leuchtende Fenster au
                 if rnd.random()>dichte+.1:c_=3
                 N[c_].box((r*ap,(k_-(sp-1)/2)*br/sp,z),(.05,br/sp*.62,(z1-z0)/ze*.55),T(cx,cy,0,0,0,w0))
     for n_,m in zip(N,(blauf,licht,rosa,moer)):n_.ob(m,.006,1)
-def d():# Zeitalter 4: Neonstadt
+def d(st=5):# Zeitalter 4: Neonstadt
     weiss=mat('#e3e9f7',.25,.3,.04,8,.4,'#ffffff',.55,'#1a2240',.04,coat=.3);nacht=mat('#1d2750',.5,.28,.05,6,.7,'#7f9cff',.6,'#03040c',.08)
     ro=-pi/4+pi/6;cam=-pi/4;Pg=ngon(6,3.0,ro);Netz().prisma(Pg,-.02,.14).ob(nacht,.04);leiste(ngon(6,2.94,ro),.1,.06,.06,blauf,.01);Netz().prisma(ngon(6,2.75,ro),.1,.19).ob(dstahl,.02)
     for i in range(6):# Leuchtlinien im Boden
@@ -201,28 +201,30 @@ def d():# Zeitalter 4: Neonstadt
     # Tor mit Kraftfeld
     e=leer(T(0,0,.14,0,0,cam+pi/2)@T(0,-2.02,0));platte2d([(-.78,0),(-.88,.55),(-.5,1.22),(.5,1.22),(.88,.55),(.78,0)],.42,nacht,.05,e);platte2d([(-.6,0),(-.68,.52),(-.38,1.02),(.38,1.02),(.68,.52),(.6,0)],.5,gold,.03,e);platte2d([(-.52,.02),(-.59,.5),(-.33,.94),(.33,.94),(.59,.5),(.52,.02)],.54,blauf,.01,e);schwerter(e,T(0,-.31,.52),.52);Netz().box((0,-.4,.0),(1.2,.6,.09)).ob(weiss,.02,2,True,e)
     # Haupttürme
+    z1=[.55,1.0,1.4,1.6,1.75][st-1];z2=[0,.7,1.0,1.2,1.35][st-1];zo=1.2+z1+z2;dz=zo-4.3
     def tu(cx,cy,n_,r,z0,h,ta,m,sp,ze,rot_):
         Netz().prisma(ngon(n_,r,rot_,cx,cy),z0,z0+h,ta,(1,1,1),None,(cx,cy)).ob(m,.05);fenster(cx,cy,n_,rot_,z0+.15,z0+h-.15,r,r*ta,sp,ze);leiste(ngon(n_,r*ta+.03,rot_,cx,cy),z0+h-.05,.1,.1,gold,.02)
-    tu(0,.0,6,1.42,1.2,1.75,.84,nacht,5,6,ro);tu(0,0,6,.92,2.95,1.35,.8,glas,4,5,ro);Netz().prisma(ngon(6,1.3,ro),2.92,3.04).ob(weiss,.03);leiste(ngon(6,1.33,ro),2.95,.06,.05,rosa,.008)
-    for x,y,h,r in((-1.25,.75,2.6,.42),(.75,1.25,2.0,.42),(-.75,1.5,1.5,.4)):tu(x,y,4,r,1.1,h,.86,weiss if x<-1 else nacht,3,int(h*4),pi/8);rohr([(x,y,1.1+h),(x,y,1.75+h)],.022,stahl,6,None,None,1);kugel((x,y,1.78+h),.055,rosa)
+    tu(0,.0,6,1.42,1.2,z1,.84,nacht,5,max(2,round(z1*3.4)),ro);Netz().prisma(ngon(6,1.3,ro),1.17+z1,1.29+z1).ob(weiss,.03);leiste(ngon(6,1.33,ro),1.2+z1,.06,.05,rosa,.008);[tu(0,0,6,.92,1.2+z1,z2,.8,glas,4,max(2,round(z2*3.7)),ro) for _ in range(st>1)]
+    for x,y,h,r in((-1.25,.75,2.6,.42),(.75,1.25,2.0,.42),(-.75,1.5,1.5,.4))[:max(0,st-2)]:tu(x,y,4,r,1.1,h,.86,weiss if x<-1 else nacht,3,int(h*4),pi/8);rohr([(x,y,1.1+h),(x,y,1.75+h)],.022,stahl,6,None,None,1);kugel((x,y,1.78+h),.055,rosa)
     # Sender und Hologramm-Schwert
-    drehk([(.7,4.3),(.62,4.42),(.35,4.5),(.42,4.66),(.3,4.7)],weiss,32,.02);torus(.42,.04,blauf,None,T(0,0,4.66),40);drehk([(1e-4,4.71),(.3,4.71)],blau,24,0);ho=holo('#28b4ff',1.9,.3);hr=holo('#ff3cc0',1.9,.4);drehk([(.28,4.72),(.85,5.35)],holo('#28b4ff',.9,.06),40,0,None,None,True,False,False)
-    q=leer(T(0,0,5.0,0,0,cam+pi/2+.2));platte2d([(-.24,.55),(-.27,1.75),(0,2.3),(.27,1.75),(.24,.55)],.12,ho,.02,q);platte2d([(-.06,.6),(-.06,1.8),(0,1.95),(.06,1.8),(.06,.6)],.17,blau,.01,q);platte2d([(-.8,.62),(-.55,.42),(.55,.42),(.8,.62),(.5,.56),(-.5,.56)],.16,hr,.02,q);platte2d([(-.06,.02),(-.06,.42),(.06,.42),(.06,.02)],.12,hr,.01,q);kugel((0,0,-.02),.1,hr,q)
-    for z,R_ in((5.35,.88),(6.35,.62)):torus(R_,.016,rosa if z>6 else blauf,None,T(0,0,z,.1,.12,0),60,6)
-    # Landeplatz mit Auto
-    lx,ly=2.55,.62;drehk([(.35,.9),(.72,1.35),(.78,1.42),(.78,1.5),(.0001,1.5)],nacht,6,.03,None,T(lx,ly,0));torus(.62,.028,rosa,None,T(lx,ly,1.51),6*8,6);rohr([(1.6,.3,.9),(2.3,.55,1.15)],.12,stahl,8,None,None,1);rohr([(lx,ly,.15),(lx,ly,1.0)],.09,stahl,8,None,None,1);auto(T(lx,ly,1.6,0,0,-.95),'#ffb01f',None,1.15)
+    drehk([(.7,4.3+dz),(.62,4.42+dz),(.35,4.5+dz),(.42,4.66+dz),(.3,4.7+dz)],weiss,32,.02);torus(.42,.04,blauf,None,T(0,0,4.66+dz),40);drehk([(1e-4,4.71+dz),(.3,4.71+dz)],blau,24,0);ho=holo('#28b4ff',1.9,.3);hr=holo('#ff3cc0',1.9,.4);drehk([(.28,4.72+dz),(.85,5.35+dz)],holo('#28b4ff',.9,.06),40,0,None,None,True,False,False)
+    q=leer(T(0,0,5.0+dz,0,0,cam+pi/2+.2,[.8,.85,.9,.95,1][st-1]));platte2d([(-.24,.55),(-.27,1.75),(0,2.3),(.27,1.75),(.24,.55)],.12,ho,.02,q);platte2d([(-.06,.6),(-.06,1.8),(0,1.95),(.06,1.8),(.06,.6)],.17,blau,.01,q);platte2d([(-.8,.62),(-.55,.42),(.55,.42),(.8,.62),(.5,.56),(-.5,.56)],.16,hr,.02,q);platte2d([(-.06,.02),(-.06,.42),(.06,.42),(.06,.02)],.12,hr,.01,q);kugel((0,0,-.02),.1,hr,q)
+    for z,R_ in((5.35,.88),(6.35,.62)):torus(R_,.016,rosa if z>6 else blauf,None,T(0,0,z+dz,.1,.12,0),60,6)
+    if st>1:# Landeplatz mit Auto
+        lx,ly=2.55,.62;drehk([(.35,.9),(.72,1.35),(.78,1.42),(.78,1.5),(.0001,1.5)],nacht,6,.03,None,T(lx,ly,0));torus(.62,.028,rosa,None,T(lx,ly,1.51),6*8,6);rohr([(1.6,.3,.9),(2.3,.55,1.15)],.12,stahl,8,None,None,1);rohr([(lx,ly,.15),(lx,ly,1.0)],.09,stahl,8,None,None,1);auto(T(lx,ly,1.6,0,0,-.95),'#ffb01f',None,1.15)
     # Schienengeschütze
-    for x,y,a_ in((-.35,-2.0,-1.75),(-1.75,-1.35,-2.3)):
+    for x,y,a_ in((-.35,-2.0,-1.75),(-1.75,-1.35,-2.3))[:max(0,st-1)]:
         e=leer(T(x*.95,y*.95,1.3,0,0,a_));drehk([(.3,0),(.26,.14),(.16,.2)],nacht,20,.02,e);w=leer(T(0,0,.28,0,-.3,0),e);Netz().box((.05,0,0),(.42,.34,.24)).ob(weiss,.05,3,True,w)
         for q in(-1,1):Netz().box((.62,q*.09,.0),(.95,.07,.14)).ob(stahl,.015,2,True,w)
         Netz().box((.62,0,0),(.9,.07,.05)).ob(rosa,.01,1,True,w)
     # Fahrspur in der Luft mit Autos und Lichtspuren
-    sp=leer(T(0,0,3.35,.1,.06,0));Rb=2.75
-    for r_,m in((Rb-.3,blauf),(Rb+.3,blauf)):torus(r_,.018,m,sp,None,140,6)
-    torus(Rb,.3,holo('#1f7dff',.35,.05),sp,Matrix.Diagonal((1,1,.04,1)),140,8)
-    for i,(a_,c_) in enumerate([(-2.75,'#e8213c'),(-1.55,'#18b7c9'),(-.55,'#f3f6ff'),(.55,'#8a3cf0'),(2.0,'#ff7a18')]):
+    if st>3:
+     sp=leer(T(0,0,3.35,.1,.06,0));Rb=2.75
+     for r_,m in((Rb-.3,blauf),(Rb+.3,blauf)):torus(r_,.018,m,sp,None,140,6)
+     torus(Rb,.3,holo('#1f7dff',.35,.05),sp,Matrix.Diagonal((1,1,.04,1)),140,8)
+     for i,(a_,c_) in enumerate([(-2.75,'#e8213c'),(-1.55,'#18b7c9'),(-.55,'#f3f6ff'),(.55,'#8a3cf0'),(2.0,'#ff7a18')][:5 if st>4 else 3]):
         auto(T(Rb*cos(a_),Rb*sin(a_),.12,0,0,a_+pi/2),c_,sp,1.2);rohr([(Rb*cos(a_-.17-t*.09),Rb*sin(a_-.17-t*.09),.16) for t in range(7)],lambda t:.045*(1-t)+.004,rosa,6,sp)
-    for p,q,c_ in(((-1.9,-3.0,1.1),-.35,'#ffd21f'),((3.3,-.9,.75),1.9,'#19c26b')):
+    for p,q,c_ in(((-1.9,-3.0,1.1),-.35,'#ffd21f'),((2.75,-.9,.75),1.9,'#19c26b'))[:max(0,st-3)]:
         M=T(*p,0,-.12,q);auto(M,c_,None,1.3);rohr([M@V((-.62-t*.22,.0,.1-t*.02)) for t in range(6)],lambda t:.05*(1-t)+.004,rosa,6)
     return dict(ziel=(0,0,3.05),breite=8.5,sonne=3.0,himmel=.5,hc=('#6f7dff','#ffb7d8'),sr=(-.75,-.6,.9),rand=2.2)
 def e():# Zeitalter 1: Wildnis
