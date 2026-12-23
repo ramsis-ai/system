@@ -1,6 +1,6 @@
 // Basis (isometrisches Dorf). Übernommen aus dem Artefakt „System Statusfenster“ (Basis v3).
-import { ZEIT, KOMMT, JE, BILDER, abLevel, zeitVon, ansicht, abzeichen, bild, bildUrl, hoeheVon, FEUER, DORFMASS } from "./dorf.js?v=93";
-import { BUILD, FARBEN, STERNLOS, sterneVon, farbeVon, sternName, sternTeile, umlandZiel, rekord, wimpel } from "./stand.js?v=93";
+import { ZEIT, KOMMT, JE, BILDER, abLevel, zeitVon, ansicht, abzeichen, bild, bildUrl, hoeheVon, FEUER, DORFMASS } from "./dorf.js?v=94";
+import { BUILD, FARBEN, STERNLOS, sterneVon, farbeVon, sternName, sternTeile, umlandZiel, rekord, wimpel } from "./stand.js?v=94";
 let ctx = null;
 let state, find, num, blocks, season, esc, $, deko = [], bskin = "", coc = null, kino = null, pet = "";
 const use = c => { ctx = c; ({state, find, num, blocks, season, esc, $} = c); deko = c.deko || []; bskin = c.bskin || ""; coc = c.coc || null; kino = c.kino || null; pet = c.pet || ""; };
@@ -365,9 +365,9 @@ export function renderBase(c){
       `<g class="bd${skin ? " obsidian" : ""}" style="transform-origin:${x}px ${y+20}px">${b.lock ? bild(a, "bauplatz", 1, x, y) : h.haus}</g>${h ? h.vorn : ""}${wi >= 0 ? wimpelBild(wi, x + 62, y + 16) : ""}${treffer(x, y, hoch)}</g>`;
     if (b.lock) g += bauer(a, x-34, y+22);
     g += `</g>`;
-    if (h) ((FEUER[ZEIT[h.v.a].id] || {})[b.id + "_" + h.v.nr] || []).forEach(([dx, dy, s, col], k) => { const f = (b.coc ? .92 : 1) * DORFMASS, X = (x+dx*f).toFixed(1), Y = (y+dy*f-6*s).toFixed(1); glut += `<circle class="flick" style="animation-delay:${(k*.13%.35).toFixed(2)}s" cx="${X}" cy="${Y}" r="${((dunkel ? 42 : 18)*s).toFixed(0)}" fill="url(#${(dunkel ? "schein" : "lamp") + (col || "")})"/>`; if (k === 0 && h.v.a === 0 && /^(oper|radio|kino|halle|festung)$/.test(b.id)) glut += rauch(+X, +Y - 14); });
+    if (h) ((FEUER[ZEIT[h.v.a].id] || {})[b.id + "_" + h.v.nr] || []).forEach(([dx, dy, s], k) => { const f = (b.coc ? .92 : 1) * DORFMASS, X = (x+dx*f).toFixed(1), Y = (y+dy*f-6*s).toFixed(1); glut += `<circle class="flick" style="animation-delay:${(k*.13%.35).toFixed(2)}s" cx="${X}" cy="${Y}" r="${((dunkel ? 42 : 18)*s).toFixed(0)}" fill="url(#${(dunkel ? "schein" : "lamp") + (["", "", "", "N", "S"][h.v.a] || "")})"/>`; if (k === 0 && h.v.a === 0 && /^(oper|radio|kino|halle|festung)$/.test(b.id)) glut += rauch(+X, +Y - 14); });
     if (b.coc) lbl += tags(x, y, "Kriegsfestung", [[coc.free ? "⚒ " + coc.free : "", "#2f8f5a"], [coc.atk ? "⚔ " + Math.min(99, coc.atk) : "", "#e84a3c"]], "cocb");
-    else if (b.kino) lbl += tags(x, y - 14, "Kino", kino ? [[kino.neu ? "🎬 " + kino.neu : "", "#d4a017"], [kino.lauft ? "▶ " + kino.lauft : "", "#2f8f5a"]] : [], "kinob");
+    else if (b.kino) lbl += tags(x + 60, y - 18, "Kino", kino ? [[kino.neu ? "🎬 " + kino.neu : "", "#d4a017"], [kino.lauft ? "▶ " + kino.lauft : "", "#2f8f5a"]] : [], "kinob");
     else lbl += plate(x, y + 44, b.name, zeigt, b.lock, selB === b.id, h ? h.v.a : 0);
     if (h && h.oben) lbl += `<g pointer-events="none">${h.oben}</g>`;
     if (neu) bub += `<g data-bau="${b.id}:${zeigt}:${zeigt+1}" style="cursor:pointer">${bauBlase(x, y - hoch - (n ? 26 : 4))}</g>`;
@@ -506,6 +506,7 @@ const VDEFS = `<defs><radialGradient id="schein"><stop offset="0" stop-color="#f
 <linearGradient id="cliffL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a6440"/><stop offset=".35" stop-color="#6e4c2e"/><stop offset="1" stop-color="#4a3220"/></linearGradient>
 <linearGradient id="cliffR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#755434"/><stop offset=".35" stop-color="#5b3f26"/><stop offset="1" stop-color="#3c2919"/></linearGradient>
 <radialGradient id="pond" cx="40%" cy="40%" r="70%"><stop offset="0" stop-color="#7fd6ff"/><stop offset="1" stop-color="#2f86c8"/></radialGradient>
+${[["N", "#4fe0ff"], ["S", "#a878ff"]].map(([k, c]) => `<radialGradient id="schein${k}"><stop offset="0" stop-color="${c}" stop-opacity=".5"/><stop offset=".45" stop-color="${c}" stop-opacity=".13"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient><radialGradient id="lamp${k}"><stop offset="0" stop-color="${c}" stop-opacity=".5"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join("")}
 <radialGradient id="lamp"><stop offset="0" stop-color="#ffd27a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
 <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
 </defs>`;

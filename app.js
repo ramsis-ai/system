@@ -2,17 +2,17 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, zeitraum, normalize, isoOf, deOf, addDays } from "./engine.js?v=93";
-import { renderBase, initBase, jahresDorf, malHoefe, sternSvg } from "./base.js?v=93";
-import { PETS, petSvg, mountSvg } from "./tiere.js?v=93";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=93";
-import { makeKeys, fetchSync } from "./sync.js?v=93";
-import { merge3, eq as sameData, dedupe, sterneAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=93";
-import "./aufstieg.js?v=93";
-import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=93";
-import { gebaeude, sterneVon, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord } from "./stand.js?v=93";
-import { REIHEN } from "./reihen.js?v=93";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=93";
+import { compute, zeitraum, normalize, isoOf, deOf, addDays } from "./engine.js?v=94";
+import { renderBase, initBase, jahresDorf, malHoefe, sternSvg } from "./base.js?v=94";
+import { PETS, petSvg, mountSvg } from "./tiere.js?v=94";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=94";
+import { makeKeys, fetchSync } from "./sync.js?v=94";
+import { merge3, eq as sameData, dedupe, sterneAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=94";
+import "./aufstieg.js?v=94";
+import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=94";
+import { gebaeude, sterneVon, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord } from "./stand.js?v=94";
+import { REIHEN } from "./reihen.js?v=94";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=94";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -402,10 +402,10 @@ async function spielBau({id, von, bis}){ // Gebäude: von/bis = Stufen, id "land
     if (!buehne) buehne = new Buehne(el.querySelector("canvas"), n => klang.spiel(n)); buehne.aus = false; buehne.geb = geb; buehne.mass();
     const farbe = z => el.style.setProperty("--licht", ZEIT[z].licht), zeile = (a, st) => { $("#bauZ").textContent = land ? "Umland: " + ZEIT[a].n : `${ZEIT[a].n}, Stufe ${st}`; }; farbe(land ? u0 : A.a);
     $("#bauN").textContent = land ? "Dein Dorf" : DORFN[geb]; zeile(land ? u0 : A.a, von); $("#bauS").classList.remove("an"); $("#bauF").classList.remove("an");
-    [[u0, uA], [u1, uB]].forEach(([z, u]) => { const k = ZEIT[z].id; (buehne.umwelt = buehne.umwelt || {})[k] = u.voll ? u.bo : null; buehne.boden[k] = u.bo; buehne.leute[k] = u.leute; }); buehne.feuer = (FEUER[ZEIT[A.a].id] || {})[nA] || []; buehne.zeige(alt, ZEIT[u0].id);
+    [[u0, uA], [u1, uB]].forEach(([z, u]) => { const k = ZEIT[z].id; (buehne.umwelt = buehne.umwelt || {})[k] = u.voll ? u.bo : null; buehne.boden[k] = u.bo; buehne.leute[k] = u.leute; }); buehne.feuer = (FEUER[ZEIT[A.a].id] || {})[nA] || []; buehne.feuerArt = ZEIT[A.a].id; buehne.zeige(alt, ZEIT[u0].id);
     buehne.beimWechsel = () => farbe(land ? u1 : B.a);
     buehne.beimLanden = () => {
-      const z = land ? u1 : B.a; buehne.feuer = (FEUER[ZEIT[B.a].id] || {})[nB] || [];
+      const z = land ? u1 : B.a; buehne.feuer = (FEUER[ZEIT[B.a].id] || {})[nB] || []; buehne.feuerArt = ZEIT[B.a].id;
       if (land || wechsel) { const f = $("#bauF"), p = f.querySelectorAll("p"); p[0].textContent = land ? "Neues Zeitalter fürs Umland" : DORFN[geb] + ", Stufe " + bis; f.querySelector("b").textContent = ZEIT[z].n; p[1].textContent = ZEIT[z].text; f.classList.remove("an"); void f.offsetWidth; f.classList.add("an"); }
       else blinke($("#bauS"), "Stufe " + bis);
       zeile(z, bis);
@@ -3228,7 +3228,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "93";
+const VERSION = "94";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
