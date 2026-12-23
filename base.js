@@ -1,5 +1,6 @@
 // Basis (isometrisches Dorf). Übernommen aus dem Artefakt „System Statusfenster“ (Basis v3).
-import { ZEIT, KOMMT, zeitVon, zielStufe, bild, bildUrl, FEUER, DORFMASS } from "./dorf.js?v=92";
+import { ZEIT, KOMMT, JE, BILDER, abLevel, zeitVon, ansicht, abzeichen, bild, bildUrl, hoeheVon, FEUER, DORFMASS } from "./dorf.js?v=93";
+import { BUILD, FARBEN, STERNLOS, sterneVon, farbeVon, sternName, sternTeile, umlandZiel, rekord, wimpel } from "./stand.js?v=93";
 let ctx = null;
 let state, find, num, blocks, season, esc, $, deko = [], bskin = "", coc = null, kino = null, pet = "";
 const use = c => { ctx = c; ({state, find, num, blocks, season, esc, $} = c); deko = c.deko || []; bskin = c.bskin || ""; coc = c.coc || null; kino = c.kino || null; pet = c.pet || ""; };
@@ -54,15 +55,13 @@ const P = (i, j) => [(i - j) * TW / 2 + OX, (i + j) * TH / 2 + OY];
 const pts = a => a.map(p => p.map(v => Math.round(v * 10) / 10).join(",")).join(" ");
 const poly = (a, f, extra) => `<polygon points="${pts(a)}" fill="${f}" ${extra || ""}/>`;
 const line = (p, q, c, w) => `<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}" stroke="${c}" stroke-width="${w||1.5}"/>`;
-const triLvl = p => Math.floor((Math.sqrt(8 * Math.max(0, p) + 1) - 1) / 2) + 1;
-const tri = n => n * (n + 1) / 2;
 
 const MAT = [
   {n:"Wildnis", from:1, wall:["#9a6a40","#6a4226","#7f5431"], trim:"#3f2716", base:null, line:"#2a180c66", roof:["#8e3626","#b04a34"]},
-  {n:"Königreich", from:5, wall:["#a9aeb6","#6b717a","#868c95"], trim:"#454a52", base:["#6b7079","#464b53","#575c65"], line:"#3a3f4766", roof:["#2f4f7a","#3d6598"]},
-  {n:"Maschinenzeit", from:10, wall:["#f1e9d6","#b5aa90","#d6ccb2"], trim:"#c9982f", base:["#a89d84","#7d735e","#938973"], line:"#8a7f6644", roof:["#c18f26","#e6b84a"]},
-  {n:"Neonstadt", from:15, wall:["#5279b5","#26406b","#3a5c90"], trim:"#7fdcff", base:["#22385c","#15253f","#1c2f4e"], line:"#9fe8ff44", roof:["#35a4ff","#8fe2ff"]},
-  {n:"Schattenreich", from:20, wall:["#4a3768","#231735","#34254c"], trim:"#c084ff", base:["#20162e","#130d1c","#1a1226"], line:"#c084ff44", roof:["#6b3fa0","#9a63de"]}
+  {n:"Königreich", from:4, wall:["#a9aeb6","#6b717a","#868c95"], trim:"#454a52", base:["#6b7079","#464b53","#575c65"], line:"#3a3f4766", roof:["#2f4f7a","#3d6598"]},
+  {n:"Maschinenzeit", from:7, wall:["#f1e9d6","#b5aa90","#d6ccb2"], trim:"#c9982f", base:["#a89d84","#7d735e","#938973"], line:"#8a7f6644", roof:["#c18f26","#e6b84a"]},
+  {n:"Neonstadt", from:10, wall:["#5279b5","#26406b","#3a5c90"], trim:"#7fdcff", base:["#22385c","#15253f","#1c2f4e"], line:"#9fe8ff44", roof:["#35a4ff","#8fe2ff"]},
+  {n:"Schattenreich", from:13, wall:["#4a3768","#231735","#34254c"], trim:"#c084ff", base:["#20162e","#130d1c","#1a1226"], line:"#c084ff44", roof:["#6b3fa0","#9a63de"]}
 ];
 const tierOf = L => { let t = 0; MAT.forEach((m, k) => { if (L >= m.from) t = k; }); return t; };
 
@@ -183,37 +182,9 @@ function scaffold(x,y){
   return s;
 }
 
-const BUILD = [
-  {id:"bib", ij:[1,0], name:"Bibliothek", area:"Geist und Lernen", skill:"Geist", how:"Lernblöcke, Probefragen, Schritte fürs Auslandssemester"},
-  {id:"kino", ij:[2,0], name:"Kino", area:"Filme (Anbau Bibliothek)", lock:"Kommt mit deiner Watchlist"},
-  {id:"radio", ij:[0,2], name:"Radio", area:"Podcasts (Anbau Bibliothek)", lock:"Trag deinen ersten Podcast ein", unlock:c=>c("Podcast")>0, pts:c=>c("Podcast")/3, how:"Podcasts gehört (3 = 1 Punkt)"},
-  {id:"rathaus", ij:[0,0], name:"Rathaus", area:"Gesamtlevel", how:"Jede Aktion mit XP. Begrenzt die Stufe aller Gebäude."},
-  {id:"oper", ij:[0,1], name:"Oper", area:"Auftreten", skill:"Auftreten", how:"Vortrag üben, Referate halten, Position vertreten"},
-  {id:"halle", ij:[2,1], name:"Trainingshalle", area:"Kraft", pts:c=>c("Krafttraining")+0.5*c("Dehnen")+0.5*c("Beckenboden"), how:"Krafttraining, Dehnen, Beckenboden"},
-  {id:"arena", ij:[3,1], name:"Arena", area:"Sport und Ausdauer", pts:c=>c("Ausdauertraining")+c("Treppe")/20, how:"Ausdauertraining, Uni-Sport, Treppe statt Lift (20 = 1 Punkt)"},
-  {id:"dojo", ij:[1,2], name:"Dojo", area:"Disziplin", skill:"Disziplin", how:"Tagesplanung, pünktlich sein, Impulse widerstehen, Rückblick"},
-  {id:"schatz", ij:[1,1], name:"Schatzkammer", area:"Gold und Konsum", pts:()=>num(find(state.ch,"Konsumfrei")[2]), how:"Dein Rekord an konsumfreien Tagen"},
-  {id:"farm", ij:[0,3], name:"Farm", area:"Ernährung", pts:c=>c("Ernährungsgewohnheit"), how:"Jeder Tag mit gehaltener Ernährungsgewohnheit"},
-  {id:"brunnen", ij:[2,2], name:"Brunnen", area:"Gesundheit (CSS)", lock:"Kommt mit deinen CSS-Punkten"},
-  {id:"bank", ij:[3,0], name:"Bank", area:"Echtgeld", lock:"Kommt mit dem Echtgeld-Tracking"}
-];
 let selB = null;
 
-function baseData(){
-  const sums = {};
-  state.lo.forEach(r => { const a = (r[1]||"").trim(); if (a) sums[a] = (sums[a]||0) + num(r[2]); });
-  const c = pre => Object.keys(sums).filter(k => k.startsWith(pre)).reduce((s,k) => s + sums[k], 0);
-  const ss = season();
-  const town = ss.L, cur = ss.cur, need = ss.need;
-  return BUILD.map(b => {
-    if (b.lock && !(b.unlock && b.unlock(c))) return {...b, lvl:0, pct:0};
-    if (b.lock) b = {...b, lock: undefined};
-    if (b.id === "rathaus") return {...b, lvl:town, pct: need ? cur/need*100 : 0, next: `${Math.max(0,need-cur)} XP bis Stufe ${town+1}`};
-    if (b.skill){ const r = find(state.ch, b.skill); const L = parseInt(r[2]) || 1; return {...b, lvl:Math.min(L,town), raw:L, pct:blocks(r[3]), next:`aus ${b.skill}-Level`}; }
-    const p = b.pts(c), L = triLvl(p), lo = tri(L-1), hi = tri(L);
-    return {...b, lvl:Math.min(L,town), raw:L, pct:(p-lo)/(hi-lo)*100, next:`${String(Math.round((hi-p)*10)/10).replace(".",",")} Punkte bis Stufe ${L+1}`};
-  });
-}
+const baseData = () => ctx.geb;
 
 function rng(seed){ let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function box(i0,i1,j0,j1,h,c,cls){
@@ -276,21 +247,56 @@ function bubble(x,y,kind){
   const w = kind === "cap" ? 64 : 30;
   return `<g class="bub" style="transform-origin:${x}px ${y}px"><path d="M${x-w/2},${y-30} h${w} a6,6 0 0 1 6,6 v12 a6,6 0 0 1 -6,6 h${-w/2+6} l-6,8 l-6,-8 h${-w/2+6} a6,6 0 0 1 -6,-6 v-12 a6,6 0 0 1 6,-6 Z" fill="#fffaf0" stroke="#1b1206" stroke-width="2"/><text x="${x}" y="${y-13}" text-anchor="middle" font-family="Rajdhani,sans-serif" font-weight="700" font-size="${kind==="cap"?15:17}" fill="${kind==="cap"?"#b23d30":"#1f9d55"}">${t}</text></g>`;
 }
-function plate(x,y,name,lvl,lock,full){
-  if (!full){
-    if (lock) return `<g class="plate" transform="translate(${x} ${y})"><circle r="12" fill="#0d1a2ecc" stroke="#5a6b80" stroke-width="2"/><path d="M-5,4 l8,-8 m-2,-2 l5,5" stroke="#ffd166" stroke-width="3" stroke-linecap="round"/></g>`;
-    return `<g class="plate" transform="translate(${x} ${y})"><circle r="13" fill="#e0b03a" stroke="#6b4b0e" stroke-width="2.5"/><text y="5.5" text-anchor="middle" class="pn">${lvl}</text></g>`;
-  }
-  const w = name.length * 9.2 + (lock ? 22 : 50);
-  return `<g class="plate" transform="translate(${x} ${y})"><rect x="${-w/2}" y="-14" width="${w}" height="28" rx="14" fill="#0d1a2ee6" stroke="${lock ? "#5a6b80" : "#e0b03a"}" stroke-width="2"/>` +
-    `<text x="${lock ? 0 : -14}" y="5" text-anchor="middle" class="pl">${esc(name)}</text>` +
-    (lock ? "" : `<circle cx="${w/2-16}" cy="0" r="11" fill="#e0b03a" stroke="#6b4b0e" stroke-width="2"/><text x="${w/2-16}" y="5" text-anchor="middle" class="pn">${lvl}</text>`) + `</g>`;
+function plate(x,y,name,lvl,lock,full,a){
+  if (lock && !full) return `<g class="plate" transform="translate(${x} ${y})"><circle r="12" fill="#0d1a2ecc" stroke="#5a6b80" stroke-width="2"/><path d="M-5,4 l8,-8 m-2,-2 l5,5" stroke="#ffd166" stroke-width="3" stroke-linecap="round"/></g>`;
+  if (!full) return `<g class="plate">${abzeichen(a, lvl, x - 50, y - 8)}</g>`; // vorn links am Sockel, damit das Gebäude davor frei bleibt
+  const w = name.length * 9.2 + (lock ? 22 : 62);
+  return `<g class="plate"><g transform="translate(${x} ${y})"><rect x="${-w/2}" y="-14" width="${w}" height="28" rx="14" fill="#0d1a2ee6" stroke="${lock ? "#5a6b80" : "#e0b03a"}" stroke-width="2"/><text x="${lock ? 0 : 18}" y="5" text-anchor="middle" class="pl">${esc(name)}</text></g>${lock ? "" : abzeichen(a, lvl, x - w/2 + 16, y)}</g>`;
 }
 function dayPhase(){ const h = new Date().getHours() + new Date().getMinutes()/60; return h >= 20 || h < 6.5 ? "night" : (h >= 17.5 ? "dusk" : (h < 8 ? "dawn" : "day")); }
 
+// ---------- Meistersterne: Schein und Rand liegen als eingefärbter Umriss hinter dem Gebäude, der Kreis auf dem Boden ----------
+const REGEN = ["#ff465a", "#ffaa28", "#fff05a", "#46f0a0", "#46b4ff", "#c85aff", "#ff465a"];
+const strich = f => f === 4 ? "url(#regen)" : FARBEN[f].c;
+const sternPfad = (x, y, r) => Array.from({length: 10}, (_, i) => { const w = i * Math.PI / 5, q = i % 2 ? r * .46 : r; return `${(x + Math.sin(w) * q).toFixed(1)},${(y - Math.cos(w) * q).toFixed(1)}`; }).join(" ");
+const sternReihe = (n, x, y, r = 11) => { const k = (n - 1) % 3 + 1; return Array.from({length: k}, (_, i) => `<polygon points="${sternPfad(x + (i - (k - 1) / 2) * r * 2.15, y, r)}" fill="${strich(farbeVon(n))}" stroke="#12142a" stroke-width="${(r * .3).toFixed(1)}" stroke-linejoin="round" paint-order="stroke"/>`).join(""); };
+function kreis(f, x, y, vorn){
+  const p = `M${x - 79},${y} A79,50 0 0 ${vorn ? 0 : 1} ${x + 79},${y}`, c = strich(f);
+  return `<g class="mkr" pointer-events="none">${vorn ? "" : `<ellipse cx="${x}" cy="${y}" rx="80" ry="51" fill="${c}" opacity=".2"/>`}<path d="${p}" fill="none" stroke="${c}" stroke-width="13" opacity=".28"/><path d="${p}" fill="none" stroke="${c}" stroke-width="4.5"/><path d="${p}" fill="none" stroke="${FARBEN[f].h}" stroke-width="1.4" opacity=".85"/></g>`;
+}
+const hofCache = new Map();
+// Umriss eines Gebäudebilds in Farbe: weicher Schein (f1) und fester Rand (f2). Einmal gemalt, dann nur noch kopiert.
+function hof(a, name, f1, f2){
+  const key = [a, name, f1, f2].join("|"); if (hofCache.has(key)) return hofCache.get(key);
+  const p = new Promise(ok => { const im = new Image(); im.onerror = () => ok(""); im.onload = () => { try {
+    const N = 360, neu = () => { const c = document.createElement("canvas"); c.width = c.height = N; return c; }, m = neu(), q = m.getContext("2d", {willReadFrequently: true}); q.drawImage(im, 0, 0, N, N);
+    const d = q.getImageData(0, 0, N, N); for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 190 ? 255 : 0; q.putImageData(d, 0, 0); // ohne Schatten
+    const aus = neu(), o = aus.getContext("2d"), farbe = (c, f) => { const x = c.getContext("2d"); x.globalCompositeOperation = "source-in"; if (f === 4) { const g = x.createLinearGradient(N * .15, 0, N * .85, 0); REGEN.forEach((k, i) => g.addColorStop(i / 6, k)); x.fillStyle = g; } else x.fillStyle = FARBEN[f].c; x.fillRect(0, 0, N, N); return c; };
+    if (f1 >= 0) { const s = neu(), x = s.getContext("2d"); [[N * .075, 1], [N * .03, 1], [N * .02, 1]].forEach(([b, n]) => { x.shadowColor = "#000"; x.shadowBlur = b; x.shadowOffsetX = N * 2; for (let i = 0; i < n; i++) x.drawImage(m, -N * 2, 0); }); o.drawImage(farbe(s, f1), 0, 0); }
+    if (f2 >= 0) { const s = neu(), x = s.getContext("2d"); for (let i = 0; i < 16; i++) x.drawImage(m, Math.cos(i * Math.PI / 8) * 3.6, Math.sin(i * Math.PI / 8) * 3.6); o.drawImage(farbe(s, f2), 0, 0); }
+    aus.toBlob(b => ok(b ? URL.createObjectURL(b) : ""), "image/png"); } catch (e) { ok(""); } }; im.src = bildUrl(a, name); });
+  hofCache.set(key, p); p.then(u => hofCache.set(key, u)); return p;
+}
+function hoefe(root){ root.querySelectorAll("[data-hof]").forEach(e => { const [a, n, f1, f2] = e.dataset.hof.split("|"), u = hof(+a, n, +f1, +f2), set = v => { if (v) e.setAttribute("href", v); }; typeof u === "string" ? set(u) : u.then(set); }); }
+// Ein Gebäude mit seinen Sternen: {hinten, haus, vorn, oben}
+function gebaeudeBild(id, lvl, n, x, y){
+  const v = ansicht(lvl), t = sternTeile(n), top = hoeheVon(v.a, id + "_" + v.nr);
+  const haus = (t && (t.schein >= 0 || t.rand >= 0) ? bild(v.a, id, v.nr, x, y, `data-hof="${v.a}|${id}_${v.nr}|${t.schein}|${t.rand}" class="hof"`).replace(/ href="[^"]*"/, "") : "") + bild(v.a, id, v.nr, x, y);
+  return {v, top, haus, hinten: t && t.kreis >= 0 ? kreis(t.kreis, x, y, false) : "", vorn: t && t.kreis >= 0 ? kreis(t.kreis, x, y, true) : "", oben: n ? sternReihe(n, x, y - top - 9) : ""};
+}
+const wimpelBild = (f, x, y) => `<g pointer-events="none"><rect x="${x - 1.5}" y="${y - 50}" width="3" height="50" fill="#5a3a1e"/><circle cx="${x}" cy="${y - 52}" r="3.4" fill="#ffe7a3" stroke="#5a3a1e"/><path class="flag" d="M${x + 1.5},${y - 48} h25 l-7,8 l7,8 h-25 Z" fill="${strich(f)}" stroke="#12142a" stroke-width="1.6"/></g>`;
+export const sternSvg = n => `<svg class="sts" viewBox="-13 -13 26 26" aria-hidden="true"><polygon points="${sternPfad(0, .8, 11)}" fill="${strich(farbeVon(n))}" stroke="#12142a" stroke-width="2.5" stroke-linejoin="round" paint-order="stroke"/></svg>`;
+const abzSvg = (a, z) => `<svg class="abz" viewBox="-26 -33 52 61" aria-hidden="true">${abzeichen(a, z)}</svg>`;
+
 function cards(bs){
-  const town = bs.find(b => b.id === "rathaus").lvl;
-  $("#bcards").innerHTML = bs.map(b => `<div class="bc${b.lock?" lock":""}${selB===b.id?" sel":""}" data-id="${b.id}" id="bc-${b.id}"><div class="t"><b>${esc(b.name)}</b><span class="s">${b.lock ? "Bauplatz" : "Stufe " + b.lvl}</span></div><div class="a">${esc(b.area)}</div>${b.lock ? "" : `<div class="bar"><i style="width:${Math.max(3,Math.min(100,b.pct))}%"></i></div>`}<div class="h">${esc(b.lock ? b.lock : "Ausbau durch: " + b.how + (b.next ? " · " + b.next : "") + (b.raw > b.lvl ? " · gedeckelt durchs Rathaus" : ""))}</div></div>`).join("");
+  const rat = bs.find(b => b.id === "rathaus"), town = rat.lvl, C = ctx.chronik || {}, J = ctx.jahr;
+  $("#bcards").innerHTML = bs.map(b => {
+    const n = STERNLOS.has(b.id) ? 0 : sterneVon(b.raw), v = b.lock ? null : ansicht(b.lvl), rek = b.lock ? null : rekord(C, b.id, J), voll = b.raw > b.lvl;
+    const ziel = n < 15 ? ` · Stern ${n + 1} (${sternName(n + 1)}) bei Level ${(n + 1) * 2}` : "";
+    return `<div class="bc${b.lock?" lock":""}${selB===b.id?" sel":""}" data-id="${b.id}" id="bc-${b.id}"><div class="t">${v ? abzSvg(v.a, b.lvl) : ""}<b>${esc(b.name)}</b><span class="s">${b.lock ? "Bauplatz" : `Stufe ${b.lvl}` + (n ? ` · <span class="st" style="color:${FARBEN[farbeVon(n)].c}" title="${sternName(n)}">${sternSvg(n)} ${n}</span>` : "")}</span></div><div class="a">${esc(b.area)}${v ? " · " + ZEIT[v.a].n : ""}${n ? " · " + sternName(n) : ""}</div>${b.lock ? "" : `<div class="bar"><i style="width:${Math.max(3,Math.min(100,b.pct))}%"></i></div>`}<div class="h">${esc(b.lock ? b.lock : b.next + ziel)}${voll ? `<br>Eigenes Level ${b.raw}: Das Aussehen wartet aufs Rathaus, die Sterne laufen weiter.` : ""}${rek ? `<br><span class="rek">🏅 Rekord ${rek.jahr}: Stufe ${rek.raw}${sterneVon(rek.raw) ? ", " + sternName(sterneVon(rek.raw)) : ""}</span>` : ""}${b.lock ? "" : `<br>Ausbau durch: ${esc(b.how)}`}</div>${b.id === "rathaus" ? `<button type="button" class="btn sm" data-chronik="1">📖 Chronik</button>` : ""}</div>`; }).join("");
+  // Legende: welches Abzeichen gehört zu welchem Zeitalter
+  const offen = bs.filter(b => !b.lock), el = $("#zeitL");
+  if (el) el.innerHTML = ZEIT.map((z, a) => { const k = offen.filter(b => ansicht(b.lvl).a === a).length; return `<span class="${k ? "" : "leer"}">${abzSvg(a, k || "")}<b>${z.n}</b><small>${k === 1 ? "1 Gebäude" : k ? k + " Gebäude" : "ab Stufe " + abLevel(a)}</small></span>`; }).join("");
   return town;
 }
 // ---------- Dorf in 3D ----------
@@ -337,7 +343,9 @@ export function renderBase(c){
   if (!ctx) return;
   if (ohne3d) return renderAlt();
   const bs = baseData().filter(b => b.id !== "kino"), town = cards(bs), phase = dayPhase(), dunkel = phase === "night" || phase === "dusk";
-  const a = Math.min(ctx.dorf.a, zeitVon(town)), Z = ZEIT[a], sprung = zeitVon(town) > a, st = ctx.dorf.st || {}, L = FEUER[Z.id] || {};
+  const st = ctx.dorf.s || {}, a = Math.min(ctx.dorf.u || 0, ZEIT.length - 1), Z = ZEIT[a], zeigtVon = b => Math.min(b.lvl, BILDER(), st[b.id] || 1);
+  // Umland zieht nach, sobald die Hälfte der Gebäude sichtbar so weit ist
+  const zeiten = bs.filter(b => !b.lock).map(b => zeitVon(zeigtVon(b))), zieht = Math.min(umlandZiel(zeiten), ZEIT.length - 1) > a;
   // Gebäude ohne eigenes Level (Kino, Festung) wachsen mit dem Rathaus
   const items = [...bs, {id: "kino", ij: [2,0], name: "Kino", lvl: town, kino: 1}, {id: "festung", ij: [3,2], name: "Kriegsfestung", lvl: town, coc: 1}, ...deko.slice(0, DEKO_SPOTS.length).map((n, k) => ({dk: n, ij: DEKO_SPOTS[k]}))]
     .filter(b => !b.coc || coc).sort((p, q) => (p.ij[0]+p.ij[1]) - (q.ij[0]+q.ij[1]) || p.ij[0]-q.ij[0]);
@@ -348,23 +356,23 @@ export function renderBase(c){
   items.forEach(b => {
     const [x, y] = P(b.ij[0], b.ij[1]);
     if (b.dk){ g += `<g class="dk" data-y="${/beet/i.test(b.dk) ? -1 : y.toFixed(1)}"><title>${esc(b.dk.replace(/^Deko:\s*/, ""))}</title>${dekoSprite(b.dk, x, y)}</g>`; return; }
-    const ziel = b.lock ? 1 : zielStufe(b.lvl, a, town), zeigt = Math.min(ziel, st[b.id] || 1), neu = !b.lock && ziel > zeigt, jump = sprung && b.id === "rathaus" && !neu;
-    const bau = neu ? ` data-bau="${b.id}:${zeigt}:${zeigt+1}"` : jump ? ` data-bau="zeit:${a}:${a+1}"` : "", hoch = b.lock ? 40 : 58 + zeigt * 14;
-    const cls = b.coc ? "cocb" : b.kino ? "kinob" : "b" + (selB === b.id ? " sel" : ""), name = b.coc ? "Kriegsfestung: Clash-Zentrale öffnen" : b.kino ? "Kino: neue Filme ansehen" : b.name + (b.lock ? "" : ", Stufe " + b.lvl);
+    const zeigt = b.lock ? 1 : zeigtVon(b), neu = !b.lock && Math.min(b.lvl, BILDER()) > zeigt, n = b.lock || STERNLOS.has(b.id) ? 0 : sterneVon(b.raw);
+    const h = b.lock ? null : gebaeudeBild(b.id, zeigt, n, x, y), bau = neu ? ` data-bau="${b.id}:${zeigt}:${zeigt+1}"` : "", hoch = b.lock ? 40 : h.top, wi = n >= 0 && !b.lock && !b.coc && !b.kino ? wimpel(ctx.chronik, b.id, ctx.jahr, n) : -1;
+    const cls = b.coc ? "cocb" : b.kino ? "kinob" : "b" + (selB === b.id ? " sel" : ""), name = b.coc ? "Kriegsfestung: Clash-Zentrale öffnen" : b.kino ? "Kino: neue Filme ansehen" : b.name + (b.lock ? "" : `, Stufe ${b.lvl}, ${ZEIT[h.v.a].n}` + (n ? `, Meisterstern ${sternName(n)}` : ""));
     const skin = b.id === "rathaus" && /Obsidian/.test(bskin);
-    g += `<g data-y="${y.toFixed(1)}"><g class="${cls} g3" data-id="${b.id}"${bau} tabindex="0" role="button" aria-label="${esc(neu ? b.name + " ausbauen auf Stufe " + (zeigt+1) : jump ? "Neues Zeitalter beginnen" : name)}" style="cursor:pointer">` +
-      (b.coc && coc.hot ? `<ellipse class="gl2" cx="${x}" cy="${y-10}" rx="110" ry="62" fill="#ff5a3c33" pointer-events="none"/>` : "") + `<ellipse class="gl" cx="${x}" cy="${y}" rx="96" ry="48" fill="#fff6c822" stroke="#ffe08a" stroke-width="3" pointer-events="none"/>` +
-      `<g class="bd${skin ? " obsidian" : ""}" style="transform-origin:${x}px ${y+20}px">${b.lock ? bild(a, "bauplatz", 1, x, y) : bild(a, b.id, zeigt, x, y)}</g>${treffer(x, y, hoch)}</g>`;
+    g += `<g data-y="${y.toFixed(1)}"><g class="${cls} g3" data-id="${b.id}"${bau} tabindex="0" role="button" aria-label="${esc(neu ? b.name + " ausbauen auf Stufe " + (zeigt+1) : name)}" style="cursor:pointer">` +
+      (b.coc && coc.hot ? `<ellipse class="gl2" cx="${x}" cy="${y-10}" rx="110" ry="62" fill="#ff5a3c33" pointer-events="none"/>` : "") + (h ? h.hinten : "") + `<ellipse class="gl" cx="${x}" cy="${y}" rx="96" ry="48" fill="#fff6c822" stroke="#ffe08a" stroke-width="3" pointer-events="none"/>` +
+      `<g class="bd${skin ? " obsidian" : ""}" style="transform-origin:${x}px ${y+20}px">${b.lock ? bild(a, "bauplatz", 1, x, y) : h.haus}</g>${h ? h.vorn : ""}${wi >= 0 ? wimpelBild(wi, x + 62, y + 16) : ""}${treffer(x, y, hoch)}</g>`;
     if (b.lock) g += bauer(a, x-34, y+22);
     g += `</g>`;
-    if (!b.lock) (L[b.id + "_" + zeigt] || []).forEach(([dx, dy, s], k) => { const f = (b.coc ? .92 : 1) * DORFMASS, X = (x+dx*f).toFixed(1), Y = (y+dy*f-6*s).toFixed(1); glut += `<circle class="flick" style="animation-delay:${(k*.13%.35).toFixed(2)}s" cx="${X}" cy="${Y}" r="${((dunkel ? 42 : 18)*s).toFixed(0)}" fill="url(#${dunkel ? "schein" : "lamp"})"/>`; if (k === 0 && Z.id === "wild" && /^(oper|radio|kino|halle|festung)$/.test(b.id)) glut += rauch(+X, +Y - 14); });
+    if (h) ((FEUER[ZEIT[h.v.a].id] || {})[b.id + "_" + h.v.nr] || []).forEach(([dx, dy, s, col], k) => { const f = (b.coc ? .92 : 1) * DORFMASS, X = (x+dx*f).toFixed(1), Y = (y+dy*f-6*s).toFixed(1); glut += `<circle class="flick" style="animation-delay:${(k*.13%.35).toFixed(2)}s" cx="${X}" cy="${Y}" r="${((dunkel ? 42 : 18)*s).toFixed(0)}" fill="url(#${(dunkel ? "schein" : "lamp") + (col || "")})"/>`; if (k === 0 && h.v.a === 0 && /^(oper|radio|kino|halle|festung)$/.test(b.id)) glut += rauch(+X, +Y - 14); });
     if (b.coc) lbl += tags(x, y, "Kriegsfestung", [[coc.free ? "⚒ " + coc.free : "", "#2f8f5a"], [coc.atk ? "⚔ " + Math.min(99, coc.atk) : "", "#e84a3c"]], "cocb");
     else if (b.kino) lbl += tags(x, y - 14, "Kino", kino ? [[kino.neu ? "🎬 " + kino.neu : "", "#d4a017"], [kino.lauft ? "▶ " + kino.lauft : "", "#2f8f5a"]] : [], "kinob");
-    else lbl += plate(x, y + 40, b.name, b.lvl, b.lock, selB === b.id);
-    if (neu) bub += `<g data-bau="${b.id}:${zeigt}:${zeigt+1}" style="cursor:pointer">${bauBlase(x, y - hoch - 8)}</g>`;
-    else if (jump) bub += `<g data-bau="zeit:${a}:${a+1}" style="cursor:pointer">${bauBlase(x, y - hoch - 14, "Neues Zeitalter")}</g>`;
-    else if (!b.lock && !b.coc && !b.kino && b.raw > b.lvl) bub += bubble(x, y - hoch - 6, "cap");
+    else lbl += plate(x, y + 44, b.name, zeigt, b.lock, selB === b.id, h ? h.v.a : 0);
+    if (h && h.oben) lbl += `<g pointer-events="none">${h.oben}</g>`;
+    if (neu) bub += `<g data-bau="${b.id}:${zeigt}:${zeigt+1}" style="cursor:pointer">${bauBlase(x, y - hoch - (n ? 26 : 4))}</g>`;
   });
+  if (zieht) { const [x, y] = P(1.5, 1.5); bub += `<g data-bau="land:${a}:${a+1}" role="button" tabindex="0" aria-label="Neues Zeitalter fürs Umland" style="cursor:pointer">${bauBlase(x, y + 6, "Neues Zeitalter")}</g>`; }
   const ball = (x, y, rx, ry) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#wk)"/>`;
   const wolkeN = (k, y, o) => `<g class="cloud ${k}"><ellipse cx="0" cy="${y + 310}" rx="180" ry="62" fill="url(#wks)"/><g class="wkk" opacity="${o}">${ball(-62, y + 10, 78, 34)}${ball(64, y + 8, 84, 34)}${ball(-18, y - 10, 70, 44)}${ball(34, y - 16, 62, 42)}${ball(0, y + 16, 124, 26)}</g></g>`;
   const wolke = wolkeN("", 110, 1) + wolkeN("c2", 40, .8);
@@ -372,19 +380,28 @@ export function renderBase(c){
   const tint = {night:["#0a1a4f",.5], dusk:["#ff7a3c",.16], dawn:["#ffb36b",.12], day:["#000",0]}[phase]; let oben = "";
   if (tint[1]) oben += `<rect x="0" y="0" width="1200" height="860" fill="${tint[0]}" opacity="${tint[1]}" pointer-events="none"/>`;
   if (phase === "night"){ const r = rng(5); for (let k = 0; k < 26; k++){ const p = P(-0.5 + r()*4, -0.5 + r()*4); oben += `<circle class="fly" style="animation-delay:${(r()*3).toFixed(1)}s" cx="${p[0].toFixed(0)}" cy="${(p[1]-20-r()*40).toFixed(0)}" r="2.2" fill="#fff6a8" pointer-events="none"/>`; } }
-  $("#baseInfo").textContent = `Zeitalter: ${Z.n}` + (() => { const n = KOMMT.find(k => k[1] > Z.von); return n ? town >= n[1] ? ZEIT.some(z => z.n === n[0]) ? ` · ${n[0]} wartet am Rathaus` : ` · ${n[0]} ist im Bau` : ` · ${n[0]} ab Rathaus ${n[1]}` : ""; })() + ` · ${{night:"Nacht",dusk:"Abend",dawn:"Morgen",day:"Tag"}[phase]}`;
+  $("#baseInfo").textContent = `Umland: ${Z.n}` + (() => { const k = a + 1, da = zeiten.filter(z => z >= k).length; return !KOMMT[k] ? "" : !ZEIT[k] ? ` · ${KOMMT[k]} ist im Bau` : zieht ? ` · ${KOMMT[k]} wartet in der Dorfmitte` : ` · ${KOMMT[k]} ab ${Math.ceil(zeiten.length / 2)} Gebäuden (jetzt ${da})`; })() + ` · ${{night:"Nacht",dusk:"Abend",dawn:"Morgen",day:"Tag"}[phase]}`;
   // Nur neu zeichnen, wenn sich etwas geändert hat (sonst flackern Bilder und Bewegungen); Gelände bleibt stehen
   const svg = $("#village"), flaeche = n => `<image href="${bildUrl(a, n)}" x="0" y="0" width="1200" height="860" preserveAspectRatio="none" pointer-events="none"/>`;
   if (svg.dataset.zeit !== Z.id || !svg.querySelector("#v3a")) { svg.dataset.zeit = Z.id; letztes = ""; svg.innerHTML = VDEFS + `<g>${flaeche("gelaende")}</g><g id="v3a"></g><g>${flaeche("vorn")}</g><g id="v3b"></g><g>${vogel}${wolke}</g><g id="v3c"></g>`; }
   svg.dataset.phase = phase;
   const neuS = g + wg + "§" + oben + glut + "§" + bub + lbl; if (neuS === letztes) return; letztes = neuS;
-  svg.querySelector("#v3a").innerHTML = g + wg; gehen(svg); svg.querySelector("#v3b").innerHTML = oben + `<g pointer-events="none">${glut}</g>`; svg.querySelector("#v3c").innerHTML = bub + lbl;
+  svg.querySelector("#v3a").innerHTML = g + wg; hoefe(svg); gehen(svg); svg.querySelector("#v3b").innerHTML = oben + `<g pointer-events="none">${glut}</g>`; svg.querySelector("#v3c").innerHTML = bub + lbl;
 }
 
+// Dorf eines abgeschlossenen Jahres als stehendes Bild für die Chronik (s = Seite aus stand.js)
+export function jahresDorf(s){
+  const G = s.g, L = id => Math.min(G[id] ? G[id][0] : 1, s.mb || BILDER()), rat = L("rathaus"), a = Math.min(umlandZiel(Object.keys(G).map(id => zeitVon(L(id)))), ZEIT.length - 1);
+  const fl = n => `<image href="${bildUrl(a, n)}" x="0" y="0" width="1200" height="860" preserveAspectRatio="none"/>`, B = [...BUILD.filter(b => b.id !== "kino"), {id: "kino", ij: [2,0]}, {id: "festung", ij: [3,2]}].sort((p, q) => (p.ij[0]+p.ij[1]) - (q.ij[0]+q.ij[1]) || p.ij[0]-q.ij[0]); let g = "", l = "";
+  B.forEach(b => { const [x, y] = P(...b.ij), da = G[b.id], frei = b.id === "kino" || b.id === "festung"; if (!da && !frei) { g += bild(a, "bauplatz", 1, x, y); return; }
+    const lv = frei ? rat : L(b.id), n = frei ? 0 : sterneVon(da[1]), h = gebaeudeBild(b.id, lv, n, x, y); g += h.hinten + h.haus + h.vorn; l += h.oben + (frei ? "" : plate(x, y + 44, "", da[0], false, false, h.v.a)); });
+  return `<svg class="jd" viewBox="90 60 1020 740" role="img" aria-label="Dorf am Jahresende">${VDEFS}${fl("gelaende")}${g}${fl("vorn")}${l}</svg>`;
+}
+export const malHoefe = hoefe;
+
 function renderAlt(){
-  const bs = baseData();
+  const bs = baseData(), town = cards(bs.filter(b => b.id !== "kino")), t = tierOf(town);
   const r = rng(7);
-  const town = bs.find(b => b.id === "rathaus").lvl, t = tierOf(town);
   const phase = dayPhase();
   const E = -1.0, F = 4.0;
   const C = [P(E,E), P(F,E), P(F,F), P(E,F)];
@@ -450,9 +467,8 @@ function renderAlt(){
     const skin = !b.lock && b.id === "rathaus" && /Obsidian/.test(bskin);
     const body = b.lock ? `<g opacity=".25">${DRAW[b.id](x,y,1)}</g>${scaffold(x,y)}${builder(x-34,y+20)}` : (skin ? `<g class="obsidian">${DRAW[b.id](x,y,b.lvl)}</g><ellipse class="gl2" cx="${x}" cy="${y-30}" rx="90" ry="70" fill="#b18cff18" pointer-events="none"/>` : DRAW[b.id](x,y,b.lvl));
     g += `<g class="b${up}${selB===b.id?" sel":""}" data-id="${b.id}" tabindex="0" role="button" aria-label="${esc(b.name)}${b.lock?"":", Stufe "+b.lvl}">${glow}<g class="bd" style="transform-origin:${x}px ${y+20}px"><g transform="translate(${x} ${y}) scale(0.96) translate(${-x} ${-y})">${body}</g></g></g>`;
-    lbl += plate(x, y + 40, b.name, b.lvl, b.lock, selB === b.id);
-    if (!b.lock && b.raw > b.lvl) bub += bubble(x, y - 120, "cap");
-    else if (!b.lock && b.pct >= 85) bub += bubble(x, y - 120, "up");
+    lbl += plate(x, y + 40, b.name, b.lvl, b.lock, selB === b.id, zeitVon(b.lvl || 1));
+    if (!b.lock && b.pct >= 85) bub += bubble(x, y - 120, "up");
   });
   const routes = [
     [[1.5,3.72],[1.5,1.5],[3.4,1.5]], [[-0.4,1.5],[1.5,1.5],[1.5,-0.4]], [[0.5,-0.4],[0.5,0.5],[-0.4,0.5]], [[2.5,3.4],[2.5,1.5],[0.5,1.5],[0.5,0.5]]
@@ -483,9 +499,8 @@ function renderAlt(){
   $("#village").innerHTML = VDEFS + g + bub + lbl;
   const nextT = MAT[t+1];
   $("#baseInfo").textContent = `Epoche: ${MAT[t].n}` + (nextT ? ` · ${nextT.n} ab Rathaus ${nextT.from}` : "") + ` · ${bs.filter(b => b.lock).length} Bauplätze · ${{night:"Nacht",dusk:"Abend",dawn:"Morgen",day:"Tag"}[phase]}`;
-  $("#bcards").innerHTML = bs.map(b => `<div class="bc${b.lock?" lock":""}${selB===b.id?" sel":""}" data-id="${b.id}" id="bc-${b.id}"><div class="t"><b>${esc(b.name)}</b><span class="s">${b.lock ? "Bauplatz" : "Stufe " + b.lvl}</span></div><div class="a">${esc(b.area)}${b.lock ? "" : " · " + MAT[tierOf(b.lvl)].n}</div>${b.lock ? "" : `<div class="bar"><i style="width:${Math.max(3,Math.min(100,b.pct))}%"></i></div>`}<div class="h">${esc(b.lock ? b.lock : "Ausbau durch: " + b.how + (b.next ? " · " + b.next : "") + (b.raw > b.lvl ? " · gedeckelt durchs Rathaus" : ""))}</div></div>`).join("");
 }
-const VDEFS = `<defs><radialGradient id="schein"><stop offset="0" stop-color="#ffb347" stop-opacity=".55"/><stop offset=".45" stop-color="#ff9a2e" stop-opacity=".14"/><stop offset="1" stop-color="#ff8a1e" stop-opacity="0"/></radialGradient><radialGradient id="dunst"><stop offset="0" stop-color="#dfe6ee" stop-opacity=".5"/><stop offset="1" stop-color="#dfe6ee" stop-opacity="0"/></radialGradient><radialGradient id="wk"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".55" stop-color="#fff" stop-opacity=".62"/><stop offset="1" stop-color="#f2f7ff" stop-opacity="0"/></radialGradient><radialGradient id="wks"><stop offset="0" stop-color="#000" stop-opacity=".2"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+const VDEFS = `<defs><radialGradient id="schein"><stop offset="0" stop-color="#ffb347" stop-opacity=".55"/><stop offset=".45" stop-color="#ff9a2e" stop-opacity=".14"/><stop offset="1" stop-color="#ff8a1e" stop-opacity="0"/></radialGradient><linearGradient id="regen" x1="0" x2="1" y1="0" y2="0">${REGEN.map((c, i) => `<stop offset="${(i / 6).toFixed(3)}" stop-color="${c}"/>`).join("")}</linearGradient><radialGradient id="dunst"><stop offset="0" stop-color="#dfe6ee" stop-opacity=".5"/><stop offset="1" stop-color="#dfe6ee" stop-opacity="0"/></radialGradient><radialGradient id="wk"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".55" stop-color="#fff" stop-opacity=".62"/><stop offset="1" stop-color="#f2f7ff" stop-opacity="0"/></radialGradient><radialGradient id="wks"><stop offset="0" stop-color="#000" stop-opacity=".2"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
 <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fb4e8"/><stop offset=".5" stop-color="#2f86c8"/><stop offset="1" stop-color="#1a5f9e"/></linearGradient>
 <radialGradient id="grass" cx="45%" cy="35%" r="75%"><stop offset="0" stop-color="#8fd25a"/><stop offset=".6" stop-color="#6cbb44"/><stop offset="1" stop-color="#4f9a34"/></radialGradient>
 <linearGradient id="cliffL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a6440"/><stop offset=".35" stop-color="#6e4c2e"/><stop offset="1" stop-color="#4a3220"/></linearGradient>
@@ -542,7 +557,7 @@ function initZoom(q){
   svgEl.addEventListener("dblclick", e => { const [sx, sy] = toSvg(e.clientX, e.clientY); zoomAt(V.w < V0.w / 2.5 ? 0.25 : 2, sx, sy); });
   svgEl.addEventListener("wheel", e => { if (!e.ctrlKey && !svgEl.classList.contains("zoomed")) return; e.preventDefault(); const [sx, sy] = toSvg(e.clientX, e.clientY); zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.002)), sx, sy); }, {passive: false});
   ["gesturestart","gesturechange"].forEach(t => svgEl.addEventListener(t, e => e.preventDefault()));
-  const start = () => { V = window.innerWidth < 700 ? {x: 150, y: 120, w: 900, h: 0} : {...V0}; applyV(); };
+  const start = () => { V = window.innerWidth < 700 ? {x: 116, y: 104, w: 968, h: 0} : {...V0}; applyV(); };
   start();
 }
 
@@ -554,5 +569,5 @@ export function initBase(q){
   q("#village").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") bau(e); });
   q("#village").addEventListener("click", e => { const g = e.target.closest(".b"); if (g) pickB(g.dataset.id); });
   q("#village").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest(".b")) { e.preventDefault(); pickB(e.target.closest(".b").dataset.id); } });
-  q("#bcards").addEventListener("click", e => { const c = e.target.closest(".bc"); if (c) { selB = c.dataset.id; renderBase(); } });
+  q("#bcards").addEventListener("click", e => { const c = e.target.closest(".bc"); if (c && !e.target.closest("[data-chronik]")) { selB = c.dataset.id; renderBase(); } });
 }

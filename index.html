@@ -12,7 +12,7 @@
 <title>System Statusfenster</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=92">
+<link rel="stylesheet" href="style.css?v=93">
 </head>
 <body>
 
@@ -63,6 +63,7 @@
 <section class="band" id="base">
   <div class="head"><h2>Deine Basis</h2><span id="baseInfo"></span></div>
   <div id="vwrap"><svg id="village" viewBox="0 0 1200 860" role="img" aria-label="Basis mit Gebäuden für deine Lebensbereiche"></svg></div>
+  <div id="zeitL" aria-label="Zeitalter und ihre Abzeichen"></div>
   <div id="bcards"></div>
 </section>
 
@@ -244,6 +245,9 @@
     </div>
   </div>
 </section>
+<div id="chronik" role="dialog" aria-modal="true" aria-labelledby="chrT">
+  <div class="panel box"><h2 id="chrT">📖 Chronik <button type="button" class="btn sm" id="chrX">Schließen</button></h2><div id="chrB"></div></div>
+</div>
 <div id="awake" role="dialog" aria-modal="true" aria-labelledby="awT">
   <div class="panel box">
     <h2 id="awT">ERWACHEN</h2>
@@ -351,6 +355,6 @@
 </div>
 <div id="cele" role="dialog" aria-modal="true"><div class="rays"></div><div class="cbox"><div class="ck">[ SYSTEM ]</div><div class="ct" id="celeT"></div><div class="cs" id="celeS"></div><div class="tap">Antippen zum Schließen</div></div><div id="confetti"></div></div>
 
-<script type="module" src="app.js?v=92"></script>
+<script type="module" src="app.js?v=93"></script>
 </body>
 </html>

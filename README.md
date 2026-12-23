@@ -5,6 +5,6 @@ Privates Fortschrittssystem von Ramsis. Code öffentlich, Daten privat in Fireba
 - `index.html`, `style.css`: Oberfläche
 - `app.js`: Login, Speichern (Firestore `users/{uid}`), Eintragen, Aufgaben
 - `engine.js`: Rechnet Level, XP, Gold, Streaks, Wochen wie das Sheet „Fortschritt“
-- `base.js`: Basis (Dorf)
+- `base.js`: Basis (Dorf), `dorf.js`: Zeitalter, Bilder und Abzeichen, `stand.js`: Level der Gebäude, Meistersterne, Umland, Chronik (reine Rechnung)
 - `merge.js`: Stände zusammenführen (mehrere Geräte) und mit Sicherungen vergleichen
 - `tiere.js`: Zeichnungen für Haustiere und Reittiere

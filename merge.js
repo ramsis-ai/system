@@ -63,6 +63,11 @@ export function merge3(base, local, remote, name = ""){
   if (Array.isArray(local) && Array.isArray(remote)) return mergeArr(base, local, remote, name);
   if (isObj(local) && isObj(remote)) {
     const b = isObj(base) ? base : {}, out = {};
+    // Gezeigte Stufen im Dorf: neuere Saison gilt, innerhalb einer Saison die höhere Stufe
+    if (name === "geb" && "k" in local && "k" in remote) {
+      if (local.k !== remote.k) return clone(local.k > remote.k ? local : remote);
+      const s = {...remote.s}; Object.entries(local.s || {}).forEach(([k, v]) => { s[k] = Math.max(v, s[k] || 0); }); return {...clone(remote), u: Math.max(local.u || 0, remote.u || 0), s};
+    }
     // Automatisch erzeugte Quests und Ereignisse: Was schon im Konto steht, gilt (sonst verdoppeln zwei Geräte die Liste). Abgeholt bleibt abgeholt.
     if (AUTO.has(name)) {
       for (const k of new Set([...Object.keys(remote), ...Object.keys(local)])) {
@@ -86,6 +91,14 @@ export function dedupe(D){
   const t = new Set();
   D.lib = (D.lib || []).filter(x => { const k = x.cat + "|" + String(x.title).trim().toLowerCase(); if (t.has(k)) return false; t.add(k); return true; });
   return D;
+}
+
+// Derselbe Meisterstern auf zwei Geräten gleichzeitig gutgeschrieben: Essenz nur einmal zählen (Guthaben werden sonst addiert)
+export function sterneAusgleich(b, l, r, m){
+  const L = x => ((x || {}).ui || {}).sterne || [], alt = new Set(L(b).map(x => x.id)), dort = new Map(L(r).map(x => [x.id, x.e || 0]));
+  const zuviel = L(l).filter(x => !alt.has(x.id) && dort.has(x.id)).reduce((s, x) => s + Math.min(x.e || 0, dort.get(x.id)), 0);
+  if (zuviel && m.inv) m.inv.essenz = Math.max(0, (m.inv.essenz || 0) - zuviel);
+  return m;
 }
 
 // ---------- Vergleich mit einer Sicherung ----------

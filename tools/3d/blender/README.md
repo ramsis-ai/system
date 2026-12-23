@@ -14,14 +14,15 @@ und `gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC sdf.c -o sdf.so -l
 ## Zeitalter 1, Wildnis (22.12.2026)
 - `kit.py`: gemeinsame Materialien und Bauteile. `wild.py <gebäude> <stufe 1-4> [Proben] [Breite] [t]`: alle 13 Gebäude, `t` = freigestellt mit Schatten. `wild.py dorf 4 56 1500`: ganzes Dorf. `fest_e.py`: Festung der Wildnis in Stufen.
 - `nacht.sh`: rendert alle 52 Stufen, die drei späteren Festungen und das Dorf (ca. 40 Min, macht nach Abbruch weiter). `boden.py wild|koenig|maschine|neon`: Böden.
-- Regel: Rathaus bestimmt das Zeitalter, das eigene Level die Ausbaustufe.
+- Regel seit v93: Jedes Gebäude hat sein eigenes Zeitalter, 3 Level je Zeitalter (stand.js, dorf.js).
 - `../vorfuehrung`: antippbare Vorführseite. `aufstieg.js` ist das Animationsmodul für die App (stufe = Level-Aufstieg, sprung = Zeitalter-Sprung). Bilder entstehen mit `bilder.sh`, `film.py` macht Standbilder zum Prüfen.
 
 ## In der App (ab v85)
 - Bilder liegen in `img/<zeitalter>/`: `<gebäude>_<stufe>.webp`, `bauplatz_1`, `gelaende` (alles), `vorn` (nur was Gebäude verdeckt), `boden` (Hintergrund der Ausbau-Animation). Erzeugen: `nacht.sh`, `gelaende.sh`, `boden.py wild`, dann `app_bilder.py`.
 - `wild.py punkte 1` schreibt `feuer.json` (Feuerstellen für das Flackern), Inhalt nach `dorf.js` (FEUER).
 - Neues Zeitalter: Bilder ablegen, Zeile in `ZEIT` (dorf.js) ergänzen, FEUER ergänzen, Lichtfarbe in `LICHT` (aufstieg.js). Der Zeitalter-Sprung am Rathaus kommt dann von selbst.
-- Tests: `tools/test/dorf.py`, `komplett.py` (bedient alle Knöpfe auf Laptop und Handy), `verlust.py`.
+- Nach neuen Bildern `python hoehen.py <repo>` laufen lassen (Oberkanten für Sterne und Pfeile).
+- Tests: `tools/test/zeitalter.py`, `komplett.py` (bedient alle Knöpfe auf Laptop und Handy), `verlust.py`.
 
 ## Ein neues Zeitalter bauen (Ablauf seit 23.12.2026)
 1. Einrichten: `python3 -m venv bl && bl/bin/pip install bpy scikit-image scipy opencv-python-headless pillow`, alles aus diesem Ordner in einen Arbeitsordner kopieren, `sdf.c` zu `sdf.so` übersetzen (gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC sdf.c -o sdf.so -lm).
@@ -29,7 +30,7 @@ und `gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC sdf.c -o sdf.so -l
 3. Umgebung: nach dem Vorbild `dorfm.py` (`leute`, `geher`, `buehne`, `gelaende 0|1`, `dorf <Stufe>`). Raster 6,7 Baueinheiten, Gebäude im Dorf auf 88 %.
 4. Rendern: Schlange wie `mhd.sh` (etwa 60 s je Gebäudebild bei 960 px, ein Zeitalter dauert rund 80 bis 90 Minuten). Programme werden beendet, sobald der Chat ruht.
 5. In die App: `python ein.py <zeit> <ordner> <kürzel> <repo>`, Lichtpunkte mit `python maschine.py punkte`, Eintrag in `dorf.js` (ZEIT, FEUER), Lampen in `aufstieg.js` (Buehne.LAMPEN), Stimmung in `umgebung()`.
-6. Tafeln für Ramsis: `tafel.py`. Test: `tools/test/koenigreich.py` anpassen.
+6. Tafeln für Ramsis: `tafel.py`. Test: `tools/test/zeitalter.py`.
 `wild67.py` ist die Wildnis mit dem neuen Abstand (ersetzt `wild.py dorf`).
 
 ## Zeitalter 4 und 5 (Entwurf 23.12.2026, noch nicht in der App)

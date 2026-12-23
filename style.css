@@ -921,3 +921,22 @@ html.bauoffen{overflow:hidden}
 .wst{border:0;background:none;color:var(--dim);font-size:20px;line-height:1;min-width:34px;min-height:34px;cursor:pointer;padding:0}.wst.on{color:#ffd166}
 #libSt[hidden],#libAdd[hidden],#libAsk[hidden]{display:none}
 @media (max-width:560px){.wz [data-wnow]{min-width:38px;min-height:34px}.wz [data-wnow] span{display:none}}
+
+/* Eigene Zeitalter je Gebäude, Meistersterne, Chronik (v93) */
+.pz{font:700 21px Rajdhani,sans-serif;fill:#fff;stroke:#120a04;stroke-width:4px;paint-order:stroke;stroke-linejoin:round}
+.abz{width:34px;height:40px;flex:none;overflow:visible}
+.bc .t{flex-wrap:wrap;gap:4px 6px}.bc .t .abz{align-self:center;width:30px;height:35px;margin:-6px 2px -4px -6px}.bc .t b{flex:1 0 auto;font-size:19px}.bc .t .s{font-size:16.5px}.sts{width:1.05em;height:1.05em;vertical-align:-.14em}.bc .st{white-space:nowrap}
+.bc .rek{color:var(--gold)}.bc [data-chronik]{margin-top:8px}
+#zeitL{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px}
+#zeitL>span{display:grid;grid-template-columns:auto auto;column-gap:7px;align-items:center;font-size:12.5px;color:var(--dim)}
+#zeitL .abz{grid-row:1/3;width:30px;height:35px}#zeitL b{font:700 16px/1 Rajdhani,sans-serif;color:var(--ink);align-self:end}#zeitL small{align-self:start}
+#zeitL .leer{opacity:.45}
+#chronik{position:fixed;inset:0;background:#02050ce6;display:none;z-index:60;padding:12px;overflow:auto;place-items:start center}
+#chronik.on{display:grid}#chronik .box{width:min(860px,100%);padding:16px}
+#chronik h2{align-items:center;flex-wrap:nowrap}
+.chrj{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.chrj .on{background:var(--ice);color:var(--bg)}
+.jd{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#2c5a1c}
+.chrk{margin:10px 0}.chrk span{color:var(--dim);font-size:13px}
+.chrl{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.chrl>div{display:grid;grid-template-columns:auto 1fr auto;column-gap:10px;align-items:center;padding:8px 10px;background:#06101f;border:1px solid #143763;border-radius:6px}
+.chrl .abz{grid-row:1/3}.chrl b{font:700 17px/1.1 Rajdhani,sans-serif}.chrl small{color:var(--dim);grid-column:2}.chrl span{grid-row:1/3;grid-column:3;font:700 15px Rajdhani,sans-serif;white-space:nowrap}

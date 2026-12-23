@@ -338,5 +338,16 @@ export function compute(Din, todayIso) {
   const ta = days.map(x => { const r = new Array(15).fill(""); r[0] = deOf(x.d); r[14] = fmt(x.kxp); return r; });
   const au = tasks.map(t => [t.t, deOf(t.due), t.frog ? "x" : "", String(t.moved || ""), deOf(t.done), fmt(t.xp), t.status]);
 
-  return { ch, wo, he, lo, ta, au, extra: { konto, carryIn, carryLeft: debt, budgetSerie, carryOn, log, tasks, spend, days, weeks, badges, chestsAvail, boxEarned, bossWon: m.bossWon, totalXP, level: L, today } };
+  return { ch, wo, he, lo, ta, au, extra: { konto, carryIn, carryLeft: debt, budgetSerie, carryOn, log, tasks, spend, days, weeks, badges, chestsAvail, boxEarned, bossWon: m.bossWon, totalXP, level: L, today, taskSub: T.sub ?? 5 } };
+}
+
+// Punkte eines Zeitraums [von, bis) für Rathaus, Gebäude und Chronik. extra = compute(...).extra
+export function zeitraum(extra, von = "", bis = "9999") {
+  const inR = d => !!d && d >= von && d < bis, sums = {}, skill = {}, sub = (extra.taskSub ?? 5);
+  let xp = 0; const plus = (k, x) => { xp += x; skill[k] = (skill[k] || 0) + x; };
+  extra.log.forEach(r => { if (!inR(r.d)) return; sums[r.a] = (sums[r.a] || 0) + r.qty; plus(r.skill, r.xp); });
+  extra.tasks.forEach(t => { if (t.done && inR(t.done)) plus("Disziplin", t.xp); (t.subDone || []).forEach(d => { if (inR(d)) plus("Disziplin", sub); }); });
+  let lauf = 0, konsum = 0;
+  extra.days.forEach(x => { if (!inR(x.d)) return; plus("Körper", x.kxp); if (x.d === extra.today) return; /* der laufende Tag zählt erst, wenn er vorbei ist */ lauf = x.kons ? lauf + 1 : 0; konsum = Math.max(konsum, lauf); });
+  return { xp, sums, skill, konsum };
 }
