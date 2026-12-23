@@ -9,7 +9,7 @@ exec(pre+'''
         c=b.new_context(viewport={"width":w,"height":h},locale="de-DE",timezone_id="Europe/Zurich",device_scale_factor=dpr,service_workers="block",**k);c.expose_function("st",st)
         c.route("**/*",lambda r:(r.fulfill(content_type="text/javascript",body=APP if "app.js" in r.request.url else AUTH if "auth" in r.request.url else FS) if "gstatic.com/firebasejs" in r.request.url else r.continue_() if "127.0.0.1" in r.request.url else r.abort()))
         c.add_init_script("(()=>{const D=Date,o=D.parse('%s')-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+o)}static now(){return D.now()+o}}})()"%zeit)
-        g=c.new_page();g.on("pageerror",lambda e:errs.append(str(e)));g.on("dialog",lambda d:d.accept());g.on("response",lambda r:r.status>=400 and "/hd/" not in r.url and errs.append(r.url));g.goto("http://127.0.0.1:8123/index.html");g.wait_for_timeout(2500);return g
+        g=c.new_page();g.on("pageerror",lambda e:errs.append(str(e)));g.on("dialog",lambda d:d.accept());g.on("response",lambda r:r.status>=400 and errs.append(r.url));g.goto("http://127.0.0.1:8123/index.html");g.wait_for_timeout(2500);return g
     O="/home/claude/t/"
     g=seite("2026-12-23T11:00:00+01:00",1300,1000);g.locator("#village").screenshot(path=O+"d_tag.png");print(g.inner_text("#baseInfo"),"| Blasen",g.locator("#village .bau3").count(),"| Karten",g.locator("#bcards .bc").count())
     v0=S["ver"];g.evaluate("document.querySelector('#village g[data-id=rathaus]').dispatchEvent(new MouseEvent('click',{bubbles:true}))")

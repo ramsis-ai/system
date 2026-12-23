@@ -10,7 +10,7 @@ def baum(x,y,s,i):# Laubbaum oder Zypresse
 def weg(A,B,w,z=.0):# Pflasterweg
     A,B=V((*A,0)),V((*B,0));d=(B-A);L=d.length;d/=L;s=V((-d.y,d.x,0));n=Netz();k=max(1,int(L/.34));rz=math.atan2(d.y,d.x)
     for i in range(k):
-        for j in range(4):p=A+d*((i+.5+(.25 if j%2 else -.25))*L/k)+s*((j-1.5)*w/2);n.box((p.x,p.y,z+.02),(L/k*.93,w/2*.92,.05+U(0,.02)),None,grau(.12)) if abs(abs(math.degrees(rz))%90)<1 else n.box((0,0,z+.02),(L/k*.93,w/2*.92,.05+U(0,.02)),T(p.x,p.y,0,0,0,rz),grau(.12))
+        for j in range(4):p=A+d*((i+.5+(.25 if j%2 else -.25))*L/k)+s*((j-1.5)*w/2);n.box((0,0,z+.02),(L/k*.93,w/2*.92,.05+U(0,.02)),T(p.x,p.y,0,0,0,rz),grau(.12))
     n.ob(pfl,.015);f=Netz();c=[A-s*w,B-s*w,B+s*w,A+s*w];f.add([(p.x,p.y,z+.008) for p in c],[(0,1,2,3)]).ob(moer,0)
 def burgmauer(a,b,h=1.0,tuerme=False):# Mauer mit Zinnen
     n=Netz();mauer(n,a,b,.0,h,.34,.25,.5);mauer(n,b,a,.0,h,.34,.25,.5);n.ob(quad,.02);n=Netz();zinnen(n,[a,b],h,.26,.24,.36,.46,False);n.ob(quad,.02)
@@ -59,7 +59,7 @@ elif a=='buehne':
             B_.append((u,t))
     [baum(*P(u,t),U(1.0,1.4),i) for i,(u,t) in enumerate(B_)];print(len(B_),'Bäume');wiese(17,4.0,halme=52000,farbe='#74ad48');szene((0,0,0),22,W,W,PR,aus='buehne_koenig.png',richt=RI)
 else:
-    D_=5.9;K=28.76;L=2.08*D_;dorf=a=='dorf';vorn=a=='gelaende' and sys.argv[2]=='1';st=int(sys.argv[2]);PR,W=int(sys.argv[3]),int(sys.argv[4])
+    D_=6.7;K=28.76;L=2.06*D_;dorf=a=='dorf';vorn=a=='gelaende' and sys.argv[2]=='1';st=int(sys.argv[2]);PR,W=int(sys.argv[3]),int(sys.argv[4])
     S(210);B_=[]
     for _ in range(4000):
         u,v=U(-22,22),U(-18,17);x=(u/.7071+v/.35355)/2;y=(u/.7071-v/.35355)/2;b=max(abs(x),abs(y));fr=max(x,-y)>L
@@ -93,7 +93,7 @@ else:
             e_=3.4*D_ if k_==0 else 2.0*D_;weg((k_*D_,-e_),(k_*D_,e_),.42,.003);weg((-e_,k_*D_),(e_,k_*D_),.42,.0)
         wiese(30,.1,halme=26000,farbe='#74ad48')
     if dorf:
-        for nm,(i,j) in dict(rathaus=(0,0),bib=(1,0),kino=(2,0),oper=(0,1),schatz=(1,1),halle=(2,1),bank=(3,0),radio=(0,2),dojo=(1,2),brunnen=(2,2),festung=(3,2),farm=(0,3),arena=(3,1)).items():setze(G[nm],st,T((i-1.5)*D_,-(j-1.5)*D_,0,s=.92 if nm=='festung' else 1))
+        for nm,(i,j) in dict(rathaus=(0,0),bib=(1,0),kino=(2,0),oper=(0,1),schatz=(1,1),halle=(2,1),bank=(3,0),radio=(0,2),dojo=(1,2),brunnen=(2,2),festung=(3,2),farm=(0,3),arena=(3,1)).items():setze(G[nm],st,T((i-1.5)*D_,-(j-1.5)*D_,0,s=(.92 if nm=='festung' else 1)*.88))
     kit._st.__init__()
     szene((0,0,1.606),1200/K,W,round(W*860/1200),PR,aus=f'kdorf_{st}.png' if dorf else 'kgel_vorn.png' if vorn else 'kgel.png',richt=RI,trans=vorn)
 print('fertig',a)
