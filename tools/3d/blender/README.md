@@ -43,3 +43,10 @@ und `gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC sdf.c -o sdf.so -l
 - `tiere.py wolf|ross [Proben] [Breite] [t]`: Reittiere mit Fell (`fell`) und Rüstung, die sich dem Körper anpasst (`ruest`).
 - `prestige.py`, `prestige2.py`: Entwurf der Meistersterne. Schein, Rand und Kreis liegen nur über den fertigen Bildern, es braucht keine neuen 3D-Bilder.
 - `misch.py`: Vorschau eines Dorfs, in dem jedes Gebäude sein eigenes Zeitalter hat (Konzept 23.12., 3 Level je Zeitalter, Bilder der Stufen 1, 3 und 5).
+
+## Zeitalter 6, Blutmond (Entwurf 23.12.2026, noch nicht in der App)
+- `blut.py`: Rathaus, Dojo, Festung, Bibliothek, Oper, Arena, Schatzkammer und `bauplatz`, Stufen 1, 3 und 5. Es fehlen Trainingshalle, Farm, Brunnen, Bank, Radio, Kino, dazu Bewohner, Umland und Bühne.
+- Merkmale: `teich` (Vierpass-Becken als Sockel), `lanz`, `rosette`, `tor6` (Spitzbögen, Rosenfenster), `mond6` (Mondphase = Stufe), Rosen und Dornen (`ranke`, `busch6`).
+- Endqualität: `sh bhd.sh "rathaus dojo"` (rund 90 s je Bild). Die fertigen Bilder liegen als WebP in `bhd/`, für `ein.py` zurück in PNG wandeln.
+- `abz6.py`: Abzeichen „Mond mit Dornen“, das SVG steht in der Variable MOND. `tafel6.py`: beschriftete Tafeln.
+- `denkmal.py gipfel|baum|stimme 3,7,12`: Skizze der Denkmäler für die Jahresziele, 12 Bauabschnitte.

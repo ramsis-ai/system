@@ -241,8 +241,9 @@ def festung(st):# Dornenburg, Wahrzeichen: Schwert, von Rosenranken umschlungen
         busch6(g,k*1.0,-2.12,.9,a>0,3+a)
     if a>0:[kandel(g,k*.62,-2.2,.95) for k in(-1,1)]
     if a>1:[wache6(g,k*.98,-1.98,.0,.92) for k in(-1,1) if 0];[fleder(g,p,s_,rz,k) for p,s_,rz,k in(((-1.9,-.5,3.9),.36,.3,1),((1.95,-.6,3.6),.32,-.3,0),((1.5,-.3,5.0),.26,-.2,1),((-1.45,-.3,5.1),.24,.2,0))]
+perg=mat('#d9bd94',0,.6,.1,6,.3,'#fff0d0',.4,'#4a2a18',.06)
 rubin=mat('#d4082a',.0,.08,0,5,0,None,0,var=0,coat=1,emi='#ff1030',es=.75);porz=mat('#f0e8e4',0,.25,.02,5,.3,'#ffffff',.4,'#3a2028',.03,coat=.7)
-def buch6(par,M,s):return hier(schatten,lambda:schatten.buch5(par,M,s),samt=dachr,dgold=bgold,bein=porz,vio=rotg,mag=kerze)
+def buch6(par,M,s):return hier(schatten,lambda:schatten.buch5(par,M,s),samt=dachr,dgold=bgold,bein=perg,vio=rosed,mag=rosed)
 def buchz6(par,p,q,s,m):return hier(schatten,lambda:schatten.buchzu(par,p,q,s,m),bein=porz,vio=kerze)
 @geb
 def bib(st):# Kapitelhaus der verbotenen Bücher, Wahrzeichen: Buch
@@ -259,7 +260,7 @@ def bib(st):# Kapitelhaus der verbotenen Bücher, Wahrzeichen: Buch
     if a>0:turm6(g,0,y0,R*.4,[0,.42,.6][a],.001,z-.08,fe=1,an=2,fin=0) if 0 else (Netz().prisma(ngon(8,R*.36,pi/8,0,y0),z-.05,z+.4).ob(smarm,.015,2,True,g),[lanz(g,T(R*.335*cos(w),y0+R*.335*sin(w),z+.02,0,0,w+pi/2),.15,.32,1,None,False) for w in(-pi/2,-pi/4,-3*pi/4,0,pi)],torus(R*.38,.03,bgold,g,T(0,y0,z+.4),40,6));z+=.4
     S(13);b=[.62,.78,.86][a];yv=y0-R*1.02;Netz().box((0,yv,h*.42),(b*1.35,.5,h*.84)).ob(smarm,.02,2,True,g);giebeld(g,0,yv,h*.84,b*1.35,.5,[.62,.85,.95][a]);platte2d([(-b*.66,0),(0,[.55,.76,.86][a]),(b*.66,0)],.08,smarm,.01,g,T(0,yv-.27,h*.83));tor6(g,T(0,yv-.27,0),[.34,.38,.42][a],h*.5);rosette(g,T(0,yv-.3,h*.84+[.17,.2,.22][a]),[.2,.27,.31][a],1,8 if a else 6)
     [strebe(g,k*b*.74,yv-.2,0,h*.86,.12,.14,.42) for k in(-1,1)]
-    s=[.74,.92,1.08][a];S(14);halter(g,0,y0,z+.12,.4*s,.25);(mond6(g,0,y0+.3,z+.35+.3*s,[.5,.66,.82][a],st) if a else sichel(g,T(0,y0+.15,z-.02),.5,mondf,.08,rand=True,of=.4));buch6(g,T(0,y0-.12,z+.3+.3*s,.75,0,0),s)
+    s=[.58,.72,.84][a];S(14);halter(g,0,y0,z+.12,.4*s,.25);(mond6(g,0,y0+.3,z+.42+.5*s,[.5,.86,1.02][a],st) if a else sichel(g,T(0,y0+.15,z-.02),.62,mondf,.08,rand=True,of=.4));buch6(g,T(0,y0-.12,z+.3+.3*s,.75,0,0),s)
     if a==0:busch6(g,1.2,-.95,.9,0,3);busch6(g,-1.2,-.95,.8,0,3);return
     [kandel(g,k*.72,-1.5,.9) for k in(-1,1)];[buchz6(g,p,q,.55,m) for p,q,m in(((-1.62,-.7,1.3),(.2,.3,.5),dachr),((1.68,-.6,1.55),(-.1,-.35,-.4),dachs_),((-1.5,-.3,2.35),(.1,-.2,.3),rmarm),((1.45,-.4,2.6),(.1,.25,-.3),dachr))[:2*a]];[busch6(g,k*1.28,-1.05,.85,1,4) for k in(-1,1)]
     if a>1:zaun6(g,1.78,-pi/2+.4,-pi/2+1.3);zaun6(g,1.78,-pi/2-.4,-pi/2-1.3);[fleder(g,p,s_,rz,k) for p,s_,rz,k in(((-1.25,-.2,4.0),.3,.3,1),((1.3,-.4,4.3),.26,-.3,0))]
@@ -268,7 +269,14 @@ def kupp6(par,x,y,z,r,h,m=None,n=12,kn=True):# Kuppel mit Goldrippen und Laterne
     for i in range(n):w=-pi/2+(i+.5)*2*pi/n;(rohr([(x+q*1.01*cos(w),y+q*1.01*sin(w),z+z_+.035) for q,z_ in pr],lambda t:.024*(1.2-.6*t),bgold,6,par,None,1) if sin(w)<.7 else 0)
     if kn:drehk([(r*.2,h*.98),(r*.24,h*1.05),(r*.16,h*1.12),(r*.15,h*1.28),(r*.22,h*1.32),(r*.03,h*1.62)],bgold,14,.006,par,T(x,y,z))
     return z+h
-def maske6(par,M,s=1,m=None,nc=None,froh=0):e=leer(M@T(s=s),par);hier(wild,lambda:maske(e,Matrix.Identity(4),m or porz,nc or bgold,1,froh),roh=bgold,rot=rosem,tuerk=bgold,ocker=dachr,tief=nachts,auge_=rotg,knochen=porz);return e
+def maske6(par,M,s=1,m=None,nc=None,froh=0):# venezianische Maske mit Federn
+    e=leer(M@T(s=s),par);m=m or porz;nc=nc or bgold;kugel((0,0,0),.5,m,e,(.8,.42,1.12),36);kugel((0,-.2,-.05),.1,m,e,(.62,.9,1.7),14)
+    for k in(-1,1):
+        kugel((k*.17,-.185,.1),.105,nachts,e,(1.15,.3,.62),16);rohr([(k*(.17+.135*cos(t)),-.215+.02*abs(cos(t)),.1+.085*sin(t)) for t in np.linspace(0,2*pi,17)],.014,nc,5,e,None,1);rohr([(k*.05,-.225,.2),(k*.17,-.22,.265),(k*.33,-.15,.22)],.018,nc,6,e);kugel((k*.17,-.225,.1),.022,rotg,e,n=8)
+        kristall((k*.23,-.2,-.14),.028,.1,rubin,e,(pi,0,0),6,.5)
+    rohr([(-.15,-.16,-.3+(.05 if froh else -.06)),(0,-.195,-.33+(-.03 if froh else .04)),(.15,-.16,-.3+(.05 if froh else -.06))],.03,rosem,8,e);rohr([(.41*cos(t),-.02,.56*sin(t)) for t in np.linspace(0,2*pi,40)],.03,nc,7,e,None,1);kristall((0,-.2,.32),.06,.2,rubin,e,(0,0,0),6,.45)
+    for i,t in enumerate(np.linspace(-1.0,1.0,7)):L=.62-.16*abs(t);q=leer(T(.36*math.sin(t),.03+.01*i,.44*cos(t),0,t,0),e);platte2d([(0,0),(.075,L*.35),(.07,L*.75),(0,L),(-.07,L*.75),(-.075,L*.35)],.03,(dachr,rosem,dachs_)[i%3],.01,q);rohr([(0,-.02,0),(0,-.02,L*.85)],.01,nc,5,q,None,1)
+    return e
 def freitreppe(par,y,b,k,z,t=.17):# geschwungene Freitreppe
     for i in range(k):q=b*(1+.13*(k-1-i));P=[(-q/2,0)]+[(q/2*sin(w),-t*(k-i)-.12*cos(w)) for w in np.linspace(-pi/2,pi/2,14)]+[(q/2,0)];Netz().prisma([(x,y+yy) for x,yy in P],0,z*(i+1)/k).ob((hmarm,rmarm)[0],.012,2,True,par)
     Netz().add([(x,y-t*(k-i)-.13+.02 if j==0 else y-t*(k-i-1)-.11,z*(i+1)/k+.006) for i in range(k) for j in(0,1) for x in(-b*.17,b*.17)],[(4*i,4*i+1,4*i+3,4*i+2) for i in range(k)]).ob(rosed,0,1,False,par)
@@ -283,7 +291,7 @@ def oper(st):# Maskenball-Saal mit Freitreppe und Kuppel, Wahrzeichen: Masken
     z=h+.22;S(23)
     if a==0:zk=kupp6(g,0,y0,z,.62,.55,None,10)
     else:Netz().prisma(ngon(16,[0,.74,.82][a],0,0,y0),z-.05,z+.36).ob(smarm,.02,2,True,g);[lanz(g,T([0,.72,.8][a]*cos(q),y0+[0,.72,.8][a]*sin(q),z+.0,0,0,q+pi/2),.15,.3,1,None,False) for q in np.arange(-pi-.1,.3,pi/7)];zk=kupp6(g,0,y0,z+.36,[0,.8,.9][a],[0,.75,.92][a],None,14)
-    s=[.62,.72,.84][a];zm=zk+[.42,.58,.7][a]*1.0;S(24);(mond6(g,0,y0+.25,zm+.12,[0,.72,.88][a],st) if a else sichel(g,T(0,y0+.1,zm-.5),.5,mondf,.08,rand=True,of=.4))
+    s=[.78,.92,1.08][a];zm=zk+[.44,.58,.7][a]*1.0;S(24);(mond6(g,0,y0+.25,zm+.12,[0,.72,.88][a],st) if a else sichel(g,T(0,y0+.1,zm-.5),.5,mondf,.08,rand=True,of=.4))
     maske6(g,T(-.36*s,y0-.2,zm+.06,-.05,.16,0),s*.86,porz,bgold,1);maske6(g,T(.4*s,y0-.34,zm-.06,-.05,-.16,0),s*.86,dachs_,bgold,0)
     if a==0:[busch6(g,k*1.25,-.75,.9,0,3) for k in(-1,1)];return
     S(25)
@@ -299,13 +307,13 @@ def pokal6(par,M,st):# Rosenkelch
     [platte2d([(-.13,0),(0,.36),(.13,0),(0,-.1)],.05,rubin,.02,p,T(.44*cos(w),.44*sin(w),1.22,-.28,0,w+pi/2)) for w in np.arange(-pi,.1,pi/4)];[ranke(p,[(k*.4,-.02,1.05),(k*.8,-.04,1.0),(k*.92,-.02,1.35),(k*.56,0,1.58)],.04,st>1,1,.1,1.0) for k in(-1,1)];return p
 @geb
 def arena(st):# Duellhof mit Spiegelwasser und Säulengang, Wahrzeichen: Pokal
-    S(41);g=teich(2.7,st,insel_=.8);a=PH(st);drehk([(1.22,.0),(1.22,.06),(1.12,.06)],bgold,60,0,g);Netz().add([(x,y,.03) for x,y in ngon(56,1.18)],[tuple(range(56))]).ob(teichm,0,0,False,g);[Netz().box((x,y,.045),d).ob(m,.012,2,True,g) for x,y,d,m in((0,0,(2.4,.46,.09),hmarm),(0,-.62,(.5,1.15,.09),hmarm),(0,.62,(.5,1.15,.09),hmarm))];Netz().prisma(ngon(32,.72,0),0,.12).ob(dmarm,.02,2,True,g);torus(.7,.02,bgold,g,T(0,0,.12),50,6)
+    S(41);g=teich(2.7,st,insel_=.8);a=PH(st);torus(1.18,.045,bgold,g,T(0,0,.03),64,8);Netz().add([(x,y,.03) for x,y in ngon(56,1.18)],[tuple(range(56))]).ob(teichm,0,0,False,g);[Netz().box((x,y,.045),d).ob(m,.012,2,True,g) for x,y,d,m in((0,0,(2.4,.46,.09),hmarm),(0,-.62,(.5,1.15,.09),hmarm),(0,.62,(.5,1.15,.09),hmarm))];Netz().prisma(ngon(32,.72,0),0,.12).ob(dmarm,.02,2,True,g);torus(.7,.02,bgold,g,T(0,0,.12),50,6)
     R=1.82;auf=[.95,.72,.66][a];K=[7,9,10][a];H=[.75,1.35,1.55][a];W=[-pi/2+auf+(2*pi-2*auf)*i/K for i in range(K+1)];S(42);b=2*R*sin((W[1]-W[0])/2)
     for i,w in enumerate(W):
         x,y=R*cos(w),R*sin(w);q=H*(1 if a or i%3 else .55);drehk([(.16,0),(.14,.07),(.095,.12),(.085,q*.86),(.14,q*.95),(.15,q)],(rmarm,smarm)[i%2],14,.012,g,T(x,y,0));fiale(g,x,y,H+.28 if a else q,.5 if a else .001 if i%3==0 else .34,.07) if a or i%3 else 0
     if a>0:
         for i in range(K):# Spitzbogengang
-            w=(W[i]+W[i+1])/2;r=R*cos((W[1]-W[0])/2);M=T(r*cos(w),r*sin(w),0,0,0,w+pi/2);e=leer(M,g);bb=b*.74;A=[(x,z+H-.52) for x,z in spb(bb,.5,9)][1:-1];P=[(-b/2,H+.3),(-b/2,H-.08)]+[(-bb/2,H-.08)]+[q for q in A if q[1]>H-.08]+[(bb/2,H-.08),(b/2,H-.08),(b/2,H+.3)];platte2d(P,.18,smarm,.012,e);[rohr([(x,s*.1,z) for x,z in A],.018,bgold,6,e,None,1) for s in(-1,1)];Netz().box((0,0,H+.32),(b*1.02,.26,.07)).ob(bgold,.012,1,True,e)
+            w=(W[i]+W[i+1])/2;r=R*cos((W[1]-W[0])/2);M=T(r*cos(w),r*sin(w),0,0,0,w+pi/2);e=leer(M,g);bb=b*.74;A=[(x,z+H-.52) for x,z in spb(bb,.5,9)][1:-1];P=[(-b/2,H+.3),(-b/2,H-.08)]+[(-bb/2,H-.08)]+[q for q in A if q[1]>H-.08]+[(bb/2,H-.08),(b/2,H-.08),(b/2,H+.3)];platte2d(P,.18,smarm,.012,e);[rohr([(x,s*.1,z) for x,z in A],.018,bgold,6,e,None,1) for s in(-1,1)];Netz().box((0,0,H+.32),(b*1.03,.27,.07)).ob(dmarm,.012,1,True,e);rohr([(-b*.51,-.14,H+.33),(b*.51,-.14,H+.33)],.022,bgold,6,e,None,1)
             if a>1 and i%2==0:lat=leer(T(0,0,H-.28),e);kugel((0,0,0),.075,kerze,lat,(1,1,1.25),12);rohr([(0,0,.08),(0,0,.3)],.01,bgold,5,lat,None,1)
     else:rohr([(R*cos(w),R*sin(w),.3) for w in np.linspace(W[0],W[-1],40)],.035,bgold,7,g,None,1)
     S(43);s=[.72,.95,1.12][a];pokal6(g,T(0,0,.12,0,0,0,s),st);z=.12+1.62*s;kristall((0,0,z-.12*s),.17*s,.62*s,rubin,g,(0,0,0),6,.45)
@@ -321,8 +329,8 @@ def obelisk(par,x,y,h,b=.17):Netz().box((x,y,.12),(b*2,b*2,.24)).ob(dmarm,.02,2,
 def schatz(st):# Rubingruft, Wahrzeichen: Truhe
     S(61);g=teich(2.55,st);a=PH(st);k=[2,3,4][a];b=[1.75,2.05,2.2][a];y0=.4;t=.3;S(62)
     for i in range(k):q=b*(1-.17*i);Netz().box((0,y0,t*(i+.5)),(q,q*.92,t)).ob((dmarm,smarm)[i%2],.03,2,True,g);P=[(-q/2,y0-q*.46),(q/2,y0-q*.46),(q/2,y0+q*.46),(-q/2,y0+q*.46)];leiste(P,t*(i+1)-.045,.035,.05,bgold,.006,g);[kristall((x,y0-q*.46-.005,t*(i+.28)),.045,.15,rubin,g,(0,0,0),6,.5) for x in np.linspace(-q*.42,q*.42,6) if abs(x)>.46 or i>1]
-    zt=t*k;S(63);hp=[.85,1.05,1.2][a];yv=y0-b*.46-.1;Netz().box((0,yv+.12,hp*.46),(.95,.5,hp*.92)).ob(smarm,.02,2,True,g);giebeld(g,0,yv+.12,hp*.9,.95,.5,.5);platte2d([(-.46,0),(0,.44),(.46,0)],.08,smarm,.01,g,T(0,yv-.15,hp*.9));tor6(g,T(0,yv-.14,0),.44,hp*.72,1);platte2d([(-.13,0),(0,.17),(.13,0),(0,-.17)],.1,rubin,.02,g,T(0,yv-.19,hp*.9+.18));[strebe(g,q*.5,yv-.06,0,hp*.92,.12,.14,.4) for q in(-1,1)]
-    s=[.95,1.2,1.42][a];yt=y0+.18;S(64);hier(wild,lambda:kiste(leer(T(0,yt,zt),g),s),roh=eiche6,goldd=bgold,gold=bgold,kristr=rubin,blau=rubin);[kristall((x*s,yt+y*s,zt+.62*s),.07*s,.24*s,rubin,g,(U(-.4,.4),U(-.4,.4),0),6,.5) for x,y in((-.32,.05),(-.12,-.12),(.08,.08),(.3,-.08),(0,-.02))]
+    zt=t*k;S(63);hp=[.62,.74,.82][a];yv=y0-b*.46-.1;Netz().box((0,yv+.12,hp*.46),(.95,.5,hp*.92)).ob(smarm,.02,2,True,g);giebeld(g,0,yv+.12,hp*.9,.95,.5,.36);platte2d([(-.46,0),(0,.32),(.46,0)],.08,smarm,.01,g,T(0,yv-.15,hp*.9));tor6(g,T(0,yv-.14,0),.44,hp*.72,1);platte2d([(-.09,0),(0,.11),(.09,0),(0,-.11)],.1,rubin,.02,g,T(0,yv-.19,hp*.9+.12));[strebe(g,q*.5,yv-.06,0,hp*.92,.12,.14,.4) for q in(-1,1)]
+    s=[1.0,1.28,1.5][a];yt=y0+.12;S(64);hier(wild,lambda:kiste(leer(T(0,yt,zt),g),s),roh=eiche6,goldd=bgold,gold=bgold,kristr=rubin,blau=rubin);[kristall((x*s,yt+y*s,zt+.62*s),.07*s,.24*s,rubin,g,(U(-.4,.4),U(-.4,.4),0),6,.5) for x,y in((-.32,.05),(-.12,-.12),(.08,.08),(.3,-.08),(0,-.02))]
     zm=zt+1.0*s;(mond6(g,0,yt+.62,zm+.32*a,[0,.72,.92][a],st) if a else sichel(g,T(0,yt+.55,zt+.42),.56,mondf,.08,rand=True,of=.45))
     S(65);mz=lambda *q:hier(wild,lambda:wild.muenzen(*q),gold=bgold,goldd=bgold);mz(1.12,-1.12,0,.3+.06*a,.18+.07*a,50+40*a,g);[kristall((1.12+x,-1.15+y,.14+.05*a),.07,.24,rubin,g,(rx,ry,0),6,.5) for x,y,rx,ry in((-.1,0,.3,-.2),(.12,.05,-.1,.4),(.02,-.14,.5,.1))]
     if a==0:[obelisk(g,q*1.32,-.35,.75) for q in(-1,1)];busch6(g,-1.15,-1.05,.9,0,3);return
