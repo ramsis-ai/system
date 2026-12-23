@@ -2,16 +2,16 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=91";
-import { renderBase, initBase } from "./base.js?v=91";
-import { PETS, petSvg, mountSvg } from "./tiere.js?v=91";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=91";
-import { makeKeys, fetchSync } from "./sync.js?v=91";
-import { merge3, eq as sameData, dedupe, compareCopy, removed, profileOf, fork } from "./merge.js?v=91";
-import "./aufstieg.js?v=91";
-import { ZEIT, FEUER, bildUrl, zeitVon } from "./dorf.js?v=91";
-import { REIHEN } from "./reihen.js?v=91";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=91";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=92";
+import { renderBase, initBase } from "./base.js?v=92";
+import { PETS, petSvg, mountSvg } from "./tiere.js?v=92";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=92";
+import { makeKeys, fetchSync } from "./sync.js?v=92";
+import { merge3, eq as sameData, dedupe, compareCopy, removed, profileOf, fork } from "./merge.js?v=92";
+import "./aufstieg.js?v=92";
+import { ZEIT, FEUER, bildUrl, zeitVon } from "./dorf.js?v=92";
+import { REIHEN } from "./reihen.js?v=92";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=92";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -3192,7 +3192,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "91";
+const VERSION = "92";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
