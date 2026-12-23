@@ -908,3 +908,16 @@ html.bauoffen{overflow:hidden}
 @keyframes rauchN{0%{transform:translate(0,0) scale(.4);opacity:0}25%{opacity:.16}100%{transform:translate(10px,-40px) scale(1.7);opacity:0}}
 #village[data-phase=night] .cloud{opacity:.2}#village[data-phase=dusk] .cloud,#village[data-phase=dawn] .cloud{opacity:.7}
 .cpi small{display:block;opacity:.75}
+
+/* Watchliste (v87) */
+.wl{margin:6px 0 10px;padding:9px 11px;border:1px solid #1b4479;border-radius:6px;background:#06101f;display:grid;gap:2px}
+.wz{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px;padding:7px 0;border-top:1px solid #10264a}
+.wz .wt{flex:1 1 140px;min-width:0;display:grid}.wz b{font:600 15px Inter,sans-serif;overflow-wrap:anywhere}.wz b i{font:700 15px Rajdhani,sans-serif;color:var(--ice);margin-right:8px}
+.wz small{color:var(--dim);font-size:12px}.wz small.bald{color:#ffd166}.wz small.lauf{color:#7dffb0}
+.wz .wa{display:flex;align-items:center;gap:6px;margin-left:auto}.wz .x{min-width:34px;min-height:34px}.wz .x:disabled{opacity:.25}
+.wz.jetzt b{font-size:17px}.wrate{display:flex;align-items:center;gap:6px;font-size:13px;color:#ffd166}
+.wmin{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.wtp{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:8px 10px;border-left:3px solid #ffd166;background:#0d2142}.wtp b{font:600 17px Inter,sans-serif}.wtp small{color:var(--dim)}
+.wrs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:9px;border-top:1px solid #10264a}.wrs small{flex:1 1 100%;color:var(--dim)}
+.wst{border:0;background:none;color:var(--dim);font-size:20px;line-height:1;min-width:34px;min-height:34px;cursor:pointer;padding:0}.wst.on{color:#ffd166}
+#libSt[hidden],#libAdd[hidden],#libAsk[hidden]{display:none}
+@media (max-width:560px){.wz [data-wnow]{min-width:38px;min-height:34px}.wz [data-wnow] span{display:none}}

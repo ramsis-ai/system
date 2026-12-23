@@ -2,16 +2,16 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=86";
-import { renderBase, initBase } from "./base.js?v=86";
-import { PETS, petSvg, mountSvg } from "./tiere.js?v=86";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=86";
-import { makeKeys, fetchSync } from "./sync.js?v=86";
-import { merge3, eq as sameData, dedupe, compareCopy, removed, profileOf, fork } from "./merge.js?v=86";
-import "./aufstieg.js?v=86";
-import { ZEIT, bildUrl, zeitVon } from "./dorf.js?v=86";
-import { REIHEN } from "./reihen.js?v=86";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=86";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=87";
+import { renderBase, initBase } from "./base.js?v=87";
+import { PETS, petSvg, mountSvg } from "./tiere.js?v=87";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=87";
+import { makeKeys, fetchSync } from "./sync.js?v=87";
+import { merge3, eq as sameData, dedupe, compareCopy, removed, profileOf, fork } from "./merge.js?v=87";
+import "./aufstieg.js?v=87";
+import { ZEIT, FEUER, bildUrl, zeitVon } from "./dorf.js?v=87";
+import { REIHEN } from "./reihen.js?v=87";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=87";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -251,7 +251,7 @@ setInterval(() => { if (dirty) flush(); }, 30000);
 async function save(msg, xp, force) {
   if (!ref) return;
   if (!force && !safeToWrite()) { render(); return; }
-  stampTimes();
+  stampTimes(); wTidy();
   const before = snapFx();
   render();
   celebrate(before, snapFx(), xp);
@@ -329,6 +329,15 @@ function dorfStand(){
 const DORFN = {rathaus: "Rathaus", bib: "Bibliothek", oper: "Oper", halle: "Trainingshalle", arena: "Arena", dojo: "Dojo", schatz: "Schatzkammer", farm: "Farm", brunnen: "Brunnen", bank: "Bank", radio: "Radio", kino: "Kino", festung: "Kriegsfestung"};
 let buehne = null, bauLauf = false, bauWeiter = null, klang = null;
 const dorfBild = u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("Bild fehlt")); i.src = u; });
+// Große Fassung (img/<zeit>/hd) für den Vollbild-Ausbau. Fehlt sie oder dauert sie zu lange, reicht die Dorf-Fassung.
+const dorfGross = (a, n) => Promise.race([dorfBild(bildUrl(a, "hd/" + n)), new Promise((_, no) => setTimeout(() => no(new Error("Zeit")), 6000))]).catch(() => dorfBild(bildUrl(a, n)));
+const umweltBilder = {};
+// Bühnenbild und Bewohner eines Zeitalters; alles davon ist Beiwerk, der Ausbau läuft auch ohne
+async function ladeUmwelt(a){
+  if (umweltBilder[a]) return umweltBilder[a];
+  const leer = u => dorfBild(u).catch(() => null), [bo, ...leute] = await Promise.all([leer(bildUrl(a, "buehne")), ...[0, 1, 2, 3].map(i => leer(bildUrl(a, "leute_" + i)))]);
+  const x = {bo: bo || await leer(bildUrl(a, "boden")), voll: !!bo, leute}; if (bo && leute.every(Boolean)) umweltBilder[a] = x; return x;
+}
 function bauFenster(){
   if ($("#bau")) return;
   const el = document.createElement("div"); el.id = "bau"; el.hidden = true; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Ausbau");
@@ -346,14 +355,16 @@ async function spielBau({id, von, bis}){
   if (bauLauf || !loaded) return; bauLauf = true; bauWeiter = null;
   const zeit = id === "zeit", geb = zeit ? "rathaus" : id, a0 = dorfStand().a, a1 = zeit ? bis : a0;
   try {
-    const [alt, neu, bodenA, bodenB] = await Promise.all([bildUrl(a0, geb + "_" + (zeit ? ZEIT[a0].max : von)), bildUrl(a1, geb + "_" + (zeit ? 1 : bis)), bildUrl(a0, "boden"), bildUrl(a1, "boden")].map(dorfBild));
+    const nA = geb + "_" + (zeit ? ZEIT[a0].max : von), nB = geb + "_" + (zeit ? 1 : bis);
+    const [alt, neu, uA, uB] = await Promise.all([dorfGross(a0, nA), dorfGross(a1, nB), ladeUmwelt(a0), ladeUmwelt(a1)]);
     bauFenster(); const el = $("#bau"); el.hidden = false; document.documentElement.classList.add("bauoffen"); el.classList.add("lauf"); $("#bauM").hidden = true;
-    if (!buehne) buehne = new Buehne(el.querySelector("canvas"), n => klang.spiel(n)); buehne.aus = false; buehne.mass();
+    if (!buehne) buehne = new Buehne(el.querySelector("canvas"), n => klang.spiel(n)); buehne.aus = false; buehne.geb = geb; buehne.mass();
     const farbe = z => el.style.setProperty("--licht", ZEIT[z].licht); farbe(a0);
     $("#bauN").textContent = DORFN[geb]; $("#bauZ").textContent = `${ZEIT[a0].n}, Stufe ${zeit ? ZEIT[a0].max : von}`; $("#bauS").classList.remove("an"); $("#bauF").classList.remove("an");
-    buehne.boden[ZEIT[a0].id] = bodenA; buehne.boden[ZEIT[a1].id] = bodenB; buehne.zeige(alt, ZEIT[a0].id);
+    [[a0, uA], [a1, uB]].forEach(([z, u]) => { const k = ZEIT[z].id; (buehne.umwelt = buehne.umwelt || {})[k] = u.voll ? u.bo : null; buehne.boden[k] = u.bo; buehne.leute[k] = u.leute; }); buehne.feuer = (FEUER[ZEIT[a0].id] || {})[nA] || []; buehne.zeige(alt, ZEIT[a0].id);
     buehne.beimWechsel = () => farbe(a1);
     buehne.beimLanden = () => {
+      buehne.feuer = (FEUER[ZEIT[a1].id] || {})[nB] || [];
       if (zeit) { const f = $("#bauF"); f.querySelector("b").textContent = ZEIT[a1].n; f.querySelectorAll("p")[1].textContent = ZEIT[a1].text; f.classList.remove("an"); void f.offsetWidth; f.classList.add("an"); }
       else blinke($("#bauS"), (id === "rathaus" ? "Level " : "Stufe ") + bis);
       $("#bauZ").textContent = `${ZEIT[a1].n}, Stufe ${zeit ? 1 : bis}`;
@@ -1685,8 +1696,9 @@ $("#cocBody").addEventListener("click", e => {
   if (ds.cocsetx) { cocUi = null; renderCoc(); return; }
   if (ds.cocsetok) {
     const lines = $("#cocSetT").value.split("\n").map(l => l.trim()).filter(Boolean); if (!lines.length) { toast("Mindestens ein Account."); return; }
-    const snap = JSON.stringify(D), old = C.accts;
-    C.accts = lines.map(l => { const main = l.startsWith("*"), name = l.replace(/^\*\s*/, "").slice(0, 40), o = old.find(a => a.name === name) || {};
+    const snap = JSON.stringify(D), old = C.accts, nm = l => l.replace(/^\*\s*/, "").slice(0, 40), names = lines.map(nm), frei = lines.length === old.length ? old.filter(a => !names.includes(a.name)) : [];
+    // Umbenannt (gleiche Anzahl Zeilen): Der neue Name übernimmt Timer, Liga und Plan des alten Accounts
+    C.accts = lines.map(l => { const main = l.startsWith("*"), name = nm(l), o = old.find(a => a.name === name) || frei.shift() || {};
       return {...o, id: o.id || uid(), name, main, rankN: o.rankN || 8, gamesGoal: main ? (o.gamesGoal || 4000) : 0,
         mods: main ? {bau: 1, rank: 1, ck: 1, cwl: 1, raid: 1, games: 1, gold: 1, events: 1} : {rank: 1, ck: 1, cwl: 1, raid: 1, games: 1},
         builders: o.builders || Array.from({length: COC_SLOTS.length}, () => ({end: 0, what: ""}))}; });
@@ -2034,10 +2046,21 @@ function renderReihen(){
   const [done, all, act, n] = prog(R);
   const main = R.strands.find(s => s.main) || R.strands[0], next = (R.seq ? act : main.items.filter(t => act.includes(t))).find(t => !done[t]);
   const verb = R.cats && R.cats.includes("buch") ? "Gelesen" : "Geschaut";
-  $("#reihen").innerHTML = chips + `<div class="reihe"><div class="rh"><b>${R.icon} ${esc(R.name)}</b><span>${n}/${act.length}</span><div class="mini bar"><i style="width:${act.length ? n / act.length * 100 : 100}%"></i></div><small>${next ? `Als Nächstes: <b>${esc(next)}</b>${seenOf(R, next) === "re" ? " <em>(nochmal)</em>" : ""} <button class="btn sm" data-rd="${esc(R.id)}" data-t="${esc(next)}">${verb} ✓</button>` : "Geschafft!"}</small></div>
+  $("#reihen").innerHTML = chips + `<div class="reihe"><div class="rh"><b>${R.icon} ${esc(R.name)}</b><span>${n}/${act.length}</span><div class="mini bar"><i style="width:${act.length ? n / act.length * 100 : 100}%"></i></div>${wBtn("r:" + R.id, R.name)}<small>${next ? `Als Nächstes: <b>${esc(next)}</b>${seenOf(R, next) === "re" ? " <em>(nochmal)</em>" : ""} <button class="btn sm" data-rd="${esc(R.id)}" data-t="${esc(next)}">${verb} ✓</button>` : "Geschafft!"}</small></div>
     <p class="pnote">Reihenfolge: ${esc(R.order)}. Quelle: ${esc(R.src)}. Mit dem kleinen Knopf rechts markierst du, was du schon kennst: 🔁 nochmal schauen, ⏭ überspringen.</p>` + R.strands.map(s => `<h3 class="sq">${esc(s.name)} <small>${s.items.filter(t => done[t]).length}/${s.items.length}</small></h3><ol class="rl">${s.items.map(t => { const sv = seenOf(R, t); return `<li class="${done[t] ? "done" : ""}${sv === "skip" && !done[t] ? " skip" : ""}${t === next ? " nx" : ""}" data-rd="${esc(R.id)}" data-t="${esc(t)}" role="button" tabindex="0"><span class="c">${done[t] ? "✓" : ""}</span><span class="rt">${esc(t)}</span><button type="button" class="rs" data-rs="${esc(R.id)}" data-t="${esc(t)}" title="Schon gesehen?" aria-label="Gesehen-Status ändern">${SEEN[sv][0] ? SEEN[sv][0] + " " + SEEN[sv][1] : "👁"}</button></li>`; }).join("")}</ol>`).join("") + `</div>`;
 }
+function reiheAb(R, t){
+  const st = D.reihen[R.id] ||= {done: {}}; st.done ||= {}; if (st.done[t]) return;
+  st.done[t] = todayIso; ensureAct(R.act); D.log.push({id: uid(), d: todayIso, a: R.act, n: 1, note: t});
+  const act = D.actions.find(a => a.name === R.act); save((R.cats && R.cats.includes("buch") ? "Gelesen: " : "Geschaut: ") + t, act ? act.xp : 0);
+}
+// Nächster offener Titel einer Reihe (gleiche Regel wie in der Reihen-Ansicht)
+function reiheNext(R){
+  const done = (D.reihen[R.id] || {}).done || {}, ok = t => seenOf(R, t) !== "skip" && !done[t], main = R.strands.find(s => s.main) || R.strands[0];
+  return (R.seq ? R.strands.flatMap(s => s.items) : main.items).find(ok);
+}
 $("#reihen").addEventListener("click", e => {
+  const w = e.target.closest("[data-wstar]"); if (w) { e.stopPropagation(); wStar(w.dataset.wstar); return; }
   const r = e.target.closest("[data-rs]");
   if (r) {
     e.stopPropagation();
@@ -2051,8 +2074,7 @@ $("#reihen").addEventListener("click", e => {
     const R = REIHEN.find(x => x.id === d.dataset.rd), t = d.dataset.t;
     const st = D.reihen[R.id] ||= {done: {}}; st.done ||= {};
     if (st.done[t]) { if (!confirm(`„${t}“ wieder als ungeschaut markieren?`)) return; delete st.done[t]; const i = D.log.findIndex(l => l.a === R.act && l.note === t); if (i >= 0) D.log.splice(i, 1); save("Zurückgesetzt"); return; }
-    st.done[t] = todayIso; ensureAct(R.act); D.log.push({id: uid(), d: todayIso, a: R.act, n: 1, note: t});
-    const act = D.actions.find(a => a.name === R.act); save((R.cats && R.cats.includes("buch") ? "Gelesen: " : "Geschaut: ") + t, act ? act.xp : 0); return;
+    reiheAb(R, t); return;
   }
   const h = e.target.closest("[data-ro]"); if (h) { reiheOpen = reiheOpen === h.dataset.ro ? null : h.dataset.ro; renderReihen(); }
 });
@@ -2760,7 +2782,7 @@ $("#chrBox").addEventListener("click", e => {
 // ---------- Bibliothek ----------
 const LIBCAT = {anime: ["Anime", "🍥", "Folge"], manga: ["Manga", "📕", "Kapitel"], serie: ["Serien", "📺", "Folge"], film: ["Filme", "🎬", ""], buch: ["Bücher", "📖", "Sitzung"], parfum: ["Parfums", "🧪", ""], spiel: ["Spiele", "🎲", "Partie"]};
 const LIBST = {plan: "Möchte", dabei: "Dabei", fertig: "Fertig", pause: "Pausiert", ab: "Abgebrochen"};
-let libCat = "anime", libSt = "", libQ = "", libSort = "titel", libOpen = null;
+let libCat = "watch", libSt = "", libQ = "", libSort = "titel", libOpen = null;
 const libKey = (c, t) => c + "|" + String(t).trim().toLowerCase();
 function libAct(it){
   if (it.cat === "anime") return "Anime-Folge geschaut";
@@ -2788,8 +2810,10 @@ function renderLib(){
   const ae = document.activeElement;
   if (ae && $("#libList").contains(ae) && ae.matches("input,select")) return; // nicht neu zeichnen, während du tippst
   const all = D.lib, cnt = c => all.filter(x => x.cat === c).length;
-  $("#libTabs").innerHTML = Object.entries(LIBCAT).map(([k, [n, ic]]) => `<button type="button" class="lt${k === libCat ? " on" : ""}" data-lc="${k}">${ic} ${n} <small>${cnt(k)}</small></button>`).join("");
+  const W = libCat === "watch"; ["libSt", "libAdd", "libAsk"].forEach(i => { $("#" + i).hidden = W; });
+  $("#libTabs").innerHTML = `<button type="button" class="lt${W ? " on" : ""}" data-lc="watch">🎯 Watchliste <small>${D.watch.now.length + D.watch.next.length}</small></button>` + Object.entries(LIBCAT).map(([k, [n, ic]]) => `<button type="button" class="lt${k === libCat ? " on" : ""}" data-lc="${k}">${ic} ${n} <small>${cnt(k)}</small></button>`).join("");
   $("#libSt").innerHTML = [["", "Alle"], ...Object.entries(LIBST), ["rank", "Rangliste"]].map(([k, n]) => `<button type="button" class="ls${k === libSt ? " on" : ""}" data-ls="${k}">${n}</button>`).join("");
+  renderWatch(); if (W) { $("#libList").innerHTML = ""; renderReihen(); renderKino(); $("#libInfo").textContent = `${all.length} Einträge · Watchliste: ${D.watch.now.length} jetzt dran, ${D.watch.next.length} als Nächstes`; return; }
   let L = all.filter(x => x.cat === libCat);
   if (libSt === "rank") L = L.filter(x => x.rating > 0).sort((a, b) => b.rating - a.rating || a.title.localeCompare(b.title));
   else { if (libSt) L = L.filter(x => x.status === libSt); L.sort((a, b) => (a.status === "dabei" ? -1 : 0) - (b.status === "dabei" ? -1 : 0) || (libSort === "note" ? b.rating - a.rating : a.title.localeCompare(b.title))); }
@@ -2798,7 +2822,7 @@ function renderLib(){
   $("#libList").innerHTML = L.slice(0, 150).map((x, i) => {
     const open = libOpen === x.id;
     return `<li class="li${open ? " open" : ""}" data-id="${esc(x.id)}">
-      <div class="lr"><span class="lrk">${libSt === "rank" ? (i + 1) + "." : ""}</span><div class="lt2"><b>${esc(x.title)}</b><small>${esc(LIBST[x.status] || "")}${x.mood ? " · " + esc(x.mood) : ""}${x.where ? " · " + esc(x.where) : ""}${x.rating ? ` · <span class="gold">★ ${x.rating}</span>` : ""}</small></div>
+      <div class="lr"><span class="lrk">${libSt === "rank" ? (i + 1) + "." : ""}${x.cat === "parfum" ? "" : wBtn(x.id, x.title)}</span><div class="lt2"><b>${esc(x.title)}</b><small>${esc(LIBST[x.status] || "")}${x.mood ? " · " + esc(x.mood) : ""}${x.where ? " · " + esc(x.where) : ""}${x.rating ? ` · <span class="gold">★ ${x.rating}</span>` : ""}</small></div>
       ${unit ? `<span class="lp">${hasSE(x) ? `S${x.season || 1}${x.seasons ? `<small>/${x.seasons}</small>` : ""} E${x.ep || 0}${seTotal(x) ? `<small> · ${Math.round(seIndex(x) / seTotal(x) * 100)}%</small>` : ""}` : `${x.prog || 0}${x.total ? "/" + x.total : ""}`}</span><button type="button" class="btn sm" data-plus="1" title="+1 ${unit}">+1</button>` : `<span></span><span></span>`}</div>
       ${open ? `<div class="led">
         <label>Status <select class="in" data-f="status">${Object.entries(LIBST).map(([k, n]) => `<option value="${k}"${x.status === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>
@@ -2815,6 +2839,76 @@ function renderLib(){
   renderReihen(); renderKino();
   $("#libInfo").textContent = `${all.length} Einträge · ${LIBCAT[libCat][0]}: ${dabei} dabei, ${done} fertig`;
 }
+// ---------- Watchliste: Jetzt dran (höchstens 3), Im Kino (automatisch), Als Nächstes (höchstens 7, eigene Reihenfolge) ----------
+// D.watch = {now: [{id, t}], next: [...]}. id = Titel in der Bibliothek oder "r:<Reihe>" (zeigt immer den nächsten offenen Titel der Reihe).
+const W_NOW = 3, W_NEXT = 7, W_MIN = {anime: 25, serie: 50, film: 120, manga: 20, buch: 30, spiel: 90};
+let wTipp = null;
+const wHas = id => D.watch.now.some(x => x.id === id) || D.watch.next.some(x => x.id === id);
+const wBtn = (id, t) => { const on = wHas(id); return `<button type="button" class="wst${on ? " on" : ""}" data-wstar="${esc(id)}" aria-pressed="${on}" aria-label="${esc(t)}: ${on ? "von der Watchliste nehmen" : "auf die Watchliste"}">${on ? "★" : "☆"}</button>`; };
+function wInfo(w){
+  if (w.id.startsWith("r:")) {
+    const R = REIHEN.find(x => x.id === w.id.slice(2)), t = R && reiheNext(R); if (!R || !t) return null;
+    return {w, R, title: t, sub: `${R.icon} ${R.name}, nächster Titel der Reihe`, min: /Staffel|\(S\d/.test(t) ? 50 : (R.cats || []).includes("buch") ? 30 : 120, buch: (R.cats || []).includes("buch")};
+  }
+  const it = D.lib.find(x => x.id === w.id); if (!it || it.status === "ab" || (it.status === "fertig" && it.rating)) return null;
+  const [n, ic] = LIBCAT[it.cat] || ["", ""], st = hasSE(it) ? `S${it.season || 1} E${it.ep || 0}` : it.prog ? `${it.prog}${it.total ? "/" + it.total : ""}` : "";
+  return {w, it, title: it.title, sub: [`${ic} ${n}`, st, it.where].filter(Boolean).join(" · "), min: W_MIN[it.cat] || 60, rate: it.status === "fertig"};
+}
+// Fertig bewertete und entfernte Titel verlassen die Liste, der nächste rückt nach. Läuft vor jedem Speichern.
+function wTidy(){
+  const seen = new Set(), ok = x => x && x.id && !seen.has(x.id) && seen.add(x.id) && wInfo(x), w = D.watch, n0 = w.now.length, now = w.now.filter(ok), next = w.next.filter(ok);
+  let weg = n0 - now.length; while (weg-- > 0 && now.length < W_NOW && next.length) now.push(next.shift());
+  while (now.length > W_NOW) next.unshift(now.pop());
+  if (now.length !== w.now.length || next.length !== w.next.length || now.some((x, i) => x !== w.now[i])) D.watch = {now, next};
+}
+function wStar(id){
+  const snap = JSON.stringify(D), w = D.watch, R = id.startsWith("r:") && REIHEN.find(x => x.id === id.slice(2)), it = !R && D.lib.find(x => x.id === id), t = R ? R.name : it && it.title; if (!t) return;
+  if (wHas(id)) { w.now = w.now.filter(x => x.id !== id); w.next = w.next.filter(x => x.id !== id); save(null); offerUndo(`Von der Watchliste genommen: ${t}`, snap); return; }
+  if (R ? !reiheNext(R) : it.status === "fertig" || it.status === "ab") { toast(R ? "Diese Reihe ist schon geschafft." : `„${t}“ ist ${LIBST[it.status].toLowerCase()}. Für einen zweiten Durchgang erst den Status ändern.`); return; }
+  const jetzt = it && it.status === "dabei" && w.now.length < W_NOW;
+  if (!jetzt && w.next.length >= W_NEXT) { toast(`„Als Nächstes“ ist voll (${W_NEXT}). Nimm erst einen Titel herunter.`); return; }
+  (jetzt ? w.now : w.next).push({id, t}); save(null); offerUndo(`${jetzt ? "Jetzt dran" : "Als Nächstes"}: ${t}`, snap);
+}
+// Vorschlag für heute: erst Angefangenes, dann Kino-unabhängig die eigene Reihenfolge. Passt die Zeit nicht, wird das gesagt.
+function wPick(min){
+  const L = [...D.watch.now, ...D.watch.next].map(wInfo).filter(x => x && !x.rate && x.min <= min); if (!L.length) return {min, leer: true};
+  const i = wTipp && wTipp.min === min && !wTipp.leer ? (L.findIndex(x => x.w.id === wTipp.id) + 1) % L.length : 0; return {min, id: L[i].w.id, mehr: L.length > 1};
+}
+function renderWatch(){
+  const el = $("#libWatch"); if (libCat !== "watch") { el.innerHTML = ""; return; }
+  const zeile = (x, i, now, n) => { const id = esc(x.w.id), it = x.it, unit = it && LIBCAT[it.cat][2];
+    const tun = x.rate ? `<label class="wrate">Wie war’s? <select class="in" data-wrate="${id}"><option value="0">Bewerten</option>${[10,9,8,7,6,5,4,3,2,1].map(r => `<option value="${r}">★ ${r}</option>`).join("")}</select></label>`
+      : now ? unit ? `<button type="button" class="btn sm main" data-wplus="${id}">+1 ${unit}</button>` : `<button type="button" class="btn sm main" data-wdone="${id}">${x.buch ? "Gelesen" : "Gesehen"} ✓</button>`
+      : `<button type="button" class="btn sm" data-wnow="${id}"${n ? " disabled" : ""} aria-label="Jetzt dran">▶<span> Jetzt dran</span></button><button type="button" class="x" data-wup="${id}"${i ? "" : " disabled"} aria-label="Weiter nach vorn">▲</button>`;
+    return `<div class="wz${now ? " jetzt" : ""}" data-w="${id}"><span class="wt"><b>${now ? "" : `<i>${i + 1}</i>`}${esc(x.title)}</b><small>${esc(x.sub)}</small></span><span class="wa">${tun}<button type="button" class="x" data-wstar="${id}" aria-label="Von der Watchliste nehmen">✕</button></span></div>`; };
+  if (libQ) {
+    const T = D.lib.filter(x => x.cat !== "parfum" && x.title.toLowerCase().includes(libQ)).slice(0, 20);
+    el.innerHTML = `<div class="wl"><div class="kh">Suche in allen Listen</div>${T.map(x => `<div class="wz"><span class="wt"><b>${esc(x.title)}</b><small>${LIBCAT[x.cat][1]} ${LIBCAT[x.cat][0]} · ${LIBST[x.status] || ""}</small></span>${wBtn(x.id, x.title)}</div>`).join("") || `<p class="pnote">Nichts gefunden. Neue Titel legst du im passenden Reiter an.</p>`}</div>`; return;
+  }
+  const A = D.watch.now.map(wInfo).filter(Boolean), B = D.watch.next.map(wInfo).filter(Boolean), K = kinoList(), tp = wTipp && !wTipp.leer && [...A, ...B].find(x => x.w.id === wTipp.id), rs = REIHEN.filter(R => !wHas("r:" + R.id) && reiheNext(R));
+  el.innerHTML = `<div class="wl wtip"><div class="kh">Was schaue ich heute?</div><div class="wmin">${[[30, "30 Min"], [60, "1 Std."], [150, "Filmabend"]].map(([m, n]) => `<button type="button" class="ls${wTipp && wTipp.min === m ? " on" : ""}" data-wmin="${m}">${n}</button>`).join("")}</div>${tp ? `<div class="wtp"><b>${esc(tp.title)}</b><small>${esc(tp.sub)} · etwa ${tp.min} Min</small>${wTipp.mehr ? `<button type="button" class="btn sm" data-wmin="${wTipp.min}">Anderer Vorschlag</button>` : ""}</div>` : wTipp ? `<p class="pnote">Für diese Zeit steht nichts Passendes auf deiner Watchliste.</p>` : ""}</div>
+    <div class="wl"><div class="kh">Jetzt dran <small>${A.length} von ${W_NOW}</small></div>${A.map((x, i) => zeile(x, i, true)).join("") || `<p class="pnote">Noch leer. Tippe unten auf ▶ oder bei einem Titel auf ☆.</p>`}</div>
+    ${K.length ? `<div class="wl"><div class="kh">Im Kino <small>kommt von selbst aus deiner Kinoliste</small></div>${K.map(x => { const d = dDiff(x.kino, todayIso); return `<div class="wz"><span class="wt"><b>${esc(x.title)}</b><small class="${d <= 0 ? "lauf" : d <= 7 ? "bald" : ""}">${kinoTxt(x)}</small></span>${d <= 0 ? `<span class="wa"><button type="button" class="btn sm" data-kseen="${esc(x.id)}">Im Kino gesehen</button></span>` : ""}</div>`; }).join("")}</div>` : ""}
+    <div class="wl"><div class="kh">Als Nächstes <small>${B.length} von ${W_NEXT}, deine Reihenfolge</small></div>${B.map((x, i) => zeile(x, i, false, A.length >= W_NOW)).join("") || `<p class="pnote">Noch leer. Suche oben nach einem Titel oder tippe in den Listen auf ☆.</p>`}
+      ${rs.length ? `<div class="wrs"><small>Eine Reihe reiht ihren nächsten Titel von selbst ein:</small>${rs.map(R => `<button type="button" class="ls" data-wstar="r:${R.id}">＋ ${R.icon} ${esc(R.name)}</button>`).join("")}</div>` : ""}</div>`;
+}
+$("#libWatch").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return; const ds = b.dataset, w = D.watch, snap = JSON.stringify(D);
+  if (ds.wstar) { wStar(ds.wstar); return; }
+  if (ds.wmin) { wTipp = wPick(+ds.wmin); renderWatch(); return; }
+  if (ds.kseen) { kinoSeen(ds.kseen); return; }
+  if (ds.wnow) { const x = w.next.find(y => y.id === ds.wnow); if (!x || w.now.length >= W_NOW) return; w.next = w.next.filter(y => y !== x); w.now.push(x); save(null); offerUndo(`Jetzt dran: ${wInfo(x).title}`, snap); return; }
+  if (ds.wup) { const i = w.next.findIndex(y => y.id === ds.wup); if (i > 0) { [w.next[i - 1], w.next[i]] = [w.next[i], w.next[i - 1]]; save(null); } return; }
+  const x = w.now.find(y => y.id === (ds.wplus || ds.wdone)), f = x && wInfo(x); if (!f) return;
+  if (ds.wplus) { watchEps(f.it, 1); return; }
+  if (f.R) { reiheAb(f.R, f.title); return; }
+  f.it.status = "fertig"; const a = libAct(f.it); if (a) { ensureAct(a); D.log.push({id: uid(), d: todayIso, a, n: 1, note: f.it.title}); }
+  save(null, a ? (D.actions.find(y => y.name === a) || {}).xp || 0 : 0); offerUndo(`${f.it.title}: gesehen! Vergib eine Bewertung, dann rückt der nächste Titel nach.`, snap);
+});
+$("#libWatch").addEventListener("change", e => {
+  const id = e.target.dataset.wrate, it = id && D.lib.find(x => x.id === id), v = +e.target.value; if (!it || !v) return; e.target.blur();
+  const snap = JSON.stringify(D); it.rating = v; const auf = D.watch.next[0], f = auf && wInfo(auf); save(null); offerUndo(`★ ${v} für ${it.title}${f && wHas(auf.id) && D.watch.now.some(x => x.id === auf.id) ? `. Jetzt dran: ${f.title}` : ""}`, snap);
+});
 // ---------- Kino: Filme mit Kinostart (Feld kino), Leiste im Tab Filme, Hinweis 1x am Tag ----------
 const kinoList = () => D.lib.filter(x => x.cat === "film" && x.kino && x.status !== "fertig" && x.status !== "ab" && x.kino >= addDays(todayIso, -KINO_RUN)).sort((a, b) => a.kino.localeCompare(b.kino));
 const KINO_RUN = 42; // so lange läuft ein Film in Basel meist im Kino, danach gilt er als verpasst
@@ -2910,19 +3004,23 @@ $("#libKino").addEventListener("click", e => {
   }
   const b = e.target.closest("[data-kseen]");
   if (!b) { const r = e.target.closest(".kr"); if (r) { libOpen = r.dataset.id; libSt = ""; renderLib(); const li = document.querySelector(`#libList .li[data-id="${r.dataset.id}"]`); if (li) li.scrollIntoView({block: "center", behavior: "smooth"}); } return; }
-  const it = D.lib.find(x => x.id === b.dataset.kseen); if (!it) return;
+  kinoSeen(b.dataset.kseen);
+});
+function kinoSeen(id){
+  const it = D.lib.find(x => x.id === id); if (!it) return;
   const snap = JSON.stringify(D), a = ensureAct("Im Kino gewesen");
   it.status = "fertig"; it.seenKino = todayIso; libOpen = it.id;
   D.log.push({id: uid(), d: todayIso, a, n: 1, note: it.title});
   const m = libAct(it); if (m && m !== a) { ensureAct(m); D.log.push({id: uid(), d: todayIso, a: m, n: 1, note: it.title + " (Kino)"}); }
   const xp = (D.actions.find(x => x.name === a) || {}).xp + (m ? (D.actions.find(x => x.name === m) || {}).xp || 0 : 0);
   save(null, xp); offerUndo(`${it.title}: gesehen! Vergib unten eine Bewertung.`, snap);
-});
+}
 $("#libTabs").addEventListener("click", e => { const b = e.target.closest("[data-lc]"); if (b) { libCat = b.dataset.lc; libOpen = null; renderLib(); } });
 $("#libSt").addEventListener("click", e => { const b = e.target.closest("[data-ls]"); if (b) { libSt = b.dataset.ls; renderLib(); } });
 $("#libQ").addEventListener("input", e => { libQ = e.target.value.trim().toLowerCase(); renderLib(); });
 $("#libList").addEventListener("click", e => {
   const it = libItem(e.target); if (!it) return;
+  if (e.target.closest("[data-wstar]")) { wStar(it.id); return; }
   if (e.target.dataset.plus) { watchEps(it, 1); return; }
   if (e.target.dataset.research) {
     const v = prompt("Suchtitel (am besten der englische Originaltitel):", it.metaQ || it.title); if (v === null || !v.trim()) return;
@@ -3094,7 +3192,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "86";
+const VERSION = "87";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
