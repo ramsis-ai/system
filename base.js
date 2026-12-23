@@ -1,5 +1,5 @@
 // Basis (isometrisches Dorf). Übernommen aus dem Artefakt „System Statusfenster“ (Basis v3).
-import { ZEIT, KOMMT, zeitVon, zielStufe, bild, bildUrl, FEUER } from "./dorf.js?v=85";
+import { ZEIT, KOMMT, zeitVon, zielStufe, bild, bildUrl, FEUER } from "./dorf.js?v=86";
 let ctx = null;
 let state, find, num, blocks, season, esc, $, deko = [], bskin = "", coc = null, kino = null, pet = "";
 const use = c => { ctx = c; ({state, find, num, blocks, season, esc, $} = c); deko = c.deko || []; bskin = c.bskin || ""; coc = c.coc || null; kino = c.kino || null; pet = c.pet || ""; };
@@ -111,6 +111,7 @@ function dome(x,y,rx,c,trim){ return `<path d="M${x-rx},${y} A${rx},${rx*0.95} 0
 function columns(x,y,a,b,h,n,c){ const R = fR(x,y,a,b+6); let s = ""; for (let k = 0; k < n; k++){ const u = 0.1 + k*(0.8/(n-1)); s += quad(R,u,0,u+0.045,h*0.82,c) + quad(R,u-0.015,h*0.82,u+0.06,h*0.88,c); } return s; }
 function banner(x,y,c,t){ return line([x,y],[x,y-34],"#d8e4f0",2.5) + `<path class="wave" d="M${x},${y-32} l16,4 l0,22 l-8,-5 l-8,5 Z" fill="${c}"/>` + (t ? `<circle cx="${x+8}" cy="${y-20}" r="3" fill="${t}"/>` : ""); }
 function torch(x,y){ return line([x,y],[x,y-18],"#4a2e1a",3) + `<ellipse class="flick" cx="${x}" cy="${y-22}" rx="4" ry="7" fill="#ffb347"/><circle cx="${x}" cy="${y-21}" r="2" fill="#fff1c2"/>`; }
+const rauch = (x, y) => [0,2.2].map(d => `<circle class="smoke fein" style="animation-delay:${d}s" cx="${x}" cy="${y}" r="8" fill="url(#dunst)"/>`).join("");
 function smoke(x,y){ return [0,1.3,2.6].map(d => `<circle class="smoke" style="animation-delay:${d}s" cx="${x}" cy="${y}" r="6" fill="#c8d6e8"/>`).join(""); }
 function flag(x,y,c){ return line([x,y],[x,y-38],"#d8e4f0",2.5) + `<path class="wave" d="M${x},${y-38} l24,6 l-24,8 Z" fill="${c}"/>`; }
 
@@ -325,7 +326,7 @@ export function renderBase(c){
       (b.coc && coc.hot ? `<ellipse class="gl2" cx="${x}" cy="${y-10}" rx="110" ry="62" fill="#ff5a3c33" pointer-events="none"/>` : "") + `<ellipse class="gl" cx="${x}" cy="${y}" rx="96" ry="48" fill="#fff6c822" stroke="#ffe08a" stroke-width="3" pointer-events="none"/>` +
       `<g class="bd${skin ? " obsidian" : ""}" style="transform-origin:${x}px ${y+20}px">${b.lock ? bild(a, "bauplatz", 1, x, y) : bild(a, b.id, zeigt, x, y)}</g>${treffer(x, y, hoch)}</g>`;
     if (b.lock) g += builder(x-30, y+18);
-    else (L[b.id + "_" + zeigt] || []).forEach(([dx, dy, s], k) => { const f = b.coc ? .92 : 1, X = (x+dx*f).toFixed(1), Y = (y+dy*f-6*s).toFixed(1); glut += `<circle class="flick" style="animation-delay:${(k*.13%.35).toFixed(2)}s" cx="${X}" cy="${Y}" r="${((dunkel ? 74 : 24)*s).toFixed(0)}" fill="url(#lamp)"/>`; if (k === 0 && /^(oper|radio|kino|halle|festung)$/.test(b.id)) glut += smoke(+X, +Y - 14); });
+    else (L[b.id + "_" + zeigt] || []).forEach(([dx, dy, s], k) => { const f = b.coc ? .92 : 1, X = (x+dx*f).toFixed(1), Y = (y+dy*f-6*s).toFixed(1); glut += `<circle class="flick" style="animation-delay:${(k*.13%.35).toFixed(2)}s" cx="${X}" cy="${Y}" r="${((dunkel ? 42 : 18)*s).toFixed(0)}" fill="url(#${dunkel ? "schein" : "lamp"})"/>`; if (k === 0 && /^(oper|radio|kino|halle|festung)$/.test(b.id)) glut += rauch(+X, +Y - 14); });
     if (b.coc) lbl += tags(x, y, "Kriegsfestung", [[coc.free ? "⚒ " + coc.free : "", "#2f8f5a"], [coc.atk ? "⚔ " + Math.min(99, coc.atk) : "", "#e84a3c"]], "cocb");
     else if (b.kino) lbl += tags(x, y - 14, "Kino", kino ? [[kino.neu ? "🎬 " + kino.neu : "", "#d4a017"], [kino.lauft ? "▶ " + kino.lauft : "", "#2f8f5a"]] : [], "kinob");
     else lbl += plate(x, y + 40, b.name, b.lvl, b.lock, selB === b.id);
@@ -333,7 +334,9 @@ export function renderBase(c){
     else if (jump) bub += `<g data-bau="zeit:${a}:${a+1}" style="cursor:pointer">${bauBlase(x, y - hoch - 14, "Neues Zeitalter")}</g>`;
     else if (!b.lock && !b.coc && !b.kino && b.raw > b.lvl) bub += bubble(x, y - hoch - 6, "cap");
   });
-  const wolke = `<g class="cloud"><ellipse cx="0" cy="430" rx="170" ry="60" fill="#00000018"/><g opacity=".85"><ellipse cx="0" cy="120" rx="90" ry="30" fill="#fff"/><ellipse cx="-50" cy="128" rx="55" ry="22" fill="#fff"/><ellipse cx="40" cy="104" rx="55" ry="30" fill="#fff"/><ellipse cx="0" cy="134" rx="100" ry="14" fill="#dfe9f5"/></g></g>`;
+  const ball = (x, y, rx, ry) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#wk)"/>`;
+  const wolkeN = (k, y, o) => `<g class="cloud ${k}"><ellipse cx="0" cy="${y + 310}" rx="180" ry="62" fill="url(#wks)"/><g class="wkk" opacity="${o}">${ball(-62, y + 10, 78, 34)}${ball(64, y + 8, 84, 34)}${ball(-18, y - 10, 70, 44)}${ball(34, y - 16, 62, 42)}${ball(0, y + 16, 124, 26)}</g></g>`;
+  const wolke = wolkeN("", 110, 1) + wolkeN("c2", 40, .8);
   const vogel = `<g class="birds"><path d="M0,0 q6,-6 12,0 q6,-6 12,0" fill="none" stroke="#1d2a3a" stroke-width="2"/><path d="M22,14 q5,-5 10,0 q5,-5 10,0" fill="none" stroke="#1d2a3a" stroke-width="2"/></g>`;
   const tint = {night:["#0a1a4f",.5], dusk:["#ff7a3c",.16], dawn:["#ffb36b",.12], day:["#000",0]}[phase]; let oben = "";
   if (tint[1]) oben += `<rect x="0" y="0" width="1200" height="860" fill="${tint[0]}" opacity="${tint[1]}" pointer-events="none"/>`;
@@ -342,6 +345,7 @@ export function renderBase(c){
   // Nur neu zeichnen, wenn sich etwas geändert hat (sonst flackern Bilder und Bewegungen); Gelände bleibt stehen
   const svg = $("#village"), flaeche = n => `<image href="${bildUrl(a, n)}" x="0" y="0" width="1200" height="860" preserveAspectRatio="none" pointer-events="none"/>`;
   if (svg.dataset.zeit !== Z.id || !svg.querySelector("#v3a")) { svg.dataset.zeit = Z.id; letztes = ""; svg.innerHTML = VDEFS + `<g>${flaeche("gelaende")}</g><g id="v3a"></g><g>${flaeche("vorn")}</g><g id="v3b"></g><g>${vogel}${wolke}</g><g id="v3c"></g>`; }
+  svg.dataset.phase = phase;
   const neuS = g + "§" + oben + glut + "§" + bub + lbl; if (neuS === letztes) return; letztes = neuS;
   svg.querySelector("#v3a").innerHTML = g; svg.querySelector("#v3b").innerHTML = oben + `<g pointer-events="none">${glut}</g>`; svg.querySelector("#v3c").innerHTML = bub + lbl;
 }
@@ -450,7 +454,7 @@ function renderAlt(){
   $("#baseInfo").textContent = `Epoche: ${MAT[t].n}` + (nextT ? ` · ${nextT.n} ab Rathaus ${nextT.from}` : "") + ` · ${bs.filter(b => b.lock).length} Bauplätze · ${{night:"Nacht",dusk:"Abend",dawn:"Morgen",day:"Tag"}[phase]}`;
   $("#bcards").innerHTML = bs.map(b => `<div class="bc${b.lock?" lock":""}${selB===b.id?" sel":""}" data-id="${b.id}" id="bc-${b.id}"><div class="t"><b>${esc(b.name)}</b><span class="s">${b.lock ? "Bauplatz" : "Stufe " + b.lvl}</span></div><div class="a">${esc(b.area)}${b.lock ? "" : " · " + MAT[tierOf(b.lvl)].n}</div>${b.lock ? "" : `<div class="bar"><i style="width:${Math.max(3,Math.min(100,b.pct))}%"></i></div>`}<div class="h">${esc(b.lock ? b.lock : "Ausbau durch: " + b.how + (b.next ? " · " + b.next : "") + (b.raw > b.lvl ? " · gedeckelt durchs Rathaus" : ""))}</div></div>`).join("");
 }
-const VDEFS = `<defs>
+const VDEFS = `<defs><radialGradient id="schein"><stop offset="0" stop-color="#ffb347" stop-opacity=".55"/><stop offset=".45" stop-color="#ff9a2e" stop-opacity=".14"/><stop offset="1" stop-color="#ff8a1e" stop-opacity="0"/></radialGradient><radialGradient id="dunst"><stop offset="0" stop-color="#dfe6ee" stop-opacity=".5"/><stop offset="1" stop-color="#dfe6ee" stop-opacity="0"/></radialGradient><radialGradient id="wk"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".55" stop-color="#fff" stop-opacity=".62"/><stop offset="1" stop-color="#f2f7ff" stop-opacity="0"/></radialGradient><radialGradient id="wks"><stop offset="0" stop-color="#000" stop-opacity=".2"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
 <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fb4e8"/><stop offset=".5" stop-color="#2f86c8"/><stop offset="1" stop-color="#1a5f9e"/></linearGradient>
 <radialGradient id="grass" cx="45%" cy="35%" r="75%"><stop offset="0" stop-color="#8fd25a"/><stop offset=".6" stop-color="#6cbb44"/><stop offset="1" stop-color="#4f9a34"/></radialGradient>
 <linearGradient id="cliffL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a6440"/><stop offset=".35" stop-color="#6e4c2e"/><stop offset="1" stop-color="#4a3220"/></linearGradient>

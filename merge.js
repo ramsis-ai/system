@@ -92,7 +92,7 @@ export function dedupe(D){
 const de = iso => { const m = String(iso || "").match(/^(\d{4})-(\d\d)-(\d\d)/); return m ? `${m[3]}.${m[2]}.` : ""; };
 const has = v => v !== undefined && v !== null && v !== "" && v !== false && v !== 0 && !(Array.isArray(v) && !v.length) && !(isObj(v) && !Object.keys(v).length);
 const ONCE = new Set(["Tagesplanung gemacht", "Tagesabschluss gemacht", "Schlafziel erreicht", "Schrittziel erreicht", "Pünktlich aufgestanden", "Pünktlich ins Bett"]);
-const SKIP = new Set(["v", "rev", "wid", "wids", "sync", "body", "cal", "ui", "dq", "kinoNew", "lootV", "libUndo", "profile", "log", "tasks", "coc", "lib", "settings", "loot", "chestList"]);
+const SKIP = new Set(["v", "rev", "wid", "wids", "weg", "sync", "body", "cal", "ui", "dq", "kinoNew", "lootV", "libUndo", "profile", "log", "tasks", "coc", "lib", "settings", "loot", "chestList"]);
 const GRP = {spend: "Ausgaben", jokers: "Joker", chests: "Truhen", boxes: "Lootboxen", buys: "Shop-Käufe", inv: "Inventar", woop: "Sessions", recov: "Recovery-Quests", srbaiLog: "Automatik-Check", yg: "Jahresziele", sleep: "Schlaf", wish: "Wunschliste", plans: "Tagesplan", reihen: "Reihen", relics: "Relikte", ibosses: "Bosse", actions: "Aktionen", evClaim: "Events", evDyn: "Events", wq: "Zusatzquest", equip: "Ausrüstung"};
 const nameOf = x => isObj(x) ? [de(x.d), x.t && !/^\d\d:\d\d$/.test(x.t) ? x.t : "", x.what || x.name || x.title || x.w || x.n || x.h || "", x.amt ? x.amt + " €" : "", !x.d && !x.t && !x.what && !x.name && !x.title && !x.w ? x.id || "" : ""].filter(v => v !== "").join(" · ") : /^\d{4}-\d\d-\d\d$/.test(x) ? de(x) : String(x);
 
@@ -103,8 +103,14 @@ const descOf = (k, b) => {
   const K = Object.keys(b); return `${n} (${K.slice(0, 4).map(x => de(x) || x).join(", ")}${K.length > 4 ? ` und ${K.length - 4} weitere` : ""})`;
 };
 
+// Protokoll des Entfernten: Was stand im Stand vor dem Speichern und jetzt nicht mehr? Steht als weg: [{at, dev, g, t}] im Datenstand.
+export function removed(before, after, at, dev){
+  try { return compareCopy({...after, weg: []}, before).filter(x => x.on).slice(0, 60).map(x => ({at, dev, g: x.g, t: x.t.slice(0, 160)})); } catch (e) { return []; }
+}
+// weg: laut Protokoll auf einem Gerät entfernt, erledigt oder ersetzt. Zählt dann nicht als fehlend.
 export function compareCopy(cur, bak, now = Date.now()){
-  const out = [], add = (g, t, on, fn) => out.push({g, t, on, fn});
+  const gone = new Map((cur.weg || []).map(w => [w.g + "|" + w.t, w]));
+  const out = [], add = (g, t, on, fn) => { const w = on && gone.get(g + "|" + t.slice(0, 160)); out.push(w ? {g, t, on: false, fn, weg: w} : {g, t, on, fn}); };
   // Log: gleiche id oder gleicher Inhalt gilt als vorhanden
   const cid = new Set(cur.log.map(l => l.id)), bid = new Set(bak.log.map(l => l.id)), pool = new Map();
   const ck = l => [l.d, l.a, l.n ?? 1, l.note || ""].join("|");

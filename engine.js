@@ -149,7 +149,7 @@ export function normalize(D) {
     woop: D.woop || [],
     yg: D.yg || {},
     rev: D.rev || 0,
-    wid: D.wid || "", wids: D.wids || [],
+    wid: D.wid || "", wids: D.wids || [], weg: Array.isArray(D.weg) ? D.weg : [],
     ui: { col: {}, order: [], ...(D.ui || {}) },
     coc: { accts: [], done: {}, events: [], warAnchor: "", warAt: 0, cwlAt: 0, cwlTo: 8, gamesFrom: 22, gamesTo: 28, ...(D.coc || {}) },
     cal: { ev: [], at: "", stale: 0, ...(D.cal || {}) },

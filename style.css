@@ -900,3 +900,11 @@ html.bauoffen{overflow:hidden}
 #taskList li.od{background:#2a0b10;border-color:#a8323f;box-shadow:inset 4px 0 0 #ff5470}
 #taskList li.tgk{display:block;background:none;border:0;box-shadow:none;padding:8px 2px 0;font:700 16px Rajdhani,sans-serif;color:var(--dim)}
 #taskList li.tgk.g0{color:#ffd23f}#taskList li.tgk.g1{color:#ff7d90}
+
+/* Rauch und Wolken im 3D-Dorf: dezent, nachts gedimmt (v86) */
+#village .smoke.fein{animation:rauch 5s linear infinite}
+@keyframes rauch{0%{transform:translate(0,0) scale(.4);opacity:0}25%{opacity:.38}100%{transform:translate(10px,-40px) scale(1.7);opacity:0}}
+#village[data-phase=night] .smoke.fein{animation-name:rauchN}
+@keyframes rauchN{0%{transform:translate(0,0) scale(.4);opacity:0}25%{opacity:.16}100%{transform:translate(10px,-40px) scale(1.7);opacity:0}}
+#village[data-phase=night] .cloud{opacity:.2}#village[data-phase=dusk] .cloud,#village[data-phase=dawn] .cloud{opacity:.7}
+.cpi small{display:block;opacity:.75}

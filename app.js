@@ -2,16 +2,16 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=85";
-import { renderBase, initBase } from "./base.js?v=85";
-import { PETS, petSvg, mountSvg } from "./tiere.js?v=85";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=85";
-import { makeKeys, fetchSync } from "./sync.js?v=85";
-import { merge3, eq as sameData, dedupe, compareCopy, profileOf, fork } from "./merge.js?v=85";
-import "./aufstieg.js?v=85";
-import { ZEIT, bildUrl, zeitVon } from "./dorf.js?v=85";
-import { REIHEN } from "./reihen.js?v=85";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=85";
+import { compute, normalize, isoOf, deOf, addDays } from "./engine.js?v=86";
+import { renderBase, initBase } from "./base.js?v=86";
+import { PETS, petSvg, mountSvg } from "./tiere.js?v=86";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=86";
+import { makeKeys, fetchSync } from "./sync.js?v=86";
+import { merge3, eq as sameData, dedupe, compareCopy, removed, profileOf, fork } from "./merge.js?v=86";
+import "./aufstieg.js?v=86";
+import { ZEIT, bildUrl, zeitVon } from "./dorf.js?v=86";
+import { REIHEN } from "./reihen.js?v=86";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=86";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -211,7 +211,7 @@ function loadPend(){
     storePend();
   } catch (e) {}
 }
-const sameBody = (x, y) => { const a = { ...x }, b = { ...y }; ["rev", "wid", "wids"].forEach(k => { delete a[k]; delete b[k]; }); return JSON.stringify(a) === JSON.stringify(b) || sameData(a, b); };
+const sameBody = (x, y) => { const a = { ...x }, b = { ...y }; ["rev", "wid", "wids", "weg"].forEach(k => { delete a[k]; delete b[k]; }); return JSON.stringify(a) === JSON.stringify(b) || sameData(a, b); };
 function flush(){
   if (flushing) return flushing;
   flushing = (async () => {
@@ -226,13 +226,14 @@ function flush(){
         const done = sv && last && (sv.wids || []).includes(last.wid); merged = !!sv && !done; back = !!sv && !done && !!f.base && fork(f.base, sv);
         const out = !sv ? { ...f.local } : back ? heal(f.local, sv) : mergeIn(done ? last.local : f.base, f.local, sv), prev = sv || f.base || {};
         out.rev = Math.max(prev.rev || 0, (f.base || {}).rev || 0) + 1; out.wid = f.wid; out.wids = [...new Set([...(back ? f.base.wids || [] : []), ...(prev.wids || []), f.wid])].slice(-200);
+        if (f.base && !back) { const R = removed(f.base, f.local, Date.now(), devName()); if (R.length) out.weg = [...(out.weg || []), ...R].slice(-300); }
         body = JSON.stringify(out);
         tx.set(ref, { data: body, updated: serverTimestamp(), v: 1 }, { merge: true });
       });
       if (skip) inflight = null;
       else if (inflight === f) { if (back) { base = normalize(JSON.parse(body)); baseRaw = body; D = mergeIn(f.local, D, base); inflight = null; remember(base); } else applyRemote(body); }
       dirty = !sameBody(D, base);
-      if (!dirty) { D.rev = base.rev; D.wid = base.wid; D.wids = base.wids; }
+      if (!dirty) { D.rev = base.rev; D.wid = base.wid; D.wids = base.wids; D.weg = base.weg; }
       serverLogs = base.log.length; storePend(); backupLocal();
       if (merged || healed) { render(); toast(back || healed ? "Ein Gerät mit altem Stand hatte überschrieben. Automatisch repariert, nichts verloren." : "Änderungen von einem anderen Gerät übernommen und zusammengeführt"); healed = false; }
     }
@@ -3007,13 +3008,13 @@ async function renderRestore(){
   const max = Math.max(0, ...rows.map(r => r.m));
   box.innerHTML = `<div class="stinfo${si.pct >= 70 ? " warn" : ""}"><span>Speicher im Konto: ${si.kb} KB von 1.024 KB (${si.pct} %) · Daten ${Math.round(si.main / 1024)} KB, Sicherungen ${Math.round(si.baks / 1024)} KB</span><i style="width:${si.pct}%"></i></div>
     <div class="cprow now"><b>Aktueller Stand</b><small>${P.log} Einträge · ${P.tasks} Aufgaben · ${lastLine(P)}<br>${cocLine(P)}</small></div>` +
-    (rows.length ? rows.map(({c, n, m, p}) => `<div class="cprow"><b>${esc(c.src)} · ${deOf(String(c.b.d || "").slice(0, 10)) || "ohne Datum"}${m && m === max ? " ⭐" : ""}</b>${n ? `<small>${p.log} Einträge · ${p.tasks} Aufgaben · ${lastLine(p)}<br>${cocLine(p)}</small><span class="${m ? "cpm" : "cpo"}">${m ? `${m} Dinge daraus fehlen jetzt` : "Nichts daraus fehlt"}</span>` : "<small>nicht lesbar</small>"}<div class="trb"><button class="btn sm${m ? " main" : ""}" type="button" data-cmp="${c.k}"${n ? "" : " disabled"}>Vergleichen</button><button class="btn sm" type="button" data-rest="${c.k}"${n ? "" : " disabled"}>Komplett ersetzen</button></div></div>`).join("") : `<p class="pnote">Noch keine Sicherung. Die erste entsteht beim nächsten Öffnen mit Daten.</p>`) +
-    `<div class="trb"><button class="btn sm" type="button" data-cmpfile="1">Datei vergleichen</button>${rettInfo || devCopies.length ? `<button class="btn sm" type="button" data-cmpdrop="1">Eingefrorene Kopien löschen</button>` : ""}</div><p class="pnote">⭐ = daraus fehlt am meisten. „Vergleichen“ ergänzt nur, was fehlt. Neuere Einträge bleiben.</p>`;
+    (rows.length ? rows.map(({c, n, m, p}) => `<div class="cprow"><b>${esc(c.src)} · ${deOf(String(c.b.d || "").slice(0, 10)) || "ohne Datum"}${m && m === max ? " ⭐" : ""}</b>${n ? `<small>${p.log} Einträge · ${p.tasks} Aufgaben · ${lastLine(p)}<br>${cocLine(p)}</small><span class="${m ? "cpm" : "cpo"}">${m ? `${m} ${m === 1 ? "Unterschied" : "Unterschiede"}: fehlt oder selbst entfernt` : "Nichts daraus fehlt"}</span>` : "<small>nicht lesbar</small>"}<div class="trb"><button class="btn sm${m ? " main" : ""}" type="button" data-cmp="${c.k}"${n ? "" : " disabled"}>Vergleichen</button><button class="btn sm" type="button" data-rest="${c.k}"${n ? "" : " disabled"}>Komplett ersetzen</button></div></div>`).join("") : `<p class="pnote">Noch keine Sicherung. Die erste entsteht beim nächsten Öffnen mit Daten.</p>`) +
+    `<div class="trb"><button class="btn sm" type="button" data-cmpfile="1">Datei vergleichen</button>${rettInfo || devCopies.length ? `<button class="btn sm" type="button" data-cmpdrop="1">Eingefrorene Kopien löschen</button>` : ""}</div><p class="pnote">⭐ = größter Unterschied. Selbst gestrichene Aufgaben und gestartete Clash-Pläne zählen bei Kopien von vor dem 23.12. noch mit; ab jetzt merkt sich die App, was wann auf welchem Gerät entfernt wurde. „Vergleichen“ ergänzt nur, was fehlt. Neuere Einträge bleiben.</p>`;
 }
 $("#restore").closest("details").addEventListener("toggle", () => { restSig = ""; renderRestore(); });
 function renderCmp(){
   const G = {}; cmp.items.forEach((x, i) => (G[x.g] = G[x.g] || []).push([x, i]));
-  $("#restore").innerHTML = `<b class="cpt">${esc(cmp.src)}: steht dort, fehlt jetzt oder ist anders</b>${cmp.items.length ? "" : `<p class="pnote">Aus dieser Kopie fehlt nichts.</p>`}` + Object.entries(G).map(([g, L]) => `<details class="cpg"${L.length <= 25 ? " open" : ""}><summary>${esc(g)} (${L.length})</summary><button class="x" type="button" data-cmpall="${esc(g)}">alle an/aus</button>${L.map(([x, i]) => `<label class="cpi"><input type="checkbox" data-ci="${i}"${x.on ? " checked" : ""}><span>${esc(x.t)}</span></label>`).join("")}</details>`).join("") +
+  $("#restore").innerHTML = `<b class="cpt">${esc(cmp.src)}: steht dort, fehlt jetzt oder ist anders</b>${cmp.items.length ? "" : `<p class="pnote">Aus dieser Kopie fehlt nichts.</p>`}` + Object.entries(G).map(([g, L]) => `<details class="cpg"${L.length <= 25 ? " open" : ""}><summary>${esc(g)} (${L.length})</summary><button class="x" type="button" data-cmpall="${esc(g)}">alle an/aus</button>${L.map(([x, i]) => `<label class="cpi"><input type="checkbox" data-ci="${i}"${x.on ? " checked" : ""}><span>${esc(x.t)}${x.weg ? `<small>entfernt oder ersetzt am ${new Date(x.weg.at).toLocaleString("de-DE", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})}, ${esc(x.weg.dev)}</small>` : ""}</span></label>`).join("")}</details>`).join("") +
     `<p class="pnote">Hast du etwas absichtlich gelöscht, nimm den Haken weg. Ohne Haken = der aktuelle Wert bleibt.</p><div class="trb">${cmp.items.length ? `<button class="btn sm main" type="button" data-cmpok="1">Ausgewähltes ergänzen (${cmp.items.filter(x => x.on).length})</button>` : ""}<button class="btn sm" type="button" data-cmpx="1">Zurück</button></div>`;
 }
 $("#restore").addEventListener("change", e => { const i = e.target.dataset.ci; if (i === undefined) return; cmp.items[+i].on = e.target.checked; const b = $("#restore [data-cmpok]"); if (b) b.textContent = `Ausgewähltes ergänzen (${cmp.items.filter(x => x.on).length})`; });
@@ -3093,7 +3094,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "85";
+const VERSION = "86";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();
