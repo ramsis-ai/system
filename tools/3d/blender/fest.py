@@ -104,7 +104,8 @@ def b():
     for k_ in(-1,1):schale((k_*1.02,-.35,.95),1.1,e);drehk([(.13,0),(.08,.1),(.07,.65)],goldd,16,.01,e,T(k_*1.02,-.35));Netz().box((k_*.98,.0,.72),(.3,.36,1.45),None,(1,1,1),0,.9).ob(stahl,.04,2,True,e)
     L=[(0,0,0),(.3,0,0),(.6,0,0),(.15,.26,0),(.45,.26,0),(.15,.09,.25),(.45,.09,.25),(.3,.17,.49)];kugeln([(1.0+x*.95,-2.95-y*.9+.15,.16+z) for x,y,z in L],.15,dstahl,None,20)
     return dict(ziel=(-.1,.1,2.35),breite=7.0)
-def c():
+def c_stufe(st):return c(st)
+def c(st=5):
     P=boden(12,2.85,pi/12);cam=-pi/4
     # Ringmauer mit Tor zur Kamera
     tor=lambda a_,z:abs((a_-cam+pi)%(2*pi)-pi)<.2 and z<1.0
@@ -129,7 +130,7 @@ def c():
         rohr(L,lambda t:w*(1-t)+.006,blau,5,None,None,1)
     for i in range(7):riss(cam+(i-3)*.62,.42,.04,10)
     # Riesenschwert, Klinge zur Kamera
-    s=leer(T(0,0,1.95,-.05,.07,cam+pi/2+.25,(1.18,1.1,1.0)));kl=[(-.52,-.3),(-.52,2.35),(-.36,2.75),(.36,2.75),(.52,2.35),(.52,-.3)]
+    sk=[.62,.72,.82,.92,1][st-1];s=leer(T(0,0,1.95,-.05,.07,cam+pi/2+.25,(1.18*sk,1.1*sk,sk)));kl=[(-.52,-.3),(-.52,2.35),(-.36,2.75),(.36,2.75),(.52,2.35),(.52,-.3)]
     v=[];Z=[(-.4,.5),(1.4,.5),(2.35,.53),(2.75,.4)]
     for z,b_ in Z:v+=[(-b_,0,z),(-b_*.55,-.2,z),(b_*.55,-.2,z),(b_,0,z),(b_*.55,.2,z),(-b_*.55,.2,z)]
     Netz().add(v,[tuple(range(5,-1,-1)),tuple(range(18,24))]+[(i*6+j,i*6+(j+1)%6,i*6+6+(j+1)%6,i*6+6+j) for i in range(3) for j in range(6)]).ob(klinge,.015,2,True,s)
@@ -145,10 +146,12 @@ def c():
     for y in(-1,1):kugel((0,y*.25,2.97),.19,blau,s,(1,.6,1.2));torus(.21,.045,goldd,s,T(0,y*.27,2.97,pi/2,0,0),28)
     rohr([(0,0,3.2),(0,0,4.15)],lambda t:.13+.012*sin(t*60),dach,16,s,None,24);[torus(.15,.035,gold,s,T(0,0,z),24) for z in(3.28,3.72,4.12)];kristall((0,0,4.12),.2,.62,blau,s,(0,0,0),6,.45);[rohr([(.13*cos(i*pi/2),.13*sin(i*pi/2),4.1),(.27*cos(i*pi/2),.27*sin(i*pi/2),4.35),(.12*cos(i*pi/2),.12*sin(i*pi/2),4.62)],lambda t:.045*(1-t*.6),gold,8,s) for i in range(4)]
     # schwebende Runensteine und Energiering
-    e=leer(T(0,0,3.05,.16,-.1,0));torus(1.28,.028,blauf,e,None,90);torus(1.42,.014,blauf,e,T(0,0,.05,.05,.04,0),90)
-    for i in range(9):
+    e=leer(T(0,0,3.05,.16,-.1,0))
+    if st>3:torus(1.28,.028,blauf,e,None,90);torus(1.42,.014,blauf,e,T(0,0,.05,.05,.04,0),90)
+    for i in range(9 if st>4 else 0):
         a_=cam+i*2*pi/9+.35;q=leer(T(1.34*cos(a_),1.28*sin(a_),.12*sin(i*2.1),0,0,a_+pi/2),e);Netz().box((0,0,0),(.36,.2,.52),T(0,0,0,0,rnd.uniform(-.2,.2),0),(1.2,1.2,1.2),.03,.8).ob(stein2,.03,2,True,q);platte2d([(0,-.1),(-.06,0),(0,.1),(.06,0)],.2,blauf,.004,q)
     # Torhaus
+    if st<2:return
     e=leer(T(0,0,.14,0,0,cam+pi/2)@T(0,-2.45,0));n=Netz()
     for k_ in(-1,1):turm(n,k_*.72,0,0,1.75,.4,.35,.25,.3,.16);drehk([(.33,0),(.28,1.8)],moer,16,0,e,T(k_*.72,0))
     n.ob(stein,.028,2,True,e)
@@ -156,7 +159,7 @@ def c():
     bo=[(-.4,0),(-.4,.6),(-.28,.86),(0,1.0),(.28,.86),(.4,.6),(.4,0)];platte2d([(-.55,0),(-.55,.7),(-.36,1.02),(0,1.2),(.36,1.02),(.55,.7),(.55,0)],.5,gold,.03,e);platte2d(bo,.54,moer,.01,e);n=Netz();[n.box((-.32+.16*i,-.29,.45),(.05,.05,.95 if 0<i<4 else .8)) for i in range(5)];[n.box((0,-.29,z),(.78,.05,.05)) for z in(.2,.45,.7)];n.ob(dstahl,.01,2,True,e);kugel((0,.05,.35),.3,blau,e,(1,.3,1.1)) if 0 else None
     Netz().box((0,0,1.35),(.9,.5,.3)).ob(stein2,.03,2,True,e);schwerter(e,T(0,-.32,1.5),.8);n=Netz();[n.box((0,-.38-.17*i,.02-.05*i),(1.0+.14*i,.22,.12)) for i in range(2)];n.ob(sockel,.03,2,True,e)
     # vier Wachttürme mit eingesteckten Klingen
-    for d_ in(1.15,-1.15,2.15,-2.15):
+    for d_ in(1.15,-1.15,2.15,-2.15)[:4 if st>3 else 2 if st>2 else 0]:
         a_=cam+d_;x,y=2.42*cos(a_),2.42*sin(a_);n=Netz();turm(n,x,y,.1,1.6,.46,.4,.26,.32,.16);n.ob(stein,.028);drehk([(.4,.1),(.34,1.7)],moer,16,0,None,T(x,y));n=Netz();n.prisma(ngon(8,.54,a_,x,y),1.68,1.84);zinnen(n,ngon(8,.46,a_,x,y),1.84,.18,.2,.16,.35);n.ob(stein2,.02);leiste(ngon(8,.54,a_,x,y),1.71,.08,.08,gold)
         q=leer(T(x,y,1.8,rnd.uniform(-.06,.06),0,cam+pi/2));platte2d([(-.13,-.1),(-.13,1.0),(.13,1.0),(.13,-.1)],.07,klinge,.03,q);Netz().box((0,0,.5),(.04,.1,.9)).ob(blauf,.005,1,True,q);platte2d([(-.42,1.12),(-.3,.98),(.3,.98),(.42,1.12),(.3,1.1),(-.3,1.1)],.12,gold,.02,q);rohr([(0,0,1.08),(0,0,1.42)],.05,dach,8,q,None,1);kugel((0,0,1.46),.08,gold,q)
     return dict(ziel=(0,0,2.95),breite=7.4)

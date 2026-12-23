@@ -9,16 +9,21 @@ nadel=mat('#1f7048',0,.8,.4,6,0,None,.5,'#04180c',.2);nadel2=mat('#2f8a3e',0,.8,
 def tanne(x,y,s,m):
     stamm((x,y,0),(x,y,.6*s),.12*s,None,None,False)
     for l in range(4):q=1-l*.21;z=(.45+l*.52)*s;n_=11;v=[(0,0,z+1.1*s*q)]+[((.95*q if i%2 else .72*q)*s*cos(i*pi/n_),(.95*q if i%2 else .72*q)*s*sin(i*pi/n_),z-(.12*s if i%2 else 0)) for i in range(2*n_)];ton(Netz().add(v,[(0,1+i,1+(i+1)%(2*n_)) for i in range(2*n_)]).ob(m,0,1,False,None,T(x,y,0,0,0,l)),.75+.17*l)
-def mensch(i,par):# kleiner Dorfbewohner, Arme hoch
+def mensch(i,par,geht=0):# kleiner Dorfbewohner, Arme hoch
     fell=[rot,tuerk,ocker,leder][i];haut=mat(['#e0a878','#b87a4c','#f0c090','#8a5a38'][i],0,.6,.1,8,.2,'#ffe0c0',.3,'#4a2010',.05,sub=.15);haar=mat(['#3a2010','#1a1210','#b5601a','#241810'][i],0,.8,.4,12)
     for k in(-1,1):rohr([(k*.1,0,.32),(k*.12,-.02,.05)],.065,haut,10,par,None,1);kugel((k*.12,-.06,.04),.08,leder,par,(1,1.5,.7),12)
     drehk([(.24,.26),(.2,.5),(.17,.72),(.08,.8)],fell,18,.01,par);torus(.215,.03,seil,par,T(0,0,.46),20,6)
-    for k in(-1,1):rohr([(k*.16,0,.7),(k*.32,-.03,.86),(k*.36,-.05,1.12)],.05,haut,10,par);kugel((k*.36,-.05,1.16),.065,haut,par,(1,1,1),12)
+    for k in(-1,1):L_=[(k*.16,0,.7),(k*.27,-.03*k,.55),(k*.27,-.12*k,.38)] if geht else [(k*.16,0,.7),(k*.32,-.03,.86),(k*.36,-.05,1.12)];rohr(L_,.05,haut,10,par);kugel((L_[2][0],L_[2][1],L_[2][2]+(-.03 if geht else .04)),.065,haut,par,(1,1,1),12)
     kugel((0,-.02,.98),.2,haut,par,(1,.95,1.05),24);kugel((0,.05,1.05),.21,haar,par,(1.05,1,.95),20)
     for k in(-1,1):kugel((k*.075,-.2,1.0),.03,tief,par,(1,.6,1.3),10)
     kugel((0,-.2,.9),.045,rot,par,(1.2,.5,.8),10)
     if i%2:rohr([(0,.05,1.24),(.04,.05,1.4)],.035,knochen,8,par,None,1)
     else:torus(.2,.025,weissf,par,T(0,0,1.08,.1,0,0),24,6)
+if a=='geher':
+    for i in range(4):
+        if i:[bpy.data.objects.remove(o) for o in list(bpy.data.objects)]
+        S(i);mensch(i,leer(T(rz=pi/4+.5)),1);szene((0,0,.72),1.75,160,160,32,aus=f'geher_{i}.png',richt=RI,trans=True,rand=1.2)
+    sys.exit()
 if a=='leute':
     for i in range(4):
         if i:[bpy.data.objects.remove(o) for o in list(bpy.data.objects)]

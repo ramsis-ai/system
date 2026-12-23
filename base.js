@@ -1,5 +1,5 @@
 // Basis (isometrisches Dorf). Übernommen aus dem Artefakt „System Statusfenster“ (Basis v3).
-import { ZEIT, KOMMT, zeitVon, zielStufe, bild, bildUrl, FEUER } from "./dorf.js?v=87";
+import { ZEIT, KOMMT, zeitVon, zielStufe, bild, bildUrl, FEUER } from "./dorf.js?v=88";
 let ctx = null;
 let state, find, num, blocks, season, esc, $, deko = [], bskin = "", coc = null, kino = null, pet = "";
 const use = c => { ctx = c; ({state, find, num, blocks, season, esc, $} = c); deko = c.deko || []; bskin = c.bskin || ""; coc = c.coc || null; kino = c.kino || null; pet = c.pet || ""; };
@@ -265,6 +265,9 @@ function pine(x,y,k){ return `<ellipse cx="${x+4}" cy="${y+2}" rx="${14*k}" ry="
 function person(c, hat){
   return `<g class="walk"><ellipse cx="0" cy="1" rx="6" ry="2.5" fill="#00000055"/><g class="bob"><rect x="-3.5" y="-8" width="3" height="8" fill="#3a2a1e"/><rect x="0.5" y="-8" width="3" height="8" fill="#3a2a1e"/><rect x="-5" y="-19" width="10" height="12" rx="3" fill="${c}"/><circle cx="0" cy="-23" r="5" fill="#f1c9a0"/>${hat ? `<path d="M-6,-25 Q0,-34 6,-25 Z" fill="${hat}"/>` : `<path d="M-5,-25 Q0,-31 5,-25 Z" fill="#4a2e1a"/>`}</g></g>`;
 }
+// Bewohner je Zeitalter als gerenderte Figur (img/<zeit>/geher_0..3), Füße bei 85,6 % der Bildhöhe
+const geher = (a, i, s = 46) => `<ellipse cx="0" cy="1" rx="${(s*.17).toFixed(1)}" ry="${(s*.07).toFixed(1)}" fill="#00000050"/><g class="bob"><image href="${bildUrl(a, "geher_" + i % 4)}" x="${-s/2}" y="${(-s*.856).toFixed(1)}" width="${s}" height="${s}"/></g>`;
+const bauer = (a, x, y) => { const b = builder(0, 0), h = b.slice(b.indexOf('<g class="hammer"')); return `<g transform="translate(${x} ${y})">${geher(a, 1, 50)}<g transform="translate(6 2)">${h}</g>`; };
 function builder(x,y){
   return `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="1" rx="7" ry="3" fill="#00000055"/><rect x="-4" y="-9" width="3" height="9" fill="#3a2a1e"/><rect x="1" y="-9" width="3" height="9" fill="#3a2a1e"/><rect x="-6" y="-21" width="12" height="13" rx="3" fill="#2f6fd0"/><circle cx="0" cy="-26" r="5.5" fill="#f1c9a0"/><path d="M-7,-28 Q0,-38 7,-28 Z" fill="#ffd166"/><g class="hammer" style="transform-origin:5px -17px"><rect x="4" y="-19" width="3" height="14" fill="#7a5232" transform="rotate(-40 5 -17)"/><rect x="0" y="-29" width="10" height="6" rx="1" fill="#8c96a3" transform="rotate(-40 5 -17)"/></g><circle class="spark" cx="13" cy="-4" r="2" fill="#ffd166"/></g>`;
 }
@@ -311,8 +314,8 @@ export function renderBase(c){
   let g = "", lbl = "", bub = "", glut = "";
   // Bewohner und Haustier laufen auf den Wegen, Gebäude davor verdecken sie
   [[[1.5,3.72],[1.5,1.5],[3.4,1.5]], [[-0.4,1.5],[1.5,1.5],[1.5,-0.4]], [[0.5,-0.4],[0.5,0.5],[-0.4,0.5]], [[2.5,3.4],[2.5,1.5],[0.5,1.5],[0.5,0.5]]].forEach((rt, k) => {
-    const d = "M" + rt.map(q => P(q[0],q[1]).map(v => v.toFixed(1)).join(",")).join(" L"), cols = ["#c0392b","#27ae60","#8e44ad","#d35400","#2f6fd0"];
-    for (let n = 0; n < 2; n++){ const dur = 22 + k*5 + n*7; g += `<g>${person(cols[(k*2+n)%5], n ? "#2c2c2c" : null)}<animateMotion dur="${dur}s" begin="${-(n*dur/2)}s" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;0.5;1" calcMode="linear" path="${d}"/></g>`; }
+    const d = "M" + rt.map(q => P(q[0],q[1]).map(v => v.toFixed(1)).join(",")).join(" L");
+    for (let n = 0; n < 2; n++){ const dur = 22 + k*5 + n*7; g += `<g>${geher(a, k + n * 2)}<animateMotion dur="${dur}s" begin="${-(n*dur/2)}s" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;0.5;1" calcMode="linear" path="${d}"/></g>`; }
   });
   if (pet){ const p = P(1.5, 3.4), q = P(1.5, -0.3); g += `<g><g><animateTransform attributeName="transform" type="scale" values="1 1;-1 1" keyTimes="0;0.5" calcMode="discrete" dur="38s" repeatCount="indefinite"/><g transform="scale(.42) translate(-50 -92)">${pet}</g></g><animateMotion dur="38s" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;0.5;1" calcMode="linear" path="M${p.map(v => v.toFixed(1)).join(",")} L${q.map(v => v.toFixed(1)).join(",")}"/></g>`; }
   items.forEach(b => {
@@ -325,7 +328,7 @@ export function renderBase(c){
     g += `<g class="${cls} g3" data-id="${b.id}"${bau} tabindex="0" role="button" aria-label="${esc(neu ? b.name + " ausbauen auf Stufe " + (zeigt+1) : jump ? "Neues Zeitalter beginnen" : name)}" style="cursor:pointer">` +
       (b.coc && coc.hot ? `<ellipse class="gl2" cx="${x}" cy="${y-10}" rx="110" ry="62" fill="#ff5a3c33" pointer-events="none"/>` : "") + `<ellipse class="gl" cx="${x}" cy="${y}" rx="96" ry="48" fill="#fff6c822" stroke="#ffe08a" stroke-width="3" pointer-events="none"/>` +
       `<g class="bd${skin ? " obsidian" : ""}" style="transform-origin:${x}px ${y+20}px">${b.lock ? bild(a, "bauplatz", 1, x, y) : bild(a, b.id, zeigt, x, y)}</g>${treffer(x, y, hoch)}</g>`;
-    if (b.lock) g += builder(x-30, y+18);
+    if (b.lock) g += bauer(a, x-34, y+22);
     else (L[b.id + "_" + zeigt] || []).forEach(([dx, dy, s], k) => { const f = b.coc ? .92 : 1, X = (x+dx*f).toFixed(1), Y = (y+dy*f-6*s).toFixed(1); glut += `<circle class="flick" style="animation-delay:${(k*.13%.35).toFixed(2)}s" cx="${X}" cy="${Y}" r="${((dunkel ? 42 : 18)*s).toFixed(0)}" fill="url(#${dunkel ? "schein" : "lamp"})"/>`; if (k === 0 && /^(oper|radio|kino|halle|festung)$/.test(b.id)) glut += rauch(+X, +Y - 14); });
     if (b.coc) lbl += tags(x, y, "Kriegsfestung", [[coc.free ? "⚒ " + coc.free : "", "#2f8f5a"], [coc.atk ? "⚔ " + Math.min(99, coc.atk) : "", "#e84a3c"]], "cocb");
     else if (b.kino) lbl += tags(x, y - 14, "Kino", kino ? [[kino.neu ? "🎬 " + kino.neu : "", "#d4a017"], [kino.lauft ? "▶ " + kino.lauft : "", "#2f8f5a"]] : [], "kinob");
