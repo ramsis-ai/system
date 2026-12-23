@@ -2,17 +2,18 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, zeitraum, normalize, isoOf, deOf, addDays } from "./engine.js?v=97";
-import { renderBase, initBase, jahresDorf, malHoefe, sternSvg } from "./base.js?v=97";
-import { PETS, petSvg, mountSvg } from "./tiere.js?v=97";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=97";
-import { makeKeys, fetchSync } from "./sync.js?v=97";
-import { merge3, eq as sameData, dedupe, sterneAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=97";
-import "./aufstieg.js?v=97";
-import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=97";
-import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord } from "./stand.js?v=97";
-import { REIHEN } from "./reihen.js?v=97";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=97";
+import { compute, zeitraum, normalize, isoOf, deOf, addDays } from "./engine.js?v=98";
+import { renderBase, initBase, jahresDorf, malHoefe, sternSvg } from "./base.js?v=98";
+import { PETS, petSvg, mountSvg } from "./tiere.js?v=98";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=98";
+import { makeKeys, fetchSync } from "./sync.js?v=98";
+import { merge3, eq as sameData, dedupe, sterneAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=98";
+import "./aufstieg.js?v=98";
+import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=98";
+import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord } from "./stand.js?v=98";
+import { woche, monat, bestwerte, montag } from "./ruhm.js?v=98";
+import { REIHEN } from "./reihen.js?v=98";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=98";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -366,6 +367,49 @@ function zeigeChronik(j){
 }
 document.addEventListener("click", e => { const t = e.target.closest("[data-chronik],[data-chrj],#chrX"); if (!t) { if (e.target.id === "chronik") e.target.classList.remove("on"); return; } if (t.id === "chrX") $("#chronik").classList.remove("on"); else zeigeChronik(+t.dataset.chrj || now.getFullYear()); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") $("#chronik").classList.remove("on"); });
+// ---------- Ruhmeshalle: „Du gegen dich“ und Siege. Nur Ansicht, speichert nichts. Rechnung in ruhm.js ----------
+let ruTab = "du", ruZeit = "woche";
+const EVNAME = [["winter", "🎄", "Winterfest"], ["wende", "🎆", "Jahreswende"], ["finale", "💰", "Monatsfinale"], ["comeback", "⚔️", "Rückkehr des Kriegers"], ["momentum", "🔥", "Momentum"]];
+const ruZ = (x, id) => id === "xp" ? String(Math.round(x)).replace(/\B(?=(\d{3})+$)/g, ".") : String(Math.round(x * 10) / 10).replace(".", ",");
+const ruMon = iso => new Date(iso.slice(0, 7) + "-15T12:00:00").toLocaleDateString("de-DE", {month: "long"});
+function ruDu(){
+  const W = ruZeit === "woche", r = W ? woche(state.extra) : monat(state.extra), da = r.z.filter(x => !x.leer), gut = da.filter(x => x.u !== "unter").length, TG = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
+  const kopf = !da.length ? (r.z.length ? "Hier steht noch nichts. Der erste Eintrag eröffnet den Vergleich." : W ? "Der Vergleich beginnt nach deiner ersten ganzen Woche." : "Der Vergleich beginnt mit deinem zweiten Monat.")
+    : (gut === da.length ? (da.length === 1 ? "Auf oder über" : `In allen ${da.length} Bereichen auf oder über`) : `In ${gut} von ${da.length} Bereichen auf oder über`) + (W ? " deinem Schnitt" : " dem letzten Monat") + (gut * 2 < da.length ? ". Ruhigere Phasen gehören dazu." : "");
+  const info = !r.z.length ? "" : W ? `${r.tage === 1 ? "Montag" : `Montag bis ${TG[r.tage - 1]}`}, verglichen mit den gleichen Tagen ${r.wochen === 1 ? "der letzten Woche" : `der letzten ${r.wochen} Wochen`}. Heute zählt schon mit.`
+    : `1. bis ${r.tag}. ${ruMon(r.m0)}, verglichen mit ${r.kurz ? `dem ganzen ${ruMon(r.p0)} (${r.kurz} Tage)` : `den gleichen Tagen im ${ruMon(r.p0)}`}.${r.ab ? ` Deine Einträge beginnen am ${deOf(r.ab)}.` : ""} Heute zählt schon mit.`;
+  const zeile = x => { const top = Math.max(x.jetzt, x.alt) * 1.08 || 1; return `<li class="${x.u}"><b>${x.ic} ${x.n}</b><span class="w">${ruZ(x.jetzt, x.id)}</span><div class="rub" aria-hidden="true"><i style="width:${(x.jetzt / top * 100).toFixed(1)}%"></i><u style="left:${(x.alt / top * 100).toFixed(1)}%"></u></div><small>${W ? `Schnitt ${ruZ(x.alt, x.id)} · letzte Woche ${ruZ(x.zuvor, x.id)}` : `${ruMon(r.p0)}: ${ruZ(x.alt, x.id)}`}</small><small class="s">${x.u === "ueber" ? `▲ ${ruZ(x.jetzt - x.alt, x.id)} mehr` : x.u === "gleich" ? "= gleichauf" : `noch ${ruZ(x.fehlt, x.id)}`}</small></li>`; };
+  const leer = r.z.filter(x => x.leer).map(x => x.n), B = bestwerte(state.extra), mo = montag(todayIso);
+  const wann = b => b.art === "tag" ? (b.d === todayIso ? "heute" : deOf(b.d)) : b.art === "woche" ? (b.d === mo ? "diese Woche, läuft noch" : `Woche ab ${deOf(b.d)}`) : b.art === "monat" ? (b.d === todayIso.slice(0, 7) ? "dieser Monat, läuft noch" : `${ruMon(b.d)} ${b.d.slice(0, 4)}`) : b.d >= addDays(todayIso, -1) ? "läuft gerade" : `bis ${deOf(b.d)}`;
+  return `<div class="ruz" role="group" aria-label="Zeitraum">${[["woche", "Diese Woche"], ["monat", "Dieser Monat"]].map(([k, n]) => `<button type="button" class="btn sm${ruZeit === k ? " on" : ""}" aria-pressed="${ruZeit === k}" data-ruhmz="${k}">${n}</button>`).join("")}</div>
+    <p class="ruk">${kopf}</p><small>${info}</small>${da.length ? `<ul class="ruz2">${da.map(zeile).join("")}</ul><p class="rul">Der weiße Strich ist ${W ? "dein Schnitt" : `der ${ruMon(r.p0)}`}.${leer.length ? ` Noch ohne Einträge: ${leer.join(", ")}.` : ""}</p>` : ""}
+    ${B.length ? `<h3>Deine Bestwerte <small>über alle Jahre</small></h3><div class="rug">${B.map(b => `<div><span class="i">${b.ic}</span><b>${b.n}</b><small>${wann(b)}</small><span class="v">${ruZ(b.v, b.einheit === "XP" ? "xp" : "")}${b.einheit === "XP" ? " XP" : b.art === "serie" ? (b.v === 1 ? " Tag" : " Tage") : "×"}</span></div>`).join("")}</div>` : ""}`;
+}
+function ruSiege(){
+  const ym = todayIso.slice(0, 7), ib = D.ibosses.map(b => ({...b, dmg: ibDamage(b)})).sort((a, b) => a.month < b.month ? 1 : -1), sieg = ib.filter(b => b.dmg >= b.hp), lauf = ib.find(b => b.month === ym && b.dmg < b.hp), rev = ib.filter(b => b.month < ym && b.dmg < b.hp);
+  const karte = (ic, n, t, v, aus) => `<div class="${aus ? "aus" : ""}"><span class="i">${ic}</span><b>${esc(n)}</b><small>${esc(t)}</small><span class="v">${v}</span></div>`, mj = b => `${MNAME(b.month)} ${b.month.slice(0, 4)}`;
+  const wb = state.extra.weeks.filter(w => w.boss === "✅").reverse(), wAlle = state.extra.weeks.filter(w => w.boss !== "⏳").length;
+  const ev = EVNAME.map(([k, ic, n]) => { const L = Object.entries(D.evClaim).filter(([id]) => id.startsWith(k)).map(([, c]) => c.d || "").sort(); return {ic, n, z: L.length, d: L[L.length - 1]}; }).filter(e => e.z);
+  const et = Object.keys(D.yg || {}).sort().reverse().flatMap(y => ((D.yg[y] || {}).goals || []).map(g => ({y, g, d: (g.ms || []).filter(m => m.t && m.d).length, n: (g.ms || []).filter(m => m.t).length}))).filter(x => x.n);
+  const C = D.ui.chronik || {}, sa = Object.keys(C).map(Number).filter(j => j < now.getFullYear()).sort((a, b) => b - a);
+  const teil = (t, k, inhalt, leer) => `<h3>${t}${k ? ` <small>${k}</small>` : ""}</h3>${inhalt ? `<div class="rug">${inhalt}</div>` : `<p class="pnote">${leer}</p>`}`;
+  return teil("Monatsbosse", sieg.length ? `${sieg.length} besiegt` : "", (lauf ? karte(lauf.ic, lauf.name, "Kampf läuft", `${ruZ(lauf.dmg)}/${lauf.hp}`, 1) : "") + sieg.map(b => karte(b.ic, b.name, "besiegt im " + mj(b), "🏆")).join("") + rev.map(b => karte(b.ic, b.name, "Revanche möglich, " + mj(b), `${ruZ(b.dmg)}/${b.hp}`, 1)).join(""), "Noch kein Monatsboss gewählt. Den Kampf startest du unter Interessen-Boss.")
+    + teil("Wochenbosse", wAlle ? `${wb.length} von ${wAlle} Wochen` : "", wb.slice(0, 8).map(w => karte("⚔️", `Woche ab ${deOf(w.a)}`, `${ruZ(w.xp, "xp")} XP, alle 4 Ziele`, "✓")).join(""), "Der erste Sieg kommt mit einer Woche, in der alle 4 Wochenziele stehen.") + (wb.length > 8 ? `<p class="rul">und ${wb.length - 8} weitere davor</p>` : "")
+    + teil("Events", ev.length ? `${ev.reduce((s, e) => s + e.z, 0)} geschafft` : "", ev.map(e => karte(e.ic, e.n, e.d ? "zuletzt " + deOf(e.d) : "geschafft", e.z + "×")).join(""), "Noch kein Event abgeholt.")
+    + (et.length ? teil("Etappen der Jahresziele", "", et.map(x => karte(x.g.ic || "🎯", x.g.title, String(x.y), `${x.d}/${x.n}`, !x.d)).join(""), "") : "")
+    + (sa.length ? teil("Frühere Saisons", "", sa.map(j => { const s = C[j], st = Object.keys(s.g).reduce((q, id) => q + sterneAus(s.g[id]), 0); return karte("🏰", j === JAHR0 ? "Prolog 2026" : "Saison " + j, `Rathaus ${(s.g.rathaus || [1])[0]}, ${ruZ(s.xp, "xp")} XP`, `⭐ ${st}`); }).join(""), "") : "");
+}
+function zeigeRuhm(){
+  if (!state.extra) return;
+  $("#ruB").innerHTML = `<div class="chrj" role="group" aria-label="Bereich">${[["du", "Du gegen dich"], ["siege", "Siege"]].map(([k, n]) => `<button type="button" class="btn sm${ruTab === k ? " on" : ""}" aria-pressed="${ruTab === k}" data-ruhm="${k}">${n}</button>`).join("")}</div>${ruTab === "du" ? ruDu() : ruSiege()}`;
+}
+document.addEventListener("click", e => {
+  const R = $("#ruhm"), t = e.target.closest("[data-ruhm],[data-ruhmz],#ruX"); if (!t) { if (e.target === R) R.classList.remove("on"); return; }
+  if (t.id === "ruX") { R.classList.remove("on"); document.querySelector("#bcards [data-ruhm]")?.focus({preventScroll: true}); return; }
+  const neu = !R.classList.contains("on"); if (t.dataset.ruhmz) ruZeit = t.dataset.ruhmz; else ruTab = t.dataset.ruhm;
+  zeigeRuhm(); R.classList.add("on"); if (neu) { R.scrollTop = 0; $("#ruX").focus({preventScroll: true}); } else R.querySelector(t.dataset.ruhmz ? `[data-ruhmz=${ruZeit}]` : `[data-ruhm=${ruTab}]`)?.focus({preventScroll: true});
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("#ruhm").classList.remove("on"); });
 const DORFN = {rathaus: "Rathaus", bib: "Bibliothek", oper: "Oper", halle: "Trainingshalle", arena: "Arena", dojo: "Dojo", schatz: "Schatzkammer", farm: "Farm", brunnen: "Brunnen", bank: "Bank", radio: "Radio", kino: "Kino", festung: "Kriegsfestung"};
 let buehne = null, bauLauf = false, bauWeiter = null, klang = null;
 const dorfBild = u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("Bild fehlt")); i.src = u; });
@@ -3228,7 +3272,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "97";
+const VERSION = "98";
 async function checkUpdate(){
   try {
     const v = (await (await fetch("version.txt?t=" + Date.now(), {cache: "no-store"})).text()).trim();

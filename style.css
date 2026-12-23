@@ -926,14 +926,14 @@ html.bauoffen{overflow:hidden}
 .pz{font:700 21px Rajdhani,sans-serif;fill:#fff;stroke:#120a04;stroke-width:4px;paint-order:stroke;stroke-linejoin:round}
 .abz{width:34px;height:40px;flex:none;overflow:visible}
 .bc .t{flex-wrap:wrap;gap:4px 6px}.bc .t .abz{align-self:center;width:30px;height:35px;margin:-6px 2px -4px -6px}.bc .t b{flex:1 0 auto;font-size:19px}.bc .t .s{font-size:16.5px}.sts{width:1.05em;height:1.05em;vertical-align:-.14em}.bc .st{white-space:nowrap}
-.bc .rek{color:var(--gold)}.bc [data-chronik]{margin-top:8px}
+.bc .rek{color:var(--gold)}.bkn{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 #zeitL{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px}
 #zeitL>span{display:grid;grid-template-columns:auto auto;column-gap:7px;align-items:center;font-size:12.5px;color:var(--dim)}
 #zeitL .abz{grid-row:1/3;width:30px;height:35px}#zeitL b{font:700 16px/1 Rajdhani,sans-serif;color:var(--ink);align-self:end}#zeitL small{align-self:start}
 #zeitL .leer{opacity:.45}
-#chronik{position:fixed;inset:0;background:#02050ce6;display:none;z-index:60;padding:12px;overflow:auto;place-items:start center}
-#chronik.on{display:grid}#chronik .box{width:min(860px,100%);padding:16px}
-#chronik h2{align-items:center;flex-wrap:nowrap}
+#chronik,#ruhm{position:fixed;inset:0;background:#02050ce6;display:none;z-index:60;padding:12px;overflow:auto;place-items:start center}
+#chronik.on,#ruhm.on{display:grid}#chronik .box,#ruhm .box{width:min(860px,100%);padding:16px}
+#chronik h2,#ruhm h2{align-items:center;flex-wrap:nowrap}
 .chrj{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.chrj .on{background:var(--ice);color:var(--bg)}
 .jd{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#2c5a1c}
 .chrk{margin:10px 0}.chrk span{color:var(--dim);font-size:13px}
@@ -942,3 +942,21 @@ html.bauoffen{overflow:hidden}
 .chrl .abz{grid-row:1/3}.chrl b{font:700 17px/1.1 Rajdhani,sans-serif}.chrl small{color:var(--dim);grid-column:2}.chrl span{grid-row:1/3;grid-column:3;font:700 15px Rajdhani,sans-serif;white-space:nowrap}
 #village[data-zeit=schatten] .cloud{opacity:.3}#village[data-zeit=neon] .cloud{opacity:.6}
 .bc .h .mx{font:700 15px Rajdhani,sans-serif;color:var(--gold)}
+
+/* Ruhmeshalle: Du gegen dich, Siege (v98) */
+#ruhm .box{width:min(620px,100%)}
+.ruz{display:flex;gap:8px;margin:12px 0 6px}.ruz .on{border-color:var(--gold);color:var(--gold)}
+.ruk{font:700 20px/1.25 Rajdhani,sans-serif;margin:8px 0 2px}.ruk+small{color:var(--dim);display:block;margin-bottom:10px}
+.ruz2{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.ruz2 li{display:grid;grid-template-columns:1fr auto;gap:3px 12px;align-items:baseline}
+.ruz2 b{font:600 17px/1.2 Rajdhani,sans-serif}.ruz2 .w{font:700 23px/1 Rajdhani,sans-serif;text-align:right}
+.rub{grid-column:1/-1;position:relative;height:10px;border-radius:5px;background:#0c1d38;margin:3px 0}
+.rub i{position:absolute;inset:0 auto 0 0;border-radius:5px;background:#4d7fb8;min-width:3px}.ueber .rub i{background:var(--gold)}.gleich .rub i{background:var(--ice)}
+.rub u{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;border-radius:2px;background:#fff;box-shadow:0 0 0 2px #071226}
+.ruz2 small{color:var(--dim);font-size:13px}.ruz2 .s{text-align:right;color:var(--ink)}.ueber .s{color:var(--gold)!important}.gleich .s{color:var(--ice)!important}
+.rul{color:var(--dim);font-size:13px;margin:14px 0 0}
+#ruB h3{font:700 19px/1.2 Rajdhani,sans-serif;margin:22px 0 8px;color:var(--ink)}#ruB h3 small{color:var(--dim);font:500 14px Rajdhani,sans-serif;margin-left:6px}
+.rug{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.rug>div{display:grid;grid-template-columns:auto 1fr auto;gap:1px 10px;align-items:center;padding:8px 10px;background:#06101f;border:1px solid #143763;border-radius:6px}
+.rug .i{grid-row:1/3;font-size:26px;line-height:1}.rug b{font:700 17px/1.15 Rajdhani,sans-serif}.rug small{grid-column:2;color:var(--dim);font-size:13px}.rug .v{grid-row:1/3;grid-column:3;font:700 20px Rajdhani,sans-serif;color:var(--gold);white-space:nowrap}
+.rug .aus{opacity:.72;border-style:dashed}
