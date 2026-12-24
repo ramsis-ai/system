@@ -52,7 +52,7 @@ und `gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC sdf.c -o sdf.so -l
 - `abz6.py`: Abzeichen „Mond mit Dornen“. `tafel6.py`: beschriftete Tafeln.
 - `denkmal.py gipfel|baum|stimme 3,7,12`: Skizze der Denkmäler für die Jahresziele, 12 Bauabschnitte.
 
-## Zeitalter 7, Geisterheer (Zweig `geisterheer`, v101, wartet auf Freigabe)
+## Zeitalter 7, Geisterheer (live seit v101)
 - `geister.py`: alle 13 Gebäude und `bauplatz`, Stufen 1, 3 und 5 (Grab, Erwachen, Rückkehr). Merkmale: `plateau` (Fels mit Nebel), `berg`, Ruinen aus Einzelsteinen mit Bruchkante (`rturm`, `rmauer`, `bogenr`), das Fehlende aus Licht (`gumr` Umriss, `gvoll` ganz, `kl` Lichtkante), `soldat`, `saenger`. `alsgeist` macht aus jedem Bauteil eines aus Licht.
 - `dorfg.py`: Bewohner, Bühne, Gelände mit dem Heer hinter den Mauern (`heer` kopiert Krieger platzsparend), ganzes Dorf (Aufruf wie `dorfb.py`).
 - Endqualität: `sh ghd.sh "rathaus dojo"` (rund 80 s je Bild), fertige Bilder in `ghd/`. Gelände `gelaende 0 18 2000` rund 4 Min, Bühne `buehne 18 2200` rund 8 Min.
@@ -60,6 +60,17 @@ und `gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC sdf.c -o sdf.so -l
 - Läuft mit bpy 5.3.1 (pip) unter Python 3.13.
 - In der App: `marsch()` in `aufstieg.js` lässt beim Ausbau einen Zug des Heers hinter dem Gebäude vorbeiziehen.
 
+## Zeitalter 8, Lava (Zweig `lava`, v103, wartet auf Freigabe)
+- `lava.py`: alle 13 Gebäude und `bauplatz`, Stufen 1, 3 und 5 (Glut, Schmiede, Ausbruch). Merkmale: `kruste` (gesprungene Platten über Lava, am Rand sechseckige Basaltsäulen), `halle8` (Wände aus Säulen mit eisernem Glutband), `vulkan`, `strom`, `ausbruch`, `esse`.
+- `dorfl.py`: Bewohner (Schmied, Basaltgolem, Lavasalamander, Funkenwicht), Bühne, Gelände (Lavagraben mit Brücken, drei Vulkane, Drachennest, Freiluftschmiede), ganzes Dorf. Aufruf wie `dorfg.py`.
+- Endqualität: `sh lhd.sh "rathaus dojo"` (rund 95 s je Bild), Ziel `lhd/`. Einbau: `ein.py lava lhd l <repo>`, `punkte6.py lava lfeuer.json`, `abz8.py`, `einbau8.py`, `hoehen.py`.
+
+## Tiere und Schattenjäger (24.12.2026, noch nicht in der App)
+- `tiere2.py greif|kater|eule|welpe|drache`, `tiere3.py glut|frost`: Greif, Begleiter und zwei große Drachen. `regung.py <tier> <Bilder> <Proben> <Breite>`: endlose Ruhe-Bewegung, freigestellt nach `gang_frei/`.
+- `held.py 1,2,3,4,5 <Proben> <Breite> t`: Schattenjäger mit den fünf Rüstungen der App (Leder, Eisen, Gold, Kristall, Schatten), jede mit eigener Form. Haltung steht in `POSE`.
+- `reiter.py wolf|ross|greif|glut|frost <Rüstung> <Proben> <Breite> t`: derselbe Charakter im Sattel (`RITT`).
+
 ## Reittiere in Bewegung (24.12.2026)
 - `gang.py wolf|ross stand|lauf <Bilder> <Proben> <Breite>`: baut das Tier einmal (tiere.py) und bewegt es mit einem Skelett. Endlosschleife, Lauf 16 Bilder, Stand 36. Rund 8 s je Bild bei 480 px.
+- Mit `frei` am Ende: freigestellt mit Schatten nach `gang_frei/`.
 - `gangfilm.py aus.mp4`: setzt beide Tiere zu einem Video zusammen.

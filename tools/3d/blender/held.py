@@ -49,7 +49,7 @@ def held(st,umhang=None,ritt=False):
     for s in'LR':
         band('kn'+s,'an'+s,.12,.98,(.05,.07,.075,.075,.08)[q]);band('el'+s,'ha'+s,.18,.86,(.04,.06,.065,.07,.07)[q],.5)
         if st>1:kp=V(D['kn'+s]);v_=V((.1 if s=='L' else -.12,-1,.1)).normalized();platte2d([(-.13,-.12),(-.15,.05),(0,.2),(.15,.05),(.13,-.12),(0,-.2)],.1,pl if st<3 else ka if st==3 else pl,.03,r,Matrix.Translation(kp+v_*.17)@T(rz=.1 if s=='L' else -.12));(band('hu'+s,'kn'+s,.3,.78,.05,.7))
-        a_=V(D['an'+s]);F=Feld();F.b((a_.x,(a_.y+D['ze'+s][1])/2-.05,D['ze'+s][2]),(.55,1.3,.42),(0,0,0),.04,0,0,0);ruest(r,g,F,lo,hi,h,leder if st<2 else pl,ka,.035,.008)
+        a_=V(D['an'+s]);F=Feld();F.b((a_.x,(a_.y+D['ze'+s][1])/2-.05,D['ze'+s][2]),(.8,1.3,.42),(0,0,0),.04,0,0,0);ruest(r,g,F,lo,hi,h,leder if st<2 else pl,ka,.035,.008)
     # Schulterstücke
     for o,s in((1,'L'),(-1,'R')):
         e=leer(T(o*.68,0,3.12,0,o*.42,0),r)
