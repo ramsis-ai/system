@@ -2,18 +2,18 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, zeitraum, normalize, isoOf, deOf, addDays } from "./engine.js?v=100";
-import { renderBase, initBase, jahresDorf, malHoefe, sternSvg } from "./base.js?v=100";
-import { PETS, petSvg, mountSvg } from "./tiere.js?v=100";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=100";
-import { makeKeys, fetchSync } from "./sync.js?v=100";
-import { merge3, eq as sameData, dedupe, sterneAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=100";
-import "./aufstieg.js?v=100";
-import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=100";
-import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord } from "./stand.js?v=100";
-import { woche, monat, bestwerte, montag } from "./ruhm.js?v=100";
-import { REIHEN } from "./reihen.js?v=100";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=100";
+import { compute, zeitraum, normalize, isoOf, deOf, addDays } from "./engine.js?v=101";
+import { renderBase, initBase, jahresDorf, malHoefe, sternSvg } from "./base.js?v=101";
+import { PETS, petSvg, mountSvg } from "./tiere.js?v=101";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=101";
+import { makeKeys, fetchSync } from "./sync.js?v=101";
+import { merge3, eq as sameData, dedupe, sterneAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=101";
+import "./aufstieg.js?v=101";
+import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=101";
+import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord } from "./stand.js?v=101";
+import { woche, monat, bestwerte, montag } from "./ruhm.js?v=101";
+import { REIHEN } from "./reihen.js?v=101";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=101";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -3272,7 +3272,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "100";
+const VERSION = "101";
 $("#ver").textContent = "Version " + VERSION;
 async function checkUpdate(){
   try {

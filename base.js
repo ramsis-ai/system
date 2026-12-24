@@ -1,6 +1,6 @@
 // Basis (isometrisches Dorf). Übernommen aus dem Artefakt „System Statusfenster“ (Basis v3).
-import { ZEIT, KOMMT, JE, BILDER, abLevel, zeitVon, ansicht, abzeichen, bild, bildUrl, hoeheVon, FEUER, DORFMASS } from "./dorf.js?v=100";
-import { BUILD, FARBEN, STERNLOS, sterneAus, farbeVon, sternName, sternTeile, umlandZiel, rekord, wimpel } from "./stand.js?v=100";
+import { ZEIT, KOMMT, JE, BILDER, abLevel, zeitVon, ansicht, abzeichen, bild, bildUrl, hoeheVon, FEUER, DORFMASS } from "./dorf.js?v=101";
+import { BUILD, FARBEN, STERNLOS, sterneAus, farbeVon, sternName, sternTeile, umlandZiel, rekord, wimpel } from "./stand.js?v=101";
 let ctx = null;
 let state, find, num, blocks, season, esc, $, deko = [], bskin = "", coc = null, kino = null, pet = "";
 const use = c => { ctx = c; ({state, find, num, blocks, season, esc, $} = c); deko = c.deko || []; bskin = c.bskin || ""; coc = c.coc || null; kino = c.kino || null; pet = c.pet || ""; };
@@ -369,7 +369,7 @@ export function renderBase(c){
       `<g class="bd${skin ? " obsidian" : ""}" style="transform-origin:${x}px ${y+20}px">${b.lock ? bild(a, "bauplatz", 1, x, y) : h.haus}</g>${h ? h.vorn : ""}${wi >= 0 ? wimpelBild(wi, x + 62, y + 16) : ""}${treffer(x, y, hoch)}</g>`;
     if (b.lock) g += bauer(a, x-34, y+22);
     g += `</g>`;
-    if (h) ((FEUER[ZEIT[h.v.a].id] || {})[b.id + "_" + h.v.nr] || []).forEach(([dx, dy, s], k) => { const f = (b.coc ? .92 : 1) * DORFMASS, X = (x+dx*f).toFixed(1), Y = (y+dy*f-6*s).toFixed(1); glut += `<circle class="flick" style="animation-delay:${(k*.13%.35).toFixed(2)}s" cx="${X}" cy="${Y}" r="${((dunkel ? 42 : 18)*s).toFixed(0)}" fill="url(#${(dunkel ? "schein" : "lamp") + (["", "", "", "N", "S", ""][h.v.a] || "")})"/>`; if (k === 0 && h.v.a === 0 && /^(oper|radio|kino|halle|festung)$/.test(b.id)) glut += rauch(+X, +Y - 14); });
+    if (h) ((FEUER[ZEIT[h.v.a].id] || {})[b.id + "_" + h.v.nr] || []).forEach(([dx, dy, s], k) => { const f = (b.coc ? .92 : 1) * DORFMASS, X = (x+dx*f).toFixed(1), Y = (y+dy*f-6*s).toFixed(1); glut += `<circle class="flick" style="animation-delay:${(k*.13%.35).toFixed(2)}s" cx="${X}" cy="${Y}" r="${((dunkel ? 42 : 18)*s).toFixed(0)}" fill="url(#${(dunkel ? "schein" : "lamp") + (["", "", "", "N", "S", "", "G"][h.v.a] || "")})"/>`; if (k === 0 && h.v.a === 0 && /^(oper|radio|kino|halle|festung)$/.test(b.id)) glut += rauch(+X, +Y - 14); });
     if (b.coc) lbl += tags(x, y, "Kriegsfestung", [[coc.free ? "⚒ " + coc.free : "", "#2f8f5a"], [coc.atk ? "⚔ " + Math.min(99, coc.atk) : "", "#e84a3c"]], "cocb");
     else if (b.kino) lbl += tags(x + 60, y - 18, "Kino", kino ? [[kino.neu ? "🎬 " + kino.neu : "", "#d4a017"], [kino.lauft ? "▶ " + kino.lauft : "", "#2f8f5a"]] : [], "kinob");
     else lbl += plate(x, y + 44, b.name, zeigt, b.lock, selB === b.id, h ? h.v.a : 0);
@@ -381,7 +381,7 @@ export function renderBase(c){
   const ball = (x, y, rx, ry) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#wk)"/>`;
   const wolkeN = (k, y, o) => `<g class="cloud ${k}"><ellipse cx="0" cy="${y + 310}" rx="180" ry="62" fill="url(#wks)"/><g class="wkk" opacity="${o}">${ball(-62, y + 10, 78, 34)}${ball(64, y + 8, 84, 34)}${ball(-18, y - 10, 70, 44)}${ball(34, y - 16, 62, 42)}${ball(0, y + 16, 124, 26)}</g></g>`;
   const wolke = wolkeN("", 110, 1) + wolkeN("c2", 40, .8);
-  const vogel = Z.id === "blut" ? `<g class="birds" fill="#1a0c14">${[[0, 0, 1], [30, 17, .75]].map(([x, y, k]) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0,0 Q7,-10 13,-3 L14.5,-7 L16,-4 L17.5,-7 L19,-3 Q25,-10 32,0 Q27,-1 25,3 Q21,0 16,7 Q11,0 7,3 Q5,-1 0,0 Z"/>`).join("")}</g>` : `<g class="birds"><path d="M0,0 q6,-6 12,0 q6,-6 12,0" fill="none" stroke="#1d2a3a" stroke-width="2"/><path d="M22,14 q5,-5 10,0 q5,-5 10,0" fill="none" stroke="#1d2a3a" stroke-width="2"/></g>`;
+  const vogel = Z.id === "blut" || Z.id === "geist" ? `<g class="birds" fill="${Z.id === "geist" ? "#a6f5cf" : "#1a0c14"}">${[[0, 0, 1], [30, 17, .75]].map(([x, y, k]) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0,0 Q7,-10 13,-3 L14.5,-7 L16,-4 L17.5,-7 L19,-3 Q25,-10 32,0 Q27,-1 25,3 Q21,0 16,7 Q11,0 7,3 Q5,-1 0,0 Z"/>`).join("")}</g>` : `<g class="birds"><path d="M0,0 q6,-6 12,0 q6,-6 12,0" fill="none" stroke="#1d2a3a" stroke-width="2"/><path d="M22,14 q5,-5 10,0 q5,-5 10,0" fill="none" stroke="#1d2a3a" stroke-width="2"/></g>`;
   const tint = {night:["#0a1a4f",.5], dusk:["#ff7a3c",.16], dawn:["#ffb36b",.12], day:["#000",0]}[phase]; let oben = "";
   if (tint[1]) oben += `<rect x="0" y="0" width="1200" height="860" fill="${tint[0]}" opacity="${tint[1]}" pointer-events="none"/>`;
   if (phase === "night"){ const r = rng(5); for (let k = 0; k < 26; k++){ const p = P(-0.5 + r()*4, -0.5 + r()*4); oben += `<circle class="fly" style="animation-delay:${(r()*3).toFixed(1)}s" cx="${p[0].toFixed(0)}" cy="${(p[1]-20-r()*40).toFixed(0)}" r="2.2" fill="#fff6a8" pointer-events="none"/>`; } }
@@ -511,7 +511,7 @@ const VDEFS = `<defs><radialGradient id="schein"><stop offset="0" stop-color="#f
 <linearGradient id="cliffL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a6440"/><stop offset=".35" stop-color="#6e4c2e"/><stop offset="1" stop-color="#4a3220"/></linearGradient>
 <linearGradient id="cliffR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#755434"/><stop offset=".35" stop-color="#5b3f26"/><stop offset="1" stop-color="#3c2919"/></linearGradient>
 <radialGradient id="pond" cx="40%" cy="40%" r="70%"><stop offset="0" stop-color="#7fd6ff"/><stop offset="1" stop-color="#2f86c8"/></radialGradient>
-${[["N", "#4fe0ff"], ["S", "#a878ff"]].map(([k, c]) => `<radialGradient id="schein${k}"><stop offset="0" stop-color="${c}" stop-opacity=".5"/><stop offset=".45" stop-color="${c}" stop-opacity=".13"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient><radialGradient id="lamp${k}"><stop offset="0" stop-color="${c}" stop-opacity=".5"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join("")}
+${[["N", "#4fe0ff"], ["S", "#a878ff"], ["G", "#5cffac"]].map(([k, c]) => `<radialGradient id="schein${k}"><stop offset="0" stop-color="${c}" stop-opacity=".5"/><stop offset=".45" stop-color="${c}" stop-opacity=".13"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient><radialGradient id="lamp${k}"><stop offset="0" stop-color="${c}" stop-opacity=".5"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join("")}
 <radialGradient id="lamp"><stop offset="0" stop-color="#ffd27a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
 <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
 </defs>`;

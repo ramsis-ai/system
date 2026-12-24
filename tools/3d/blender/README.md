@@ -52,9 +52,13 @@ und `gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC sdf.c -o sdf.so -l
 - `abz6.py`: Abzeichen „Mond mit Dornen“. `tafel6.py`: beschriftete Tafeln.
 - `denkmal.py gipfel|baum|stimme 3,7,12`: Skizze der Denkmäler für die Jahresziele, 12 Bauabschnitte.
 
-## Zeitalter 7, Geisterheer (Stilprobe 24.12.2026, Rückmeldung offen)
-- `geister.py`: Rathaus, Dojo, Festung und `bauplatz`, Stufen 1, 3 und 5. Merkmale: `plateau` (Fels mit Nebel), `berg`, Ruinen aus Einzelsteinen mit Bruchkante (`rturm`, `rmauer`), das Fehlende aus Licht (`gumr` Umriss, `gvoll` ganz), `soldat`.
-- Endqualität: `sh ghd.sh "rathaus dojo"`, fertige Bilder in `ghd/`. `abz7.py`: Abzeichen „Helm mit Geisterflamme“.
+## Zeitalter 7, Geisterheer (Zweig `geisterheer`, v101, wartet auf Freigabe)
+- `geister.py`: alle 13 Gebäude und `bauplatz`, Stufen 1, 3 und 5 (Grab, Erwachen, Rückkehr). Merkmale: `plateau` (Fels mit Nebel), `berg`, Ruinen aus Einzelsteinen mit Bruchkante (`rturm`, `rmauer`, `bogenr`), das Fehlende aus Licht (`gumr` Umriss, `gvoll` ganz, `kl` Lichtkante), `soldat`, `saenger`. `alsgeist` macht aus jedem Bauteil eines aus Licht.
+- `dorfg.py`: Bewohner, Bühne, Gelände mit dem Heer hinter den Mauern (`heer` kopiert Krieger platzsparend), ganzes Dorf (Aufruf wie `dorfb.py`).
+- Endqualität: `sh ghd.sh "rathaus dojo"` (rund 80 s je Bild), fertige Bilder in `ghd/`. Gelände `gelaende 0 18 2000` rund 4 Min, Bühne `buehne 18 2200` rund 8 Min.
+- `dorfbild7.py <repo> geist 5 aus.jpg`: ganzes Dorf aus den fertigen App-Bildern, ohne neues Rendern. `tafel7.py`: beschriftete Tafeln. `abz7.py`: Abzeichen „Helm mit Geisterflamme“.
+- Läuft mit bpy 5.3.1 (pip) unter Python 3.13.
+- In der App: `marsch()` in `aufstieg.js` lässt beim Ausbau einen Zug des Heers hinter dem Gebäude vorbeiziehen.
 
 ## Reittiere in Bewegung (24.12.2026)
 - `gang.py wolf|ross stand|lauf <Bilder> <Proben> <Breite>`: baut das Tier einmal (tiere.py) und bewegt es mit einem Skelett. Endlosschleife, Lauf 16 Bilder, Stand 36. Rund 8 s je Bild bei 480 px.

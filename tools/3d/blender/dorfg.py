@@ -76,7 +76,7 @@ elif a=='buehne':
     S(210);B_=[]
     for _ in range(9000):
         u,t=U(-15,15),U(-30,34)
-        if abs(u)<1.9 and t<18 or(abs(u)<5.0 and t<0):continue
+        if abs(u)<1.9 and t<18 or(abs(u)<6.3 and t<0):continue
         if t>18.8 or (abs(u)>5.2 and t<-6.2-abs(u)*.1) or (abs(u)>5.2 and -13<t<-8.0):
             if any((u-p)**2+((t-q_)*.8)**2<2.0**2 for p,q_ in B_):continue
             B_.append((u,t))
