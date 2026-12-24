@@ -65,7 +65,11 @@ und `gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC sdf.c -o sdf.so -l
 - `dorfl.py`: Bewohner (Schmied, Basaltgolem, Lavasalamander, Funkenwicht), Bühne, Gelände (Lavagraben mit Brücken, drei Vulkane, Drachennest, Freiluftschmiede), ganzes Dorf. Aufruf wie `dorfg.py`.
 - Endqualität: `sh lhd.sh "rathaus dojo"` (rund 95 s je Bild), Ziel `lhd/`. Einbau: `ein.py lava lhd l <repo>`, `punkte6.py lava lfeuer.json`, `abz8.py`, `einbau8.py`, `hoehen.py`.
 
+## Zeitalter 9, Eiszeit (Stilprobe)
+- `eis.py`: Rathaus, Dojo, Festung (Stufen 1, 3, 5) und `bauplatz`; `sh ehd.sh "rathaus dojo"`. Merkmale: gefrorener See mit Schneewehen, Eiszapfen, warme Fenster, Nordlicht in Stufe 5.
+
 ## Tiere und Schattenjäger (24.12.2026, noch nicht in der App)
+- Fertige Bilder und Bewegungen (animiertes WebP, freigestellt): `entwuerfe/`.
 - `tiere2.py greif|kater|eule|welpe|drache`, `tiere3.py glut|frost`: Greif, Begleiter und zwei große Drachen. `regung.py <tier> <Bilder> <Proben> <Breite>`: endlose Ruhe-Bewegung, freigestellt nach `gang_frei/`.
 - `held.py 1,2,3,4,5 <Proben> <Breite> t`: Schattenjäger mit den fünf Rüstungen der App (Leder, Eisen, Gold, Kristall, Schatten), jede mit eigener Form. Haltung steht in `POSE`.
 - `reiter.py wolf|ross|greif|glut|frost <Rüstung> <Proben> <Breite> t`: derselbe Charakter im Sattel (`RITT`).
