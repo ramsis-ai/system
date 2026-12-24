@@ -3,12 +3,12 @@ import sys;import blut;from blut import *
 import kit
 a=sys.argv[1];q2=.70710678;P=lambda u,t:((u-t)*q2,(u+t)*q2)
 blut.ahorn[:]=[mat(c,0,.65,.35,6,.4,k,.5,'#140104',.2) for c,k in(('#a00c1c','#f04848'),('#74081a','#d03048'),('#c42a1c','#ff7a50'))]# Umland: tieferes Rot
-GR=dict(farbe='#4a2c3a',halm='#5c2334',blueten=('#e8283c','#ffb0a8','#8c1024'));wegh=marm('#a2968f','#4a3034',.4,1.5,me=0,ro=.5,bump=.12,bs=5,kante=.5,kc='#fff0e6',dreck=.75,dc='#1c0c12',var=.14,coat=.15);wegd=marm('#352c33','#8a6058',.35,1.5,me=0,ro=.4,bump=.1,bs=5,kante=.6,kc='#a89098',dreck=.7,dc='#080307',var=.12,coat=.3)
+GR=dict(farbe='#4a2c3a',halm='#5c2334',blueten=('#e8283c','#ffb0a8','#8c1024'));wegh=marm('#6b4e56','#3c222c',.4,1.5,me=0,ro=.6,bump=.12,bs=5,kante=.35,kc='#a8868c',dreck=.7,dc='#16080e',var=.1,coat=.08);wegd=marm('#453039','#2c1720',.35,1.5,me=0,ro=.55,bump=.1,bs=5,kante=.35,kc='#7e6068',dreck=.7,dc='#0c0408',var=.1,coat=.1);wegr=marm('#5c2230','#35101a',.35,1.5,me=0,ro=.55,bump=.1,bs=5,kante=.35,kc='#96505a',dreck=.7,dc='#0c0306',var=.1,coat=.1);wegg=mat('#9a7440',.8,.45,.15,7,.5,'#d8b478',.6,'#1c0c04',.08)# Wege ruhig, nah am Boden (Rückmeldung 24.12.: helles Schachbrett stach heraus)
 def pfad6(A,B,w,z=.0,haupt=False):# helle und dunkle Marmorplatten im Wechsel, Goldkante am Hauptweg
     A,B=V((*A,0)),V((*B,0));d=(B-A);L=d.length;d/=L;s=V((-d.y,d.x,0));rz=math.atan2(d.y,d.x);m=(A+B)/2;Netz().box((0,0,z+.002),(L,w*2.3,.02),T(m.x,m.y,0,0,0,rz)).ob(wegd,.0);N=[Netz(),Netz()];k=max(1,int(L/.62))
     for i in range(k):
         for j in(-1,1):p=A+d*((i+.5)*L/k)+s*(j*w/2);N[(i+(j>0))%2].box((0,0,z+.03),(L/k*.95,w*.95,.06+U(0,.012)),T(p.x,p.y,0,0,0,rz),grau(.12),.006)
-    N[0].ob(wegh,.015);N[1].ob(rmarm if haupt else wegd,.015);[rohr([A+s*(j*w*1.05)+V((0,0,z+.06)),B+s*(j*w*1.05)+V((0,0,z+.06))],.025,bgold,6,None,None,1) for j in(-1,1)] if haupt else 0
+    N[0].ob(wegh,.015);N[1].ob(wegr if haupt else wegd,.015);[rohr([A+s*(j*w*1.05)+V((0,0,z+.06)),B+s*(j*w*1.05)+V((0,0,z+.06))],.025,wegg,6,None,None,1) for j in(-1,1)] if haupt else 0
 def wand(a,b,h=1.0):# Marmorsockel mit Schmiedezaun, Goldspitzen und Rosenranken
     A,B=V((*a,0)),V((*b,0));L=(B-A).length;d=(B-A)/L;rz=math.atan2(d.y,d.x);m=(A+B)/2;s=V((d.y,-d.x,0));hs=h*.42;Netz().box((0,0,hs/2),(L,.34,hs),T(m.x,m.y,0,0,0,rz)).ob(smarm,.03);Netz().box((0,0,hs),(L,.44,.09),T(m.x,m.y,0,0,0,rz)).ob(hmarm,.02);k=max(2,int(L/.17));N=Netz();K=[]
     for i in range(k):p=A.lerp(B,(i+.5)/k);N.box((p.x,p.y,hs+h*.33),(.035,.035,h*.66));K.append((p.x,p.y,hs+h*.68,.042))

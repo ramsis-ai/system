@@ -19,7 +19,7 @@ export const BILDER = () => ZEIT.length * JE; // so viele Level haben ein eigene
 export const zeitVon = lvl => Math.min(ZEIT.length - 1, Math.floor((Math.max(1, lvl) - 1) / JE));
 // Aussehen eines Gebäudes auf einem Level: Zeitalter a, Ausbau i (0 bis 2), Bildnummer nr
 export function ansicht(lvl){ const l = Math.max(1, Math.min(BILDER(), lvl)), a = Math.floor((l - 1) / JE), i = (l - 1) % JE; return {a, i, nr: ZEIT[a].st[i]}; }
-export const bildUrl = (a, name) => `img/${ZEIT[a].id}/${name}.webp?b=2`;
+export const bildUrl = (a, name) => `img/${ZEIT[a].id}/${name}.webp?b=3`;
 // Abzeichen je Zeitalter: Die Form verrät das Zeitalter, die Zahl darin ist die Stufe. Kein Text am Gebäude.
 const NEUN = (n, r1, r2, o = 0) => Array.from({length: n * 2}, (_, i) => { const w = o + i * Math.PI / n, r = i % 2 ? r2 : r1; return `${(Math.sin(w) * r).toFixed(1)},${(-Math.cos(w) * r).toFixed(1)}`; }).join(" ");
 const ZAHNRAD = Array.from({length: 9}, (_, i) => { const p = (w, r) => `${(Math.sin(w) * r).toFixed(1)},${(-Math.cos(w) * r).toFixed(1)}`, w = i * Math.PI * 2 / 9; return [p(w - .22, 17), p(w - .15, 22), p(w + .15, 22), p(w + .22, 17)].join(" "); }).join(" ");

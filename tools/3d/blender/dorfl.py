@@ -2,7 +2,7 @@
 import sys;import lava;from lava import *
 import kit
 a=sys.argv[1];q2=.70710678;P=lambda u,t:((u-t)*q2,(u+t)*q2)
-platte8=mat('#55545f',0,.72,.45,5,.7,'#c4c4d2',.8,'#08070a',.2);weg8=mat('#201d22',0,.9,.5,3,.2,'#6a6670',.5,'#050406',.2);lavas=lavamat(.88,.5,.57);vkm=rissmat('#3a3740',.8,.03,1.5,ro=.8,bump=.6,bs=2,kante=.7,kc='#8c8a98',dreck=.7,dc='#0a0506',var=.2)
+platte8=mat('#3c3a44',0,.78,.45,5,.4,'#8a8896',.8,'#08070a',.2);weg8=mat('#201d22',0,.9,.5,3,.2,'#6a6670',.5,'#050406',.2);lavas=lavamat(.88,.5,.57);vkm=rissmat('#3a3740',.8,.03,1.5,ro=.8,bump=.6,bs=2,kante=.7,kc='#8c8a98',dreck=.7,dc='#0a0506',var=.2)
 def boden8(c='#3a353b',sc=.5,s=1.0,grenze=(.53,.68)):# Aschefeld, stellenweise mit glühenden Rissen
     m=rissmat(c,sc,.045,s,ro=.95,bump=.8,bs=1.4,kante=.4,kc='#6a646c',dreck=.5,dc='#0c090b',var=.22);n=m.node_tree;N,L=n.nodes,n.links;b=N['Principled BSDF'];i=b.inputs['Emission Strength'];q=i.links[0].from_socket;tc=N.new('ShaderNodeTexCoord');no=N.new('ShaderNodeTexNoise');no.inputs['Scale'].default_value=.17;L.new(tc.outputs['Object'],no.inputs['Vector']);r=N.new('ShaderNodeMapRange');L.new(no.outputs[0],r.inputs[0]);r.inputs[1].default_value,r.inputs[2].default_value=grenze;x=N.new('ShaderNodeMath');x.operation='MULTIPLY';L.new(q,x.inputs[0]);L.new(r.outputs[0],x.inputs[1]);L.new(x.outputs[0],i)
     k=Netz();k.add([(-60,-60,0),(60,-60,0),(60,60,0),(-60,60,0)],[(0,1,2,3)]);o=k.ob(m,0);o.visible_glossy=False
