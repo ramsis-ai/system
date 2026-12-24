@@ -2,18 +2,18 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, zeitraum, normalize, isoOf, deOf, addDays } from "./engine.js?v=101";
-import { renderBase, initBase, jahresDorf, malHoefe, sternSvg } from "./base.js?v=101";
-import { PETS, petSvg, mountSvg } from "./tiere.js?v=101";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=101";
-import { makeKeys, fetchSync } from "./sync.js?v=101";
-import { merge3, eq as sameData, dedupe, sterneAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=101";
-import "./aufstieg.js?v=101";
-import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=101";
-import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord } from "./stand.js?v=101";
-import { woche, monat, bestwerte, montag } from "./ruhm.js?v=101";
-import { REIHEN } from "./reihen.js?v=101";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=101";
+import { compute, zeitraum, normalize, isoOf, deOf, addDays } from "./engine.js?v=102";
+import { renderBase, initBase, jahresDorf, malHoefe, sternSvg } from "./base.js?v=102";
+import { PETS, petSvg, mountSvg } from "./tiere.js?v=102";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=102";
+import { makeKeys, fetchSync } from "./sync.js?v=102";
+import { merge3, eq as sameData, dedupe, sterneAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=102";
+import "./aufstieg.js?v=102";
+import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=102";
+import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord } from "./stand.js?v=102";
+import { woche, monat, bestwerte, montag } from "./ruhm.js?v=102";
+import { REIHEN } from "./reihen.js?v=102";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=102";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1159,17 +1159,38 @@ $("#habits").addEventListener("click", e => {
 // Hauptziel: Schlafdauer (D.sleep.goal.hours, Standard 8, Wunsch Ramsis: flexible Tage). Feste Zeiten (goal.wake/goal.bed) sind optional.
 // Knöpfe speichern die echte Uhrzeit (D.sleep.days[d] = {wake, bed}); „Ins Bett“ vor 5 Uhr zählt zum Vortag.
 // Dauer: Garmin-Schlaf (D.body.sleep, echte Schlafzeit) hat Vorrang, sonst Zeit im Bett aus den Knöpfen (Bett Vortag → Aufstehen).
+// „Zeiten eintragen“ (slForm, Wunsch Ramsis 24.12.2026): Bett- und Aufstehzeit einer Nacht von Hand, auch nachträglich oder zum Korrigieren.
 // Schlafziel erreicht ab Zielstunden minus 15 Min. Pünktlich-Aktionen nur, wenn Zielzeiten gesetzt sind.
-let slEdit = false, slManual = false;
+let slEdit = false, slManual = false, slForm = null; // slForm = {d: Aufwachtag, bed, wake}
 const hm2m = t => t ? (+t.slice(0, 2)) * 60 + (+t.slice(3, 5)) : null;
 const m2hm = m => m == null ? "–" : String(Math.floor(((m % 1440) + 1440) % 1440 / 60)).padStart(2, "0") + ":" + String(Math.round(((m % 60) + 60) % 60)).padStart(2, "0");
-const bedM = t => { const m = hm2m(t); return m != null && m < 300 ? m + 1440 : m; };
+const bedM = t => { const m = hm2m(t); return m != null && m < 720 ? m + 1440 : m; }; // vor 12 Uhr ins Bett zählt noch zur Nacht davor
 const durTxt = m => m == null ? "–" : `${Math.floor(m / 60)} h ${String(Math.round(m % 60)).padStart(2, "0")}`;
 function sleepMin(d){ // Schlafdauer der Nacht, die am Tag d endet (Aufwachtag)
   const g = (D.body.sleep || []).find(x => x.d === d && x.min); if (g) return {min: g.min, src: "Garmin"};
   const w = (D.sleep.days[d] || {}).wake, bd = (D.sleep.days[addDays(d, -1)] || {}).bed;
   if (w && bd) { const m = hm2m(w) + 1440 - bedM(bd); if (m > 120 && m < 1000) return {min: m, src: "im Bett"}; }
   return null;
+}
+const slNight = d => ({d, bed: (D.sleep.days[addDays(d, -1)] || {}).bed || "", wake: (D.sleep.days[d] || {}).wake || ""});
+const slDur = f => { if (!f.bed || !f.wake) return null; const m = hm2m(f.wake) + 1440 - bedM(f.bed); return m > 120 && m < 1000 ? m : -1; };
+function slHint(){
+  const m = slDur(slForm), g = (D.body.sleep || []).find(x => x.d === slForm.d && x.min);
+  return (m == null ? "Trag beide Zeiten ein, dann rechnet die App die Dauer aus." : m < 0 ? "⚠️ Das passt nicht zusammen: Die Nacht muss zwischen 2 und 16 Stunden lang sein." : `${durTxt(m)} im Bett`) + (g ? ` · Für diese Nacht hat Garmin ${durTxt(g.min)} Schlaf gemessen, das zählt fürs Schlafziel.` : "");
+}
+// Speichern und die automatischen Einträge dieser Nacht neu bewerten (Korrektur nach unten nimmt sie wieder weg)
+function slStore(){
+  const {d, bed, wake} = slForm, pd = addDays(d, -1), G = D.sleep.goal, snap = JSON.stringify(D); let xp = 0;
+  const setz = (day, k, v) => { const x = D.sleep.days[day] ||= {}; if (v) x[k] = v; else delete x[k]; };
+  setz(pd, "bed", bed); setz(d, "wake", wake);
+  const x = sleepMin(d);
+  if (!x || x.min < G.hours * 60 - 15) { const n = D.log.length; D.log = D.log.filter(l => !(l.d === d && l.a === "Schlafziel erreicht" && /\(im Bett/.test(l.note || ""))); if (D.log.length < n) xp -= 10; }
+  const goal = checkSleepGoal(d, "nachgetragen"); if (goal) xp += 10;
+  [["Pünktlich aufgestanden", d, wake, G.wake && wake && hm2m(wake) <= hm2m(G.wake) + 15], ["Pünktlich ins Bett", pd, bed, G.bed && bed && bedM(bed) <= bedM(G.bed) + 15]].forEach(([a, day, hm, ok]) => {
+    if (ok && !hasLog(a, day)) { D.log.push({id: uid(), d: day, a, n: 1, note: hm + " (nachgetragen)"}); xp += 10; }
+    else if (!ok) { const n = D.log.length; D.log = D.log.filter(l => !(l.d === day && l.a === a && /^\d\d:\d\d/.test(l.note || ""))); if (D.log.length < n) xp -= 10; }
+  });
+  slForm = null; save(null, Math.max(0, xp)); offerUndo(`Nacht auf ${deOf(d)} gespeichert${x ? ": " + durTxt(x.min) + (x.src === "Garmin" ? " Schlaf (Garmin)" : " im Bett") : ""}${goal ? ". Schlafziel erreicht!" : ""}`, snap);
 }
 function checkSleepGoal(d, note){
   const x = sleepMin(d), need = D.sleep.goal.hours * 60 - 15;
@@ -1178,6 +1199,7 @@ function checkSleepGoal(d, note){
 }
 function renderSleep(){
   if (!state.extra) return;
+  if (slForm && $("#slBody").contains(document.activeElement) && document.activeElement.matches("input")) return; // Tippen nicht unterbrechen
   const G = D.sleep.goal, days = D.sleep.days, from7 = addDays(todayIso, -6);
   const nights = Array.from({length: 7}, (_, i) => addDays(todayIso, -i)).map(sleepMin).filter(Boolean);
   const avgDur = nights.length ? Math.round(nights.reduce((a, x) => a + x.min, 0) / nights.length) : null;
@@ -1190,6 +1212,10 @@ function renderSleep(){
     $("#slBody").innerHTML = `<div class="slset"><label>😴 Schlafdauer (Stunden) <input class="in" type="number" min="5" max="11" step="0.5" id="slH" value="${G.hours}"></label><label>☀️ Aufstehen (optional) <input class="in" type="time" id="slW" value="${esc(G.wake || "")}"></label><label>🌙 Ins Bett (optional) <input class="in" type="time" id="slB" value="${esc(G.bed || "")}"></label></div><p class="pnote">Feste Zeiten nur, wenn du sie willst. Bei flexiblen Tagen reicht die Schlafdauer.</p><div class="dpbtns"><button class="btn sm main" id="slSave" type="button">Speichern</button><button class="btn sm" id="slCancel" type="button">Abbrechen</button></div>`;
     return;
   }
+  if (slForm) {
+    $("#slBody").innerHTML = `<div class="slset"><label>📅 Nacht auf (Aufwachtag) <input class="in" type="date" id="slFD" max="${todayIso}" value="${esc(slForm.d)}"></label><label>🌙 Schlafen ab <input class="in" type="time" id="slFB" value="${esc(slForm.bed)}"></label><label>☀️ Aufgestanden <input class="in" type="time" id="slFW" value="${esc(slForm.wake)}"></label></div><p class="pnote" id="slFH" aria-live="polite">${esc(slHint())}</p><div class="dpbtns"><button class="btn sm main" id="slFS" type="button">Speichern</button><button class="btn sm" id="slFX" type="button">Abbrechen</button></div>`;
+    return;
+  }
   const t = days[todayIso] || {}, h = new Date().getHours(), bedDay = h < 5 ? addDays(todayIso, -1) : todayIso, bedDone = (days[bedDay] || {}).bed;
   const phone = hasLog("Handyfrei vor dem Schlafen (30 Min)", bedDay), last = sleepMin(todayIso);
   // Mit Garmin-Daten der letzten 3 Tage sind die Knöpfe überflüssig: eingeklappt, für Nächte ohne Uhr per Link
@@ -1197,6 +1223,7 @@ function renderSleep(){
   $("#slBody").innerHTML = `<div class="slbtns">
       ${showBtns ? `<button class="btn${t.wake ? "" : " main"}" id="slWake" type="button"${t.wake ? " disabled" : ""}>☀️ ${t.wake ? "Aufgestanden " + t.wake : "Jetzt aufgestanden"}</button>
       <button class="btn${bedDone ? "" : " main"}" id="slBed" type="button"${bedDone ? " disabled" : ""}>🌙 ${bedDone ? "Ins Bett " + bedDone : "Jetzt ins Bett"}</button>` : ""}
+ <button class="btn sm" id="slTimes" type="button">✏️ Zeiten eintragen</button>
       <button class="btn sm" id="slPhone" type="button"${phone ? " disabled" : ""}>📵 ${phone ? "Handyfrei ✓" : "Handyfrei vor dem Schlafen"}</button>
       ${garminOn && !slManual ? `<button class="x" id="slMan" type="button" title="Ohne Uhr geschlafen? Zeiten selbst eintragen">Ohne Uhr geschlafen?</button>` : ""}</div>
     <div class="slstat"><div><span>Letzte Nacht</span><b>${durTxt(last ? last.min : null)}</b><small>${last ? last.src : "noch keine Daten"}</small></div>
@@ -1207,6 +1234,13 @@ function renderSleep(){
 $("#slBody").addEventListener("click", e => {
   const id = e.target.id, now = new Date(), hm = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
   if (id === "slEditB") { slEdit = true; renderSleep(); return; }
+  if (id === "slTimes") { slForm = slNight(todayIso); renderSleep(); return; }
+  if (id === "slFX") { slForm = null; renderSleep(); return; }
+  if (id === "slFS") {
+    if (!slForm.bed && !slForm.wake) { toast("Trag mindestens eine Uhrzeit ein."); return; }
+    if (slDur(slForm) === -1) { toast("Die Nacht muss zwischen 2 und 16 Stunden lang sein."); return; }
+    slStore(); return;
+  }
   if (id === "slMan") { slManual = true; renderSleep(); return; }
   if (id === "slCancel") { slEdit = false; renderSleep(); return; }
   if (id === "slSave") { const hrs = parseFloat($("#slH").value); if (!(hrs >= 5 && hrs <= 11)) { toast("Schlafdauer zwischen 5 und 11 Stunden."); return; } const snap = JSON.stringify(D); D.sleep.goal = {hours: hrs, wake: $("#slW").value, bed: $("#slB").value}; slEdit = false; save(null); offerUndo("Schlafziele gespeichert", snap); return; }
@@ -1225,6 +1259,12 @@ $("#slBody").addEventListener("click", e => {
     save(null, on ? 10 : 0); offerUndo(`Gute Nacht (${hm}). Für ${String(D.sleep.goal.hours).replace(".", ",")} h: Wecker auf ${wake}`, snap); return;
   }
   if (id === "slPhone") { const d = now.getHours() < 5 ? addDays(todayIso, -1) : todayIso; addLog("Handyfrei vor dem Schlafen (30 Min)", d, 1, ""); }
+});
+$("#slBody").addEventListener("input", e => {
+  if (!slForm) return; const {id, value} = e.target;
+  if (id === "slFD") { if (!value || value > todayIso) return; slForm = slNight(value); $("#slFB").value = slForm.bed; $("#slFW").value = slForm.wake; }
+  else if (id === "slFB") slForm.bed = value; else if (id === "slFW") slForm.wake = value; else return;
+  $("#slFH").textContent = slHint();
 });
 // ---------- Trigger-Quests (Impuls abgefangen = Sieg, nachgegeben = Recovery-Quest statt Strafe) ----------
 const TRIG = {
@@ -3272,7 +3312,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "101";
+const VERSION = "102";
 $("#ver").textContent = "Version " + VERSION;
 async function checkUpdate(){
   try {

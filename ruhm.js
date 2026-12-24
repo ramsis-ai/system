@@ -1,6 +1,6 @@
 // Ruhmeshalle, Rechnung ohne DOM: „Du gegen dich“ (Woche gegen den eigenen 4-Wochen-Schnitt, Monat gegen den letzten) und Bestwerte.
 // Laufende Zeiträume werden nur bis zum gleichen Wochentag oder Monatstag verglichen. Hier wird nur gelesen, nichts gespeichert.
-import { zeitraum, addDays } from "./engine.js?v=101";
+import { zeitraum, addDays } from "./engine.js?v=102";
 
 export const WERTE = [
   {id: "xp", ic: "✨", n: "XP"}, {id: "train", ic: "💪", n: "Trainings"}, {id: "lern", ic: "📚", n: "Lernblöcke"}, {id: "auft", ic: "🎤", n: "Auftreten"},
