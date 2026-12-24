@@ -145,14 +145,13 @@ else:
         h=1.0 if fr else 1.6;pt=lambda t,l=L:(s_*l,t) if ax else (t,s_*l)
         for p,q in((-L,-1.25),(1.25,L)):S(230+int(p*3)+7*ax+13*s_);wall8(pt(p),pt(q),h)
         for t in(-1.3,1.3):S(240+int(t*3)+7*ax+13*s_);turm8(*pt(t),1.7 if fr else 2.3,.42,.7)
-        S(260+ax+s_);bruecke8(pt(0,L+1.0),pt(0,L+5.6))
+        S(260+ax+s_);bruecke8(pt(0,L+1.0),pt(0,L+5.6));pfad8(pt(0,L+1.1),pt(0,L+5.5),.42,.235,False)
     for x,y in ecke[:3]:
         if vorn and max(x,-y)<L-.1:continue
         S(int(250+x+3*y));turm8(x,y,2.1 if max(x,-y)>L-.1 else 2.7,.5)
     if not vorn:
         S(255);turm8(*ecke[3],2.7,.5);S(200)
         for k_ in(-1,0,1):e_=3.35*D_ if k_==0 else 1.98*D_;pfad8((k_*D_,-e_),(k_*D_,e_),.42,.004 if k_ else .2*0+.006,k_==0);pfad8((-e_,k_*D_),(e_,k_*D_),.42,.0,k_==0)
-        for s_,ax in((1,0),(-1,0),(1,1),(-1,1)):pt=lambda t:(s_*t,0) if ax else (0,s_*t);pfad8(pt(L+1.1),pt(L+5.5),.42,.235,False)
         S(231)
         for _ in range(26):
             x,y=U(-L+1,L-1),U(-L+1,L-1)
