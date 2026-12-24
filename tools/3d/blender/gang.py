@@ -1,7 +1,7 @@
 # Reittiere in Bewegung: python gang.py wolf|ross stand|lauf <Bilder> <Proben> <Breite> [Einzelbild ...]   Bilder nach gang/<tier>_<art>_000.png (endlos)
 # Das Tier wird einmal gebaut (tiere.py), dann bewegt ein einfaches Skelett alle Punkte: Beine mit festem Fußweg (inverse Kinematik), Rücken beugt sich, Schweif und Flammen schwingen nach.
 import sys,os,time;_a=sys.argv;import tiere;from tiere import *;import bl
-tier,art=_a[1:3];NF,PR,W=map(int,_a[3:6]);NUR=[int(x) for x in _a[6:]];os.makedirs('gang',exist_ok=True)
+tier,art=_a[1:3];NF,PR,W=map(int,_a[3:6]);FREI='frei' in _a;NUR=[int(x) for x in _a[6:] if x!='frei'];ZIEL='gang_frei' if FREI else 'gang';os.makedirs(ZIEL,exist_ok=True)# frei: freigestellt mit Schatten, ohne Boden
 kw=dict(wolf=wolf,ross=ross)[tier]();T2=2*pi
 # ---------- Netze einfrieren, Muster an der Ruhelage festmachen (sonst schwimmt die Oberfläche) ----------
 dg=bpy.context.evaluated_depsgraph_get();TEILE=[];alt=list(bpy.data.objects)
@@ -86,8 +86,8 @@ def setzen(tau):
         o.data.vertices.foreach_set('co',X.astype('f').ravel());o.data.update()
 # ---------- Boden: glatt, im Lauf ziehen Steine und Halme vorbei ----------
 if __name__=='__main__':
-    t0=time.time();bodm=mat('#33405e' if tier=='wolf' else '#3a3456',0,.85,0,4,0,None,.5,'#0a0e1c',0);Netz().add([(-30,-30,0),(30,-30,0),(30,30,0),(-30,30,0)],[(0,1,2,3)]).ob(bodm,0);zieh=[]
-    if art=='lauf':
+    t0=time.time();bodm=mat('#33405e' if tier=='wolf' else '#3a3456',0,.85,0,4,0,None,.5,'#0a0e1c',0);Netz().add([(-30,-30,0),(30,-30,0),(30,30,0),(-30,30,0)],[(0,1,2,3)]).ob(bodm,0).is_shadow_catcher=FREI;zieh=[]
+    if art=='lauf' and not FREI:
         S(9);N=Netz();N2=Netz()
         for _ in range(26):
             x=U(-3.4,3.0);y=U(0,STR);s_=U(.05,.16)
@@ -99,8 +99,8 @@ if __name__=='__main__':
         zieh=[N.ob(mat('#56628a',0,.8,.2,5,.5,'#a8b8e0',.5,'#0a0e1c'),.01,1),N2.ob(leucht('#4a6ab0' if tier=='wolf' else '#6a4ab8',.7),0)]
     richt=(10,-3.6,2.7) if art=='lauf' else (10,-8.5,4.2);kw=dict(kw);dy,q={('wolf','lauf'):(.4,1.2),('ross','lauf'):(.75,1.3),('wolf','stand'):(.3,1.14),('ross','stand'):(.3,1.12)}[tier,art];kw['ziel']=(0,kw['ziel'][1]+dy,kw['ziel'][2]-.05);kw['breite']*=q
     for i in(NUR or range(NF)):
-        f=f'gang/{tier}_{art}_{i:03d}.png'
+        f=f'{ZIEL}/{tier}_{art}_{i:03d}.png'
         if os.path.exists(f) and not NUR:continue
         tau=i/NF;setzen(tau)
         for o in zieh:o.location.y=STR*tau
-        szene(W=W,H=W,proben=PR,aus=f,richt=richt,sonne=3.6,himmel=.6,hc=('#8fa8e8','#ffe8d0'),rand=3.2,sr=(.35,-1,1.0),schein=.7,**kw);[bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o.type in('CAMERA','LIGHT')];print(f,round(time.time()-t0),'s',flush=True)
+        szene(W=W,H=W,proben=PR,aus=f,trans=FREI,richt=richt,sonne=3.6,himmel=.6,hc=('#8fa8e8','#ffe8d0'),rand=3.2,sr=(.35,-1,1.0),schein=.7,**kw);[bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o.type in('CAMERA','LIGHT')];print(f,round(time.time()-t0),'s',flush=True)
