@@ -1,0 +1,5 @@
+# Abzeichen Zeitalter 8: Vulkan mit Lavakrone. python abz8.py <repo> <aus.png>
+import sys,re
+t=open('abz7.py').read();V='''<path d="M-5,-21 Q-15,-27 -9,-37 Q-7,-31 -3,-31 Q-3,-39 3,-42 Q3,-34 7,-32 Q9,-34 9,-37 Q15,-28 5,-21 Z" fill="#ff7a1e" stroke="#5a1404" stroke-width="2" stroke-linejoin="round"/><path d="M-3,-22 Q-7,-27 0,-33 Q7,-27 3,-22 Z" fill="#ffe08a"/><path d="M-9,-21 L-13,-19 L-26,17 L-20,23 H20 L26,17 L13,-19 L9,-21 Z" fill="#4a454f" stroke="#170f14" stroke-width="3" stroke-linejoin="round"/><path d="M-9.5,-20.5 H9.5 L12,-13 L8,-8 L6,-14 L2,-9 L-2,-15 L-6,-7 L-9,-13 L-12,-13 Z" fill="#ff6a18"/><path d="M-24,16 L-19,21 H19 L24,16" fill="none" stroke="#ff8a2a" stroke-width="2.4" stroke-linejoin="round"/>'''
+i=t.index("MOND=f'''");j=t.index("'''\n",i+10)+3;t=t[:i]+"MOND='''"+V+"'''"+t[j:]
+t=t.replace("abz7.svg.txt","abz8.svg.txt").replace("range(5)","range(6)").replace("5*172","6*172").replace(">21<",">24<").replace("1080","1240").replace("a*172","a*172");exec(compile(t,'abz8','exec'))
