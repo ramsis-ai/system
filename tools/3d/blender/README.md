@@ -51,3 +51,11 @@ und `gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC sdf.c -o sdf.so -l
 - `punkte6.py blut bfeuer.json`: Lichtpunkte nur für die Stufen 1, 3 und 5 (viel schneller als `punkte`).
 - `abz6.py`: Abzeichen „Mond mit Dornen“. `tafel6.py`: beschriftete Tafeln.
 - `denkmal.py gipfel|baum|stimme 3,7,12`: Skizze der Denkmäler für die Jahresziele, 12 Bauabschnitte.
+
+## Zeitalter 7, Geisterheer (Stilprobe 24.12.2026, Rückmeldung offen)
+- `geister.py`: Rathaus, Dojo, Festung und `bauplatz`, Stufen 1, 3 und 5. Merkmale: `plateau` (Fels mit Nebel), `berg`, Ruinen aus Einzelsteinen mit Bruchkante (`rturm`, `rmauer`), das Fehlende aus Licht (`gumr` Umriss, `gvoll` ganz), `soldat`.
+- Endqualität: `sh ghd.sh "rathaus dojo"`, fertige Bilder in `ghd/`. `abz7.py`: Abzeichen „Helm mit Geisterflamme“.
+
+## Reittiere in Bewegung (24.12.2026)
+- `gang.py wolf|ross stand|lauf <Bilder> <Proben> <Breite>`: baut das Tier einmal (tiere.py) und bewegt es mit einem Skelett. Endlosschleife, Lauf 16 Bilder, Stand 36. Rund 8 s je Bild bei 480 px.
+- `gangfilm.py aus.mp4`: setzt beide Tiere zu einem Video zusammen.
