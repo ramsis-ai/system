@@ -290,10 +290,13 @@ const abzSvg = (a, z) => `<svg class="abz" viewBox="-26 -33 52 61" aria-hidden="
 
 function cards(bs){
   const rat = bs.find(b => b.id === "rathaus"), town = rat.lvl, C = ctx.chronik || {}, J = ctx.jahr;
-  $("#bcards").innerHTML = bs.map(b => {
+  // Kino und Kriegsfestung sammeln keine Punkte, haben aber auch eine Karte (Ramsis 25.12.: Kino fehlte in der Liste)
+  const ohne = (id, name, area, txt, cls, knopf) => `<div class="bc${selB === id ? " sel" : ""}" data-id="${id}" id="bc-${id}"><div class="t">${abzSvg(ansicht(town).a, Math.min(town, BILDER()))}<b>${name}</b></div><div class="a">${area}</div><div class="h">${txt}<br>Wächst mit dem Rathaus, keine eigenen Punkte.</div><div class="bkn"><button type="button" class="btn sm ${cls}">${knopf}</button></div></div>`;
+  const extra = ohne("kino", "Kino", "Filme (Anbau Bibliothek)", kino && (kino.neu || kino.lauft) ? [kino.neu ? `${kino.neu} neue Kinostarts zum Durchsehen` : "", kino.lauft ? `${kino.lauft} aus deiner Liste ${kino.lauft === 1 ? "läuft" : "laufen"} gerade` : ""].filter(Boolean).join(" · ") : "Neue Kinostarts und deine Kinoliste", "kinob", "🎬 Kinoliste öffnen") + (coc ? ohne("festung", "Kriegsfestung", "Clash of Clans", "Bauarbeiter, Angriffe und Pläne deiner Accounts", "cocb", "⚔️ Clash-Zentrale öffnen") : "");
+  $("#bcards").innerHTML = bs.filter(b => b.id !== "kino").map(b => {
     const n = STERNLOS.has(b.id) ? 0 : b.sterne, v = b.lock ? null : ansicht(b.lvl), rek = b.lock ? null : rekord(C, b.id, J), voll = b.raw > b.lvl;
     const ziel = J > 2026 ? "" : n < 15 ? ` · Stern ${n + 1} (${sternName(n + 1)}) bei Level ${(n + 1) * 2}` : "";
-    return `<div class="bc${b.lock?" lock":""}${selB===b.id?" sel":""}" data-id="${b.id}" id="bc-${b.id}"><div class="t">${v ? abzSvg(v.a, b.lvl) : ""}<b>${esc(b.name)}</b><span class="s">${b.lock ? "Bauplatz" : `Stufe ${b.lvl}` + (n ? ` · <span class="st" style="color:${FARBEN[farbeVon(n)].c}" title="${sternName(n)}">${sternSvg(n)} ${n}</span>` : "")}</span></div><div class="a">${esc(b.area)}${v ? " · " + ZEIT[v.a].n : ""}${n ? " · " + sternName(n) : ""}</div>${b.lock ? "" : `<div class="bar"><i style="width:${Math.max(3,Math.min(100,b.pct))}%${b.voll ? `;background:${FARBEN[Math.min(4, Math.floor(n / 3))].c}` : ""}"></i></div>`}<div class="h">${b.voll ? "<b class=\"mx\">Maximum erreicht, sammelt Sterne</b><br>" : ""}${esc(b.lock ? b.lock : b.next + ziel)}${voll ? `<br>Eigenes Level ${b.raw}: Das Aussehen wartet aufs Rathaus, die Sterne laufen weiter.` : ""}${rek ? `<br><span class="rek">🏅 Rekord ${rek.jahr}: Stufe ${rek.stufe}${rek.sterne ? ", " + sternName(rek.sterne) : ""}</span>` : ""}${b.lock ? "" : `<br>Ausbau durch: ${esc(b.how)}${b.tempo ? ` · Dein Normaltempo: ${b.tempo} pro Woche` : ""}`}</div>${b.id === "rathaus" ? `<div class="bkn"><button type="button" class="btn sm" data-chronik="1">📖 Chronik</button><button type="button" class="btn sm" data-ruhm="du">🏆 Ruhmeshalle</button></div>` : ""}</div>`; }).join("");
+    return `<div class="bc${b.lock?" lock":""}${selB===b.id?" sel":""}" data-id="${b.id}" id="bc-${b.id}"><div class="t">${v ? abzSvg(v.a, b.lvl) : ""}<b>${esc(b.name)}</b><span class="s">${b.lock ? "Bauplatz" : `Stufe ${b.lvl}` + (n ? ` · <span class="st" style="color:${FARBEN[farbeVon(n)].c}" title="${sternName(n)}">${sternSvg(n)} ${n}</span>` : "")}</span></div><div class="a">${esc(b.area)}${v ? " · " + ZEIT[v.a].n : ""}${n ? " · " + sternName(n) : ""}</div>${b.lock ? "" : `<div class="bar"><i style="width:${Math.max(3,Math.min(100,b.pct))}%${b.voll ? `;background:${FARBEN[Math.min(4, Math.floor(n / 3))].c}` : ""}"></i></div>`}<div class="h">${b.voll ? "<b class=\"mx\">Maximum erreicht, sammelt Sterne</b><br>" : ""}${esc(b.lock ? b.lock : b.next + ziel)}${voll ? `<br>Eigenes Level ${b.raw}: Das Aussehen wartet aufs Rathaus, die Sterne laufen weiter.` : ""}${rek ? `<br><span class="rek">🏅 Rekord ${rek.jahr}: Stufe ${rek.stufe}${rek.sterne ? ", " + sternName(rek.sterne) : ""}</span>` : ""}${b.lock ? "" : `<br>Ausbau durch: ${esc(b.how)}${b.tempo ? ` · Dein Normaltempo: ${b.tempo} pro Woche` : ""}`}</div>${b.id === "rathaus" ? `<div class="bkn"><button type="button" class="btn sm" data-chronik="1">📖 Chronik</button><button type="button" class="btn sm" data-ruhm="du">🏆 Ruhmeshalle</button></div>` : ""}</div>`; }).join("") + extra;
   // Legende: welches Abzeichen gehört zu welchem Zeitalter
   const offen = bs.filter(b => !b.lock), el = $("#zeitL");
   if (el) el.innerHTML = ZEIT.map((z, a) => { const k = offen.filter(b => ansicht(b.lvl).a === a).length; return `<span class="${k ? "" : "leer"}">${abzSvg(a, k || "")}<b>${z.n}</b><small>${k === 1 ? "1 Gebäude" : k ? k + " Gebäude" : "ab Stufe " + abLevel(a)}</small></span>`; }).join("");
@@ -519,7 +522,8 @@ ${[["N", "#4fe0ff"], ["S", "#a878ff"], ["G", "#5cffac"]].map(([k, c]) => `<radia
 function pickB(id){
   selB = id; renderBase();
   const el = document.getElementById("bc-" + id);
-  if (el) el.scrollIntoView({block:"nearest", behavior:"smooth"});
+  // immer sichtbar zur Karte springen, auch wenn sie schon am Rand zu sehen ist
+  if (el) { el.scrollIntoView({block:"center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); el.classList.add("ziel"); }
 }
 // ---------- Zoomen und Verschieben (Pinch, Ziehen, Doppeltippen, Knöpfe, Strg+Mausrad) ----------
 const V0 = {x:0, y:0, w:1200, h:860};
@@ -575,5 +579,5 @@ export function initBase(q){
   q("#village").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") bau(e); });
   q("#village").addEventListener("click", e => { const g = e.target.closest(".b"); if (g) pickB(g.dataset.id); });
   q("#village").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest(".b")) { e.preventDefault(); pickB(e.target.closest(".b").dataset.id); } });
-  q("#bcards").addEventListener("click", e => { const c = e.target.closest(".bc"); if (c && !e.target.closest("[data-chronik],[data-ruhm]")) { selB = c.dataset.id; renderBase(); } });
+  q("#bcards").addEventListener("click", e => { const c = e.target.closest(".bc"); if (c && !e.target.closest("[data-chronik],[data-ruhm],.kinob,.cocb")) { selB = c.dataset.id; renderBase(); } });
 }
