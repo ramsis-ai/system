@@ -3,8 +3,21 @@
 import sys;import held;from held import *
 POSE=dict(POSE,sw=(-.74,-.62,-.14),haL=(.9,-.74,2.68),elL=(1.02,-.16,2.5))
 hh=.016
-def held2(st,umhang=None,ritt=False):
-    S(20+st);D=dict(held.RITT,sw=(-.5,.18,.95)) if ritt else POSE;q=st-1;W3=lambda *a:a[q]
+def fluegel(r,art,sch,gl,fl):# Schwingen als Reittier zum Tragen: feder | haut
+    import tiere2,tiere3
+    if art=='feder':dk=mat('#0e0b16',.1,.35,.35,9,.6,'#6a5aa0',.55,'#000000',.16,coat=.3);mi=mat('#1c1530',.1,.35,.3,9,.6,'#8a70d0',.5,'#020106',.15,coat=.3);he=mat('#33245a',.1,.35,.3,9,.6,'#b498f0',.5,'#06020e',.14,coat=.2)
+    else:dk=mat('#2a1c14',0,.5,.35,9,.7,'#b08050',.7,'#060201',.14);mi=mat('#6a1a16',0,.6,.4,4,.5,'#e08a5a',.7,'#140202',.18,emi='#ff5a10',es=.1);he=mat('#a8742a',.85,.3,.2,9,.7,'#ffe0a0',.6,'#241002',.1)
+    for k in(-1,1):
+        Q=[V((k*.2,.42,2.95)),V((k*.95,.75,3.7)),V((k*1.75,.85,4.55)),V((k*2.05,.8,4.85))];n_=V((k*.12,-1,.1)).normalized();A_=lambda t:Q[min(2,int(t*3))].lerp(Q[min(2,int(t*3))+1],t*3-min(2,int(t*3)))
+        platte2d([(-.2,-.3),(-.24,.2),(0,.34),(.24,.2),(.2,-.3),(0,-.42)],.08,sch,.02,r,T(k*.2,.42,2.9));kugel((k*.2,.36,2.95),.07,gl,r,n=12)
+        if art=='feder':
+            rohr([tuple(q) for q in Q],lambda t:.11*(1-t)+.04,dk,12,r);ri=lambda t:V((k*(.1+1.3*t**1.5),.12,-1.05+1.6*t**2.2));lay=lambda n,l0,l1,w,t0,t1,off,hell:[(tuple(A_(t0+(t1-t0)*i/(n-1))+n_*off),tuple(ri(t0+(t1-t0)*i/(n-1))+V((0,U(-.03,.03),U(-.04,.04)))),tuple(n_),(l0+(l1-l0)*(i/(n-1))**1.1)*U(.94,1.06),w,.1,hell*U(.9,1.1)) for i in range(n)]
+            tiere2.federn(r,lay(20,1.35,2.35,.125,.06,1.0,-.03,1),dk,.78);tiere2.federn(r,lay(18,.95,1.55,.11,.06,.98,.03,1),mi,.72);tiere2.federn(r,lay(19,.55,.85,.095,.04,.97,.08,1),he,.65);tiere2.federn(r,lay(20,.28,.4,.08,.02,.96,.125,1),mi,.6)
+            for i in range(9):t=.2+.8*i/8;p=A_(t)+ri(t).normalized()*(1.35+1.0*t)*.74;d=ri(t).normalized();flz(r,tuple(p),tuple(p+d*U(.25,.5)+V((U(-.1,.1),U(0,.2),U(.05,.3)))),U(.045,.08),fl[i%2],.2)
+        else:
+            W_=Q[2];E=Q[1];F=[(k*2.55,1.0,5.75),(k*3.1,1.35,4.55),(k*2.9,1.4,3.25),(k*2.0,1.2,2.2)];rohr([tuple(Q[0]),tuple(E)],lambda t:.12-.03*t,dk,12,r);rohr([tuple(E),tuple(W_)],lambda t:.09-.02*t,dk,12,r);[rohr([tuple(W_),tuple(W_.lerp(V(p),.5)+V((0,-.12,.18))),p],lambda t:.055*(1-t)+.012,dk,9,r) for p in F];[torus(.075,.02,he,r,Matrix.Translation(W_.lerp(V(p),.18)+V((0,-.04,.08)))@(V(p)-W_).to_track_quat('Z','X').to_matrix().to_4x4(),14,6) for p in F];horn_(tuple(W_),(k*1.72,.5,4.85),(k*1.6,.35,5.15),.075,r,he);horn_(tuple(E),(k*1.0,.45,3.85),(k*.9,.25,4.0),.06,r,he);tiere3.membran(r,k,tuple(W_),F+[(k*.6,.75,2.45),(k*.3,.5,2.75)],mi,.18,.24)
+def held2(st,umhang=None,ritt=False,schwingen=None):
+    S(20+st);D=dict(RITT,sw=(-.5,.18,.95)) if ritt else POSE;q=st-1;W3=lambda *a:a[q]
     haut=mat('#edb48c',0,.5,.06,22,.12,'#ffe0c8',.35,'#8a4028',.05,sub=.08);lippe=mat('#c47a60',0,.45,.05,10,0,None,.3,'#6a2418',.04);haar=[mat(c,0,.38,.15,14,.3,k,.5,'#000000',.1) for c,k in(('#12121a','#4a5276'),('#1c1c28','#6a74a0'),('#262838','#8a94c4'))]
     leder=mat('#6a4026',0,.6,.35,9,.5,'#d09a68',.7,'#160804',.16);lederd=mat('#33211a',0,.62,.35,9,.5,'#9a7458',.65,'#080302',.15);naht=mat('#e8cfa0',0,.8,0,5,0,None,0,var=.05);stahl=mat('#98a0ac',.85,.28,.12,9,.85,'#ffffff',.65,'#0c0e14',.1);stahld=mat('#565e6c',.85,.36,.15,9,.8,'#dfe8f8',.65,'#06080c',.1);gold=mat('#e2a83c',.9,.24,.1,9,.7,'#fff0b8',.6,'#3a1c04',.08);kett=mat('#6a7280',.8,.4,.5,34,.6,'#dfe8f8',.6,'#050608',.15);stoffd=mat(W3('#3f352c','#2a2f3e','#1c1c26','#16243f','#120d1c'),0,.85,.45,12,.35,W3('#a08c74','#6a7694','#6a6a8a','#5a80c0','#6a4aa0'),.65,'#040406',.14)
     pl=W3(mat('#7c4c2a',0,.55,.3,9,.55,'#e6ac78',.7,'#1a0a04',.15),stahl,mat('#24252f',.6,.3,.12,9,.85,'#a8acc8',.6,'#030305',.1),mat('#2a5cb0',.4,.22,.18,7,.85,'#c8f0ff',.55,'#051228',.12,coat=.5),mat('#1e1630',.5,.26,.14,8,.9,'#a48ae0',.6,'#020106',.12,coat=.4));pl2=W3(lederd,stahld,mat('#3a3b4a',.6,.32,.12,9,.7,'#8488a4',.6,'#050507',.1),mat('#3f78c8',.4,.24,.15,7,.7,'#9ccaf4',.5,'#0a1c3a',.1,coat=.5),mat('#362a54',.5,.28,.14,8,.75,'#8a70c8',.6,'#050210',.1,coat=.4))
@@ -116,7 +129,7 @@ def held2(st,umhang=None,ritt=False):
         # Schuhe mit Sohle und Lamellen
         a_,z=V(D[an]),V(D['ze'+s]);A0=V((a_.x,a_.y+.03,z.z+.04));F=Feld();F.b((0,0,0),(.9,1.6,.09),(0,0,0),.01,0,0,0) if 0 else None;bo=lederd if st==1 else pl
         for i in range(4):band(tuple(A0),tuple(z),-.35+.38*i,.12+.38*i if i<3 else 1.9,.03+.006*(3-i),(lederd,leder)[i%2] if st==1 else (pl,pl2)[i%2],None if st>1 else naht,.44)
-        d_=(z-A0);d_.z=0;d_=d_.normalized();e=leer(Matrix.Translation(V(((A0.x+z.x)/2,(A0.y+z.y)/2,z.z-.105)))@rahmen(V((0,0,1)),V((d_.y,-d_.x,0))*-1),r);l_=(z-A0).length;sg_=1;Netz().prisma([(x,y*1.0) for x,y in((-.09,l_*.5+.17),(-.13,l_*.5+.04),(-.12,-.0),(-.1,-l_*.5-.1),(0,-l_*.5-.17),(.1,-l_*.5-.1),(.12,0),(.13,l_*.5+.04),(.09,l_*.5+.17))],-.03,.03).ob(schwarz,.012,2,True,e)
+        d_=(z-A0);d_.z=0;d_=d_.normalized();e=leer(Matrix.Translation(V(((A0.x+z.x)/2,(A0.y+z.y)/2,z.z-.105)))@rahmen(V((0,0,1)),V((d_.y,-d_.x,0))*-1),r);l_=(z-A0).length;sg_=1;Netz().prisma([(x,y*1.0) for x,y in((-.09,l_*.5+.17),(-.13,l_*.5+.04),(-.12,-.0),(-.1,-l_*.5-.1),(0,-l_*.5-.17),(.1,-l_*.5-.1),(.12,0),(.13,l_*.5+.04),(.09,l_*.5+.17))],-.03,.03).ob(mat('#1c1613',0,.8,.2,5,.2,'#6a5a50',.5,var=.05),.012,2,True,e)
         if st>1:horn_(tuple(z+d_*.08+V((0,0,.02))),tuple(z+d_*.17+V((0,0,.01))),tuple(z+d_*.26+V((0,0,.05 if st>3 else .01))),.085,r,pl2)
     # Kettenhemd-Rock und Beintaschen
     if st in(2,3) and not ritt:
@@ -127,9 +140,10 @@ def held2(st,umhang=None,ritt=False):
                 w=(i+.5*(j%2))*2*pi/m__;p=V((R_[0]*sin(w),-R_[1]*cos(w),z));M=Matrix.Translation(p)@Matrix.Rotation(w,4,'Z')@T(0,0,0,.25*(-1)**i,0,0);k0=len(tm.v);v=[M@V(((.0175+.0055*cos(b))*cos(a_),.0055*sin(b),(.0175+.0055*cos(b))*sin(a_))) for a_ in np.arange(9)*2*pi/9 for b in(0,2.1,4.2)];tm.v+=[tuple(x) for x in v];tm.f+=[(k0+i_*3+b,k0+((i_+1)%9)*3+b,k0+((i_+1)%9)*3+(b+1)%3,k0+i_*3+(b+1)%3) for i_ in range(9) for b in range(3)];tm.c+=[(1,1,1)]*27
         tm.n=len(tm.v);tm.ob(stahl if st==2 else stahld,0,1,True,r);drehk([(.425,2.08),(.56,1.77)],schwarz,40,0,r,T(s=(1,.86,1)),True,False,False)
     if st>1 and not ritt:
+        ta,tb=W3((pl,pl2),(mat('#a2aab8',.85,.28,.1,9,.12,'#ffffff',.5,'#0c0e14',.08),mat('#646e80',.85,.32,.1,9,.12,'#dfe8f8',.5,'#06080c',.08)),(mat('#2c2e3a',.65,.28,.1,9,.12,'#a8acc8',.5,'#030305',.08),mat('#474a5e',.65,.3,.1,9,.12,'#a8acc8',.5,'#050507',.08)),(pl,pl2),(pl,pl2))
         for j,(w,l) in enumerate(((-.62,.66),(.62,.66),(1.45,.7),(-1.45,.7),(0,.5))[:4 if st<3 else 5]):
-            p=V((.43*sin(w),-.37*cos(w),2.07));M_=Matrix.Translation(p)@T(0,0,0,-.3 if abs(w)<1 else -.16,0,w);b_=.17 if j<4 else .1
-            for i in range(4):z=-l*.23*i;c_=1+.09*i;platte2d([(-b_*c_,0),(-b_*c_*1.05,-l*.27),(0,-l*(.33 if i<3 else .42)),(b_*c_*1.05,-l*.27),(b_*c_,0)],.034,(pl,pl2)[i%2],.011,r,M_@T(0,-.004*i,z));kugeln([(x*b_*c_*.82,-.022-.004*i,z-.045,.0125) for x in(-1,1)],.0125,niet,r,8)
+            p=V((.47*sin(w),-.41*cos(w),2.07));M_=Matrix.Translation(p)@T(0,0,0,-.34 if abs(w)<1 else -.16,0,w);b_=.17 if j<4 else .1
+            for i in range(4):z=-l*.23*i;c_=1+.09*i;platte2d([(-b_*c_,0),(-b_*c_*1.05,-l*.27),(0,-l*(.33 if i<3 else .42)),(b_*c_*1.05,-l*.27),(b_*c_,0)],.034,(ta,tb)[i%2],.011,r,M_@T(0,-.004*i,z));kugeln([(x*b_*c_*.82,-.022-.004*i,z-.045,.0125) for x in(-1,1)],.0125,niet,r,8)
             if st>2:rohr([(0,-.03,-.08),(0,-.042,-l*.95)],.009,ka,6,r,M_,1);kristall((0,-.045,-l*1.0),.03,.1,gl,r and leer(M_,r),(0,0,0),6,.45)
     elif st==1 and not ritt:
         for w in np.arange(-pi,pi,.42):p=V((.43*sin(w),-.38*cos(w),2.08));M_=Matrix.Translation(p)@T(0,0,0,-.22,0,w);l=U(.4,.52);platte2d([(-.1,0),(-.115,-l*.9),(-.04,-l),(.05,-l*.93),(.115,-l),(.1,0)],.022,(leder,lederd)[int(abs(w)*5)%2],.008,r,M_);kugeln([(x*.09,-.014,-l*(.08+.095*i),.0055) for x in(-1,1) for i in range(9)],.0055,naht,r,6,) if 0 else [kugel(tuple(M_@V((x*.09,-.014,-l*(.1+.16*i)))),.0065,naht,r,n=6) for x in(-1,1) for i in range(5)]
@@ -167,14 +181,16 @@ def held2(st,umhang=None,ritt=False):
         [horn_(tuple(kp([(o*.3,-.33,4.0)],.02)[0]),(o*.5,-.27,4.12),(o*.5,-.08,4.52),.06,r,pl2) for o in(-1,1)];[horn_(tuple(kp([(o*.17,-.5,4.02)],.02)[0]),(o*.22,-.58,4.14),(o*.2,-.5,4.3),.03,r,pl2) for o in(-1,1)];a=Feld();a.b((0,-.36,3.985),(.95,.55,.07),(.12,0,0),.015,0,0,0);k.netz(lk,hk,.0105,pl2,np.maximum(np.maximum(gk-.045,a.gitter(lk,hk,.0105)),-(gk+.04)),par=r);kugel(tuple(kp([(0,-.6,3.99)],.055)[0]),.03,gl,r,(1.2,.6,1),12);[flz(r,(o*.2,-.46,3.83),(o*(.36+.05*i),-.36,3.86+.07*i),.018,fl[i%2],.15) for o in(-1,1) for i in range(2)]
         for s in'LR':[horn_(tuple(auf([la('el'+s,'ha'+s,0,[(t,-1.5 if s=='L' else 1.5)])[0]],.04)[0]),tuple(auf([la('el'+s,'ha'+s,0,[(t-.05,-1.5 if s=='L' else 1.5)])[0]],.13)[0]),tuple(auf([la('el'+s,'ha'+s,0,[(t-.2,-1.5 if s=='L' else 1.5)])[0]],.2)[0]),.035,r,pl2) for t in(.45,.62,.79)]
     # ---- Umhang mit Falten, Futter und Saum
-    n,m_=64,40;v=[];B_=W3(.62,1.05,1.5,1.65,1.8);LZ=W3(1.5,2.0,2.55,2.6,2.75);fa=lambda s,t:.055*t**.7*(sin(s*13+1.2)+.5*sin(s*23+t*2+.5))*(.4+.6*t)
-    for i in range(m_+1):
-        t=i/m_
-        for j in range(n+1):
-            s=-1+2*j/n;b=(.52+B_*t**1.15*.62);x=s*b-.3*t*t;y=.26+.12*(1-s*s)*(1-t)+t**1.2*(1.05-.28*s*s)+.09*t*sin(s*9+t*3)-.2*abs(s)**3*(1-t)+fa(s,t);z=3.24-LZ*t+.45*t*t*(.6+.4*s)+.05*t*sin(s*7+2)-.1*abs(s)*(1-t);zf_=(abs(sin(s*17+.7))**1.5*.3+.12*abs(sin(s*41))) if st==5 else (.05*abs(sin(s*19)) if st==1 else 0);z+=zf_*max(0,t-.72)/.28*(1 if st==5 else 1);v.append((x,y+(1.05*t if ritt else 0),z+(LZ*t*.42+.12*sin(t*6+s*2)*t if ritt else 0)))
-    F_=[(i*(n+1)+j,i*(n+1)+j+1,(i+1)*(n+1)+j+1,(i+1)*(n+1)+j) for i in range(m_) for j in range(n)];Netz().add([(x,y+.018,z) for x,y,z in v],F_).ob(um,0,1,True,r);Netz().add([(x,y-.018,z) for x,y,z in v],F_).ob(umi,0,1,True,r);sa=W3(leder,gold,gold,ka,ka);rohr([v[m_*(n+1)+j] for j in range(n+1)],.024,sa,6,r,None,1);[rohr([v[i*(n+1)+c] for i in range(m_+1)],.024,sa,6,r,None,1) for c in(0,n)]
-    if st>2 and st<5:rohr([tuple(V(v[(m_-3)*(n+1)+j])+V((0,-.022,0))) for j in range(2,n-1)],.011,sa,5,r,None,1)
-    if st==5:[flz(r,v[m_*(n+1)+(j*5)%(n+1)],tuple(V(v[m_*(n+1)+(j*5)%(n+1)])+V((U(-.25,.25),U(.2,.6),U(-.1,.45)))),U(.06,.11),fl[j%2],.2) for j in range(30)]
+    if not schwingen:
+        n,m_=64,40;v=[];B_=W3(.62,1.05,1.5,1.65,1.8);LZ=W3(1.5,2.0,2.55,2.6,2.75);fa=lambda s,t:.055*t**.7*(sin(s*13+1.2)+.5*sin(s*23+t*2+.5))*(.4+.6*t)
+        for i in range(m_+1):
+            t=i/m_
+            for j in range(n+1):
+                s=-1+2*j/n;b=(.52+B_*t**1.15*.62);x=s*b-.3*t*t;y=.26+.12*(1-s*s)*(1-t)+t**1.2*(1.05-.28*s*s)+.09*t*sin(s*9+t*3)-.2*abs(s)**3*(1-t)+fa(s,t);z=3.24-LZ*t+.45*t*t*(.6+.4*s)+.05*t*sin(s*7+2)-.1*abs(s)*(1-t);zf_=(abs(sin(s*17+.7))**1.5*.3+.12*abs(sin(s*41))) if st==5 else (.05*abs(sin(s*19)) if st==1 else 0);z+=zf_*max(0,t-.72)/.28*(1 if st==5 else 1);v.append((x,y+(1.05*t if ritt else 0),z+(LZ*t*.42+.12*sin(t*6+s*2)*t if ritt else 0)))
+        F_=[(i*(n+1)+j,i*(n+1)+j+1,(i+1)*(n+1)+j+1,(i+1)*(n+1)+j) for i in range(m_) for j in range(n)];Netz().add([(x,y+.018,z) for x,y,z in v],F_).ob(um,0,1,True,r);Netz().add([(x,y-.018,z) for x,y,z in v],F_).ob(umi,0,1,True,r);sa=W3(leder,gold,gold,ka,ka);rohr([v[m_*(n+1)+j] for j in range(n+1)],.024,sa,6,r,None,1);[rohr([v[i*(n+1)+c] for i in range(m_+1)],.024,sa,6,r,None,1) for c in(0,n)]
+        if st>2 and st<5:rohr([tuple(V(v[(m_-3)*(n+1)+j])+V((0,-.022,0))) for j in range(2,n-1)],.011,sa,5,r,None,1)
+        if st==5:[flz(r,v[m_*(n+1)+(j*5)%(n+1)],tuple(V(v[m_*(n+1)+(j*5)%(n+1)])+V((U(-.25,.25),U(.2,.6),U(-.1,.45)))),U(.06,.11),fl[j%2],.2) for j in range(30)]
+    else:fluegel(r,schwingen,sch,gl,fl)
     for o in(-1,1):p=V(tuple(auf([(o*.4,-.45,3.17)],W3(.09,.1,.1,.1,.1))[0]));kugel(tuple(p),.062,sch,r,(1,.7,1),16);torus(.062,.012,W3(leder,stahl,gold,stahl,stahl),r,Matrix.Translation(p)@T(0,0,0,pi/2-.3,0,o*.5),20,6);(kugel(tuple(p+V((o*.012,-.045,0))),.026,gl,r,n=10) if st>2 else 0)
     # ---- Waffen
     def schwert(M,L,b,art):
@@ -197,6 +213,7 @@ def held2(st,umhang=None,ritt=False):
 if __name__=='__main__':
     import time
     for w in sys.argv[1].split(','):
-        [bpy.data.objects.remove(o) for o in list(bpy.data.objects)];t0=time.time();PR=int(sys.argv[2]);W=int(sys.argv[3]);tr='t' in sys.argv[4:];kw=held2(int(w));o=Netz().add([(-19,-19,0),(19,-19,0),(19,19,0),(-19,19,0)],[(0,1,2,3)]).ob(erde if tr else mat('#2a3658',0,.8,.4,5),0);o.is_shadow_catcher=tr
+        [bpy.data.objects.remove(o) for o in list(bpy.data.objects)];t0=time.time();PR=int(sys.argv[2]);W=int(sys.argv[3]);tr='t' in sys.argv[4:];fa=next((x for x in('feder','haut') if x in sys.argv[4:]),None);kw=held2(int(w),schwingen=fa);o=Netz().add([(-19,-19,0),(19,-19,0),(19,19,0),(-19,19,0)],[(0,1,2,3)]).ob(erde if tr else mat('#2a3658',0,.8,.4,5),0);o.is_shadow_catcher=tr
         if 'kopf' in sys.argv[4:]:kw=dict(ziel=(0,-.1,3.55),breite=2.1)
-        szene(W=W,H=W,proben=PR,aus=f't2_held{w}{"k" if "kopf" in sys.argv[4:] else ""}.png',richt=(4.5,-10,2.6),trans=tr,sonne=3.6,himmel=.6,hc=('#8fa8e8','#ffe8d0'),rand=3.2,sr=(-.5,-1,1.1),schein=.45,**kw);print(w,round(time.time()-t0),'s',flush=True)
+        if fa:kw=dict(ziel=(.05,.4,2.75),breite=8.9)
+        szene(W=W,H=W,proben=PR,aus=f't2_held{w}{"k" if "kopf" in sys.argv[4:] else ""}{"_"+fa if fa else ""}.png',richt=(4.5,-10,2.6),trans=tr,sonne=3.6,himmel=.6,hc=('#8fa8e8','#ffe8d0'),rand=3.2,sr=(-.5,-1,1.1),schein=.45,**kw);print(w,round(time.time()-t0),'s',flush=True)
