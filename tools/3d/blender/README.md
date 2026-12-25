@@ -102,3 +102,5 @@ Neuer Stil: echter Körperbau, Fell und Haare als Strähnen, Federn, Schuppen, S
 - `entwurf5.py <schneeeule|rabe|blutross|flug|drohne|uhrwerk|fledermaus> <Proben> <Breite>` -> `e_<name>.png`, je rund 15 bis 25 s bei 420 px. Bilder in `entwuerfe/proben/e_*.jpg`, Zuordnung in `entwuerfe/Tiere-je-Zeitalter.jpg`.
 - Icons ohne Reiter: `ohne` als letztes Wort bei wolf3, katze3, pferd3, vogel3, knochen3, gefaehrt3, echse3, drache3. Anderer Ausschnitt über die Umgebungsvariable `ICON=x,y,z,breite` (in `foto`, tierkit.py).
 - `gegner3.py` (Oger) braucht die Dateien in `mh/targets`, die im Repo fehlen.
+- Zweite Runde: `entwurf6.py <skorpion|baer|krabbe|yeti> <Proben> <Breite>`. Rabe, Uhrwerk-Vogel und Schnee-Eule sind Reserve (zu viele Vögel).
+- Denkmäler: `denkmal.py redner 1,4,8,12 14 380 t` ist die neue Fassung für „Auftreten“ (Redner, 4 Zuhörer je Etappe), Vergleich in `entwuerfe/Denkmaeler.jpg`.

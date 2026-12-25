@@ -48,5 +48,28 @@ def stimme(n):# Sicher präsentieren: ein Mikrofon, das Stein für Stein wächst
             P=[(k*(.72*cos(t)),-.12,z+.35+.85*sin(t)) for t in np.linspace(-1.25,.95,9)];rohr(P,.022,bgold,6,g,None,3);[platte2d([(0,0),(.09,.1),(.0,.27),(-.09,.1)],.03,goldl[i%3],.01,g,T(x,y,zz,0,k*(.9-i*.09)+q*.55,0)) for i,(x,y,zz) in enumerate(P) for q in(-1,1)]
     if n>11:[rohr([(k*(.95+.27*j)*cos(t)*1.0,.1,z+.45+(.95+.27*j)*sin(t)) for t in np.linspace(-.62,.62,18)],.04-.008*j,an,8,g,None,2) for k in(-1,1) for j in range(3)];kristall((0,0,z+.98),.1,.36,an,g,(0,0,0),6,.45)
     elif 2<n<9:e=leer(T(0,0,z,s=.55),g);maennchen(e) if 0 else kugel((0,0,z+.02),.12,bgold,g,(1,1,.5),14)
+@geb
+def redner(n):# Auftreten, zweite Fassung: der Redner steht von Anfang an da, Bühne und Publikum wachsen (4 Zuhörer je Monat)
+    S(500);g=sockel6(n);h=.12+.022*n;by=.42
+    drehk([(1e-4,0),(.46+.012*n,0),(.44+.012*n,h*.5),(.40+.012*n,h*.55),(.38+.012*n,h),(1e-4,h)],gran,44,.012,g,T(0,by,0));torus(.40+.012*n,.018,bgold,g,T(0,by,h),44,7)
+    f=leer(T(0,by-.02,h,s=.80+.012*n),g);[rohr([(k*.07,0,0),(k*.06,0,.3)],.055,bgold,8,f,None,1) for k in(-1,1)];drehk([(.1,.28),(.15,.5),(.13,.62),(.05,.66)],bgold,14,.01,f);kugel((0,0,.78),.11,bgold,f,n=14)
+    offen=min(1,n/8);rohr([(-.13,0,.58),(-.28,-.06,.50+.06*offen),(-.38-.05*offen,-.10,.50+.34*offen)],.045,bgold,7,f);rohr([(.13,0,.58),(.28,-.06,.50+.06*offen),(.38+.05*offen,-.10,.50+.34*offen)],.045,bgold,7,f)
+    rohr([(0,-.30,0),(0,-.30,.60)],.016,dunkelg,7,f,None,1);kugel((0,-.29,.65),.055,bgold,f,(1,1,1.2),12)
+    platz=[(r,w) for r,k in((.62,8),(.88,11),(1.14,14),(1.34,15)) for w in np.linspace(-.02-pi+.12,-.10,k)];ord_=sorted(range(len(platz)),key=lambda i:(platz[i][0]*1.0+abs(platz[i][1]+pi/2)*.16))
+    for z_,(r0,r1) in enumerate(((.52,.75),(.75,1.01),(1.01,1.24),(1.24,1.44))):
+        if n>=1+2*z_:
+            W=np.linspace(-pi+.02,-.02,40);P=[(r1*cos(w),r1*sin(w)) for w in W]+[(r0*cos(w),r0*sin(w)) for w in W[::-1]];Netz().prisma(P,0,.05+.085*z_).ob((gran,grau6)[z_%2],.008,1,False,g)
+    for j,i in enumerate(ord_[:4*n]):
+        r,w=platz[i];z_=[.62,.88,1.14,1.34].index(r);zz=.05+.085*z_ if n>=1+2*z_ else 0;e=leer(T(r*cos(w)*1.02,r*sin(w)*1.02,zz,0,0,w-pi/2,.30),g);m_=(porz,dmarm,rmarm)[(i*7)%3];drehk([(.16,0),(.20,.12),(.17,.36),(.06,.46)],m_,12,0,e);kugel((0,0,.60),.145,bgold if j>=44 else m_,e,n=12)
+    if n>=5:
+        L=[(-1.05,.62),(1.05,.62),(-.72,1.0),(.72,1.0),(-.28,1.2),(.28,1.2)][:min(6,(n-4)*2)]
+        for x,y in L:drehk([(.11,0),(.11,.05),(.075,.08),(.068,1.15),(.10,1.20),(.12,1.27),(1e-4,1.27)],gran,20,.006,g,T(x,y,0));torus(.075,.012,bgold,g,T(x,y,1.13),20,6)
+    if n>=8:rohr([(-1.05,.62,1.32),(-.72,1.0,1.32),(-.28,1.2,1.32),(.28,1.2,1.32),(.72,1.0,1.32),(1.05,.62,1.32)],.065,gran,8,g,None,5,.8);rohr([(-1.05,.62,1.39),(-.72,1.0,1.39),(-.28,1.2,1.39),(.28,1.2,1.39),(.72,1.0,1.39),(1.05,.62,1.39)],.022,bgold,7,g,None,5)
+    if n>=9:[platte2d([(-.13,0),(.13,0),(.13,-.62),(0,-.76),(-.13,-.62)],.02,dachr,.006,g,T(x,y-.05,1.24)) for x,y in((-.50,1.09),(.0,1.19),(.50,1.09))][:n-8]
+    if n>=10:
+        z=1.42;drehk([(.10,0),(.12,.05),(.05,.10),(.045,.30),(.10,.36)],bgold,20,.006,g,T(0,1.2,z));K=leer(T(0,1.2,z+.62,s=.62),g);kugel((0,0,0),.45,dunkelg,K,(1,1,1.12),26);[rohr([(.47*cos(w)*cos(t),.47*sin(w)*cos(t),.53*sin(t)) for t in np.linspace(0,2*pi,25)],.018,bgold,5,K,None,1) for w in(i*pi/10 for i in range(10))];torus(.49,.055,bgold,K,T(),44,8)
+        if n>=11:
+            for k in(-1,1):P=[(k*(.72*cos(t)),-.05,-.07+.85*sin(t)) for t in np.linspace(-1.25,.95,9)];rohr(P,.024,bgold,6,K,None,3);[platte2d([(0,0),(.09,.1),(.0,.27),(-.09,.1)],.03,goldl[i%3],.01,K,T(x,y,zz,0,k*(.9-i*.09)+q*.55,0)) for i,(x,y,zz) in enumerate(P) for q in(-1,1)]
+        if n>=12:[rohr([(k*(.95+.27*j)*cos(t),.1,(.95+.27*j)*sin(t)) for t in np.linspace(-.62,.62,18)],.045-.008*j,an,8,K,None,2) for k in(-1,1) for j in range(3)]
 def setze(f,n,M=None):kit._st.__init__();f(n)
 if __name__=='__main__':haupt(G,setze,FL,'d','dfeuer.json',dict(sonne=3.6,himmel=.5,rand=1.4,schein=.7),mat('#69a344',0,.95,.35,2.2,var=.13))
