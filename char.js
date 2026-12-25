@@ -1,6 +1,6 @@
 // Charakter: Schattenjäger im Stil von Solo Leveling. Rüstung wächst mit dem Level, Skins für Umhang, Waffe und Aura.
 
-import { MOUNTS } from "./tiere.js?v=104";
+import { MOUNTS } from "./tiere.js?v=105";
 
 export const ARMOR = [
   {n: "Lederrüstung", from: 1, c: "#6b4a2e", d: "#4a3220", t: "#a87a4a"},
@@ -74,3 +74,16 @@ ${M ? `<g class="ride">${M.back()}<g transform="translate(58 14) scale(.84)">` :
 </g>${M ? "</g></g>" : ""}
 </svg>`;
 }
+
+// ---------- Der Schattenjäger als gerendertes 3D-Bild (tools/3d/blender/held2.py, heldapp.py) ----------
+// Umhang und Klinge haben je eine Maske und lassen sich dadurch in der Farbe des Skins einfärben, die Aura leuchtet um den ganzen Umriss.
+const HB = n => `img/held/${n}.webp?b=1`;
+const stufeVon = level => ARMOR.reduce((s, x, i) => level >= x.from ? i + 1 : s, 1);
+export function heldBild(level, equip){
+  const st = stufeVon(level), U = equip.umhang && skinInfo(equip.umhang), W = equip.waffe && skinInfo(equip.waffe), Au = equip.aura && skinInfo(equip.aura);
+  const farbe = (m, c, art) => `<i class="h3-f ${art}" style="-webkit-mask-image:url(${HB(m + st)});mask-image:url(${HB(m + st)});background:${c}"></i>`;
+  return `<div class="held3d${Au ? " aura" : ""}" style="--au:${Au ? Au.c : "#3fa9ff"}"><i class="h3-licht"></i>${Au ? Array.from({length: 9}, (_, i) => `<i class="h3-funke" style="left:${14 + i * 9}%;animation-delay:${(-i * .73).toFixed(2)}s"></i>`).join("") : ""}
+    <div class="h3-k"><img src="${HB("r" + st)}" width="900" height="1125" alt="Schattenjäger in ${ARMOR[st - 1].n}" decoding="async">${U ? farbe("u", U.c, "farbe") + farbe("u", U.c, "licht") : ""}${W ? farbe("k", W.glow || W.c, "farbe") + farbe("k", W.glow || W.c, "glanz") : ""}</div></div>`;
+}
+// Rüstkammer: alle fünf Rüstungen klein nebeneinander, die späteren als dunkler Umriss mit Level
+export const ruestkammer = level => { const st = stufeVon(level); return `<div class="rkammer" aria-label="Rüstungen">${ARMOR.map((a, i) => `<span class="${i + 1 === st ? "jetzt" : i + 1 > st ? "zu" : ""}" title="${a.n}, ab Level ${a.from}"><img src="${HB("t" + (i + 1))}" width="120" height="150" alt="" loading="lazy"><small>${i + 1 > st ? "ab " + a.from : a.n.replace(/(ene )?rüstung$/i, "")}</small></span>`).join("")}</div>`; };

@@ -962,3 +962,20 @@ html.bauoffen{overflow:hidden}
 .rug>div{display:grid;grid-template-columns:auto 1fr auto;gap:1px 10px;align-items:center;padding:8px 10px;background:#06101f;border:1px solid #143763;border-radius:6px}
 .rug .i{grid-row:1/3;font-size:26px;line-height:1}.rug b{font:700 17px/1.15 Rajdhani,sans-serif}.rug small{grid-column:2;color:var(--dim);font-size:13px}.rug .v{grid-row:1/3;grid-column:3;font:700 20px Rajdhani,sans-serif;color:var(--gold);white-space:nowrap}
 .rug .aus{opacity:.72;border-style:dashed}
+/* Schattenjäger in 3D */
+.held3d{position:relative;isolation:isolate;overflow:hidden;border-radius:6px}
+.held3d .h3-licht{position:absolute;inset:8% 4% 0;background:radial-gradient(50% 45% at 50% 58%,color-mix(in srgb,var(--au) 34%,transparent),transparent 72%);animation:h3puls 4.6s ease-in-out infinite}
+.held3d .h3-k{position:relative;transform-origin:50% 96%;animation:h3atem 4.2s ease-in-out infinite}
+.held3d img{display:block;width:100%;height:auto}
+.held3d.aura .h3-k{filter:drop-shadow(0 0 3px var(--au)) drop-shadow(0 0 11px var(--au))}
+.held3d.aura .h3-licht{background:radial-gradient(50% 45% at 50% 58%,color-mix(in srgb,var(--au) 60%,transparent),transparent 74%)}
+.h3-f{position:absolute;inset:0;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;pointer-events:none}
+.h3-f.farbe{mix-blend-mode:color}.h3-f.licht{mix-blend-mode:soft-light;opacity:.7}.h3-f.glanz{mix-blend-mode:screen;opacity:.28;animation:h3puls 2.6s ease-in-out infinite}
+.h3-funke{position:absolute;bottom:4%;width:4px;height:4px;border-radius:50%;background:var(--au);box-shadow:0 0 8px var(--au);opacity:0;animation:h3auf 6.5s linear infinite}
+@keyframes h3atem{50%{transform:scale(1.004,1.011)}}@keyframes h3puls{50%{opacity:.62}}@keyframes h3auf{12%{opacity:.9}100%{transform:translateY(-300px);opacity:0}}
+.gslot.breit{grid-column:1/-1}
+.rkammer{max-width:420px;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:8px}
+.rkammer span{display:block;text-align:center;border:1px solid #143763;border-radius:4px;background:#050d1c;padding:2px;min-width:0}
+.rkammer img{display:block;width:100%;height:auto}.rkammer .zu img{filter:brightness(0) drop-shadow(0 0 1px #3fa9ff)}.rkammer .jetzt{border-color:var(--ice);box-shadow:0 0 10px #3fa9ff55}
+.rkammer small{display:block;font-size:10.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rkammer .jetzt small{color:var(--ice)}
+@media (prefers-reduced-motion:reduce){.held3d *{animation:none!important}}
