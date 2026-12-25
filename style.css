@@ -979,3 +979,17 @@ html.bauoffen{overflow:hidden}
 .rkammer img{display:block;width:100%;height:auto}.rkammer .zu img{filter:brightness(0) drop-shadow(0 0 1px #3fa9ff)}.rkammer .jetzt{border-color:var(--ice);box-shadow:0 0 10px #3fa9ff55}
 .rkammer small{display:block;font-size:10.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rkammer .jetzt small{color:var(--ice)}
 @media (prefers-reduced-motion:reduce){.held3d *{animation:none!important}}
+/* Monatsboss in 3D */
+.ibfight{grid-template-columns:minmax(0,300px) minmax(0,1fr)}
+.ibarena{position:relative;isolation:isolate;overflow:hidden;border:1px solid #4a1626;border-radius:10px;background:radial-gradient(60% 50% at 50% 62%,#4a1a2c,#12060e 72%);aspect-ratio:1}
+.ibarena .ibglut{position:absolute;inset:55% 6% 2%;background:radial-gradient(closest-side,#ff547055,transparent);animation:h3puls 3.4s ease-in-out infinite}
+.ibarena .ibmon{position:absolute;inset:0;font-size:0;filter:drop-shadow(0 0 16px #ff547066) saturate(calc(1 - var(--w)*.55)) brightness(calc(1 - var(--w)*.22))}
+.ibimg{display:block;width:100%;height:auto}.ibimg.klein{width:64px;height:64px;margin:auto}.ibc .ibimg.klein{width:96px;height:96px}
+.ibs{grid-template-columns:68px 1fr}
+.ibarena.hit .ibmon{animation:ibhit .6s ease-out}.ibarena.dead .ibmon{filter:grayscale(1) brightness(.42);animation:none;transform:rotate(-4deg) translateY(4%)}.ibarena.dead .ibglut{display:none}
+.ibzei{position:absolute;left:8px;top:6px;font-size:24px;line-height:1.3;filter:drop-shadow(0 1px 3px #000)}
+.ibtreff{position:absolute;left:50%;top:26%;font:700 34px Rajdhani,sans-serif;color:#fff2a8;text-shadow:0 0 12px #ff5470,0 2px 0 #40101c;animation:ibtreff 1.1s ease-out forwards}
+@keyframes ibtreff{0%{transform:translate(-50%,20px) scale(.5);opacity:0}25%{transform:translate(-50%,0) scale(1.15);opacity:1}100%{transform:translate(-50%,-50px);opacity:0}}
+.ibsieg{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-8deg);padding:2px 18px;border:3px solid var(--gold);border-radius:8px;font:700 32px Rajdhani,sans-serif;color:var(--gold);background:#0b0508cc}
+@media(max-width:520px){.ibfight{grid-template-columns:minmax(0,1fr)}.ibarena{width:min(100%,330px);margin:auto}}
+@media (prefers-reduced-motion:reduce){.ibarena *{animation:none!important}}

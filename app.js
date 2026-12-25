@@ -2,18 +2,18 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, zeitraum, normalize, isoOf, deOf, addDays } from "./engine.js?v=105";
-import { renderBase, initBase, jahresDorf, malHoefe, sternSvg } from "./base.js?v=105";
-import { PETS, petSvg, mountSvg } from "./tiere.js?v=105";
-import { drawChar, heldBild, ruestkammer, armorOf, skinInfo, SLOTS } from "./char.js?v=105";
-import { makeKeys, fetchSync } from "./sync.js?v=105";
-import { merge3, eq as sameData, dedupe, sterneAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=105";
-import "./aufstieg.js?v=105";
-import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=105";
-import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord } from "./stand.js?v=105";
-import { woche, monat, bestwerte, montag } from "./ruhm.js?v=105";
-import { REIHEN } from "./reihen.js?v=105";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=105";
+import { compute, zeitraum, normalize, isoOf, deOf, addDays } from "./engine.js?v=106";
+import { renderBase, initBase, jahresDorf, malHoefe, sternSvg } from "./base.js?v=106";
+import { PETS, petSvg, mountSvg } from "./tiere.js?v=106";
+import { drawChar, heldBild, ruestkammer, armorOf, skinInfo, SLOTS } from "./char.js?v=106";
+import { makeKeys, fetchSync } from "./sync.js?v=106";
+import { merge3, eq as sameData, dedupe, sterneAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=106";
+import "./aufstieg.js?v=106";
+import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=106";
+import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord } from "./stand.js?v=106";
+import { woche, monat, bestwerte, montag } from "./ruhm.js?v=106";
+import { REIHEN } from "./reihen.js?v=106";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=106";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -2750,6 +2750,13 @@ function ibSuggest(ym){
 const ibPreview = b => b.kind === "gewicht"
   ? `Zählt: 0,5 kg weniger im Wochenschnitt (Renpho), max. 1 Treffer pro Woche · ${b.hp} Lebenspunkte · Belohnung: Lootbox + Titel „Bezwinger“`
   : `Zählt: „${b.act || b.type}“ (+${b.xp} XP je Treffer) · ${b.hp} Lebenspunkte, also etwa ${Math.ceil(b.hp / 4)}× pro Woche · Belohnung: Lootbox + Titel „Bezwinger“`;
+// Monatsboss als 3D-Bild: Die Figur richtet sich nach dem Thema, sonst nach dem Lebensbereich (tools/3d/blender/bosse.py), das Symbol des Bosses bleibt als Zeichen daran
+const BOSSBILD = {koerper: "koloss", studium: "wyrm", auftritt: "maske", diszi: "stunde", finanz: "schlund", frei: "gaukler"};
+const BOSSTYP = [[/parfum|duft/i, "flakon"], [/\bki\b|claude|architekt/i, "kern"], [/marvel|multivers/i, "waechter"], [/cardistry|karten|brett|spiel/i, "gaukler"], [/mentalis|mental/i, "maske"], [/gewicht/i, "koloss"]];
+const BOSSNAME = {koloss: "Eisenkoloss", wyrm: "Tintenwyrm", maske: "Maskenfürst", stunde: "Stundenschemen", schlund: "Goldschlund", gaukler: "Kartengaukler", flakon: "lebender Flakon", kern: "Rechenkern", waechter: "Wächter der Welten"};
+const bossArea = b => b.area || typeArea()[b.type] || BOSS_AREA[b.type] || "frei";
+const bossFigur = b => (BOSSTYP.find(([re]) => re.test(b.type || "") || re.test(b.name || "")) || [0, BOSSBILD[bossArea(b)] || "gaukler"])[1];
+const bossBild = (b, klein) => { const f = bossFigur(b); return `<img class="ibimg${klein ? " klein" : ""}" src="img/boss/${f}${klein ? "_k" : ""}.webp?b=1" width="${klein ? 160 : 720}" height="${klein ? 160 : 720}" alt="${klein ? "" : BOSSNAME[f]}" decoding="async"${klein ? ` loading="lazy"` : ""}>`; };
 let ibPick = null;
 let lastIbDmg = null;
 function renderIBoss(){
@@ -2761,17 +2768,17 @@ function renderIBoss(){
     const plan = D.sync.plan && D.sync.plan.month === month && D.sync.plan.boss ? D.sync.plan : null;
     const rec = plan ? `<div class="ibrec"><div class="tg">EMPFEHLUNG DES SYSTEMS</div><div class="ibname" style="color:var(--gold)">${esc(plan.boss.ic || "")} ${esc(plan.boss.name)}</div><ul>${(plan.why || []).map(w => `<li>${esc(w)}</li>`).join("")}</ul><button class="btn main" data-ibplan="1">Herausfordern (${plan.boss.hp} Lebenspunkte)</button></div>` : "";
     const sug = ibSuggest(month), pool = bossPool(), pk = ibPick !== null ? pool[ibPick] : null;
-    $("#ibBody").innerHTML = rec + `<div class="ibsug"><div class="tg">3 VORSCHLÄGE FÜR ${MNAME(month).toUpperCase()}</div>${sug.map(x => `<div class="ibs"><div class="e">${x.b.ic}</div><div><b>${esc(x.b.name)}</b><small>${esc(ibPreview(x.b))}</small><ul>${x.why.map(w => `<li>${esc(w)}</li>`).join("")}</ul><button class="btn sm main" data-ib="${x.i}" data-go="1">${esc(x.b.name)} wählen</button></div></div>`).join("")}</div>
-      <details class="iball"${pk ? " open" : ""}><summary>Alle Bosse ansehen</summary><div class="ibgrid">${pool.map((b, i) => `<div class="ibc${i === ibPick ? " on" : ""}" data-ib="${i}" role="button" tabindex="0"><div class="e">${b.ic}</div><b>${esc(b.name)}</b><small>${esc(b.type)} · ${b.hp} Lebenspunkte</small></div>`).join("")}</div>
+    $("#ibBody").innerHTML = rec + `<div class="ibsug"><div class="tg">3 VORSCHLÄGE FÜR ${MNAME(month).toUpperCase()}</div>${sug.map(x => `<div class="ibs"><div class="e">${bossBild(x.b, 1)}</div><div><b>${x.b.ic} ${esc(x.b.name)}</b><small>${esc(ibPreview(x.b))}</small><ul>${x.why.map(w => `<li>${esc(w)}</li>`).join("")}</ul><button class="btn sm main" data-ib="${x.i}" data-go="1">${esc(x.b.name)} wählen</button></div></div>`).join("")}</div>
+      <details class="iball"${pk ? " open" : ""}><summary>Alle Bosse ansehen</summary><div class="ibgrid">${pool.map((b, i) => `<div class="ibc${i === ibPick ? " on" : ""}" data-ib="${i}" role="button" tabindex="0"><div class="e">${bossBild(b, 1)}</div><b>${b.ic} ${esc(b.name)}</b><small>${esc(b.type)} · ${b.hp} Lebenspunkte</small></div>`).join("")}</div>
       ${pk ? `<div class="ibprev"><b>${pk.ic} ${esc(pk.name)}</b><small>${esc(ibPreview(pk))}</small><button class="btn sm main" data-ib="${ibPick}" data-go="1">Herausfordern</button></div>` : `<p class="ibnote">Antippen für eine Vorschau.</p>`}</details>`;
     return;
   }
   const dmg = ibDamage(cur), left = Math.max(0, cur.hp - dmg), dead = left === 0;
   const hit = lastIbDmg !== null && dmg > lastIbDmg; lastIbDmg = dmg;
-  $("#ibBody").innerHTML = `<div class="ibfight"><div class="ibmon${dead ? " dead" : hit ? " hit" : ""}">${cur.ic}</div><div><div class="ibname">${esc(cur.name)}</div><div class="hp">${Array.from({length: cur.hp}, (_, i) => `<i class="${i < left ? "" : "off"}"></i>`).join("")}</div><p class="ibnote">${dead ? `Besiegt. Titel „Bezwinger: ${esc(cur.name)}“ freigeschaltet und eine Lootbox verdient.` : cur.kind === "gewicht" ? `Noch ${left} von ${cur.hp} Lebenspunkten. Jeder Punkt sind 0,5 kg weniger im Wochenschnitt (Renpho), höchstens ein Punkt pro Woche. Schneller abnehmen bringt hier nichts extra.` : `Noch ${left} von ${cur.hp} Lebenspunkten. Jede „${esc(cur.act)}“ ist ein Treffer (+${cur.xp} XP).`}</p>${dead || cur.kind === "gewicht" ? "" : `<button class="btn main" data-ibhit="1">Treffer: ${esc(cur.act)}</button>`}${dmg === 0 ? ` <button class="btn sm" data-ibswap="1">Anderen Boss wählen</button>` : ""}</div></div>` + (() => {
+  $("#ibBody").innerHTML = `<div class="ibfight"><div class="ibarena${dead ? " dead" : hit ? " hit" : ""}" style="--w:${(1 - left / cur.hp).toFixed(2)}"><i class="ibglut"></i><div class="ibmon">${bossBild(cur)}</div>${hit ? `<b class="ibtreff">Treffer!</b>` : ""}${dead ? `<b class="ibsieg">Besiegt</b>` : ""}<span class="ibzei">${cur.ic}</span></div><div><div class="ibname">${esc(cur.name)}</div><div class="hp">${Array.from({length: cur.hp}, (_, i) => `<i class="${i < left ? "" : "off"}"></i>`).join("")}</div><p class="ibnote">${dead ? `Besiegt. Titel „Bezwinger: ${esc(cur.name)}“ freigeschaltet und eine Lootbox verdient.` : cur.kind === "gewicht" ? `Noch ${left} von ${cur.hp} Lebenspunkten. Jeder Punkt sind 0,5 kg weniger im Wochenschnitt (Renpho), höchstens ein Punkt pro Woche. Schneller abnehmen bringt hier nichts extra.` : `Noch ${left} von ${cur.hp} Lebenspunkten. Jede „${esc(cur.act)}“ ist ein Treffer (+${cur.xp} XP).`}</p>${dead || cur.kind === "gewicht" ? "" : `<button class="btn main" data-ibhit="1">Treffer: ${esc(cur.act)}</button>`}${dmg === 0 ? ` <button class="btn sm" data-ibswap="1">Anderen Boss wählen</button>` : ""}</div></div>` + (() => {
     const [y, m] = month.split("-").map(Number), nx = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
     if (todayIso < addDays(nx + "-01", -5)) return "";
-    return `<div class="ibsug small"><div class="tg">VORSCHAU ${MNAME(nx).toUpperCase()}</div>${ibSuggest(nx).map(x => `<div class="ibs"><div class="e">${x.b.ic}</div><div><b>${esc(x.b.name)}</b><small>${esc(x.why[0] || ibPreview(x.b))}</small></div></div>`).join("")}<p class="ibnote">Am 1. wählst du aus diesen Vorschlägen (Stand der Daten von heute).</p></div>`;
+    return `<div class="ibsug small"><div class="tg">VORSCHAU ${MNAME(nx).toUpperCase()}</div>${ibSuggest(nx).map(x => `<div class="ibs"><div class="e">${bossBild(x.b, 1)}</div><div><b>${x.b.ic} ${esc(x.b.name)}</b><small>${esc(x.why[0] || ibPreview(x.b))}</small></div></div>`).join("")}<p class="ibnote">Am 1. wählst du aus diesen Vorschlägen (Stand der Daten von heute).</p></div>`;
   })();
 }
 $("#ibBody").addEventListener("click", e => {
@@ -3315,7 +3322,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "105";
+const VERSION = "106";
 $("#ver").textContent = "Version " + VERSION;
 async function checkUpdate(){
   try {
