@@ -147,7 +147,7 @@ def phoenix():# Aschphönix (Begleiter): schwebt über einem Nest aus Glut, Fede
     for i in range(70):a_=U(0,2*pi);R_=U(.62,.98);z=U(.08,.42);l=U(.35,.6);b_=a_+pi/2+U(-.35,.35);rohr([(R_*cos(a_)-l*cos(b_)*.5,R_*sin(a_)-l*sin(b_)*.5,z+U(-.06,.06)),(R_*1.06*cos(a_),R_*1.06*sin(a_),z+.02),(R_*cos(a_)+l*cos(b_)*.5,R_*sin(a_)+l*sin(b_)*.5,z+U(-.08,.12))],lambda t:.035*(1-.5*abs(2*t-1)),ast,6,r)
     drehk([(1e-4,.3),(.5,.24),(.75,.12)],gl,24,0,r);[kristall((U(-.5,.5),U(-.5,.5),.14),U(.06,.12),U(.12,.24),(gl,sb,sb)[i%3],r,(U(-.5,.5),U(-.5,.5),U(0,3)),5,.6) for i in range(26)];[flz(r,(U(-.5,.5),U(-.5,.5),.3),(U(-.55,.55),U(-.5,.5),.65+U(0,.45)),U(.06,.12),fl[i%2],.2) for i in range(16)]
     drehk([(1e-4,.62),(.13,.6),(.2,.42),(.17,.24),(1e-4,.2)],mat('#e8a040',0,.3,.2,6,.3,'#fff0c0',.4,'#6a2a08',.1,emi='#ff8a20',es=.35,coat=.4),20,0,r,T(.36,-.42,.05,.25,.3,0));[nur(kugel((U(-1.9,1.9),U(-1,1.4),U(.4,4.6)),U(.01,.024),gl,r,n=7)) for _ in range(46)]
-    return dict(ziel=(0,.0,2.25),breite=6.3)
+    return dict(ziel=(-.05,.0,2.5),breite=7.0)
 if __name__=='__main__':
     import time
     for w in sys.argv[1].split(','):

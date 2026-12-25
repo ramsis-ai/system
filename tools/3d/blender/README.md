@@ -78,3 +78,10 @@ und `gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC sdf.c -o sdf.so -l
 - `gang.py wolf|ross stand|lauf <Bilder> <Proben> <Breite>`: baut das Tier einmal (tiere.py) und bewegt es mit einem Skelett. Endlosschleife, Lauf 16 Bilder, Stand 36. Rund 8 s je Bild bei 480 px.
 - Mit `frei` am Ende: freigestellt mit Schatten nach `gang_frei/`.
 - `gangfilm.py aus.mp4`: setzt beide Tiere zu einem Video zusammen.
+
+## Nacht 25.12.2026: v104 bis v106
+- **Zeitalter 9 Eiszeit (v104):** `eis.py` (Gebäude), `dorfe.py` (Bewohner, Umland, Bühne), `ehd.sh`/`nachher7.sh` (Endqualität), `abz9.py`, `einbau9.py`, danach `ein.py eis ehd e <repo>`, `daempfen.py <repo> eis`, `hoehen.py <repo>`.
+- **Schattenjäger (v105):** `held2.py` (zweite Fassung mit Gesicht, Haarsträhnen, Händen, Lamellen; `feder|haut` = Schwingen), `heldapp.py` (Hochformat plus Masken für Umhang und Klinge), `heldein.py <repo>` (nach img/held).
+- **Monatsbosse (v106):** `bosse.py` (koloss, schlund, stunde, wyrm, maske, gaukler, flakon, kern, waechter), `bossein.py <repo>` (nach img/boss). Zuordnung in app.js: BOSSTYP nach Thema, sonst BOSSBILD nach Bereich.
+- **Entwürfe, nicht in der App:** `tiere4.py` (spinne, knochen, tiger, phoenix), `reiter2.py` (Schattenjäger im Sattel).
+- Tests: `tools/test/held.py`, `boss.py`, `klick.py`, `hoch.py 8`.
