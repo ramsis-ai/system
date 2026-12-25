@@ -1,0 +1,323 @@
+[
+{
+"nr": 1,
+"gruppe": "Schattenjäger",
+"titel": "Schattenjäger, Grundform (Mischung)",
+"text": "Fertige Fassung: langer Mantel, zwei Dolche mit Schattenflammen.",
+"bild": "b/01.jpg",
+"v": 1
+},
+{
+"nr": 3,
+"gruppe": "Schattenjäger",
+"titel": "Anime-Set, für Events und Bosse",
+"text": "Die Skizze von heute Nachmittag, unverändert.",
+"bild": "b/03.jpg"
+},
+{
+"nr": 30,
+"gruppe": "Rüstungen der Zeitalter",
+"titel": "Zeitalter 1, Wildnis",
+"text": "Fell, Leder, Knochen, Steinaxt. Diese Rüstung brauchst du ab dem 1. Januar zuerst.",
+"bild": "b/30.jpg"
+},
+{
+"nr": 2,
+"gruppe": "Rüstungen der Zeitalter",
+"titel": "Zeitalter 2, Königreich",
+"text": "Dein Ritter, jetzt fertig: Platten, Kettenhemd, Umhang, Zweihänder.",
+"bild": "b/02.jpg",
+"v": 1
+},
+{
+"nr": 31,
+"gruppe": "Rüstungen der Zeitalter",
+"titel": "Zeitalter 3, Maschinenzeit",
+"text": "Messing, Ofen in der Brust, Schlote auf dem Rücken, Dampfhammer.",
+"bild": "b/31.jpg"
+},
+{
+"nr": 32,
+"gruppe": "Rüstungen der Zeitalter",
+"titel": "Zeitalter 4, Neonstadt",
+"text": "Schwarze und weiße Platten, Visier, Leuchtkanten, Energieklinge.",
+"bild": "b/32.jpg"
+},
+{
+"nr": 33,
+"gruppe": "Rüstungen der Zeitalter",
+"titel": "Zeitalter 5, Schattenreich",
+"text": "Schwarze Platten mit violetten Rissen, Kristalle, Dornenkrone, Sense.",
+"bild": "b/33.jpg"
+},
+{
+"nr": 35,
+"gruppe": "Rüstungen der Zeitalter",
+"titel": "Zeitalter 6, Blutmond",
+"text": "Roter Lack und Gold, der Mond als Scheibe im Rücken, Rosen, Degen.",
+"bild": "b/35.jpg",
+"neu": 1
+},
+{
+"nr": 36,
+"gruppe": "Rüstungen der Zeitalter",
+"titel": "Zeitalter 7, Geisterheer",
+"text": "Rostiges Eisen, was fehlt, ist aus Licht: halber Helm, Umhang, Klinge, Banner.",
+"bild": "b/36.jpg",
+"neu": 1
+},
+{
+"nr": 34,
+"gruppe": "Rüstungen der Zeitalter",
+"titel": "Zeitalter 8, Lava",
+"text": "Basalt mit glühenden Rissen, Hörner, Felshammer.",
+"bild": "b/34.jpg"
+},
+{
+"nr": 37,
+"gruppe": "Rüstungen der Zeitalter",
+"titel": "Zeitalter 9, Eiszeit",
+"text": "Blaue Eisplatten, weißer Pelz, Eiskrone, Hellebarde aus Eis.",
+"bild": "b/37.jpg",
+"neu": 1
+},
+{
+"nr": 50,
+"gruppe": "Skin-Sets",
+"titel": "Samurai",
+"text": "Lamellenpanzer, Helm mit Mondsichel, Katana, Banner.",
+"bild": "b/50.jpg"
+},
+{
+"nr": 51,
+"gruppe": "Skin-Sets",
+"titel": "Pirat",
+"text": "Kapitänsmantel, Dreispitz, Säbel, Pistolen.",
+"bild": "b/51.jpg"
+},
+{
+"nr": 52,
+"gruppe": "Skin-Sets",
+"titel": "Ägypten",
+"text": "Perlenkragen, Skarabäus, Falkenschwingen als Umhang, Stab und Sichelschwert.",
+"bild": "b/52.jpg"
+},
+{
+"nr": 53,
+"gruppe": "Skin-Sets",
+"titel": "Drachenritter",
+"text": "Rote Schuppen, Drachenkopf auf der Schulter, Hörnerhelm, Speer.",
+"bild": "b/53.jpg"
+},
+{
+"nr": 62,
+"gruppe": "Szenerie",
+"titel": "Ägypten als ganzes Zeitalter",
+"text": "Aus deiner Rückmeldung zu Nr. 60: alle 13 Gebäude mit Pyramiden, eigene Mauern, Wege, Teich und Palmengarten.",
+"bild": "b/62.jpg",
+"neu": 1
+},
+{
+"nr": 63,
+"gruppe": "Szenerie",
+"titel": "Die 13 Gebäude für Ägypten von nahem",
+"text": "Jedes behält sein Wahrzeichen, damit du es wiedererkennst.",
+"bild": "b/63.jpg",
+"neu": 1
+},
+{
+"nr": 60,
+"gruppe": "Szenerie",
+"titel": "Szenerie Ägypten, Dorf im Königreich",
+"text": "Nur das Umland ist getauscht, dein Dorf bleibt, wie es ist.",
+"bild": "b/60.jpg"
+},
+{
+"nr": 61,
+"gruppe": "Szenerie",
+"titel": "Dieselbe Szenerie, Dorf in der Wildnis",
+"text": "So passt eine Szenerie zu jedem Zeitalter.",
+"bild": "b/61.jpg"
+},
+{
+"nr": 15,
+"gruppe": "Reittiere",
+"titel": "Schattenwolf in Bewegung",
+"text": "Atmet, schaut sich um, Fell und Schweif bewegen sich mit.",
+"bild": "b/15.webp",
+"neu": 1
+},
+{
+"nr": 16,
+"gruppe": "Reittiere",
+"titel": "Knochendrache in Bewegung",
+"text": "Schwingen heben und senken sich, das Licht in der Brust pulsiert.",
+"bild": "b/16.webp",
+"neu": 1
+},
+{
+"nr": 17,
+"gruppe": "Reittiere",
+"titel": "Eisdrache in Bewegung",
+"text": "Dein Favorit, jetzt lebendig.",
+"bild": "b/17.webp",
+"neu": 1
+},
+{
+"nr": 4,
+"gruppe": "Reittiere",
+"titel": "Schattenwolf",
+"text": "Rund 220.000 einzelne Haare, Stachelkragen, Sattel.",
+"bild": "b/04.jpg"
+},
+{
+"nr": 5,
+"gruppe": "Reittiere",
+"titel": "Feuerdrache",
+"text": "Fertig. Neuer Kopf, Glut zwischen den Schuppen, durchscheinende Flughaut.",
+"bild": "b/05.jpg",
+"v": 1
+},
+{
+"nr": 6,
+"gruppe": "Reittiere",
+"titel": "Knochendrache",
+"text": "Fertig. Dunklere, schmutzige Knochen, Geisterlicht im Brustkorb.",
+"bild": "b/06.jpg",
+"v": 1
+},
+{
+"nr": 7,
+"gruppe": "Reittiere",
+"titel": "Säbelzahntiger, weiß",
+"text": "Neu gemacht: aschweißes Fell, eisblaue Augen, dunkle Platten, gebogene Zähne.",
+"bild": "b/07.jpg",
+"v": 1
+},
+{
+"nr": 8,
+"gruppe": "Reittiere",
+"titel": "Schattenpanther",
+"text": "Zweite Wahl zum Tiger: schwarzes Fell, violette Augen.",
+"bild": "b/08.jpg"
+},
+{
+"nr": 9,
+"gruppe": "Reittiere",
+"titel": "Eisdrache",
+"text": "Eigene Form mit Eiskristallen statt Hörnern.",
+"bild": "b/09.jpg"
+},
+{
+"nr": 10,
+"gruppe": "Reittiere",
+"titel": "Schattenross",
+"text": "Überarbeitet: kurze Mähne, schlanker Schweif.",
+"bild": "b/10.jpg",
+"v": 1,
+"neu": 1
+},
+{
+"nr": 11,
+"gruppe": "Reittiere",
+"titel": "Sturmadler",
+"text": "Riesenvogel, jede Feder einzeln.",
+"bild": "b/11.jpg"
+},
+{
+"nr": 12,
+"gruppe": "Reittiere",
+"titel": "Kriegsechse",
+"text": "Überarbeitet: neuer Kopf mit tiefen Augen, Hörnern und geschlossenem Maul, kleinerer Kragen.",
+"bild": "b/12.jpg",
+"v": 1,
+"neu": 1
+},
+{
+"nr": 13,
+"gruppe": "Reittiere",
+"titel": "Dampfross",
+"text": "Fahrzeug: Dreirad mit Kessel und Drachenkopf am Lenker.",
+"bild": "b/13.jpg"
+},
+{
+"nr": 14,
+"gruppe": "Reittiere",
+"titel": "Gezähmter Oger",
+"text": "Gezähmter Gegner mit Stachelkeule und Ketten.",
+"bild": "b/14.jpg"
+},
+{
+"nr": 28,
+"gruppe": "Begleiter",
+"titel": "Fuchs in Bewegung",
+"text": "Blinzelt, zuckt mit den Ohren, wedelt.",
+"bild": "b/28.webp"
+},
+{
+"nr": 29,
+"gruppe": "Begleiter",
+"titel": "Laternengeist in Bewegung",
+"text": "Schwebt, blinzelt, die Laterne schwingt.",
+"bild": "b/29.webp",
+"neu": 1
+},
+{
+"nr": 20,
+"gruppe": "Begleiter",
+"titel": "Weise Eule",
+"text": "Niedlich. Sitzt auf ihren Büchern, trägt ein Monokel.",
+"bild": "b/20.jpg"
+},
+{
+"nr": 21,
+"gruppe": "Begleiter",
+"titel": "Drachenkind",
+"text": "Niedlich. Frisch geschlüpft, Schale noch auf dem Kopf.",
+"bild": "b/21.jpg"
+},
+{
+"nr": 22,
+"gruppe": "Begleiter",
+"titel": "Fuchs",
+"text": "Niedlich. Echtes Fell, Halstuch mit Amulett.",
+"bild": "b/22.jpg"
+},
+{
+"nr": 23,
+"gruppe": "Begleiter",
+"titel": "Schattenwelpe",
+"text": "Düster und niedlich. Passt zum Schattenwolf.",
+"bild": "b/23.jpg"
+},
+{
+"nr": 24,
+"gruppe": "Begleiter",
+"titel": "Knochenkatze",
+"text": "Düster und lustig. Glöckchen am Halsband.",
+"bild": "b/24.jpg"
+},
+{
+"nr": 25,
+"gruppe": "Begleiter",
+"titel": "Laternengeist",
+"text": "Magisch. Schwebt und trägt eine Laterne.",
+"bild": "b/25.jpg"
+},
+{
+"nr": 26,
+"gruppe": "Begleiter",
+"titel": "Phönixküken",
+"text": "Überarbeitet: weicher Flaum statt harter Schuppenfedern.",
+"bild": "b/26.jpg",
+"v": 1,
+"neu": 1
+},
+{
+"nr": 27,
+"gruppe": "Begleiter",
+"titel": "Lavakoloss als Minifigur",
+"text": "Boss als Trophäe: So könnte jeder besiegte Monatsboss aussehen.",
+"bild": "b/27.jpg"
+}
+]

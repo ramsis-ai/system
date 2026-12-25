@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Proben für die App</title>
+<meta name="claude:search" content="Bildergalerie mit nummerierten 3D-Entwürfen für eine Spiele-App: Held, Rüstungen, Reittiere, Begleiter und Szenerie. Dunkle Seite mit großen Bildern, jedes lässt sich mit Daumen hoch oder runter bewerten und als Liste kopieren.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#120e1c;--karte:#1d172c;--ink:#efeaf8;--leise:#b5abc9;--akz:#b98aff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Cinzel,Georgia,serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+button{font:600 16px Inter,system-ui,sans-serif;color:var(--ink);background:#2b2240;border:0;border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--akz);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{padding:36px 20px 20px;max-width:1240px;margin:auto}h1{font-size:clamp(32px,6vw,50px)}header p{max-width:62ch;margin:12px 0 0;color:var(--leise)}
+main{max-width:1240px;margin:auto;padding:0 20px 120px}section{margin-top:36px}h2{font-size:27px;margin-bottom:14px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:18px}
+[hidden]{display:none!important}
+figure{margin:0;background:var(--karte);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+figure img,figure video{width:100%;height:auto;display:block;background:#0b0913}
+figcaption{padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px;flex:1}figcaption b{font-size:18px}figcaption span{color:var(--leise)}
+#nn{margin-top:18px}#nn[aria-pressed=true]{background:var(--akz);color:#160c28}
+.w{display:flex;gap:10px;margin-top:auto}.w button{flex:1}.w button[aria-pressed=true]{background:var(--akz);color:#160c28}
+figure>button.gr{padding:0;border-radius:0;background:#0b0913;display:block;min-height:0;cursor:zoom-in;line-height:0}
+.n{align-self:flex-start;background:#3a2a5e;color:#e2d2ff;border-radius:7px;padding:1px 9px;font-size:14px;font-weight:600}
+input{font:16px Inter,system-ui,sans-serif;color:var(--ink);background:#120e1c;border:1px solid #6d5a94;border-radius:10px;min-height:44px;padding:0 12px;width:100%}input:focus-visible{outline:3px solid var(--akz);outline-offset:1px}input::placeholder{color:#a79cbd}
+dialog{border:0;padding:0;background:transparent;max-width:none;max-height:none;margin:auto}dialog::backdrop{background:#07050cf2}dialog img{display:block;max-width:100vw;max-height:calc(100dvh - 76px);width:auto;height:auto;margin:auto}dialog div{display:flex;gap:12px;justify-content:center;align-items:center;padding:14px}
+footer{position:fixed;inset:auto 0 0;background:#1d172cf2;padding:12px 20px;display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap}
+</style>
+<header><h1>Proben für die App</h1><p>Tippe auf ein Bild, um es groß zu sehen. Bewerte mit „Gefällt“ oder „Ändern“. Bei „Ändern“ kannst du kurz dazuschreiben, was dich stört. Unten kopierst du alles als Liste.</p><button id="nn" aria-pressed="false" hidden>Nur neue zeigen</button></header>
+<main id="m"></main>
+<dialog id="d" aria-label="Großes Bild"><img id="gb" alt=""><div><button id="vor" aria-label="Voriges Bild">Zurück</button><button id="zu">Schließen</button><button id="nach" aria-label="Nächstes Bild">Weiter</button></div></dialog>
+<footer><span id="z" aria-live="polite">Noch nichts bewertet</span><button id="k">Bewertung kopieren</button></footer>
+<script>{
+const S='proben-wahl',T='proben-notiz',lies=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')}catch{return {}}};const W=lies(S),N=lies(T);
+const $=i=>document.getElementById(i),el=(t,x,p,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;p&&p.append(e);return e};let D=[],offen=0,nur=false;const F=[];
+const key=x=>x.v?x.nr+'v'+x.v:''+x.nr;
+const zahl=()=>{const n=D.filter(x=>W[key(x)]).length;$('z').textContent=n?n+' von '+D.length+' bewertet':'Noch nichts bewertet'};
+const speichern=()=>{try{localStorage.setItem(S,JSON.stringify(W));localStorage.setItem(T,JSON.stringify(N))}catch{}zahl()};
+const text=()=>{const f=(q,m)=>D.filter(d=>W[key(d)]===q).map(d=>d.nr+' '+d.titel+(m&&N[key(d)]?' ('+N[key(d)]+')':'')).join(', ');return 'Gefällt: '+(f('ja')||'nichts')+'\nÄndern: '+(f('neu',1)||'nichts')};
+$('k').addEventListener('click',async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(text());b.textContent='Kopiert'}catch{$('z').textContent=text()}setTimeout(()=>b.textContent='Bewertung kopieren',1800)});
+const zeig=(i,r=1)=>{offen=(i+D.length)%D.length;while(nur&&!D[offen].neu)offen=(offen+r+D.length)%D.length;const x=D[offen];$('gb').src=x.bild;$('gb').alt=x.titel;if(!$('d').open)$('d').showModal()};
+$('zu').addEventListener('click',()=>$('d').close());$('vor').addEventListener('click',()=>zeig(offen-1,-1));$('nach').addEventListener('click',()=>zeig(offen+1));$('gb').addEventListener('click',()=>$('d').close());$('d').addEventListener('keydown',e=>{if(e.key==='ArrowLeft')zeig(offen-1,-1);if(e.key==='ArrowRight')zeig(offen+1)});
+fetch('bilder.json').then(r=>r.json()).then(d=>{D=d;const G={};d.forEach((x,j)=>{
+if(!G[x.gruppe]){const s=el('section','',$('m'));el('h2',x.gruppe,s);G[x.gruppe]=el('div','',s,'g')}
+const f=F[j]=el('figure','',G[x.gruppe]),g=el('button','',f,'gr');g.setAttribute('aria-label',x.titel+' groß ansehen');g.addEventListener('click',()=>zeig(j));const i=el('img','',g);i.src=x.bild;i.alt=x.titel;i.loading=j<4?'eager':'lazy';
+const c=el('figcaption','',f);if(x.neu)el('i','Neu',c,'n').style.fontStyle='normal';el('b',x.nr+'  '+x.titel,c);if(x.text)el('span',x.text,c);const w=el('div','',c,'w'),n=el('input','',c);n.placeholder='Was stört dich? (freiwillig)';n.setAttribute('aria-label','Was stört dich an Nummer '+x.nr+'?');n.value=N[key(x)]||'';n.addEventListener('input',()=>{N[key(x)]=n.value.trim();speichern()});
+const B=[['ja','Gefällt'],['neu','Ändern']].map(([q,t])=>{const b=el('button',t,w);b.dataset.q=q;b.addEventListener('click',()=>{if(W[key(x)]===q)delete W[key(x)];else W[key(x)]=q;stand();speichern()});return b});
+const stand=()=>{B.forEach(b=>b.setAttribute('aria-pressed',W[key(x)]===b.dataset.q));n.hidden=W[key(x)]!=='neu'};stand()});zahl();const n=D.filter(x=>x.neu).length;$('nn').hidden=!n;$('nn').textContent='Nur neue zeigen ('+n+')';$('nn').addEventListener('click',()=>{nur=!nur;$('nn').setAttribute('aria-pressed',nur);$('nn').textContent=nur?'Alle zeigen ('+D.length+')':'Nur neue zeigen ('+n+')';F.forEach((f,j)=>f.hidden=nur&&!D[j].neu);document.querySelectorAll('main section').forEach(s=>s.hidden=!s.querySelector('figure:not([hidden])'))})}).catch(()=>{$('z').textContent='Bilder konnten nicht geladen werden'});
+}</script></body></html>
