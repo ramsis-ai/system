@@ -1,6 +1,6 @@
 import sys;wer,PR,H=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]);import time;t0=time.time()
 import figA
-import sets3;f=(dict(a=figA.figur_a,b=figA.figur_b,c=figA.figur_c,koenig=figA.koenig,lava=figA.lava,drache=figA.drachenritter,wild=figA.wildnis,masch=figA.maschine_,neon=figA.neon_,schatten=figA.schatten_).get(wer) or getattr(sets3,wer))(.03 if H<800 and 'fein' not in sys.argv else .022);print('gebaut',round(time.time()-t0),flush=True)
+import sets3;f=(dict(a=figA.figur_a,b=figA.figur_b,c=figA.figur_c,koenig=figA.koenig,lava=figA.lava,drache=figA.drachenritter,wild=figA.wildnis,masch=figA.maschine_,neon=figA.neon_,schatten=figA.schatten_,blut=figA.blut_,geist=figA.geist_,eis=figA.eis_).get(wer) or getattr(sets3,wer))(.03 if H<800 and 'fein' not in sys.argv else .022);print('gebaut',round(time.time()-t0),flush=True)
 from figA import *
 from studio import *;studio(k=1.45 if wer in 'bc' else getattr(f,'licht',1.15),akz=getattr(f,'akz',dict(koenig='#7aa0ff',lava='#ff9a5a',drache='#ffa070').get(wer,'#5a90ff' if wer=='a' else '#9a5aff')))
 o=Netz().add([(-19,-19,0),(19,-19,0),(19,19,0),(-19,19,0)],[(0,1,2,3)]).ob(mat('#1a1c24',0,.9,.5,3,.3,'#5a6488',.3),0)

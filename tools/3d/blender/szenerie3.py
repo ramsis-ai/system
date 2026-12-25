@@ -100,8 +100,59 @@ if sys.argv[1]!='dorf':
         for a,yy,dy in((1,-.55,-.12),(-1,-.55,.12),(1,.62,.10),(-1,.62,-.12)):f.kette([(a*.22,yy,1.35,.17),(a*.23,yy+dy*.5,.75,.10),(a*.23,yy+dy,.12,.08)],.08,0);f.e((a*.23,yy+dy-.04,.07),(.11,.15,.07),k=.04,mir=0)
         f.netz((-.6,-2.2,-.05),(.6,1.2,2.8),.04,mat('#c08a4c',0,.9,.4,6,.4,'#f0c890',.5,'#4a2408',.14),par=e);Netz().box((0,.05,1.75),(.92,.72,.06)).ob(ro,.02,2,True,e);[Netz().box((o*.47,.05,1.45),(.06,.72,.62)).ob(ro,.02,2,True,e) for o in(-1,1)];[Netz().box((o*.51,.05,1.28),(.06,.74,.08)).ob(go,.01,1,True,e) for o in(-1,1)]
     [kamel(u,t,w,1.35) for u,t,w in((16.6,10.0,1.2),(18.2,11.2,1.1),(-11.0,-23.0,1.9),(-13.4,-22.2,2.0),(3.6,-18.8,.9))]
+    # Ägypten als ganzes Zeitalter: eigene Wege und Mauern
+    def dorfmauer(vorn=False):
+        L=14.05;D_=6.7;lm=mat('#d0a058',0,.9,.6,2.2,.55,'#ffe8b0',.75,'#6a3c12',.16);tor=1.25;SE=[((-1,1),0),((1,1),1),((1,-1),2),((-1,-1),3)]
+        def wand(e,x0,x1):
+            n=max(1,round((x1-x0)/.62));N=Netz()
+            for q in range(3):[N.box((x0+(j+.5+(.25 if q%2 else 0)*0)*(x1-x0)/n,.0+.0*q,.20+.40*q),((x1-x0)/n*.98,.62-.07*q,.39),None,grau(.12),.015) for j in range(n)]
+            N.ob(lm,.03,1,True,e);Netz().box(((x0+x1)/2,0,1.24),(x1-x0,.58,.10)).ob(st,.03,1,True,e);m_=max(1,round((x1-x0)/.62));[Netz().prisma([(x0+(j+.5)*(x1-x0)/m_-.20,-.20),(x0+(j+.5)*(x1-x0)/m_+.20,-.20),(x0+(j+.5)*(x1-x0)/m_+.20,.20),(x0+(j+.5)*(x1-x0)/m_-.20,.20)],1.28,1.66,.45,(1,1,1),None,(x0+(j+.5)*(x1-x0)/m_,0)).ob(st,.02,1,True,e) for j in range(m_)];[Netz().box((x0+(j+.5)*(x1-x0)/(m_*2),-.29,.98),(.16,.05,.16)).ob((bl,go,tk,go,ro,go)[j%6],.01,1,True,e) for j in range(m_*2)]
+        def turm(x,y,h=2.3,r_=.85):
+            k=6;N=Netz()
+            for i in range(k-1):
+                a_=r_*(1-i/(k*1.5));[N.box((-a_+(j+.5)*2*a_/3,-a_+.16,(i+.5)*h/k),(2*a_/3*.98,.32,h/k*.97),T(x,y,0,0,0,s_*pi/2),grau(.1),.015) for s_ in range(4) for j in range(3)];N.box((0,0,(i+.5)*h/k),(2*a_-.4,2*a_-.4,h/k),T(x,y,0))
+            N.ob(lm,.03,1,True);z=h/k*(k-1);a_=r_*(1-(k-1)/(k*1.5));Netz().box((x,y,z+.05),(a_*2.4,a_*2.4,.12)).ob(go,.03,2,True);Netz().add([(x-a_,y-a_,z+.1),(x+a_,y-a_,z+.1),(x+a_,y+a_,z+.1),(x-a_,y+a_,z+.1),(x,y,z+1.0)],[(0,1,4),(1,2,4),(2,3,4),(3,0,4)]).ob((bl,ro)[(x>0)==(y>0)],.02,1,False);Netz().add([(x-.22,y-.22,z+.70),(x+.22,y-.22,z+.70),(x+.22,y+.22,z+.70),(x-.22,y+.22,z+.70),(x,y,z+1.12)],[(0,1,4),(1,2,4),(2,3,4),(3,0,4)]).ob(go,.01,1,False)
+        for s_ in range(4):# 0: vorn links (y=-L), 1: vorn rechts (x=+L), 2 und 3 hinten
+            if vorn and s_>1:continue
+            e=leer(T(0,0,0,0,0,s_*pi/2)@T(0,-L,0))
+            for x0,x1 in((-L,-tor),(tor,L)):wand(e,x0,x1)
+            for k in(-1,1):Netz().prisma([(k*(tor+.42)-.52,-.48),(k*(tor+.42)+.52,-.48),(k*(tor+.42)+.52,.48),(k*(tor+.42)-.52,.48)],0,2.35,.80,(1,1,1),None,(k*(tor+.42),0)).ob(st,.04,2,True,e);Netz().box((k*(tor+.42),0,2.42),(.98,.92,.16)).ob(go,.03,2,True,e);[Netz().box((k*(tor+.42),-.47+.040*i,.5+.36*i),(.42,.05,.20)).ob((bl,tk,ro,bl,tk)[i],.01,1,True,e) for i in range(5)]
+        [turm(x*L,y*L) for x in(-1,1) for y in(-1,1) if not vorn or (x,y)!=(-1,1)]
+        if vorn:return
+        # Wege aus hellen Platten zwischen den Bauplätzen
+        we=mat('#ecd4a0',0,.85,.4,3,.4,'#fff8dc',.6,'#9a6a30',.12);N=Netz()
+        for ach in(0,1):
+            for c_ in(-D_,0,D_):
+                for i in range(int(2*(L+(2.4 if c_==0 else -.6))/.72)):
+                    a_=-(L+(2.4 if c_==0 else -.6))+(i+.5)*.72
+                    for q in(-.36,.36):
+                        if U(0,1)<.05:continue
+                        x,y=(a_,c_+q) if ach else (c_+q,a_);N.box((x+U(-.02,.02),y+U(-.02,.02),.015),(.66,.66,.06),None,grau(.12),.01)
+        N.ob(we,.015,1,True)
+        gr_=mat('#7f9a38',0,.95,.6,2.2,0,None,0,var=.26);[Netz().prisma([(x_+qx*w_,y_+qy*h_) for qx,qy,w_,h_ in((-1,-1,2.55,2.75),(1,-1,2.55,2.75),(1,-1,2.75,2.55),(1,1,2.75,2.55),(1,1,2.55,2.75),(-1,1,2.55,2.75),(-1,1,2.75,2.55),(-1,-1,2.75,2.55))],-.02,.045).ob(gr_,.02,1,True) for x_ in(-1.5*D_,-.5*D_,.5*D_,1.5*D_) for y_ in(-1.5*D_,-.5*D_,.5*D_,1.5*D_)]
+        ut=lambda x,y:((x+y)*q2,(y-x)*q2);bus=[mat(c_,0,.8,.4,5,.4,'#c8f080',.5,'#0c2204',.18) for c_ in('#3f8a2c','#5aa034')];bt=[mat(c_,0,.6,var=.1) for c_ in('#e85a8a','#f0b428','#f4f0e0','#c03ad0')]
+        def busch(x,y,q):kugel((x,y,q*.55),q,bus[int(U(0,1.99))],None,(1,1,.85),10);kugeln([(x+q*.75*cos(w),y+q*.75*sin(w),q*(.75+.3*sin(w*3))) for w in np.arange(0,6.2,.9)],q*.17,bt[int(U(0,3.99))])
+        # Teich mit Lotus
+        x,y=-.5*D_,-1.5*D_;n_=40;K_=lambda q:[(x+q*(1+.10*sin(3*w)+.06*cos(5*w))*cos(w),y+q*.82*(1+.10*sin(3*w)+.06*cos(5*w))*sin(w)) for w in np.arange(n_)*2*pi/n_];Netz().prisma(K_(2.15),0,.20,.96).ob(st,.04,2,True);Netz().prisma(K_(1.90),.05,.225,1.).ob(wa,0,1,False);[(drehk([(1e-4,0),(.26,0),(.27,.015),(1e-4,.03)],bus[1],16,0,None,T(x+a_,y+b_,.23)),[Netz().prisma([(-.05,0),(0,.02),(.05,0),(0,-.02)],0,.26,.3).ob(bt[0],0,1,True,None,T(x+a_,y+b_,.25,0,0,w)@T(0,-.06,0,.6,0,0)) for w in np.arange(6)*pi/3]) for a_,b_ in((-.9,.35),(.7,-.5),(.95,.55),(-.3,-.85))];[palme(*ut(x+a_,y+b_),q) for a_,b_,q in((-2.1,1.6,.72),(1.9,1.9,.62),(2.2,-1.4,.70))];[busch(x+a_,y+b_,q) for a_,b_,q in((-2.2,-.9,.34),(-1.9,-1.6,.28),(1.2,2.1,.30))]
+        # Palmengarten
+        x,y=.5*D_,-1.5*D_;[palme(*ut(x+a_,y+b_),q) for a_,b_,q in((-1.5,1.4,.85),(.2,1.7,.72),(1.7,.9,.80),(-1.6,-.6,.70),(1.2,-1.0,.78))];[busch(x+a_,y+b_,q) for a_,b_,q in((-.6,.2,.36),(.6,.1,.32),(-.4,-1.4,.36),(.4,-1.7,.30),(-1.6,-1.9,.32),(2.0,-1.9,.34),(1.0,.6,.26))]
+        # Obeliskplatz
+        x,y=1.5*D_,-1.5*D_;Netz().box((x,y,.09),(3.4,3.4,.16)).ob(st,.04,2,True);Netz().box((x,y,.18),(2.8,2.8,.12)).ob(we,.03,2,True);obelisk(*ut(x,y),3.4);[busch(x+a_,y+b_,.30) for a_ in(-2.1,2.1) for b_ in(-2.1,-.7,.7,2.1)];[(drehk([(1e-4,0),(.22,0),(.18,.1),(.08,.16),(.07,.7),(.14,.85),(.30,.98),(.33,1.1),(1e-4,1.0)],go,20,0,None,T(x+a_,y+b_,.22)),nur(kugel((x+a_,y+b_,1.38),.17,gl,None,(1,1,1.5),12))) for a_ in(-1.1,1.1) for b_ in(-1.1,1.1)]
+    if 'mauer' in sys.argv:dorfmauer()
     # Flache Mitte, damit das Dorf eigene Wege und Mauern behält
-    szene((0,0,1.606),1200/K,W,round(W*860/1200),PR,aus='szenerie_aegypten.png',richt=RI,sonne=3.6,sr=(-.75,-.55,.85),himmel=.55,hc=('#8ab8f0','#ffd8a0'),rand=.8,schein=.55,bel=-.10);print('fertig')
+    szene((0,0,1.606),1200/K,W,round(W*860/1200),PR,aus='szenerie_mauer.png' if 'mauer' in sys.argv else 'szenerie_aegypten.png',richt=RI,sonne=3.6,sr=(-.75,-.55,.85),himmel=.55,hc=('#8ab8f0','#ffd8a0'),rand=.8,schein=.55,bel=-.10);print('fertig')
+    if 'mauer' in sys.argv:# vordere Mauern freigestellt
+        LB=dict(sonne=3.6,sr=(-.75,-.55,.85),himmel=.55,hc=('#8ab8f0','#ffd8a0'),rand=.8,schein=.55,bel=-.10);[bpy.data.objects.remove(o) for o in list(bpy.data.objects)];S(7);[None for _ in range(1)];dorfmauer(True);szene((0,0,1.606),1200/K,W,round(W*860/1200),max(8,PR//2),aus='szenerie_vorn.png',richt=RI,trans=True,**LB)
+elif sys.argv[2]=='aegypt':# ganzes Dorf mit den Ägypten-Gebäuden: python szenerie3.py dorf aegypt aus.jpg
+    from PIL import Image
+    aus=sys.argv[3];S=2000/1200;D=6.7;E=28.76;Kf=.88;im=Image.open('szenerie_mauer.png').convert('RGBA').resize((2000,1433),Image.LANCZOS);import os;O=[]
+    LG=dict(rathaus=(0,0),bib=(1,0),kino=(2,0),oper=(0,1),schatz=(1,1),halle=(2,1),bank=(3,0),radio=(0,2),dojo=(1,2),brunnen=(2,2),festung=(3,2),farm=(0,3),arena=(3,1))
+    for n,(i,j) in LG.items():x,y=(i-1.5)*D,-(j-1.5)*D;O.append(((x-y),n,600+(x+y)*.7071*E,470+(x-y)*.35355*E))
+    for _,n,x,y in sorted(O):
+        w=next((q for q in(f'aehd/{n}_5.png',f'ae_{n}_5.png') if os.path.exists(q)),None)
+        if not w:print('fehlt',n);continue
+        f=n=='festung';s=(9.4*.92 if f else 7.7)*E*Kf;dy=(2.75*.92 if f else 1.95)*.866*E*Kf;p=Image.open(w).convert('RGBA').resize((round(s*S),)*2,Image.LANCZOS);im.alpha_composite(p,(max(0,round((x-s/2)*S)),max(0,round((y-dy-s/2)*S))))
+    im.alpha_composite(Image.open('szenerie_vorn.png').convert('RGBA').resize((2000,1433),Image.LANCZOS));im.convert('RGB').save(aus,quality=91)
 else:
     from PIL import Image,ImageDraw,ImageFilter
     import numpy as np
