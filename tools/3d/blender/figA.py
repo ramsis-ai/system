@@ -163,7 +163,9 @@ def figur_b(h=.022,art='b',ritt=None):
     c_=art=='c';B_REG=globals()['C_REG' if c_ else 'B_REG'];S(4);HA={'spine05':(2,2,14),'spine04':(5,0,6),'spine03':(6,-2,6),'spine02':(6,-3,6),'neck01':(-6,3,-12),'head':(-7,4,-16),'upperleg01.L':(-16,-14,20),'lowerleg01.L':(18,0,0),'upperleg01.R':(12,12,-14),'lowerleg01.R':(10,0,0),'foot.L':('welt',(0,0,28)),'foot.R':('welt',(0,0,-34)),'upperarm01.L':(18,30,8),'lowerarm01.L':(-28,10,0),'upperarm01.R':(-26,-22,-10),'lowerarm01.R':(-34,14,20),**faust('R',(66,92,62)),**faust('L',(66,92,62))}
     if ritt:
         w_=ritt.get('breit',44);HA={'spine05':(6,0,4),'spine04':(4,0,3),'spine03':(2,0,3),'spine02':(0,0,3),'neck01':(-4,0,8),'head':(-6,0,16),'upperleg01.L':(-62,0,w_),'lowerleg01.L':(78,0,0),'upperleg01.R':(-62,0,-w_),'lowerleg01.R':(78,0,0),'foot.L':('welt',(0,0,w_*.55)),'foot.R':('welt',(0,0,-w_*.55)),'upperarm01.L':(-22,24,-8),'lowerarm01.L':(-48,0,-34),'upperarm01.R':(-40,-8,-24),'lowerarm01.R':(-34,14,20),**faust('R',(66,92,62)),**faust('L',(66,92,62))}
-        HA=MH.griff_richten(B_REG,HA,'R',(-.45,-.55,.75));HA=MH.griff_richten(B_REG,HA,'L',(-.8,-.1,.35))
+        if ritt.get('lenker'):# Hände an einem Lenker, Beine nach vorn
+            HA.update({'spine05':(10,0,0),'spine04':(6,0,0),'spine03':(4,0,0),'spine02':(2,0,0),'neck01':(-8,0,12),'head':(-10,0,22),'upperarm01.L':(-52,22,0),'lowerarm01.L':(-26,0,-6),'upperarm01.R':(-52,-22,0),'lowerarm01.R':(-26,0,6),'upperleg01.L':(-78,0,w_),'lowerleg01.L':(58,0,0),'upperleg01.R':(-78,0,-w_),'lowerleg01.R':(58,0,0)});HA=MH.griff_richten(B_REG,HA,'R',(1,.15,.1));HA=MH.griff_richten(B_REG,HA,'L',(-1,.15,.1))
+        else:HA=MH.griff_richten(B_REG,HA,'R',(-.45,-.55,.75));HA=MH.griff_richten(B_REG,HA,'L',(-.8,-.1,.35))
     else:HA=MH.fuss_boden(B_REG,HA,'L');HA=MH.griff_richten(B_REG,HA,'R',(.35,-.75,.45));HA=MH.griff_richten(B_REG,HA,'L',(.75,.35,-.35))
     f=koerper(B_REG,HA,'#e2b493' if not c_ else '#bf8f74','#b87462' if not c_ else '#955248',h);kopf_b_haar(f,art);k,X,r=f.m.kopf,f.X,f.r;Z=X[...,2];g,gs,gg=f.g,f.gs,f.gg
     stahl_=buckel(mat('#8a90a0',.95,.25,.1,8,.8,'#ffffff',.6,'#0a0a10',.08),15,.06);dunkel=mat('#17151f',.7,.3,.15,8,.85,'#7a78a0',.6,'#030206',.12,coat=.3);led=mat('#15131a',0,.42,.25,16,.5,'#6a6680',.6,'#020203',.1,coat=.15);anzug=mat('#1c1b24',0,.6,.12,20,.3,'#5a5870',.5,'#030306',.08);mant=gewebe(mat('#1b1a26',0,.62,.12,6,.5,'#5c5880',.55,'#010103',.1,sheen=.2),150,.18);futter=mat('#4a1c8a',0,.55,.12,6,.3,'#a070ff',.5,'#10042a',.1,sheen=.3);gl=leucht('#8a2cff',3.0,'#e8ccff');f.gl=gl;import tiere3;schat=tiere3.riss('#120c1e',2.6,.028,3.2,'#8a30ff',ro=.3,bump=.3,bs=8,kante=.8,kc='#7a6ab0',dreck=.6,dc='#020106',var=.1,coat=.4)
@@ -215,12 +217,12 @@ def figur_b(h=.022,art='b',ritt=None):
     # Dolche
     f.flamme=[]
     kl_=mat('#1a1430',.8,.18,.08,8,.8,'#c8a8ff',.6,'#040208',.06)
-    for s,L in(('R',1.0 if not ritt else 1.35),('L',1.0))[:1 if ritt else 2]:
+    for s,L in(('R',1.0 if not ritt else 1.35),('L',1.0))[:(0 if ritt.get('lenker') else 1) if ritt else 2]:
         c,a,_=f.m.griff(s);M=Matrix.Translation(V(tuple(c)))@V(tuple(a)).to_track_quat('Z','X').to_matrix().to_4x4();dolch(M,L,kl_,stahl_,led,gl,r);f.flamme.append((c+a*.18,c+a*L*.97))
     return f
 
 figur_c=lambda h=.022:figur_b(h,'c')
-def reiter_auf(sitz,skal=.74,h=.026,breit=44,dreh=0,art='c'):# Schattenjäger auf ein Reittier setzen: sitz = Punkt auf dem Sattel
-    vor=set(bpy.data.objects);f=figur_b(h,art,dict(breit=breit));p=np.array(f.m.kopf['spine05'])+np.array((0,.02,-.36));M=Matrix.Translation(V(sitz))@Matrix.Rotation(dreh,4,'Z')@Matrix.Scale(skal,4)@Matrix.Translation(V(-p))
+def reiter_auf(sitz,skal=.74,h=.026,breit=44,dreh=0,art='c',**kw):# Schattenjäger auf ein Reittier setzen: sitz = Punkt auf dem Sattel
+    vor=set(bpy.data.objects);f=figur_b(h,art,dict(breit=breit,**kw));p=np.array(f.m.kopf['spine05'])+np.array((0,.02,-.36));M=Matrix.Translation(V(sitz))@Matrix.Rotation(dreh,4,'Z')@Matrix.Scale(skal,4)@Matrix.Translation(V(-p))
     for o in [o for o in bpy.data.objects if o not in vor and o.parent is None]:o.matrix_world=M@o.matrix_world
     f.sitzM=M;f.flamme=[(np.array(M@V(a)),np.array(M@V(b))) for a,b in f.flamme];return f
