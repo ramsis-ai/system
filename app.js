@@ -2,18 +2,18 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, zeitraum, normalize, isoOf, deOf, addDays } from "./engine.js?v=106";
-import { renderBase, initBase, jahresDorf, malHoefe, sternSvg } from "./base.js?v=106";
-import { PETS, petSvg, mountSvg } from "./tiere.js?v=106";
-import { drawChar, heldBild, ruestkammer, armorOf, skinInfo, SLOTS } from "./char.js?v=106";
-import { makeKeys, fetchSync } from "./sync.js?v=106";
-import { merge3, eq as sameData, dedupe, sterneAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=106";
-import "./aufstieg.js?v=106";
-import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=106";
-import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord } from "./stand.js?v=106";
-import { woche, monat, bestwerte, montag } from "./ruhm.js?v=106";
-import { REIHEN } from "./reihen.js?v=106";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=106";
+import { compute, zeitraum, normalize, isoOf, deOf, addDays } from "./engine.js?v=104";
+import { renderBase, initBase, jahresDorf, malHoefe, sternSvg } from "./base.js?v=104";
+import { PETS, petSvg, mountSvg } from "./tiere.js?v=104";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=104";
+import { makeKeys, fetchSync } from "./sync.js?v=104";
+import { merge3, eq as sameData, dedupe, sterneAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=104";
+import "./aufstieg.js?v=104";
+import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=104";
+import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord } from "./stand.js?v=104";
+import { woche, monat, bestwerte, montag } from "./ruhm.js?v=104";
+import { REIHEN } from "./reihen.js?v=104";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=104";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -2435,14 +2435,11 @@ function renderLoot(){
   // Charakter
   const ex = state.extra, L = ex ? ex.level : 1, A = armorOf(L);
   for (const [k] of SLOTS) if (D.equip[k] && !D.inv.skins.includes(D.equip[k])) D.equip[k] = "";
-  // Im Sattel bleibt vorerst die Zeichnung, bis die 3D-Reittiere freigegeben sind; ohne Netz ebenso
-  const reitet = !!mountSvg(D.equip.mount), neuB = reitet ? drawChar(L, D.equip) : heldBild(L, D.equip);
-  $("#chrBox").innerHTML = neuB + (PETS[D.equip.pet] ? `<button type="button" class="pet${PETS[D.equip.pet].fly ? " fly" : ""}" aria-label="${PETS[D.equip.pet].n} streicheln">${petSvg(D.equip.pet)}</button>` : "");
-  const hb = $("#chrBox .held3d img"); if (hb) hb.onerror = () => { const k = hb.closest(".held3d"); if (k) k.outerHTML = drawChar(L, D.equip); };
+  $("#chrBox").innerHTML = drawChar(L, D.equip) + (PETS[D.equip.pet] ? `<button type="button" class="pet${PETS[D.equip.pet].fly ? " fly" : ""}" aria-label="${PETS[D.equip.pet].n} streicheln">${petSvg(D.equip.pet)}</button>` : "");
   const rank = RANKS[Math.min(5, Math.floor(L / 10))];
   $("#chrName").innerHTML = `<div class="nm">Ramsis</div><div class="tl">${esc(D.activeTitle || find(state.ch, "Gesamtlevel")[2] || "")}</div><div class="rk">Jäger Rang ${rank} · Level ${L}</div><div class="st">${STATS.map(([k, ab]) => `<span>${ab} <b>${esc(find(state.ch, k)[2] || "–")}</b></span>`).join("")}</div>`;
   $("#chrInfo").textContent = A.n;
-  $("#gear").innerHTML = `<div class="gslot breit"><div class="k">Rüstung (wächst mit Level)</div><div class="v">${esc(A.n)}</div>${ruestkammer(L)}</div>` + SLOTS.map(([k, l]) => `<div class="gslot${D.equip[k] ? " on" : ""}"><div class="k">${l}</div><div class="v">${esc(D.equip[k] ? D.equip[k].replace(/^[^:]*:\s*/, "") : "Standard")}</div></div>`).join("")
+  $("#gear").innerHTML = `<div class="gslot"><div class="k">Rüstung (wächst mit Level)</div><div class="v">${esc(A.n)}</div></div>` + SLOTS.map(([k, l]) => `<div class="gslot${D.equip[k] ? " on" : ""}"><div class="k">${l}</div><div class="v">${esc(D.equip[k] ? D.equip[k].replace(/^[^:]*:\s*/, "") : "Standard")}</div></div>`).join("")
     + [["pet", "Haustier"], ["mount", "Reittier"]].filter(([k]) => D.inv.pets.some(id => (SHOP.find(x => x.id === id) || {}).kind === k)).map(([k, l]) => { const it = SHOP.find(x => x.id === D.equip[k]); return `<div class="gslot${it ? " on" : ""}"><div class="k">${l}</div><div class="v">${it ? it.ic + " " + esc(it.n) : "keins"}</div></div>`; }).join("");
   // Inventar
   const tiles = [];
@@ -3322,7 +3319,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "106";
+const VERSION = "104";
 $("#ver").textContent = "Version " + VERSION;
 async function checkUpdate(){
   try {
