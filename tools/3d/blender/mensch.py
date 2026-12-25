@@ -39,7 +39,8 @@ class Mensch:
             if b in haltung:
                 q=haltung[b]
                 if hasattr(q,'shape'):Q=q
-                elif q[0]=='welt':Q=P[:3,:3].T@eul(*q[1])# feste Ausrichtung im Raum
+                elif q[0]=='welt':Q=np.linalg.inv(P[:3,:3])@eul(*q[1])*(q[2] if len(q)>2 else np.cbrt(np.linalg.det(P[:3,:3])))# feste Ausrichtung im Raum, wahlweise mit Größe
+                elif q[0]=='gross':Q=eul(*q[1])*q[2]# Drehung und Größe ab diesem Gelenk
                 elif q[0]=='beuge':# Finger beugen
                     sd=b[-1];hd=s.kopf0['wrist.'+sd];a,c=s.kopf0['finger2-1.'+sd]-hd,s.kopf0['finger5-1.'+sd]-hd;n=np.cross(a,c)*(1 if sd=='L' else -1);n/=np.linalg.norm(n);s.hf=getattr(s,'hf',{});s.hf[sd]=n;d=s.schwanz0[b]-h;Q=rot(np.cross(d,n),np.radians(q[1]))
                 else:Q=eul(*q)
