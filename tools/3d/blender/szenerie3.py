@@ -13,7 +13,7 @@ if sys.argv[1]!='dorf':
     H=lambda x,y:float(map_coordinates(Z,[[(x+34)/68*(n-1)],[(y+34)/68*(n-1)]],order=1,mode='nearest')[0]);PP=lambda u,t:(*P(u,t),H(*P(u,t)))
     # Wasser
     wa=mat('#1c8aa0',0,.08,.18,1.6,.0,None,0,var=.12,coat=.6);u=np.linspace(-34,8,120);v=[];[v.extend([(*P(a,nl(a)-2.7),-.28),(*P(a,nl(a)+2.7),-.28)]) for a in u];Netz().add(v,[(2*i,2*i+2,2*i+3,2*i+1) for i in range(119)]).ob(wa,0,0,False)
-    st=mat('#d8b478',0,.85,.5,2.6,.6,'#fff0c8',.75,'#6a4014',.16);st2=mat('#b88a50',0,.85,.55,2.6,.6,'#f0d098',.75,'#4a2a0c',.18);go=mat('#e8ae2c',.95,.22,.1,6,.5,'#fff4c0',.5,'#5a3000',.08);bl=mat('#1c50b0',0,.35,.15,6,.4,'#8ac0ff',.5,'#041030',.1);tk=mat('#18a098',0,.35,.15,6,.4,'#a0fff0',.5,'#042a28',.1);ro=mat('#b83a24',0,.45,.2,6,.4,'#ffa080',.5,'#2a0804',.12);dkl=mat('#1a0e06',0,.9,var=0);ho=mat('#7a4a24',0,.7,.5,6,.5,'#d8a068',.7,'#1c0a02',.2);gl=leucht('#ffc050',2.6,'#fff0c0');lei=mat('#f4ead0',0,.85,.2,5,.2,'#ffffff',.4,'#8a7450',.06)
+    st=mat('#d8b478',0,.85,.5,2.6,.6,'#fff0c8',.75,'#6a4014',.16);st2=mat('#b88a50',0,.85,.55,2.6,.6,'#f0d098',.75,'#4a2a0c',.18);go=mat('#e8ae2c',.95,.22,.1,6,.5,'#fff4c0',.5,'#5a3000',.08);bl=mat('#1c50b0',0,.35,.15,6,.4,'#8ac0ff',.5,'#041030',.1);tk=mat('#18a098',0,.35,.15,6,.4,'#a0fff0',.5,'#042a28',.1);ro=mat('#b83a24',0,.45,.2,6,.4,'#ffa080',.5,'#2a0804',.12);dkl=mat('#1a0e06',0,.9,var=0);ho=mat('#7a4a24',0,.7,.5,6,.5,'#d8a068',.7,'#1c0a02',.2);gl=leucht('#ffc050',2.6,'#fff0c0');gt=leucht('#b85a10',.55,'#ffb050');lei=mat('#f4ead0',0,.85,.2,5,.2,'#ffffff',.4,'#8a7450',.06)
     def pyramide(u,t,r,h,k=16,gold=True,rot_=.0):
         x,y,z=PP(u,t);N=Netz()
         for i in range(k):
@@ -27,7 +27,7 @@ if sys.argv[1]!='dorf':
         return x,y,z
     x,y,z=pyramide(-13.5,18.2,4.6,6.6,17);pyramide(-20.2,12.6,3.3,4.6,13);pyramide(-6.2,24.5,3.6,5.0,14);
     # Eingang mit Fackeln an der großen Pyramide
-    e=leer(T(x+0,y-4.6,z-.1));Netz().box((0,-.1,.75),(1.7,.7,1.7)).ob(st2,.04,2,True,e);Netz().box((0,-.47,.62),(.75,.05,1.25)).ob(dkl,.0,1,False,e);nur(Netz().box((0,-.44,.35),(.55,.03,.5)).ob(gl,0,1,False,e));Netz().box((0,-.5,1.45),(1.95,.16,.22)).ob(go,.02,2,True,e);punktlicht((x,y-5.6,z+.6),25,'#ffb040',.2)
+    e=leer(T(x+0,y-4.6,z-.1));Netz().box((0,-.1,.75),(1.7,.7,1.7)).ob(st2,.04,2,True,e);Netz().box((0,-.47,.62),(.75,.05,1.25)).ob(dkl,.0,1,False,e);nur(Netz().box((0,-.50,.62),(.70,.03,1.2)).ob(gt,0,1,False,e));Netz().box((0,-.5,1.45),(1.95,.16,.22)).ob(go,.02,2,True,e);punktlicht((x,y-5.5,z+1.0),7,'#ffb040',.35)
     def obelisk(u,t,h=4.2):
         x,y,z=PP(u,t);Netz().box((x,y,z+.18),(1.05,1.05,.5)).ob(st2,.04,2,True);Netz().prisma([(x-.32,y-.32),(x+.32,y-.32),(x+.32,y+.32),(x-.32,y+.32)],z+.4,z+h,.68,(1,1,1),None,(x,y)).ob(st,.03,2,True);Netz().prisma([(x-.22,y-.22),(x+.22,y-.22),(x+.22,y+.22),(x-.22,y+.22)],z+h,z+h+.55,.02,(1,1,1),None,(x,y)).ob(go,.01,1,False);[[Netz().box((x+(0 if s else .305-.09*q),y-(.305-.09*q if s else 0),z+.75+q*(h-1.2)),(.20 if s else .03,.03 if s else .20,.13)).ob((bl,tk,ro)[i%3],.008,1,True) for i,q in enumerate(np.linspace(0,1,8))] for s in(0,1)]
     [obelisk(u,t,h) for u,t,h in((-2.2,22.5,4.6),(2.4,22.5,4.6),(-22,2.2,3.8),(-22,-2.4,3.8))]
@@ -39,12 +39,20 @@ if sys.argv[1]!='dorf':
     for i in range(70):
         a=U(0,1);uu=8.6+a*14;tt=24.2-abs(a-.5)*3-a*7.5+U(-.6,1.8);px,py,pz=PP(uu,tt);s_=U(1.1,2.1);hh=U(3.4,6.4)*(1-.35*abs(a-.45));N.prisma([(px+s_*U(.75,1.2)*cos(w),py+s_*U(.75,1.2)*sin(w)) for w in np.sort(rg.uniform(0,2*pi,7))],pz-.6,pz+hh,U(.72,.9),grau(.14),None,(px,py))
     N.ob(mat('#c08850',0,.9,.8,1.6,.8,'#f8d49a',.8,'#4a2408',.2),.09,2,True)
-    fx,fy=P(13.2,15.8);fz=H(fx,fy);e=leer(T(fx,fy,fz,0,0,0));Netz().prisma([(-3.0,-.2),(3.0,-.2),(3.0,1.8),(-3.0,1.8)],-.3,4.6,.90,(1,1,1),None,(0,.8)).ob(st,.06,2,True,e);Netz().box((0,-.22,4.35),(6.0,.5,.36)).ob(go,.03,2,True,e);[Netz().box((-2.5+.5*i,-.44,4.35),(.22,.08,.20)).ob((bl,ro,tk)[i%3],.01,1,True,e) for i in range(11)];Netz().box((0,-.34,1.05),(1.15,.25,2.2)).ob(dkl,.0,1,False,e);Netz().box((0,-.36,2.32),(1.7,.4,.26)).ob(go,.02,2,True,e);nur(Netz().box((0,-.44,.55),(.8,.04,.9)).ob(gl,0,1,False,e));punktlicht((fx,fy-1.4,fz+.8),40,'#ffb040',.25)
+    fx,fy=P(13.2,15.8);fz=H(fx,fy);e=leer(T(fx,fy,fz,0,0,0));Netz().prisma([(-3.0,-.2),(3.0,-.2),(3.0,1.8),(-3.0,1.8)],-.3,4.6,.90,(1,1,1),None,(0,.8)).ob(st,.06,2,True,e);Netz().box((0,-.22,4.35),(6.0,.5,.36)).ob(go,.03,2,True,e);[Netz().box((-2.5+.5*i,-.44,4.35),(.22,.08,.20)).ob((bl,ro,tk)[i%3],.01,1,True,e) for i in range(11)];Netz().box((0,-.34,1.05),(1.15,.25,2.2)).ob(dkl,.0,1,False,e);Netz().box((0,-.36,2.32),(1.7,.4,.26)).ob(go,.02,2,True,e);nur(Netz().box((0,-.48,1.05),(1.08,.03,2.1)).ob(gt,0,1,False,e));punktlicht((fx,fy-1.3,fz+1.4),9,'#ffb040',.4)
     for k in(-1,1):# sitzende Kolosse
         for j,xx in enumerate((1.45,2.35)):f=Feld();b=T(k*xx,-.75,0);f.b((0,.15,.35),(.72,.80,.75),(0,0,0),.05,.03,0,0);f.k((.17,-.10,.82),(.17,-.42,.80),.17,.15,.05);f.k((.17,-.42,.80),(.17,-.44,.12),.14,.12,.05);f.k((0,.20,.85),(0,.16,1.45),.28,.34,.08,0,0);f.k((.34,.16,1.42),(.30,-.05,.98),.13,.10,.08);f.k((.30,-.05,.98),(.18,-.36,.98),.10,.09,.05);f.e((0,.08,1.86),(.20,.20,.25),k=.05,mir=0);f.b((0,.16,1.80),(.62,.20,.62),(.0,0,0),.08,.06,0,0);f.k((0,-.10,1.68),(0,-.12,1.50),.05,.04,.03,0,0);f.netz((-.6,-.75,-.05),(.6,.7,2.35),.035,st2,None,None,e,b);drehk([(.16,2.05),(.20,2.25),(.13,2.62),(.06,2.72),(1e-4,2.76)],go,16,0,e,b);Netz().box((k*xx,-.75+.16-.12,1.82),(.60,.06,.10)).ob(bl,.01,1,True,e)
     # Sphinx rechts vorn auf Sockel
-    sx,sy,sz=PP(14.6,-13.6);e=leer(T(sx,sy,sz-.1,0,0,.0));Netz().box((0,.1,.35),(3.0,6.4,1.0)).ob(st2,.06,2,True,e);[Netz().box((s*1.52,-2.6+.65*i,.45),(.05,.42,.42)).ob((bl,go,tk)[i%3],.01,1,True,e) for i in range(9) for s in(-1,1)]
-    f=Feld();f.k((0,-.6,1.75),(0,1.9,1.60),.80,.74,.3,0,0);f.e((.52,1.9,1.45),(.42,.75,.70),k=.2);f.k((.52,-.8,1.25),(.52,-2.55,1.08),.32,.25,.15);f.e((.52,-2.65,1.05),(.28,.32,.22),k=.1);f.k((0,-.9,1.9),(0,-1.15,2.7),.62,.44,.3,0,0);f.e((0,-1.25,3.18),(.42,.44,.52),k=.12,mir=0);f.k((.0,-1.1,3.45),(.0,-.85,2.3),.60,.72,.1,0,0);f.b((.62,-1.05,2.75),(.34,.38,1.05),(0,0,.0),.10,.10);f.e((0,-1.62,3.10),(.07,.10,.13),k=.05,mir=0);f.k((0,-1.62,2.78),(0,-1.72,2.35),.07,.09,.04,0,0);f.e((.17,-1.60,3.25),(.09,.06,.05),k=.03,op=1);f.k((.0,-1.65,2.92),(.13,-1.6,2.93),.02,.02,.02,1);f.k((.6,1.9,1.1),(.95,.9,1.0),.12,.10,.1,0,0);g_=f.gitter((-1.5,-3.2,.7),(1.5,3.0,4.3),.045);f.netz((-1.5,-3.2,.7),(1.5,3.0,4.3),.045,st,g_,None,e);X_=np.arange(g_.shape[2])*.045+.7;Yy=np.arange(g_.shape[1])*.045-3.2;zs=np.abs(np.mod(X_,.26)-.13)-.065;f.netz((-1.5,-3.2,.7),(1.5,3.0,4.3),.045,go,np.maximum.reduce([g_-.022,np.broadcast_to(zs[None,None],g_.shape),np.broadcast_to((2.05-X_)[None,None],g_.shape),np.broadcast_to((-1.32-Yy)[None,:,None],g_.shape),-(g_+.05)]),None,e);[nur(kugel((k*.17,-1.60,3.25),.05,gl,e,n=10)) for k in(-1,1)]
+    sx,sy,sz=PP(14.6,-13.6);e=leer(T(sx,sy,sz-.1,0,0,.42));Netz().box((0,.1,.35),(3.0,6.4,1.0)).ob(st2,.06,2,True,e);[Netz().box((s*1.52,-2.6+.65*i,.45),(.05,.42,.42)).ob((bl,go,tk)[i%3],.01,1,True,e) for i in range(9) for s in(-1,1)]
+    f=Feld();f.k((0,-.6,1.75),(0,1.9,1.60),.80,.74,.3,0,0);f.e((.52,1.9,1.45),(.42,.75,.70),k=.2);f.k((.52,-.8,1.25),(.52,-2.55,1.08),.32,.25,.15);f.e((.52,-2.65,1.05),(.28,.32,.22),k=.1);f.k((0,-.9,1.9),(0,-1.15,2.7),.62,.44,.3,0,0);f.e((0,-1.25,3.18),(.42,.44,.52),k=.12,mir=0);f.e((0,-1.60,3.10),(.085,.15,.15),k=.05,mir=0);f.k((.10,-1.62,3.36),(.28,-1.52,3.36),.035,.03,.04);f.e((0,-1.56,2.90),(.17,.10,.05),k=.03,mir=0);f.k((0,-1.62,2.78),(0,-1.72,2.35),.07,.09,.04,0,0);f.e((.17,-1.60,3.25),(.09,.06,.05),k=.03,op=1);f.k((.0,-1.65,2.92),(.13,-1.6,2.93),.02,.02,.02,1);f.k((.6,1.9,1.1),(.95,.9,1.0),.12,.10,.1,0,0);g_=f.gitter((-1.5,-3.2,.7),(1.5,3.0,4.3),.045);f.netz((-1.5,-3.2,.7),(1.5,3.0,4.3),.045,st,g_,None,e);# Kopftuch in Streifen
+    v=[];nz,nx=17,30
+    for i in range(nz):
+        q=i/(nz-1);w_=.50+.46*sin(min(1,q*1.25)*pi/2);zz=3.80-1.62*q
+        for j in range(nx):a_=(j/(nx-1)*2-1)*2.25;v.append((sin(a_)*w_*(.62 if i==0 else 1),-1.12+cos(a_)*(.50+.22*q)*(.6 if i==0 else 1)+(-.10*q if abs(a_)>1.7 else 0),zz))
+    for j0,mm in((0,go),(1,bl)):o=Netz().add(v,[(i*nx+j,i*nx+j+1,(i+1)*nx+j+1,(i+1)*nx+j) for i in range(nz-1) for j in range(nx-1) if i%2==j0]).ob(mm,0,1,True,e);o.modifiers.new('d','SOLIDIFY').thickness=.08 if j0==0 else .05
+    kugel((0,-1.14,3.76),.40,go,e,(1.02,1.05,.42),24);rohr([(sin(a_)*.50,-1.14-cos(a_)*.50,3.58) for a_ in np.linspace(-1.5,1.5,14)],.055,go,8,e);rohr([(0,-1.62,3.58),(0,-1.80,3.78),(0,-1.70,3.98),(0,-1.86,4.10)],lambda t:.05+.02*sin(t*pi),go,9,e)
+    [Netz().box((0,-1.30+.0*i,2.34-.13*i),(1.05+.05*i,.95,.09)).ob((go,tk,go,bl)[i],.02,1,True,e) for i in range(3)]
+    [nur(kugel((k*.17,-1.60,3.25),.05,gl,e,n=10)) for k in(-1,1)]
     # Palmen
     blm=[mat(c,0,.7,.2,6,.3,'#c8f07a',.5,'#0c2204',.16) for c in('#3f8a2c','#57a034','#2f7430')];stm=mat('#9a6a3a',0,.85,.7,9,.7,'#e0b47c',.8,'#2a1404',.2)
     def palme(u,t,s=1.):
@@ -91,7 +99,7 @@ if sys.argv[1]!='dorf':
         x,y,z=PP(u,t);e=leer(T(x,y,z,0,0,w,s*.62));f=Feld();f.k((0,-.55,1.55),(0,.60,1.55),.40,.38,.2,0,0);f.e((0,.05,1.98),(.24,.36,.34),k=.2,mir=0);f.kette([(0,-.75,1.65,.24),(0,-1.20,1.50,.17),(0,-1.45,1.95,.14),(0,-1.55,2.35,.13)],.12,0);f.k((0,-1.55,2.42),(0,-1.98,2.30),.16,.10,.08,0,0);f.k((.10,-1.45,2.52),(.15,-1.40,2.66),.05,.02,.03)
         for a,yy,dy in((1,-.55,-.12),(-1,-.55,.12),(1,.62,.10),(-1,.62,-.12)):f.kette([(a*.22,yy,1.35,.17),(a*.23,yy+dy*.5,.75,.10),(a*.23,yy+dy,.12,.08)],.08,0);f.e((a*.23,yy+dy-.04,.07),(.11,.15,.07),k=.04,mir=0)
         f.netz((-.6,-2.2,-.05),(.6,1.2,2.8),.04,mat('#c08a4c',0,.9,.4,6,.4,'#f0c890',.5,'#4a2408',.14),par=e);Netz().box((0,.05,1.75),(.92,.72,.06)).ob(ro,.02,2,True,e);[Netz().box((o*.47,.05,1.45),(.06,.72,.62)).ob(ro,.02,2,True,e) for o in(-1,1)];[Netz().box((o*.51,.05,1.28),(.06,.74,.08)).ob(go,.01,1,True,e) for o in(-1,1)]
-    [kamel(u,t,w,1.35) for u,t,w in((16.6,10.0,1.2),(18.2,11.2,1.1),(-11.0,-23.5,-2.3),(3.6,-18.8,.9))]
+    [kamel(u,t,w,1.35) for u,t,w in((16.6,10.0,1.2),(18.2,11.2,1.1),(-11.0,-23.0,1.9),(-13.4,-22.2,2.0),(3.6,-18.8,.9))]
     # Flache Mitte, damit das Dorf eigene Wege und Mauern behält
     szene((0,0,1.606),1200/K,W,round(W*860/1200),PR,aus='szenerie_aegypten.png',richt=RI,sonne=3.6,sr=(-.75,-.55,.85),himmel=.55,hc=('#8ab8f0','#ffd8a0'),rand=.8,schein=.55,bel=-.10);print('fertig')
 else:
@@ -103,10 +111,19 @@ else:
     def ohne_gruen(l,m0,m):# außerhalb der Mauer nur Turm und Stein, keine Baumreste
         q=np.array(l.convert('RGB')).astype(float);gr=np.clip((q[...,1]-np.maximum(q[...,0],q[...,2])*1.04)/14,0,1);a0=np.array(m0)/255.;a1=np.array(m)/255.;r=np.maximum(a0,a1*(1-gr));return Image.fromarray((r*255).astype('uint8')).filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.GaussianBlur(1.2))
     m1=ohne_gruen(g,m0.filter(ImageFilter.GaussianBlur(5)),m);im=Image.composite(g,b,m1).convert('RGBA')
+    v=Image.open(P+'vorn.webp').convert('RGBA');mv=ohne_gruen(v,m0,m)
+    # Bäume direkt an der Mauer ganz zeigen oder ganz weglassen, nie halb
+    import cv2;q=np.array(v).astype(np.int16);gr=((q[...,3]>90)&(q[...,1]>np.maximum(q[...,0],q[...,2])*1.02)).astype('uint8');gr=cv2.erode(gr,np.ones((3,3),'uint8'));n_,L_,st_,_=cv2.connectedComponentsWithStats(gr);inn=np.array(m0)>128;mv=np.array(mv);dr=np.zeros(n_,bool);wg=np.zeros(n_,bool)
+    for i in range(1,n_):
+        if st_[i,4]<60:continue
+        an=inn[L_==i].mean()
+        if .22<an<.999 and st_[i,4]<4500:dr[i]=1
+        elif 0<an<=.22 and st_[i,4]<4500:wg[i]=1
+    B_=cv2.dilate((dr[L_]).astype('uint8'),np.ones((5,5),'uint8'));tr=cv2.dilate(B_,np.vstack([np.ones((26,3),'uint8'),np.zeros((26,3),'uint8')]));mv=np.where((B_>0)|((tr>0)&(gr==0)),255,mv).astype('uint8');WG=cv2.GaussianBlur(cv2.dilate(wg[L_].astype('uint8')*255,np.ones((9,9),'uint8')),(0,0),1.2);im=Image.composite(b,im.convert('RGB'),Image.fromarray(WG)).convert('RGBA');mv=Image.fromarray((mv*(1-WG/255.)).astype('uint8')).filter(ImageFilter.GaussianBlur(.7));
     LG=dict(rathaus=(0,0),bib=(1,0),kino=(2,0),oper=(0,1),schatz=(1,1),halle=(2,1),bank=(3,0),radio=(0,2),dojo=(1,2),brunnen=(2,2),festung=(3,2),farm=(0,3),arena=(3,1));import os;O=[]
     for n,(i,j) in LG.items():x,y=(i-1.5)*D,-(j-1.5)*D;O.append(((x-y),n,600+(x+y)*.7071*E,470+(x-y)*.35355*E))
     for _,n,x,y in sorted(O):
         f=n=='festung';s=(9.4*.92 if f else 7.7)*E*Kf;dy=(2.75*.92 if f else 1.95)*.866*E*Kf;W=[P+f'hd/{n}_{k}.webp' for k in(5,4,3)]+[P+f'{n}_{k}.webp' for k in(5,4,3)];W=[w for w in W if os.path.exists(w)]
         if not W:print('fehlt',n);continue
         p=Image.open(W[0]).convert('RGBA').resize((round(s*S),)*2,Image.LANCZOS);im.alpha_composite(p,(max(0,round((x-s/2)*S)),max(0,round((y-dy-s/2)*S))))
-    v=Image.open(P+'vorn.webp').convert('RGBA');mv=ohne_gruen(v,m0,m);a=np.array(v);a[...,3]=(a[...,3]*(np.array(mv)/255.)).astype('uint8');im.alpha_composite(Image.fromarray(a));im.convert('RGB').save(aus,quality=91)
+    a=np.array(v);a[...,3]=(a[...,3]*(np.array(mv)/255.)).astype('uint8');im.alpha_composite(Image.fromarray(a));im.convert('RGB').save(aus,quality=91)

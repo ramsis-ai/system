@@ -15,17 +15,6 @@ def lamellen(par,M,b,rh,n,mp,ms,mk,wei=0.,bogen=.0):# Lamellenfläche: hängt in
         for x in np.linspace(-bb*.94,bb*.94,m_):S_.box((x,by(x)-.040,z-rh*.42),(.020,.012,rh*.72),M)
         S_.ob(ms,.003,1,True,par)
         if i==n-1 or i==0:rohr([tuple(M@V((x,by(x)-.036,z-rh*1.0 if i else z+.0))) for x in xs],.012,mk,6,par,None,2)
-def strahl(f,C,D,d,g,weit=1.1,n=150):# von der Achse nach außen, wo das Feld g die Höhe d erreicht
-    C,D=np.asarray(C,float),np.asarray(D,float);R=np.linspace(.02,weit,n);v=f.an((C[:,None]+D[:,None]*R[None,:,None]).reshape(-1,3),g).reshape(len(C),n);o=v>d;i=np.where(o.any(1),o.argmax(1),n-1);i=np.maximum(i,1);a=np.arange(len(C));q=np.clip((d-v[a,i-1])/(v[a,i]-v[a,i-1]+1e-9),0,1);return C+D*(R[i-1]+(R[i]-R[i-1])*q)[:,None],(R[i-1]+(R[i]-R[i-1])*q)
-def reif(f,a,b,t0,t1,d,m,kante=None,g=None,n=72,x=None,winkel=None,kr=.009,dick=.045,weit=1.1,glatt=2.,form=None):# sauberes Band um Achse a-b zwischen t0 und t1, Höhe d
-    g=f.gs if g is None else g;a,b=np.array(a,float),np.array(b,float);z=nm(b-a);x=nm(np.cross(np.cross(z,x if x is not None else (0,-1,.01)),z));y=np.cross(z,x);zu=winkel is None;A=np.linspace(-pi,pi,n,endpoint=False) if zu else np.linspace(*winkel,n);D=x*np.cos(A)[:,None]+y*np.sin(A)[:,None];L=[]
-    for t in np.linspace(t0,t1,4):
-        C=np.tile(a+(b-a)*t,(n,1))
-        if form:C=C+form(A)[:,None]*z
-        _,r=strahl(f,C,D,d,g,weit);r=gaussian_filter(r,glatt,mode='wrap' if zu else 'nearest');L.append(C+D*r[:,None])
-    P=[L[0]-D*dick]+L+[L[-1]-D*dick];v=np.array(P).transpose(1,0,2).reshape(-1,3);q=len(P);m_=n if zu else n-1;F=[(i*q+j,((i+1)%n)*q+j,((i+1)%n)*q+(j+1)%q,i*q+(j+1)%q) for i in range(m_) for j in range(q)];Netz().add([tuple(p) for p in v],F).ob(m,.004,2,True,f.r)
-    if kante:[rohr([tuple(p) for p in (np.vstack([K,K[:1]]) if zu else K)],kr,kante,7,f.r,None,1,not zu) for K in(L[0]+D*.002,L[-1]+D*.002)]
-    return np.array(L),D
 def kragen(f,kn,ax,vorn,r0,laenge,d,g=None,n=72,ds=.02,runter=.35):# Bahnen vom Hals aus über Schulter und Brust: [Winkel][Schritt]
     g=f.gs if g is None else g;y=np.cross(ax,vorn);A=np.linspace(-pi,pi,n,endpoint=False);D=vorn*np.cos(A)[:,None]+y*np.sin(A)[:,None];p,_=strahl(f,np.tile(kn,(n,1)),D,d,g);P=[p];di=nm(D-ax*runter);G=lambda p:nm(np.stack([f.an(p+np.eye(3)[i]*.02,g)-f.an(p-np.eye(3)[i]*.02,g) for i in range(3)],1))
     for _ in range(int(laenge/ds)):N=G(p);di=nm(di-N*(di*N).sum(1)[:,None]);q=f.auf(p+di*ds,d,g);di=nm(nm(q-p)*.8+di*.2);p=q;p=np.stack([gaussian_filter(p[:,i],.7,mode='wrap') for i in range(3)],1);P.append(p)
@@ -139,7 +128,7 @@ def aegypten(h=.022):
     f=koerper(C_REG,HA,'#a06c4a','#7a4034',h);kopf_b_haar(f,'c');k,X,r=f.m.kopf,f.X,f.r;Z=X[...,2];O,ax,vorn,seit,u,w,t=rahmen(f);gs,gg,g=f.gs,f.gg,f.g;f.akz='#ffb060';f.licht=1.25;f.flamme=[]
     go=buckel(mat('#b8862c',.97,.24,.15,9,.75,'#fff0b8',.7,'#241202',.14),14,.06);gd=mat('#7a5418',.95,.34,.2,9,.75,'#e8c070',.7,'#140902',.16);bl=mat('#0e2a6a',.1,.18,.08,9,.5,'#6a90ff',.5,'#01030c',.10,coat=.8);tk=mat('#0e6a66',.1,.18,.08,9,.5,'#6af0e0',.5,'#010c0b',.10,coat=.8);ro=mat('#7a1a14',.1,.2,.08,9,.5,'#ff8a70',.5,'#0c0201',.10,coat=.8);lei=gewebe(mat('#d0c4a8',0,.85,.25,8,.3,'#ffffff',.5,'#5a4a30',.10,sheen=.1),170,.3);gl=leucht('#38d8ff',2.8,'#e0fcff');st=mat('#c8a050',.95,.16,.06,8,.6,'#fff4c8',.5,'#241404',.08);f.gl=gl;led=buckel(mat('#4a2c18',0,.55,.4,10,.6,'#b08050',.7,'#0e0502',.16),50,.3,d=.008)
     # Halskragen aus Perlenreihen
-    kn=np.array(k['neck01'])-ax*.06;KP,KN=kragen(f,kn,ax,vorn,.2,.62,.030);na=len(KP);bei=lambda a,l:(lambda i,q,j,p:((KP[i%na,j]*(1-q)+KP[(i+1)%na,j]*q)*(1-p)+(KP[i%na,min(j+1,KP.shape[1]-1)]*(1-q)+KP[(i+1)%na,min(j+1,KP.shape[1]-1)]*q)*p,nm(KN[i%na,j]*(1-q)+KN[(i+1)%na,j]*q)))(int(a*na),a*na-int(a*na),min(int(l/.02),KP.shape[1]-1),l/.02-int(l/.02))
+    kn=np.array(k['neck01'])-ax*.06;n1_=np.array(k['neck01']);kap=np.maximum(gs,gf(((X-n1_)@ax+.02+.35*np.clip((X-n1_)@vorn,0,.6)).astype('f'),1.5));KP,KN=kragen(f,kn,ax,vorn,.2,.62,.030,kap);na=len(KP);bei=lambda a,l:(lambda i,q,j,p:((KP[i%na,j]*(1-q)+KP[(i+1)%na,j]*q)*(1-p)+(KP[i%na,min(j+1,KP.shape[1]-1)]*(1-q)+KP[(i+1)%na,min(j+1,KP.shape[1]-1)]*q)*p,nm(KN[i%na,j]*(1-q)+KN[(i+1)%na,j]*q)))(int(a*na),a*na-int(a*na),min(int(l/.02),KP.shape[1]-1),l/.02-int(l/.02))
     v=[tuple(KP[i,j]-KN[i,j]*.010) for i in range(na) for j in range(1,27)];Netz().add(v,[(i*26+j,i*26+j+1,((i+1)%na)*26+j+1,((i+1)%na)*26+j) for i in range(na) for j in range(25)]).ob(gd,0,2,True,r).modifiers.new('d','SOLIDIFY').thickness=.02
     for l in(.02,.14,.26,.38,.50):rohr([tuple(bei(a,l)[0]+bei(a,l)[1]*.012) for a in np.r_[np.arange(96)/96,0]],.014,go,8,r,None,1,False)
     for z,(l0,l1,nb,FA) in enumerate(((.035,.125,40,(bl,tk)),(.155,.245,54,(ro,go,bl,go)),(.275,.365,66,(tk,bl)),(.395,.485,78,(bl,go,ro,go)))):

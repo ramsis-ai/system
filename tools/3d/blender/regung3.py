@@ -1,7 +1,7 @@
 # Neue Tiere in Ruhe-Bewegung (atmen, blinzeln, Kopf, Ohren, Schweif): python regung3.py fuchs|eule|wolf <Bilder> <Proben> <Breite> [Einzelbild ...] -> regung/<tier>_000.png
 # Das Tier wird einmal gebaut, dann bewegt ein einfaches Skelett alle Punkte, auch jedes Haar.
 import sys,os,time;_a=list(sys.argv);T0=time.time()
-from tierkit import *;import begleiter3,wolf3
+from tierkit import *;import begleiter3,wolf3;import feuer as FE
 tier=_a[1];NF,PR,W=map(int,_a[2:5]);NUR=[int(x) for x in _a[5:]];os.makedirs('regung',exist_ok=True);T2=2*pi;A=lambda *p:np.array(p,float)
 reit=set()
 if tier=='wolf':
@@ -12,6 +12,11 @@ elif tier=='fuchs':
     T_,SI,ak,GR=begleiter3.fuchs();AK=(ak,dict(gross=.62,k=1.25,z=(0,0,1.5),kalt='#a0b4e0',warm='#ffeedd'));RIC=(4.5,-10,2.4);SITZ=None
     SW=[A(0,.85,.45),A(.42,1.35,.42),A(.95,1.20,.62),A(1.05,.75,1.0),A(.92,.52,1.45)];NK=A(0,-.24,1.85);OH=[A(k*.30-.05,-.32,2.55) for k in(-1,1)]
     KN=[('rumpf',A(0,.42,.62),A(0,-.16,1.45),.50),('hals',A(0,-.2,1.55),A(0,-.3,1.85),.34),('kopf',A(0,-.36,2.15),A(0,-.36,2.55),.50),('kopf',A(0,-.6,2.1),A(.15,-1.15,2.0),.28)]+[('fest',A(k*.22,-.52,.1),A(k*.21,-.42,.95),.17) for k in(-1,1)]+[('fest',A(k*.46,-.35,.1),A(k*.4,.4,.3),.24) for k in(-1,1)]+[(f'ohr{i}',OH[i],OH[i]+A(.10*(2*i-1),.05,.6),.20) for i in(0,1)]+[(f'sw{i}',SW[i],SW[i+1],.30) for i in range(4)]
+elif tier=='knochen':
+    import knochen3;T_=knochen3.knochen3();vor=set(bpy.data.objects);reiter_auf((0,.22,3.12),.80);reit=set(bpy.data.objects)-vor;AK=('#7ae0c8',dict(gross=1.4,k=1.5,z=(0,0,2.4),kalt='#8ab0d0',warm='#ffe8d0'));SI=dict(ziel=(.45,.15,3.45),br=12.6);RIC=(9,-10,2.6);GR=(.22,.26,.10);SITZ=A(0,.22,3.12)
+    SW=[A(0,1.75,2.40),A(0,2.6,2.02),A(.18,3.5,1.42),A(.70,4.4,.90),A(1.5,4.95,.62),A(2.4,4.95,.82)];NK=A(0,-1.45,2.78);OH=[]
+    KN=[('rumpf',A(0,1.5,2.45),A(0,.2,2.6),.60),('brust',A(0,.2,2.6),A(0,-1.2,2.4),.75),('hals',A(0,-1.55,2.85),A(.10,-3.0,3.6),.34),('kopf',A(.36,-4.1,3.35),A(1.15,-5.25,3.2),.46),('kopf',A(.36,-4.1,3.5),A(.0,-3.0,4.3),.40),('kiefer',A(.45,-4.35,2.85),A(1.05,-5.15,2.62),.16)]+[('fest',A(x,y,1.45),A(x,y2,.2),.30) for x,y,y2 in((1.22,-.45,-1.45),(-1.22,.05,-.72),(1.05,1.05,1.8),(-1.05,1.55,2.6))]+[(f'sw{i}',SW[i],SW[i+1],.26) for i in range(5)]
+    for i,k in((0,-1),(1,1)):KN+=[(f'fa{i}',A(k*.70,-.40,3.05),A(k*1.45,.55,4.05),.20),(f'fb{i}',A(k*1.45,.55,4.05),A(k*2.15,-.45,5.55),.22)]+[(f'fc{i}',A(k*2.3,-.3,5.8),A(k*p[0],*p[1:]),.42) for p in((3.8,.4,7.6),(5.2,1.2,6.5),(5.0,2.3,5.0),(3.8,3.1,3.8))]
 else:
     T_,SI,ak,GR=begleiter3.eule();AK=(ak,dict(gross=.62,k=1.25,z=(0,0,1.5),kalt='#a0b4e0',warm='#ffeedd'));RIC=(4.5,-10,2.4);SITZ=None;SW=[];NK=A(0,-.02,2.2);OH=[]
     KN=[('fest',A(-1,0,.1),A(1,0,.1),.5),('fest',A(-.35,-.55,.62),A(.35,-.55,.62),.20),('rumpf',A(0,.05,1.0),A(0,.05,1.75),.66),('kopf',A(0,-.05,2.35),A(0,-.05,2.8),.60)]
@@ -48,6 +53,9 @@ def pose(tau):
     if tier=='wolf':
         K['rumpf']=ver(0,0,.022*s(1,.05));K['brust']=ver(0,0,.030*b)@rot('X',.010*b,(0,.1,2.0));H=K['brust']@rot('X',.045*s(1,.12),NK)@rot('Z',.05*s(1,.30),NK);K['hals']=H;hd=A(.05,-2.40,2.95);K['kopf']=H@rot('Z',.10*s(1,.36),hd)@rot('X',.035*s(2,.1),hd)@rot('Y',.05*s(1,.2),hd);K['kiefer']=K['kopf']@rot('X',-.075*(.5+.5*s(2,.0)),(.1,-2.72,2.66))
         am,fq=.11,1
+    elif tier=='knochen':
+        K['rumpf']=ver(0,0,.03*s(1,.05));K['brust']=ver(0,0,.045*b);H=K['brust']@rot('X',.08*s(1,.12),NK)@rot('Z',.08*s(1,.30),NK);K['hals']=H;hd=A(.27,-3.6,3.45);K['kopf']=H@rot('Z',.16*s(1,.38),hd)@rot('X',.05*s(1,.25),hd);K['kiefer']=K['kopf']@rot('X',-.10*(.5+.5*s(1,.3)),(.36,-4.0,3.05));am,fq=.075,1
+        for i,k in((0,-1),(1,1)):K[f'fa{i}']=K['brust']@rot('Y',-k*.15*s(1,.10),(k*.62,-.45,2.95));K[f'fb{i}']=K[f'fa{i}']@rot('Y',-k*.13*s(1,.20),(k*1.45,.55,4.05));K[f'fc{i}']=K[f'fb{i}']@rot('Y',-k*.17*s(1,.31),(k*2.15,-.45,5.55))
     elif tier=='fuchs':
         K['rumpf']=ver(0,0,.012*b);K['hals']=K['rumpf']@rot('Z',.10*s(1,.22),NK)@rot('Y',.07*s(1,.05),NK);K['kopf']=K['rumpf']@rot('Z',.20*s(1,.22),NK)@rot('Y',.16*s(1,.05),NK)@rot('X',.04*s(2,.2),NK);am,fq=.13,1
     else:K['rumpf']=ver(0,0,.012*b);K['kopf']=K['rumpf']@rot('Z',.42*s(1,.1),NK)@rot('Y',.16*s(2,.15),NK)@ver(0,0,.02*s(2,.3));am=0
@@ -55,7 +63,7 @@ def pose(tau):
     M=K['rumpf']
     for i in range(len(SW)-1):q=am*(1+.4*i);M=M@rot('Z',q*s(fq,.10*i),SW[i])@rot('X',q*.5*s(2*fq,.12*i+.1),SW[i]);K[f'sw{i}']=M
     return np.stack([K[n] for n,*_ in KN])
-BR=dict(wolf=(A(0,-.75,1.95),.95,.028),fuchs=(A(0,-.1,1.0),.75,.035),eule=(A(0,0,1.5),.8,.030))[tier]
+BR=dict(wolf=(A(0,-.75,1.95),.95,.028),fuchs=(A(0,-.1,1.0),.75,.035),eule=(A(0,0,1.5),.8,.030),knochen=(A(0,-.3,2.0),.01,0.))[tier]
 def setzen(tau):
     Ms=pose(tau);zu=max(zuck(tau,.52,.020),zuck(tau,.61,.016) if tier!='eule' else 0)
     for q,P,w,z,re in TE:
@@ -77,4 +85,4 @@ print('gebaut',round(time.time()-T0),len(TE),flush=True);buehne(AK[0],**AK[1])
 for i in(NUR or range(NF)):
     f=f'regung/{tier}_{i:03d}.png'
     if os.path.exists(f) and not NUR:continue
-    setzen(i/NF);vor=set(bpy.data.objects);foto(f,SI['ziel'],SI['br'],PR,W,richt=RIC,grund=GR);[bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o not in vor];os.remove(f+'.npy') if os.path.exists(f+'.npy') else 0;print(f,round(time.time()-T0),'s',flush=True)
+    setzen(i/NF);vor=set(bpy.data.objects);foto(f,SI['ziel'],SI['br'],PR,W,richt=RIC,grund=GR);(geisternebel(f,SI['ziel'],SI['br'],RIC,70,T_.quellen,FE.SEELE,dichte=5,st=1.3*(1+.28*sin(T2*i/NF))) if tier=='knochen' else 0);[bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o not in vor];os.remove(f+'.npy') if os.path.exists(f+'.npy') else 0;print(f,round(time.time()-T0),'s',flush=True)
