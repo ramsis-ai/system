@@ -149,6 +149,8 @@ button,input,select{font:inherit;color:var(--ink)}
 .bc{padding:12px 14px;background:#081325;border:1px solid #143763;border-radius:4px;cursor:pointer}
 .bc.sel{border-color:var(--ice);box-shadow:0 0 16px #3fa9ff44}
 .bc.lock{opacity:.6}
+.bc.ziel{animation:bcziel 1.8s ease-out}
+@keyframes bcziel{0%,45%{box-shadow:0 0 0 3px var(--ice),0 0 34px #3fa9ffaa}100%{box-shadow:0 0 16px #3fa9ff44}}
 .bc .t{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .bc b{font:700 20px Rajdhani,sans-serif}
 .bc .s{font:700 18px Rajdhani,sans-serif;color:var(--ice);white-space:nowrap}

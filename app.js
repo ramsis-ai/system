@@ -1803,9 +1803,9 @@ function doImp(ac, R){
   offerUndo(`${ac.name}: ${R.bau.length} Bauarbeiter${R.lab ? ", Labor" : ""}${R.pet ? ", Tierhaus" : ""} übernommen${age > 30 ? ` (Export ${fmtLeft(age * 60000)} alt)` : ""}`, snap);
 }
 const openKino = () => { layOpen("lib:0", true); save(null); libCat = "film"; libOpen = null; renderLib(); $("#libKino").scrollIntoView({behavior: "smooth", block: "start"}); };
-$("#village").addEventListener("click", e => { if (e.target.closest(".kinob")) openKino(); });
+$("#base").addEventListener("click", e => { if (e.target.closest(".kinob")) openKino(); });
 $("#village").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest(".kinob")) { e.preventDefault(); openKino(); } });
-$("#village").addEventListener("click", e => { if (e.target.closest(".cocb")) { layOpen("cocsec:0", true); save(null); renderCoc(); $("#cocsec").scrollIntoView({behavior: "smooth", block: "start"}); } });
+$("#base").addEventListener("click", e => { if (e.target.closest(".cocb")) { layOpen("cocsec:0", true); save(null); renderCoc(); $("#cocsec").scrollIntoView({behavior: "smooth", block: "start"}); } });
 $("#village").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest(".cocb")) { e.preventDefault(); layOpen("cocsec:0", true); save(null); renderCoc(); $("#cocsec").scrollIntoView({behavior: "smooth", block: "start"}); } });
 $("#cocBody").addEventListener("change", e => { const k = e.target.dataset.hlv; if (!k) return; const [id, ty] = k.split(":"), ac = D.coc.accts.find(a => a.id === id), v = Math.max(0, Math.min(20, parseInt(e.target.value) || 0)); (ac.helpLv = ac.helpLv || {})[ty] = v; save(`${HELFER[ty][0]}: Level ${v || "gelöscht"}`); });
 ["input", "change"].forEach(ev => $("#cocBody").addEventListener(ev, e => { if (e.target.id === "cocWarIn" || e.target.id === "cocWarM") warRel(); else if (e.target.id === "cocWarT") $("#cocWarIn").value = ""; }));
