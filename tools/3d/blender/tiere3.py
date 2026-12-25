@@ -21,7 +21,7 @@ def schuppen(par,g,lo,h,gr,m,seed=4,hell=.4,zug=None):# Schuppen: flache Rauten 
     for i in nimm:
         p,n,s=P[i],nn[idx[i]],S_[i]*rg.uniform(.92,1.08);z=np.array(zug(*p),float);d=z-n*(z@n);d/=np.linalg.norm(d)+1e-6;q=np.cross(d,n);c=rg.uniform(.75,1.15);k=len(V_);V_+=[p-d*.55*s-n*.03,p-q*.52*s-n*.015+n*.03*s,p+q*.52*s-n*.015+n*.03*s,p+d*.8*s+n*.16*s,p+n*.17*s];C+=[(c*.6,)*3,(c*.72,)*3,(c*.72,)*3,(c+hell,c+hell,c+hell*1.1),(c*1.05,)*3];F_+=[(k,k+4,k+1),(k+1,k+4,k+3),(k+3,k+4,k+2),(k+2,k+4,k)]
     N=Netz();N.v=[tuple(x) for x in V_];N.f=F_;N.c=C;N.n=len(V_);return N.ob(m,0,1,False,par)
-def grossdrache(art):
+def grossdrache(art,atem=True):
     G_=art=='glut';S(12 if G_ else 13)
     if G_:ha=riss('#3a2026',1.5,.035,2.6,'#ff5a10',ro=.55,bump=.5,bs=6,kante=.8,kc='#e08a6a',dreck=.7,dc='#0a0304',var=.15);sc=mat('#361a22',.2,.42,.3,7,.7,'#e8805a',.6,'#120305',.18);ba=vflamm('#ffe08a','#ff8a1c','#e03a06',1.25);me_=mat('#8a1c10',0,.55,.3,3,.4,'#ff7a3a',.5,'#2a0402',.15,emi='#ff3a08',es=.35);kn=mat('#2a171c',.1,.45,.3,6,.7,'#c07a6a',.6,'#080204',.12);ho=mat('#2a2228',.3,.3,.2,6,.8,'#c8a8a0',.5,'#050203',.08);gl=leucht('#ff6a14',2.0,'#ffc860');auge=leucht('#ffb020',3.0,'#fff4c0');st_=mat('#5a5058',.75,.32,.15,6,.85,'#ffd8c0',.65,'#0a0406',.1);tuch=mat('#7a1420',0,.7,.35,8,.3,'#ff7a6a',.5,'#1a0204',.1);kr=gl;fl=[vflamm('#fff4c0','#ff9a20','#f03a06',1.7),vflamm('#ffe08a','#ff6a10','#c81c04',1.6)]
     else:ha=riss('#3a6a9a',1.7,.022,1.3,'#8fe8ff',ro=.4,bump=.4,bs=6,kante=.8,kc='#e0f6ff',dreck=.6,dc='#06142a',var=.15,coat=.35);sc=mat('#5a94c4',.15,.35,.25,7,.7,'#f0fbff',.6,'#0a2040',.16,coat=.3);ba=mat('#dff2ff',0,.35,.2,6,.5,'#ffffff',.5,'#4a80b0',.08,emi='#8adcff',es=.3);me_=mat('#7cc4f0',0,.35,.3,3,.4,'#ffffff',.4,'#1a4a80',.12,emi='#5ac8ff',es=.35);kn=mat('#2c5580',.1,.4,.3,6,.7,'#c0e8ff',.6,'#04101f',.12);ho=mat('#c4ecff',.1,.15,.1,6,.6,'#ffffff',.4,'#2a6aa0',.06,emi='#7adcff',es=.3,coat=.6);gl=leucht('#5cd4ff',1.8,'#e0fbff');auge=leucht('#7af0ff',3.0,'#ffffff');st_=mat('#7a8cb0',.75,.28,.12,6,.85,'#f0f8ff',.65,'#060a14',.08);tuch=mat('#26407c',0,.7,.35,8,.3,'#8ac0ff',.5,'#040a1c',.1);kr=leucht('#7adcff',1.35,'#e8fcff');fl=[vflamm('#ffffff','#9af0ff','#3a9aff',1.5),vflamm('#e8fcff','#6ad8ff','#2a70f0',1.4)]
@@ -51,7 +51,7 @@ def grossdrache(art):
     [(ruest(r,g,(lambda a:(a.b((0,y,z),(1.5,.5,.24),(.6,0,0),.05,0,0,0),a)[1])(Feld()),lo,hi,h,st_,gl,.08+.02*i,.016)) for i,(y,z) in enumerate(((-1.55,2.75),(-1.72,3.1)))]
     for b in B:p,q_=V(b[2][:3]),V(b[3][:3]);a=Feld();a.b(tuple(p.lerp(q_,.2)),(.7,.7,.34),r=.05,k=0,mir=0);ruest(r,g,a,lo,hi,h,st_,gl,.06,.016)
     # Atem
-    [flz(r,(U(-.06,.06),-3.0,3.86),(U(-.3,.3),-3.45-U(0,.75),3.75+U(-.25,.6)),U(.07,.13),fl[i%2],.2) for i in range(14)];nur(kugel((0,-2.75,3.9),.1,gl,r,(1.1,1.6,.5),12))
+    if atem:[flz(r,(U(-.06,.06),-3.0,3.86),(U(-.3,.3),-3.45-U(0,.75),3.75+U(-.25,.6)),U(.07,.13),fl[i%2],.2) for i in range(14)];nur(kugel((0,-2.75,3.9),.1,gl,r,(1.1,1.6,.5),12))
     return dict(ziel=(.1,.5,2.75),breite=9.4)
 glutdrache=lambda:grossdrache('glut')
 frostdrache=lambda:grossdrache('frost')
