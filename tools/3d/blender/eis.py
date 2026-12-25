@@ -14,7 +14,7 @@ def nordlicht(par,z,b=2.6,h=1.3,ph=0,y=.9):
     n=90;m_=8;v=[];c=[]
     for i in range(n+1):
         u=-1+2*i/n;x=u*b;yy=y+.42*sin(u*4.2+ph);z0=z+.3*sin(u*2.4+ph)+.18*(1-u*u);st=.62+.38*sin(i*1.9+2*sin(i*.37+ph));f=(1-abs(u)**3)
-        for j in range(m_+1):t=j/m_;v.append((x+.16*t*u,yy+.1*t,z0+h*t*(.75+.25*st)));c.append((t,f*(min(1,t*9))*(1-t)**1.25*(.3+.55*st),0))
+        for j in range(m_+1):t=j/m_;v.append((x+.16*t*u,yy+.1*t,z0+h*t*(.75+.25*st)));c.append((t,(.8 if h>1.5 else .4)*f*(min(1,t*9))*(1-t)**1.25*(.3+.55*st),0))
     N=Netz();N.v=v;N.f=[(i*(m_+1)+j,(i+1)*(m_+1)+j,(i+1)*(m_+1)+j+1,i*(m_+1)+j+1) for i in range(n) for j in range(m_)];N.c=c;N.n=len(v);o=N.ob(nordl,0,1,True,par);o.visible_shadow=False;return o
 zufall=lambda L:L[int(U(0,len(L)-.001))]
 G={};FL.clear()

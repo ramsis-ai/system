@@ -1,0 +1,5 @@
+# Abzeichen Zeitalter 9: Eisberg mit Kristallkrone. python abz9.py <repo> <aus.png>
+import sys,re
+t=open('abz7.py').read();V='''<path d="M0,-43 L9,-29 L6,-6 H-6 L-9,-29 Z" fill="#c8f4ff" stroke="#123a5c" stroke-width="2.4" stroke-linejoin="round"/><path d="M-15,-31 L-7,-21 L-7,-2 H-17 L-22,-19 Z" fill="#7fd4f6" stroke="#123a5c" stroke-width="2.4" stroke-linejoin="round"/><path d="M15,-31 L22,-19 L17,-2 H7 L7,-21 Z" fill="#5cc0ee" stroke="#123a5c" stroke-width="2.4" stroke-linejoin="round"/><path d="M0,-39 L0,-8 M-15,-27 L-13,-6 M15,-27 L13,-6" stroke="#ffffff" stroke-width="1.6" opacity=".8"/><path d="M-28,2 L-21,-8 H21 L28,2 L20,20 L0,25 L-20,20 Z" fill="#2f86bc" stroke="#0e2c48" stroke-width="3" stroke-linejoin="round"/><path d="M-26,0 L-20,-7 H20 L26,0 L17,5 L9,1 L0,6 L-9,1 L-17,5 Z" fill="#ffffff"/>'''
+i=t.index("MOND=f'''");j=t.index("'''\n",i+10)+3;t=t[:i]+"MOND='''"+V+"'''"+t[j:]
+t=t.replace("abz7.svg.txt","abz9.svg.txt").replace("range(5)","range(7)").replace("5*172","7*172").replace(">21<",">27<").replace("1080","1400").replace("a*172","a*172");exec(compile(t,'abz9','exec'))
