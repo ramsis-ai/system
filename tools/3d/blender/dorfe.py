@@ -88,7 +88,7 @@ if a in('leute','geher'):
         if len(sys.argv)>4 and str(i) not in sys.argv[4]:continue
         leeren();FL.clear();g_=a=='geher';S(i);figur(i,leer(T(rz=pi/4+(.75 if i==1 else .5*g_))),g_);W=int(sys.argv[3]) if len(sys.argv)>3 else 160 if g_ else 300;szene((0,0,(1.05,.66,.62,.86)[i]),(2.6,2.6,1.75,2.2)[i],W,W,int(sys.argv[2]) if len(sys.argv)>2 else 32,aus=f'e{a}_{i}.png',richt=RI,trans=True,rand=0,schein=.45,sonne=2.8,himmel=.6,hc=LICHTU['hc'],bel=.15)
 elif a=='buehne':
-    PR,W=int(sys.argv[2]),int(sys.argv[3]);S(1);r=3.8;boden9();drehk([(r*1.1,.0),(r*1.08,.1),(r*1.0,.1),(r*.99,.07),(1e-4,.07)],eisd_,70);drehk([(r*.99,.08),(1e-4,.08)],see9,70);torus(r*1.04,.06,silb,None,T(0,0,.12),90,8);torus(r*.62,.02,silb,None,T(0,0,.085),70,5)
+    PR,W=int(sys.argv[2]),int(sys.argv[3]);S(1);r=3.8;boden9();drehk([(r*1.1,.0),(r*1.08,.1),(r*1.0,.1),(r*.99,.07),(1e-4,.07)],eisd_,70);drehk([(r*.99,.02),(r*.99,.1),(1e-4,.1)],see9,70,0,None,None,False);torus(r*1.04,.06,silb,None,T(0,0,.12),90,8);torus(r*.62,.03,silb,None,T(0,0,.105),70,5)
     [kugel((r*1.2*cos(w),r*1.2*sin(w),0),U(.26,.4),schnb,None,(1.3,1.2,.6),10) for w in np.linspace(0,2*pi,64)[:-1] if min(abs(math.remainder(w-pi/4+k*pi/2,2*pi)) for k in range(4))>.24];S(3)
     pfad9(P(0,-4.2),P(0,-24),.95,0,True);pfad9(P(-3,3),P(-7,7),.6);pfad9(P(3,3),P(7,7),.6);pfad9(P(0,4.2),P(0,9.6),.7)
     for nm,st,u,t in(('farm',3,-7.4,5.8),('schatz',3,7.2,6.0),('rathaus',5,0,12.6),('radio',3,-8.4,13.4),('bib',3,8.3,13.4),('halle',3,-11.0,-1.6),('brunnen',3,11.0,-1.2)):setze(G[nm],st,T(*P(u,t),0))
