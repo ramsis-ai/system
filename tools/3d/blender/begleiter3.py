@@ -7,8 +7,8 @@ def lidauge(T_,M,p,r_,iris,rand,es,gaze,lid,oben=.62,unten=.75,pup=.955,ir=.74,v
         for i in range(n+1):
             a=-1.35+2.7*i/n
             for j in range(nz+1):b=s*(w+(1.55-w)*j/nz)*1.0;v.append((R_*cos(a)*cos(b),R_*sin(a)*cos(b),R_*sin(b)))
-        o=Netz().add(v,[(i*(nz+1)+j,i*(nz+1)+j+1,(i+1)*(nz+1)+j+1,(i+1)*(nz+1)+j) for i in range(n) for j in range(nz)]).ob(lid,0,2,True,T_.r,Matrix.Translation(c)@B);d=o.modifiers.new('d','SOLIDIFY');d.thickness=r_*.07;d.offset=0
-    nur(kugel(tuple(c+(G+V((-.28,0,.38))).normalized()*r_*.99),r_*.13,leucht('#ffffff',2.2),T_.r,n=12));return c
+        o=Netz().add(v,[(i*(nz+1)+j,i*(nz+1)+j+1,(i+1)*(nz+1)+j+1,(i+1)*(nz+1)+j) for i in range(n) for j in range(nz)]).ob(lid,0,2,True,T_.r,Matrix.Translation(c)@B);d=o.modifiers.new('d','SOLIDIFY');d.thickness=r_*.07;d.offset=0;y_=B.to_3x3()@V((0,1,0));o['lid']=[*c,*y_,float(s),float(w)]
+    gz_=nur(kugel(tuple(c+(G+V((-.28,0,.38))).normalized()*r_*.99),r_*.13,leucht('#ffffff',2.2),T_.r,n=12));gz_['glanz']=[*c];return c
 def buch(r,x,y,z,b,t,h,w,farbe,gold):
     e=leer(T(x,y,z,0,0,w),r);ld=buckel(mat(farbe,0,.45,.4,8,.12,'#a08060',.7,'#050201',.18),45,.3,d=.008);[Netz().box((0,0,q),(b,t,.045)).ob(ld,.014,2,True,e) for q in(.022,h-.022)];Netz().box((.03,0,h/2),(b-.12,t-.10,h-.09)).ob(mat('#cbb890',0,.9,.5,60,.2,None,.7,'#5a4020',.1),.01,1,True,e);rohr([(-b/2+.01,-t/2,h/2),(-b/2+.01,t/2,h/2)],h/2,ld,16,e,None,1,True,1.0);[torus(h/2+.006,.012,gold,e,T(-b/2+.01,y_,h/2,pi/2,0,0),24,6) for y_ in(-t*.32,-t*.12,t*.12,t*.32)];[platte2d([(-.10,-.10),(-.10,.10),(.10,.10)] if s>0 else [(-.10,.10),(.10,.10),(.10,-.10)],.012,gold,.004,e,T(s*(b/2-.09) if s>0 else 0,q*(t/2-.09),h+.002,-pi/2 if q<0 else pi/2,0,0)) for s in(1,) for q in(-1,1)];return e
 def eule():
@@ -19,6 +19,8 @@ def eule():
     zug=lambda P:np.where((P[:,2]>Zk+.1)[:,None],np.stack([np.sign(P[:,0])*.35,np.full(len(P),1.),np.full(len(P),-.25)],1),np.stack([.1*np.sign(P[:,0]),np.full(len(P),.15),np.full(len(P),-1.)],1))
     ok=lambda P:~((P[:,1]<-.35)&(np.hypot(np.abs(P[:,0])-.30,(P[:,2]-z0-1.83)*.94)<.24))&(P[:,2]>z0+.12)
     gefieder(T_,lambda P:ok(P)*np.where(P[:,2]>Zk+.15,.17,.26)*(~vorn(P)|(P[:,2]>Zk+.05)),zug,c0,.62,.10,3);gefieder(T_,lambda P:ok(P)*vorn(P)*(P[:,2]<=Zk+.05)*.24,zug,c1,.66,.12,4)
+    st_=lambda P:vorn(P)&ok(P)&(P[:,2]>z0+1.98);ke=lambda P:vorn(P)&(P[:,2]>Zk-.42)&(P[:,2]<z0+1.72)&(np.hypot(np.abs(P[:,0])-.30,(P[:,2]-z0-1.83)*.94)>.20)
+    gefieder(T_,lambda P:st_(P)*.15,lambda P:np.stack([np.sign(P[:,0])*.35,np.full(len(P),.2),np.full(len(P),1.)],1),c0,.60,.42,31,ueber=.36);gefieder(T_,lambda P:ke(P)*.17,lambda P:np.stack([np.sign(P[:,0])*.25,np.zeros(len(P)),np.full(len(P),-1.)],1),hf,.66,.55,32,ueber=.36)
     lid=mat('#5a4228',0,.7,.3,20)
     for k in(-1,1):
         c=np.array((k*.30,-.575,z0+1.83));rg=np.random.default_rng(5+k)
@@ -80,14 +82,14 @@ def hund(art):# Fuchs und Schattenwelpe teilen sich den Bau
     def R(P):
         x,y,z=P.T;q=l_(P);d=np.stack([.2*np.sign(x),np.full(len(P),.25),np.full(len(P),-1.)],1);S_=kurve([p[:3] for p in SW],60);i=cKDTree(S_).query(P);tg=nm(np.gradient(S_,axis=0))[i[1]];d=np.where((i[0]<.45)[:,None],tg,d);k=np.stack([np.sign(q[:,0])*np.clip(np.abs(q[:,0])*2.4,0,1),np.full(len(P),.75),np.where(q[:,2]<.05,-.55,.3)],1);k=np.where((q[:,2]>.38)[:,None],np.array((0,.15,1.)),k);return np.where(hd(q)[:,None],k@np.array(M.to_3x3()).T,d)
     pelz(T_,120000,lambda P:L(P)*.65,R,lambda P,rg:farbe(P,rg)*.7,.0026,.35,16000,.30,.10,5,3);pelz(T_,110000,L,R,farbe,.0025,.66,7500,.40,.14,7,4)
-    e=leer(M,r);lid=mat('#2a140a' if FU else '#08080b',0,.5,.2,20);[lidauge(T_,M,(k*.222,-.330,.055),.128 if FU else .138,'#d88a1c' if FU else '#a050ff','#5a2804' if FU else '#2a0a5a',.35 if FU else 2.2,(k*.12+.05,-1,.0),lid,.62 if FU else .70,.90,.90,.60,(k*.35,-1,.02)) for k in(-1,1)];kugel((0,-.86 if FU else -.80,-.165),.075 if FU else .09,mat('#0b090a',0,.25,.4,40,coat=.7),e,(1.15,.8,.85),24);rohr([(0,-.80 if FU else -.74,-.22),(0,-.78 if FU else -.72,-.29)],.008,mat('#050404',0,.5),6,e,None,1)
+    e=leer(M,r);lid=mat('#7a3a14' if FU else '#08080b',0,.5,.2,20);[lidauge(T_,M,(k*.222,-.330,.055),.128 if FU else .138,'#d88a1c' if FU else '#a050ff','#5a2804' if FU else '#2a0a5a',.35 if FU else 2.2,(k*.12+.05,-1,.0),lid,.62 if FU else .70,.90,.90,.60,(k*.35,-1,.02)) for k in(-1,1)];kugel((0,-.86 if FU else -.80,-.165),.075 if FU else .09,mat('#0b090a',0,.25,.4,40,coat=.7),e,(1.15,.8,.85),24);rohr([(0,-.80 if FU else -.74,-.22),(0,-.78 if FU else -.72,-.29)],.008,mat('#050404',0,.5),6,e,None,1)
     P=[];rg=T_.rg
     for k in(-1,1):
         for i in range(9):a=np.array((k*.10,-.66,-.20-.02*(i//3)));d=np.array((k*1.,-.15+.15*(i%3),.06-.12*(i//3)));l=rg.uniform(.32,.5);t=np.linspace(0,1,7)[:,None];P.append(T_.welt(a+d*l*t+np.array((0,.05,-.08))*t**2*l))
     straehnen(np.array(P),.0024,haarmat('#e8e0d0' if FU else '#3a3a48'),.1)
     for k in(-1,1):[hornr([(k*.22+dx,-.76,.09),(k*.22+dx,-.84,.08),(k*.22+dx,-.88,.03)],.020,m['horn'],r,1,0,7,.003) for dx in(-.075,0,.075)]
     if FU:# Halstuch mit Anhänger
-        tu=gewebe(mat('#1c3a4a',0,.85,.4,8,.5,'#6aa0b8',.6,'#040a0e',.18),150,.35);g3=gf(T_.g,3);n_=nm(np.array((0,-.45,1.)));u=(X-np.array((0,-.20,1.62)))@n_;T_.platte(np.maximum(np.abs(u)-.085-.02*np.sin(X[...,0]*17),np.linalg.norm(X[...,:2]-np.array((0,-.2)),axis=-1)-.62),.13,tu,m['gold'],.010,g3,.06);p=T_.auf([(0,-1.2,1.36)],.10,g3)[0];o=bahn(np.array([[(x*(.40-.34*q),p[1]+.04+.10*x*x-.05*sin(q*3)+.02*sin(x*9)-.02*q,p[2]+.10-.50*q) for x in np.linspace(-1,1,15)] for q in np.linspace(0,1,14)]),tu);verdicken(o,.018);kristall((p[0],p[1]-.07,p[2]+.02),.05,.12,leucht('#58c4ff',2.0,'#e0f8ff'),r,(pi/2+.2,0,0),6,.4)
+        tu=gewebe(mat('#1c3a4a',0,.85,.4,8,.5,'#6aa0b8',.6,'#040a0e',.18),150,.35);g3=gf(T_.g,3);n_=nm(np.array((0,-.45,1.)));u=(X-np.array((0,-.20,1.62)))@n_;T_.platte(np.maximum(np.abs(u)-.085-.02*np.sin(X[...,0]*17),np.linalg.norm(X[...,:2]-np.array((0,-.2)),axis=-1)-.62),.13,tu,m['gold'],.010,g3,.06);nq,nx=16,19;Q=[(x*(.46*(1-q)**.8+.02),-1.0,1.62-.62*q+.10*x*x*(1-q)) for q in np.linspace(0,1,nq) for x in np.linspace(-1,1,nx)];Q=T_.auf(Q,.165,g3).reshape(nq,nx,3);xx,qq=np.meshgrid(np.linspace(-1,1,nx),np.linspace(0,1,nq));Q[...,1]-=.030*np.sin(xx*7+qq*2)*(1-qq*.5)+.02*np.sin(qq*9)*(1-np.abs(xx));p=Q[4,nx//2];o=bahn(Q,tu);rohr([tuple(q) for q in np.vstack([Q[:,0],Q[::-1,-1]])],.011,m['gold'],7,r,None,2);verdicken(o,.018);torus(.075,.014,m['gold'],r,T(p[0],p[1]-.045,p[2],pi/2,0,0),28,8);kristall((p[0],p[1]-.03,p[2]),.05,.10,leucht('#58c4ff',2.0,'#e0f8ff'),r,(pi/2+.2,0,0),6,.4)
         return T_,dict(ziel=(.10,.0,1.55),br=4.3),'#ffb890',(.22,.24,.30)
     ha=m['ledd'];g3=gf(T_.g,3);n_=nm(np.array((0,-.45,1.)));u=(X-np.array((0,-.20,1.60)))@n_;T_.platte(np.maximum(np.abs(u)-.055,np.linalg.norm(X[...,:2]-np.array((0,-.2)),axis=-1)-.62),.13,ha,m['stahl'],.010,g3,.05)
     for i in range(11):w=(i-5)*.42;d=np.array((sin(w),-cos(w),-.35*cos(w)));p=T_.auf([np.array((0,-.2,1.6))+d*.7],.15,g3)[0];hornr([tuple(p-d*.02),tuple(p+d*.05),tuple(p+d*.11)],.032,m['stahl'],r,1,0,9,.004)

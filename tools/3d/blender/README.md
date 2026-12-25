@@ -85,3 +85,13 @@ und `gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC sdf.c -o sdf.so -l
 - **Monatsbosse (v106):** `bosse.py` (koloss, schlund, stunde, wyrm, maske, gaukler, flakon, kern, waechter), `bossein.py <repo>` (nach img/boss). Zuordnung in app.js: BOSSTYP nach Thema, sonst BOSSBILD nach Bereich.
 - **Entwürfe, nicht in der App:** `tiere4.py` (spinne, knochen, tiger, phoenix), `reiter2.py` (Schattenjäger im Sattel).
 - Tests: `tools/test/held.py`, `boss.py`, `klick.py`, `hoch.py 8`.
+
+## Proben 25.12.2026, Zweig `tiere2` (nichts davon in der App)
+Neuer Stil: echter Körperbau, Fell und Haare als Strähnen, Federn, Schuppen, Studiolicht. Fertige Bilder in `entwuerfe/proben/`.
+- **Körper:** `mensch.py` (Netz, Regler und Skelett in numpy; Grundnetz MakeHuman, CC0, in `mh/`), `figur.py` (Haut, Augen, Kleidung als Platten über der Haut), `haar.py`.
+- **Schattenjäger und Rüstungen:** `figA.py` (Ritter, Anime, Mischung, `koenig`, `lava`, `drachenritter`, `reiter_auf` für den Sattel), `sets3.py` (`samurai`, `pirat`, `aegypten`; `reif` und `kragen` legen saubere Bänder um Glied oder Hals).
+  `python figprobe.py c|a|b|koenig|lava|drache|samurai|pirat|aegypten <Proben> <Höhe> "(Ziel)" <Breite>`, danach `fignach.py <name> .026` für Hintergrund und Schattenflammen.
+- **Tiere:** `tierkit.py` (Klasse `Tier`, Fell, Gefieder, Schuppen, Flughaut, Knochen). Reittiere: `wolf3`, `drache3 feuer|eis`, `knochen3`, `katze3 [panther]`, `pferd3`, `vogel3`, `echse3`, `gefaehrt3`, `gegner3`, Aufruf `<Proben> <Breite>`. Begleiter: `begleiter3.py eule|drachenkind|fuchs|welpe`, `begleiter4.py knochenkatze|geist|phoenix|koloss`.
+- **Szenerie:** `szenerie3.py <Proben> <Breite>` (Ägypten, nur das Umland), danach `szenerie3.py dorf <zeitalter> aus.jpg` (setzt ein vorhandenes Dorf hinein).
+- **Feuer:** `feuer.c` (eigene Strömungsrechnung mit Rauch), `feuer.py`. Übersetzen: `gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC feuer.c -o libfeuer.so -lm`. Das Drachenfeuer ist auf 2027 verschoben (Strahl saß neben dem Maul), Nebel und Funken nutzen die Rechnung schon.
+- Dauer auf 2 Kernen: Figur rund 3 Min, Begleiter 2 bis 4 Min, Reittier 5 bis 12 Min je Bild in Endqualität.

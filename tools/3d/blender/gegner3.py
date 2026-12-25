@@ -51,5 +51,5 @@ if __name__=='__main__':
     M=Matrix.Scale(sk,4)
     for o in [o for o in bpy.data.objects if o.parent is None]:o.matrix_world=M@o.matrix_world
     if 'ohne' not in sys.argv:reiter_auf(tuple(x*sk for x in f.sitz),.80,breit=52)
-    hk=np.array(f.m.kopf['head'])*sk;zi,br=((-.15,-.35,2.95),8.6) if 'kopf' not in sys.argv else (tuple(hk+np.array((0,-.2,.1))),3.2)
+    hk=np.array(f.m.kopf['head'])*sk;zi,br=((-.62,-.35,2.85),9.3) if 'kopf' not in sys.argv else (tuple(hk+np.array((0,-.2,.1))),3.2)
     buehne('#90b8ff',k=1.8,gross=1.1,kalt='#90a8c8',warm='#fff0dc');foto('oger.png',zi,br,PR,W,richt=(9,-10,2.6),grund=(.18,.24,.26));print(round(time.time()-t0),'s')

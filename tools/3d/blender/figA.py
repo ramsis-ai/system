@@ -1,5 +1,8 @@
 from haar import *;from schatten import horn_,vflamm;import bl
 U=bl.rnd.uniform;S=bl.rnd.seed
+def nur(o):o.visible_shadow=False;o.visible_diffuse=False;o.visible_glossy=False;return o
+def zaehne(par,L_,m):[horn_(tuple(a),tuple(V(a).lerp(V(b),.55)+V((0,-.015,0))),tuple(b),q,par,m) for a,b,q in L_]
+def hornr(P,r_,m,par,ring=14,tiefe=.07,n=14,spitz=.02):return rohr(P,lambda t:(r_*(1-t)**.75+spitz)*(1+tiefe*(1-t)*abs(sin(t*pi*ring))),m,n,par,None,10)
 def koerper(reg,ha,ton,lippe,h=.024):f=Figur(reg,ha,haut(ton,lippe),h);schaedel(f);haut_(f);return f
 def kopf_a(ha=None,h=.03):
     f=koerper(A_REG,ha or {'head':(2,0,-8)},'#a97a60','#8a4a40',h);kopf_a_haar(f);return f
@@ -38,6 +41,39 @@ def wimpern(f,m,l=.11,dick=.0022):
                 if np.linalg.norm(a[0]-b[0])>np.linalg.norm(a[0]-b[1]):b=b[::-1]
                 for u in np.linspace(.2,.8,3):p,r_=a[0]*(1-u)+a[1]*u,b[0]*(1-u)+b[1]*u;s_=np.linspace(0,.55,5)[:,None];out.append(p+(r_-p)*s_+np.array((0,-.004,.022*q))*s_**1.5)
     if out:straehnen(np.array(out),dick,m,.2)
+def schuppenhaut(c,rand,gross=9,ro=.42,tief=.035,glanz=.15,metall=0,var=.35,glut=None):# Reptilienhaut: Zellen mit gewölbten Schuppen, dunklen Fugen und Farbe je Schuppe; Grundfarbe aus 'col'
+    m=bpy.data.materials.new('schuppe');m.use_nodes=True;n=m.node_tree;N,L=n.nodes,n.links;b=N['Principled BSDF'];b.inputs['Roughness'].default_value=ro;b.inputs['Metallic'].default_value=metall;b.inputs['Coat Weight'].default_value=glanz;b.inputs['Coat Roughness'].default_value=.25;tc=N.new('ShaderNodeTexCoord');no=N.new('ShaderNodeTexNoise');no.inputs['Scale'].default_value=1.6;L.new(tc.outputs['Object'],no.inputs['Vector']);wx=N.new('ShaderNodeMix');wx.data_type='RGBA';wx.inputs[0].default_value=.05;L.new(tc.outputs['Object'],wx.inputs[6]);L.new(no.outputs['Color'],wx.inputs[7])
+    def ma(op,a,bb):
+        q=N.new('ShaderNodeMath');q.operation=op
+        for i,v in enumerate((a,bb)):
+            if hasattr(v,'node'):L.new(v,q.inputs[i])
+            else:q.inputs[i].default_value=v
+        return q.outputs[0]
+    def mr(v,a,bb,c0,d):q=N.new('ShaderNodeMapRange');q.interpolation_type='SMOOTHSTEP';L.new(v,q.inputs[0]);[setattr(q.inputs[i],'default_value',x) for i,x in((1,a),(2,bb),(3,c0),(4,d))];return q.outputs[0]
+    def vo(sk,f):q=N.new('ShaderNodeTexVoronoi');q.feature=f;q.inputs['Scale'].default_value=sk;q.inputs['Randomness'].default_value=.72;L.new(wx.outputs[2],q.inputs['Vector']);return q
+    e1,f1,e2=vo(gross,'DISTANCE_TO_EDGE'),vo(gross,'F1'),vo(gross*3.3,'DISTANCE_TO_EDGE');h1=mr(e1.outputs['Distance'],0,.22,0,1);dom=mr(f1.outputs['Distance'],0,.75,1,0);h2=mr(e2.outputs['Distance'],0,.2,0,1);hh=ma('ADD',ma('ADD',ma('MULTIPLY',h1,.75),ma('MULTIPLY',dom,.45)),ma('MULTIPLY',h2,.10));bp=N.new('ShaderNodeBump');bp.inputs['Strength'].default_value=1;bp.inputs['Distance'].default_value=tief;L.new(hh,bp.inputs['Height']);L.new(bp.outputs[0],b.inputs['Normal'])
+    at=N.new('ShaderNodeAttribute');at.attribute_name='col';hs=N.new('ShaderNodeSeparateColor');L.new(f1.outputs['Color'],hs.inputs[0]);he=mr(hs.outputs[0],0,1,1-var,1+var)
+    def mix(t,f,a,c_):
+        q=N.new('ShaderNodeMix');q.data_type='RGBA';q.blend_type=t
+        for i,v in((0,f),(6,a),(7,c_)):
+            if hasattr(v,'node'):L.new(v,q.inputs[i])
+            elif i==0:q.inputs[0].default_value=v
+            else:q.inputs[i].default_value=(*lin(v),1)
+        return q.outputs[2]
+    vm=N.new('ShaderNodeCombineColor');[L.new(he,vm.inputs[i]) for i in range(3)];col=mix('MULTIPLY',1,mix('MULTIPLY',1,at.outputs['Color'],c),vm.outputs[0]);col=mix('MIX',mr(e1.outputs['Distance'],0,.10,.85,0),col,rand);ao=N.new('ShaderNodeAmbientOcclusion');ao.inputs['Distance'].default_value=.35;ao.samples=4;col=mix('MULTIPLY',.8,col,ao.outputs['Color']);ge=N.new('ShaderNodeNewGeometry');col=mix('MIX',mr(ge.outputs['Pointiness'],.505,.57,0,.45),col,'#cfc4bc');L.new(col,b.inputs['Base Color'])
+    if glut:# Glut in den Fugen, gesteuert über Alpha von 'col'
+        b.inputs['Emission Color'].default_value=(*lin(glut),1);L.new(ma('MULTIPLY',mr(e1.outputs['Distance'],0,.09,5,0),at.outputs['Alpha']),b.inputs['Emission Strength'])
+    return m
+def flughaut(c,c2,adern=5,durch=.5,rau=.55):# Flughaut: durchscheinend, mit Adern
+    m=bpy.data.materials.new('haut');m.use_nodes=True;n=m.node_tree;N,L=n.nodes,n.links;b=N['Principled BSDF'];b.inputs['Roughness'].default_value=rau;tc=N.new('ShaderNodeTexCoord');no=N.new('ShaderNodeTexNoise');no.inputs['Scale'].default_value=1.4;no.inputs['Detail'].default_value=8;L.new(tc.outputs['Object'],no.inputs['Vector']);wx=N.new('ShaderNodeMix');wx.data_type='RGBA';wx.inputs[0].default_value=.22;L.new(tc.outputs['Object'],wx.inputs[6]);L.new(no.outputs['Color'],wx.inputs[7]);v=N.new('ShaderNodeTexVoronoi');v.feature='DISTANCE_TO_EDGE';v.inputs['Scale'].default_value=adern;L.new(wx.outputs[2],v.inputs['Vector']);r=N.new('ShaderNodeMapRange');L.new(v.outputs['Distance'],r.inputs[0]);[setattr(r.inputs[i],'default_value',x) for i,x in((1,0),(2,.022),(3,.55),(4,0))];at=N.new('ShaderNodeAttribute');at.attribute_name='col'
+    def mix(t,f,a,c_):
+        q=N.new('ShaderNodeMix');q.data_type='RGBA';q.blend_type=t
+        for i,x in((0,f),(6,a),(7,c_)):
+            if hasattr(x,'node'):L.new(x,q.inputs[i])
+            elif i==0:q.inputs[0].default_value=x
+            else:q.inputs[i].default_value=(*lin(x),1)
+        return q.outputs[2]
+    col=mix('MIX',no.outputs[0],c,c2);col=mix('MIX',r.outputs[0],col,mixc(c2,'#000000',.55));col=mix('MULTIPLY',1,col,at.outputs['Color']);L.new(col,b.inputs['Base Color']);t=N.new('ShaderNodeBsdfTranslucent');L.new(col,t.inputs[0]);ms=N.new('ShaderNodeMixShader');ms.inputs[0].default_value=durch;L.new(b.outputs[0],ms.inputs[1]);L.new(t.outputs[0],ms.inputs[2]);o=[x for x in N if x.type=='OUTPUT_MATERIAL'][0];L.new(ms.outputs[0],o.inputs[0]);bp=N.new('ShaderNodeBump');bp.inputs['Strength'].default_value=.6;bp.inputs['Distance'].default_value=.03;hh=N.new('ShaderNodeMath');hh.operation='ADD';L.new(r.outputs[0],hh.inputs[0]);L.new(no.outputs[0],hh.inputs[1]);L.new(hh.outputs[0],bp.inputs['Height']);L.new(bp.outputs[0],b.inputs['Normal']);L.new(bp.outputs[0],t.inputs['Normal']);return m
 # ---------- Richtung (a): erwachsen, realistisch ----------
 from scipy.ndimage import gaussian_filter as gf
 def falten(X,P,amp):# Faltenwurf als Feld: Summe gerichteter Wellen (Richtung, Wellenlänge, Verzerrung)
@@ -66,11 +102,56 @@ def schwertA(M,L,st_,go,le,gl):# Zweihänder: Klinge zeigt nach +z, Griff bei 0
     kl.add(v,F);kl.ob(st_,.006,2,False,e);[Netz().box((0,s_*.022,L*.36+.2),(.03,.012,L*.6)).ob(gl,.004,1,False,e) for s_ in(-1,1)]
     platte2d([(-.42,.33),(-.4,.4),(-.12,.43),(0,.47),(.12,.43),(.4,.4),(.42,.33),(.13,.31),(0,.24),(-.13,.31)],.09,go,.016,e);[kugel((x*.42,0,.365),.055,go,e,n=16) for x in(-1,1)];kristall((0,-.05,.35),.03,.05,gl,e)
     rohr([(0,0,.3),(0,0,-.42)],lambda t:.043+.008*sin(t*pi),le,14,e,None,1);[torus(.049,.008,go,e,T(0,0,.22-.045*i,.25,0,0),18,6) for i in range(14)];drehk([(1e-4,-.6),(.05,-.585),(.075,-.52),(.055,-.45),(.045,-.41)],go,20,.006,e);return e
-def figur_a(h=.022):
-    S(3);HA={'spine05':(0,-3,3),'spine04':(1,3,3),'spine03':(2,3,4),'spine02':(2,2,4),'clavicle.R':(0,3,0),'neck01':(4,-3,-8),'head':(3,-2,-20),'upperleg01.L':(-5,-10,14),'lowerleg01.L':(6,0,0),'upperleg01.R':(1,3,-7),'lowerleg01.R':(1,0,0),'foot.L':('welt',(0,0,22)),'foot.R':('welt',(0,0,-12)),'upperarm01.L':(8,33,10),'lowerarm01.L':(-22,14,0),'upperarm01.R':(-16,-14,-6),'lowerarm01.R':(-32,8,14),**faust('R'),**locker('L')}
+def zusatz_a(f,art,O,ax,vorn,seit,gb,gs,g):# Waffenrock, Waffen und Schmuck für Königreich, Lava, Drachenritter
+    k,X,r=f.m.kopf,f.X,f.r;s_=f.stoffe;bz=k['spine05'][2];kn=np.array(k['neck01'])
+    # Waffenrock vorn und hinten
+    st=gewebe(mat({'koenig':'#1c3a7a','lava':'#2a0e0a','drache':'#2a1014'}[art],0,.86,.35,6,.4,{'koenig':'#7a9ae0','lava':'#a04a2c','drache':'#a05048'}[art],.6,'#040408',.18),130,.3);c0=np.array(k['spine05'])
+    for sg in(1,-1):
+        nz,nx=30,18;P=np.zeros((nz,nx,3));b0=.30;top=f.auf([c0+np.array((0,0,.02))+(vorn*sg*.6)+seit*x*b0 for x in np.linspace(-1,1,nx)],.15,gs)
+        for i in range(nz):q=i/(nz-1);P[i]=top+np.array((0,0,-1.32))*q+(vorn*sg)*(.10*q)+seit*np.linspace(-1,1,nx)[:,None]*.06*q
+        P[-1,:,2]-=.16*(1-np.abs(np.linspace(-1,1,nx)));o=bahn(P,st);kol=f.netz(gs-.10,st);kol.hide_render=True;tuchwurf(o,range(nx),[kol],24,.45,(30,(-5,-4,2),(1,.5,.1),2),16,1.2,dichte=.03);bpy.data.objects.remove(kol);v=np.array([p.co[:] for p in o.data.vertices]).reshape(nz,nx,3);verdicken(o,.022);[rohr([tuple(p) for p in L_],.012,s_['gold'],6,r,None,2) for L_ in(v[:,0],v[:,-1],v[-1])]
+        if sg>0 and art=='koenig':# Wappen: Krone
+            m_=v[9:16,nx//2];c=m_.mean(0)+vorn*.03;e=leer(Matrix.Translation(V(tuple(c)))@Matrix(np.vstack([np.stack([seit*-1 if 0 else np.cross(vorn*-1,(0,0,1)),-vorn,np.array((0,0,1.)),(0,0,0)],1),[0,0,0,1]]).tolist()),r);platte2d([(-.13,-.08),(-.16,.10),(-.08,.02),(0,.15),(.08,.02),(.16,.10),(.13,-.08)],.014,s_['gold'],.004,e)
+    e=lambda p,z:leer(Matrix.Translation(V(tuple(p)))@V(tuple(z)).to_track_quat('Z','X').to_matrix().to_4x4(),r);p=f.auf([O+ax*.10+vorn*.7],.13,gb)[0]
+    if art=='koenig':
+        q=e(p,vorn);torus(.15,.022,s_['gold'],q,T(0,0,.0),40,9);[platte2d([(-.05,-.10),(-.065,.05),(0,.15),(.065,.05),(.05,-.10)],.03,s_['gold'],.008,q,T(.0,0,.0,pi/2,0,a)@T(0,0,.03)) for a in (0,)] if 0 else 0;kristall((0,0,-.02),.075,.08,s_['gl'],q,(0,0,0),6,.4);[horn_((.13*cos(a),.13*sin(a),0),(.19*cos(a),.19*sin(a),.01),(.25*cos(a),.25*sin(a),.0),.03,q,s_['gold']) for a in np.arange(8)*pi/4]
+    if art=='lava':
+        q=e(p,vorn);nur(kugel((0,0,-.02),.115,s_['gl'],q,(1,1,.55),24));rg=np.random.default_rng(12)
+        for i in range(11):w_=i*2*pi/11+rg.uniform(-.16,.16);l=rg.uniform(.10,.17) if i%2 else rg.uniform(.22,.34);hornr([(.115*cos(w_),.115*sin(w_),-.05),((.13+l*.45)*cos(w_),(.13+l*.45)*sin(w_),.050),((.13+l)*cos(w_+.12),(.13+l)*sin(w_+.12),.015)],.058-.018*(i%2),s_['dunkel'],q,2,.06,6,.004)
+        for w_ in np.arange(4)*pi/2+.5:hornr([(.15*cos(w_),.15*sin(w_),-.02),(.12*cos(w_),.12*sin(w_),.085),(.045*cos(w_),.045*sin(w_),.085)],.026,s_['gold'],q,1,0,7,.004)
+        punktlicht(tuple(p+vorn*.35),10,'#ff6a1c',.12)
+        for s,o in(('L',1),('R',-1)):
+            sh=np.array(k['upperarm01.'+s])
+            for i,(x,y,z,l) in enumerate(((.10,-.05,.26,.62),(.26,-.12,.16,.46),(.20,.12,.18,.50),(-.04,.04,.30,.40))):p0=sh+np.array((o*x,y,z));hornr([tuple(p0-np.array((o*.05,0,.08))),tuple(p0+np.array((o*l*.30,y*.4,l*.42))),tuple(p0+np.array((o*l*.36,y*.7,l*1.0)))],.085-.01*i,s_['dunkel'],r,6,.06,10,.008)
+            for i in range(3):w=np.array(k['lowerarm01.'+s])*(1-.25*i-.15)+np.array(k['wrist.'+s])*(.25*i+.15);d=nm(np.array(k['lowerarm01.'+s])-np.array(k['wrist.'+s]));a=nm(np.array((o,.3,.25)));q_=f.auf([w+a*.4],.05,gs)[0];hornr([tuple(q_-a*.03),tuple(q_+a*.09+d*.05),tuple(q_+a*.14+d*.24)],.045,s_['dunkel'],r,3,.03,9,.005)
+        # Hörnerkrone
+        for o in(-1,1):
+            for i,(x,y,z,dx,dy,dz) in enumerate(((.62,-.62,10.72,.55,-.05,.85),(.40,-1.05,10.88,.18,-.22,.62),(.74,-.25,10.50,.75,.25,.45))):
+                P=f.ruhe(np.array([(o*x*.92,y,z-.10),(o*(x+dx*.35),y+dy*.4,z+dz*.35),(o*(x+dx*.62),y+dy*.8,z+dz)])-np.array((0,0,11.10-f.top)));hornr([tuple(p_) for p_ in P],.040-.006*i,s_['dunkel'],r,6,.06,10,.004)
+        P=f.ruhe(np.array([(.80*sin(a),-.60-1.10*cos(a),10.42+.10*cos(a)) for a in np.linspace(-pi,pi,40)])-np.array((0,0,11.10-f.top)));rohr([tuple(p_) for p_ in P],.030,s_['stahl'],9,r,None,2,True,.6)
+        c,a,n_=f.m.griff('R');L=(c[2]-.02)/max(.3,a[2]) if 0 else 2.35;q=V(tuple(-a)).to_track_quat('Z','X').to_matrix().to_4x4();M=Matrix.Translation(V(tuple(c+a*.10)))@q;hm=leer(M,r);hs=mat('#1c1210',0,.7,.5,9,.6,'#6a4a3c',.7,'#040101',.2);LH=(c[2]+a[2]*.10-.42)/max(.3,a[2]);rohr([(0,0,-.55),(0,0,LH)],.040,hs,12,hm,None,1);[torus(.048,.012,s_['gold'],hm,T(0,0,z),18,7) for z in(-.52,-.1,.2,.5,LH-.45)]
+        for z_,s0 in((0,1),):F=Feld();F.b((0,0,0),(1.02,.50,.56),(0,0,0),.06,0,0,0);F.b((0,0,0),(.52,.58,.64),(0,0,0),.05,.04,0,0);F.h((1,.35,.25),.47,.03);F.h((-1,-.3,.3),.47,.03);F.h((1,-.4,-.3),.48,.03);F.h((-1,.4,-.3),.48,.03);F.netz((-.65,-.45,-.45),(.65,.45,.45),.018,s_['stahl'],None,None,hm,T(0,0,LH+.06))
+        [nur(torus(.30,.020,s_['gl'],hm,T(x,0,LH+.06,0,pi/2,0),4,8)) for x in(-.27,.27)];punktlicht(tuple(M@V((0,-.5,LH))),12,'#ff6a1c',.15)
+    if art=='drache':
+        # Drachenkopf auf der linken Schulter, Flügeldorn rechts
+        sh=np.array(k['upperarm01.L']);F=Feld();F.e((0,.10,.02),(.24,.26,.21),k=.08,mir=0);F.k((0,-.10,.0),(0,-.46,-.05),.175,.10,.08,0,0);F.k((.08,-.24,.14),(.21,.02,.18),.045,.065,.05);F.e((.145,-.14,.055),(.07,.07,.05),(0,0,.35),k=.02,op=1);F.e((.05,-.52,.0),(.022,.04,.022),k=.015,op=1);F.k((0,.0,-.16),(0,-.38,-.20),.10,.055,.06,0,0);F.b((0,-.34,-.115),(.36,.44,.030),(.12,0,0),.005,.015,1,0);M=Matrix.Translation(V(tuple(sh+np.array((.14,-.02,.22)))))@Euler((.25,.15,.75)).to_matrix().to_4x4();F.netz((-.36,-.72,-.36),(.36,.45,.40),.0135,s_['gold'],None,None,r,M);e2=leer(M,r)
+        for o in(-1,1):nur(kugel((o*.14,-.135,.055),.036,s_['gl'],e2,n=14));hornr([(o*.13,.12,.15),(o*.26,.36,.30),(o*.28,.62,.26)],.062,s_['dunkel'],e2,9);zaehne(e2,[((o*(.045+.02*i),-.47+.085*i,-.095),(o*(.045+.022*i),-.48+.085*i,-.165),.016) for i in range(5)],mat('#d8c8a0',0,.4))
+        sh=np.array(k['upperarm01.R']);[hornr([tuple(sh+np.array((-.05-.12*i,-.08+.10*i,.28-.05*i))),tuple(sh+np.array((-.22-.14*i,-.05+.16*i,.52-.08*i))),tuple(sh+np.array((-.30-.18*i,.05+.24*i,.86-.16*i)))],.075-.012*i,s_['dunkel'],r,7,.06,11,.006) for i in range(3)]
+        # offener Drachenhelm
+        q=lambda P:f.ruhe(np.array(P,float)+np.array((0,0,f.top-11.10)));M_=f.m.M['head'];ru=f.m.ruhe
+        P_=f.X.reshape(-1,3);A=M_;lo=(P_/MH.SK+np.array((0,0,f.m.z0))-A[:3,3])@A[:3,:3];lo=lo-np.array((0,0,f.top-11.10));lx,ly,lz=[lo[:,i].reshape(X.shape[:3]) for i in range(3)];offen_=np.minimum(np.minimum(.52-np.abs(lx),10.42-.25*np.abs(lx)-lz),-.75-ly);dh=np.sqrt((lx/.98)**2+((ly+.60)/1.28)**2+((lz-10.05)/1.22)**2)-1;H_=np.maximum.reduce([np.abs(dh*.24)-.018,offen_*MH.SK,(9.15-lz)*MH.SK,(-(ly+1.05)-(lz-9.3)*2.0)*MH.SK*0-1]);f.netz(H_,s_['stahl']);f.netz(np.maximum(np.maximum(np.abs(dh*.24)-.034,np.abs(offen_*MH.SK)-.016),(9.15-lz)*MH.SK),s_['gold']);f.netz(np.maximum.reduce([np.abs(dh*.24-.02)-.035,np.abs(lx)*MH.SK-.022,(-.2-(lz-10.35))*MH.SK]),s_['gold'])
+        for o in(-1,1):hornr([tuple(p_) for p_ in q([(o*.80,-.55,10.55),(o*1.35,-.20,10.95),(o*1.55,.45,11.35),(o*1.35,.95,12.0)])],.055,s_['dunkel'],r,16);hornr([tuple(p_) for p_ in q([(o*.92,-.35,10.05),(o*1.30,.10,10.05),(o*1.40,.60,10.25)])],.034,s_['dunkel'],r,9);hornr([tuple(p_) for p_ in q([(o*.40,-1.62,10.55),(o*.46,-1.85,10.85),(o*.42,-1.80,11.20)])],.022,s_['gold'],r,3)
+        c,a,n_=f.m.griff('R');q=V(tuple(-a)).to_track_quat('Z','X').to_matrix().to_4x4();M=Matrix.Translation(V(tuple(c)))@q@T(0,0,0,pi,0,0);hm=leer(M,r);U_=(c[2]-.03)/max(.3,a[2]);hs=mat('#1c1014',0,.55,.4,9,.6,'#7a4a4c',.7,'#040102',.2);rohr([(0,0,-U_),(0,0,1.25)],.036,hs,12,hm,None,1);[torus(.042,.011,s_['gold'],hm,T(0,0,z),18,7) for z in(-U_+.12,-.35,.35,0.7,0.95,1.15)]
+        platte2d([(-.05,1.15),(-.17,1.35),(-.13,1.65),(-.085,1.95),(0,2.45),(.085,1.95),(.13,1.65),(.17,1.35),(.05,1.15)],.045,mat('#a8acb8',.95,.2,.1,9,.7,'#ffffff',.6,'#101018',.08),.02,hm);platte2d([(-.028,1.30),(-.03,1.90),(0,2.20),(.03,1.90),(.028,1.30)],.055,s_['gl'],.002,hm);[platte2d([(o*.05,1.18),(o*.20,1.10),(o*.42,1.26),(o*.52,1.62),(o*.36,1.42),(o*.16,1.32)] if o>0 else [(o*.05,1.18),(o*.16,1.32),(o*.36,1.42),(o*.52,1.62),(o*.42,1.26),(o*.20,1.10)],.04,s_['gold'],.012,hm) for o in(-1,1)]
+        o=bahn(np.array([[tuple(np.array(M@V((.045,-.0,1.05-.42*j/9)))+np.array((.62*i/14,.05*sin(i*.8)+.02*i/14,-.10*(i/14)**2+.03*sin(i*.7+j*.3)))) for i in range(15)] for j in range(10)]),gewebe(mat('#6a1418',0,.85,.3,6,.3,'#d06058',.6,'#0c0203',.16),140,.3));verdicken(o,.014)
+def figur_a(h=.022,art='a'):
+    LA,DR,CC=art=='lava',art=='drache',art!='a';A_REG=globals()['C_REG' if CC else 'A_REG'];S(3);HA={'spine05':(0,-3,3),'spine04':(1,3,3),'spine03':(2,3,4),'spine02':(2,2,4),'clavicle.R':(0,3,0),'neck01':(4,-3,-8),'head':(3,-2,-20),'upperleg01.L':(-5,-10,14),'lowerleg01.L':(6,0,0),'upperleg01.R':(1,3,-7),'lowerleg01.R':(1,0,0),'foot.L':('welt',(0,0,22)),'foot.R':('welt',(0,0,-12)),'upperarm01.L':(8,33,10),'lowerarm01.L':(-22,14,0),'upperarm01.R':(-16,-14,-6),'lowerarm01.R':(-32,8,14),**faust('R'),**locker('L')}
     HA=MH.fuss_boden(A_REG,HA,'L');HA=MH.griff_richten(A_REG,HA,'R',(-.12,-.10,1))
-    f=koerper(A_REG,HA,'#a97a60','#8a4a40',h);kopf_a_haar(f);k,X,r=f.m.kopf,f.X,f.r;Kp=lambda n:V(k[n])
+    f=koerper(A_REG,HA,'#a97a60','#8a4a40',h);(kopf_b_haar(f,'c') if CC else kopf_a_haar(f));k,X,r=f.m.kopf,f.X,f.r;f.art=art;Kp=lambda n:V(k[n])
     stahl_=buckel(mat('#5c6068',.95,.33,.16,8,.9,'#e8ecf4',.62,'#0a0a0e',.12),13,.10);dunkel=buckel(mat('#2c2e35',.9,.38,.2,8,.9,'#a8b0c4',.6,'#050508',.14),13,.12);gold_=mat('#9a6c2c',.95,.32,.2,10,.75,'#ffdca0',.7,'#1c0e02',.12);led=buckel(mat('#4a2c1c',0,.55,.4,10,.55,'#a87850',.7,'#0e0502',.18),55,.35,d=.008);ledd=buckel(mat('#241713',0,.55,.4,10,.55,'#7a5a48',.7,'#050201',.16),55,.35,d=.008);stoff=gewebe(mat('#2a2628',0,.9,.3,8,.3,'#6a6468',.6,'#050405',.16,sheen=.2));kett=mat('#5a5e68',.9,.4,.3,30,.5,'#d8dce8',.7,'#050506',.2);man=gewebe(mat('#4a1216',0,.88,.3,5,.3,'#8a3a36',.6,'#0c0203',.2,sheen=.25),120,.3);gl=leucht('#4a9cff',2.2,'#c8e8ff');f.gl=gl;f.flamme=[]
+    if LA:import tiere3;stahl_=buckel(tiere3.riss('#2a2524',2.6,.020,4.2,'#ff5a10',ro=.7,bump=.8,bs=6,kante=.9,kc='#8a7a72',dreck=.8,dc='#050202',var=.22),15,.35,d=.02);dunkel=buckel(mat('#141112',.3,.62,.7,7,.9,'#6a5c58',.8,'#030101',.22),18,.35,d=.015);gold_=mat('#6a2c14',.9,.42,.4,10,.8,'#e08a50',.75,'#100302',.2);led=buckel(mat('#1c1210',0,.6,.4,10,.6,'#6a4a3c',.75,'#050101',.18),45,.35,d=.01);ledd=led;stoff=gewebe(mat('#171214',0,.9,.3,8,.3,'#5a4a4a',.6,'#030102',.16));kett=mat('#2a2628',.8,.5,.3,30,.5,'#8a8080',.7,'#030203',.2);man=gewebe(mat('#1c0c0a',0,.9,.4,5,.4,'#6a2c1c',.6,'#050101',.24),110,.35);gl=leucht('#ff6a14',4.0,'#ffe090')
+    if DR:stahl_=schuppenhaut('#6a1a1c','#0c0204',17,.34,.016,.35,metall=.55,var=.35);n_=stahl_.node_tree;[n_.links.remove(l) for l in list(n_.links) if l.to_node.type=='MIX' and l.from_node.type=='ATTRIBUTE'] if 0 else 0;dunkel=buckel(mat('#23202a',.9,.34,.2,8,1.0,'#b0a8c0',.65,'#050306',.14),14,.12);gold_=mat('#a8762c',.95,.32,.2,10,.75,'#ffe0a0',.75,'#1c0e02',.12);man=flughaut('#5a1a1c','#1c080a',4.5,.25,.5);gl=leucht('#ff8a2a',3.0,'#fff0c0')
+    f.stoffe=dict(stahl=stahl_,dunkel=dunkel,gold=gold_,led=led,ledd=ledd,gl=gl,man=man)
     Z=X[...,2];g,gs,gg=f.g,f.gs,f.gg;bx=f.box;tail=(Kp('spine04')+Kp('spine05'))/2;hz=k['spine05'][2];bz=k['spine02'][2];hals=k['neck01'][2];br=(Kp('spine01')+Kp('spine02'))/2
     # Gewand (Hose, Ärmel) mit Falten, Kettenhemd darunter
     fa=falten(X,[((.35,.1,1),.23,.3,0),((-.4,.25,1),.31,.35,.4),((1,.3,.35),.42,.3,.2)],.02);hand=np.minimum.reduce([np.linalg.norm(X-k['wrist.'+s],axis=-1) for s in'LR']);kopfab=Z-(hals-.02)+.55*np.clip(-(X[...,1]-k['neck01'][1]),0,.3);G=np.maximum(gg-.035-fa,kopfab);
@@ -83,7 +164,7 @@ def figur_a(h=.022):
     # Kürass: Brust und Rücken mit Grat, Taille abgesetzt
     ax=np.array(k['spine01'])-np.array(k['spine05']);ax/=np.linalg.norm(ax);vorn=nm(f.m.R['spine02']@np.array((0,-1,0)));seit=np.cross(ax,vorn);O=np.array(k['spine02']);u=(X-O)@ax;w=(X-O)@seit;t=(X-O)@vorn
     gb=gf(g,5.);grat=.055*np.exp(-(w/.09)**2)*np.clip(t*3,0,1);bg=np.sqrt((np.maximum(abs(w)-.30,0))**2+(np.maximum(u-.33,0))**2)
-    lo_=k['spine05'][2]+.42;schn=np.maximum.reduce([-(u+.52+.10*np.cos(np.clip(w/.55,-1,1)*pi/2)*np.clip(t*4,-1,1)),u-.60+.35*np.clip(.28-abs(w),0,.28)*np.clip(t*5,0,1)*1.6]);arml=np.minimum.reduce([np.linalg.norm(X-(np.array(k['upperarm01.'+s])+np.array((0,0,-.05))),axis=-1) for s in'LR']);schn=np.maximum(schn,.30-arml);schn=np.maximum(schn,abs(w)-.75);kue=np.maximum(gb-.115-grat,schn);f.netz(np.maximum(kue,-(gb-.02)),stahl_);f.netz(np.maximum(np.maximum(gb-.135-grat,np.abs(schn+.02)-.022),-(gb-.05)),gold_)
+    lo_=k['spine05'][2]+.42;schn=np.maximum.reduce([-(u+.52+.10*np.cos(np.clip(w/.55,-1,1)*pi/2)*np.clip(t*4,-1,1)),u-.60+.35*np.clip(.28-abs(w),0,.28)*np.clip(t*5,0,1)*1.6]);arml=np.minimum.reduce([np.linalg.norm(X-(np.array(k['upperarm01.'+s])+np.array((0,0,-.05))),axis=-1) for s in'LR']);sg_=lambda p,q:(lambda t_:np.linalg.norm(X-(p+(q-p)*t_[...,None]),axis=-1))(np.clip(((X-p)@(q-p))/((q-p)@(q-p)),0,1));da_=np.minimum.reduce([sg_(np.array(k[p_+'.'+s]),np.array(k[q_+'.'+s])) for s in'LR' for p_,q_ in(('upperarm01','lowerarm01'),('lowerarm01','wrist'))]);dr_=np.abs(w)-.40;schn=np.maximum(schn,np.minimum(.27-da_,dr_));schn=np.maximum(schn,.30-arml);schn=np.maximum(schn,abs(w)-.75);kue=np.maximum(gb-.115-grat,schn);f.netz(np.maximum(kue,-(gb-.02)),stahl_);f.netz(np.maximum(np.maximum(gb-.135-grat,np.abs(schn+.02)-.022),-(gb-.05)),gold_)
     lin_=lambda P,l,w_,m:rohr([tuple(p) for p in f.auf([O+ax*a+seit*b+vorn*.5 for a,b in P],l,gb)],w_,m,7,r,None,4,.6)
     for s_ in(-1,1):lin_([(-.44,s_*.05),(-.18,s_*.13),(.05,s_*.36),(.18,s_*.5)],.125,.011,gold_);lin_([(-.44,s_*.16),(-.26,s_*.24),(-.1,s_*.42)],.122,.008,gold_)
     # Bauchreifen und Gürtel
@@ -91,9 +172,10 @@ def figur_a(h=.022):
     bz_=k['spine05'][2]+.05;gu=np.maximum(np.abs(Z-bz_-.05*np.sin(X[...,0]*1.2))-.07,abs(X[...,0]-k['spine05'][0])-.7);f.platte(gu,.13,led,gold_,.008,gs,.05,.008);gu2=np.maximum(np.abs(Z-bz_+.13+.32*(X[...,0]-k['spine05'][0]))-.045,abs(X[...,0]-k['spine05'][0])-.7);f.platte(gu2,.15,ledd,None,.008,gs,.05)
     P=f.auf([(k['spine05'][0],-1.2,bz_)],.16,gs)[0];e=leer(T(*P),r);torus(.085,.02,gold_,e,T(0,0,0,pi/2,0,0,(1,.8,1)),26,8);rohr([(-.0,-.01,0),(.1,-.02,0)],.012,gold_,6,e,None,1)
     # Schoßplatten und Stoffbahn
-    for j,(wi,b,l) in enumerate(((-.75,.2,.62),(.75,.2,.62),(1.65,.2,.58),(-1.65,.2,.58))):
+    t1_,t2_=[buckel(mat(*c_,.6,.58,.5,9,.32,*k_,.12),13,.14) for c_,k_ in {'a':((('#4c5058',),('#c8ccd4',.6,'#0a0a0e')),(('#2c2e35',),('#a8b0c4',.6,'#050508'))),'koenig':((('#454a56',),('#c8d0e0',.6,'#0a0a0e')),(('#1c3a7a',),('#8aa8f0',.6,'#050510'))),'lava':((('#1c1716',),('#8a5a44',.7,'#040202')),(('#2c1a14',),('#c0683a',.7,'#060202'))),'drache':((('#3a1216',),('#c07a50',.7,'#080203')),(('#24202a',),('#9a90a8',.6,'#050306')))}[art]]
+    for j,(wi,b,l) in enumerate((((-.75,.2,.62),(.75,.2,.62),(1.65,.2,.58),(-1.65,.2,.58)) if not CC else ((-.62,.135,.50),(.62,.135,.50),(-1.12,.135,.56),(1.12,.135,.56),(1.65,.14,.54),(-1.65,.14,.54)))):
         for i in range(4):
-            c=np.array((k['spine05'][0]+.5*sin(wi),k['spine05'][1]-.02-.44*cos(wi),bz_-.05));s_='L' if wi>0 else 'R';kn=np.array(k['lowerleg01.'+s_]);hu=np.array(k['upperleg01.'+s_]);dr=nm(kn-hu);nn=np.array((sin(wi),-cos(wi),.12));nn=nm(nn-dr*(nn@dr));p=c+dr*(.02+l*.24*i)+nn*(.05+.018*(4-i)+.03*i);M=Matrix(np.vstack([np.stack([np.cross(-dr,nn)*-1,-nn,-dr,p],1),[0,0,0,1]]).tolist());q=b*(1+.05*i);platte2d([(-q,.05),(-q*1.02,-l*.22),(-q*.5,-l*.3),(0,-l*.33),(q*.5,-l*.3),(q*1.02,-l*.22),(q,.05)],.028,stahl_ if i%2==0 else dunkel,.01,r,M);[kugel(tuple(p+np.cross(-dr,nn)*x*q*.8+nn*.02+dr*.0),.014,gold_,r,n=8) for x in(-1,1)]
+            c=np.array((k['spine05'][0]+.5*sin(wi),k['spine05'][1]-.02-.44*cos(wi),bz_-.05));s_='L' if wi>0 else 'R';kn=np.array(k['lowerleg01.'+s_]);hu=np.array(k['upperleg01.'+s_]);dr=nm(kn-hu);nn=np.array((sin(wi),-cos(wi),.12));nn=nm(nn-dr*(nn@dr));p=c+dr*(.02+l*.24*i)+nn*(.05+.018*(4-i)+.03*i);M=Matrix(np.vstack([np.stack([np.cross(-dr,nn)*-1,-nn,-dr,p],1),[0,0,0,1]]).tolist());q=b*(1+.05*i);platte2d([(-q,.05),(-q*1.02,-l*.22),(-q*.5,-l*.3),(0,-l*.33),(q*.5,-l*.3),(q*1.02,-l*.22),(q,.05)],.028,t1_ if i%2==0 else t2_,.01,r,M);[kugel(tuple(p+np.cross(-dr,nn)*x*q*.8+nn*.02+dr*.0),.014,gold_,r,n=8) for x in(-1,1)]
     # Beine: Oberschenkelplatte, Kniekachel, Beinschiene, Stiefel
     for s in'LR':
         hu,kn,an=k['upperleg01.'+s],k['lowerleg01.'+s],k['foot.'+s];vr=nm(f.m.R['lowerleg01.'+s]@np.array((0,-1,0)));vo=nm(f.m.R['upperleg01.'+s]@np.array((0,-1,0)))
@@ -103,10 +185,10 @@ def figur_a(h=.022):
         MK=Matrix(np.vstack([np.stack([li,-vr,nm(-(np.array(an)-np.array(kn))),np.array(kn)+vr*.17],1),[0,0,0,1]]).tolist());e=leer(MK,r);kugel((0,.03,0),.17,stahl_,e,(.95,.62,1.05),30);torus(.15,.013,gold_,e,T(0,.02,0,pi/2,0,0,(1,1.1,1)),32,7);platte2d([(-.03,-.16),(-.045,0),(0,.17),(.045,0),(.03,-.16)],.05,gold_,.012,e,T(0,-.07,0));[platte2d([(0,-.11),(o*.13,-.15),(o*.21,0),(o*.13,.15),(0,.11)],.03,dunkel,.012,e,T(o*.1,.1,0,0,0,-o*.9)) for o in(-1,1)]
         schuh(f,s,ledd,mat('#120d0b',0,.8,.2),gold_,schaft=.42);
         zz=np.array(f.m.ende['toe2-3.'+s]);a_=np.array(an);d_=nm((zz-a_)*np.array((1,1,0)));F=np.linalg.norm(X-(a_+d_*.42+np.array((0,0,-a_[2]+.02)))-0,axis=-1)
-        for i in range(4):c=a_+d_*(.12+.13*i);c[2]=.13;F=Feld();fe=a_-d_*.12;zt=np.array(k['toe2-1.'+s]);F.k((fe[0],fe[1],.16),(zt[0],zt[1],.13),.155,.165,.1,0,0);F.k((zt[0],zt[1],.13),tuple(zz+d_*.02+np.array((0,0,.12-zz[2]))),.165,.115,.1,0,0);gF=f.feld(F) if i==0 else gF;f.netz(np.maximum.reduce([gF-.045+.007*i,np.abs((X-c)@d_)-.085,-(gF+.015),.075-Z,Z-.36]),stahl_ if i%2==0 else dunkel)
+        for i in range(5):c=a_+d_*(.12+.13*i);c[2]=.13;F=Feld();fe=a_-d_*.12;zt=np.array(k['toe2-1.'+s]);F.k((fe[0],fe[1],.16),(zt[0],zt[1],.13),.155,.165,.1,0,0);F.k((zt[0],zt[1],.13),tuple(zz+d_*.02+np.array((0,0,.12-zz[2]))),.165,.115,.1,0,0);gF=f.feld(F) if i==0 else gF;f.netz(np.maximum.reduce([gF-.045+.007*i,(np.abs((X-c)@d_)-.085 if i<4 else -((X-c)@d_)-.085),-(gF+.015),.075-Z,Z-.36]),stahl_ if i%2==0 else dunkel)
     # Arme: Unterarmröhre, Ellbogen, Handschuhe
     for s in'LR':
-        sh,el,wr=k['upperarm01.'+s],k['lowerarm01.'+s],k['wrist.'+s];f.platte(f.glied(el,wr,.16,.94,.7),.05,stahl_,gold_,.01,gs);f.platte(f.glied(el,wr,.22,.5,.7),.068,dunkel,None,.01,gs);[f.platte(f.glied(el,wr,t0,t0+.06,.7),.082,led,None,.01,gs,.05) for t0 in(.3,.72)]
+        sh,el,wr=k['upperarm01.'+s],k['lowerarm01.'+s],k['wrist.'+s];f.platte(f.glied(el,wr,.16,.94,.46),.05,stahl_,gold_,.01,gs);f.platte(f.glied(el,wr,.22,.5,.46),.068,dunkel,None,.01,gs);[f.platte(f.glied(el,wr,t0,t0+.06,.46),.082,led,None,.01,gs,.05) for t0 in(.3,.72)]
         b=nm(nm(np.array(el)-np.array(sh))-nm(np.array(wr)-np.array(el)));kugel(tuple(np.array(el)+b*.05),.155,stahl_,r,n=28);p=np.array(el)+b*.15;kristall(tuple(p),.0001,.0001,gl,r);torus(.12,.012,gold_,r,Matrix.Translation(V(np.array(el)+b*.1))@V(b).to_track_quat('Z','X').to_matrix().to_4x4(),26,7);handschuh(f,s,ledd,stahl_,gold_)
     # Schultern: große Lamellen
     for s,o in(('L',1),('R',-1)):
@@ -117,6 +199,8 @@ def figur_a(h=.022):
     kr=np.maximum(np.abs(Z-hals+.09+.62*np.clip(-(X[...,1]-k['neck01'][1]),-.12,.3))-.06,np.linalg.norm(X[...,:2]-k['neck01'][:2],axis=-1)-.42);f.platte(kr,.05,dunkel,gold_,.01,gs,.03)
     f.mantel=mantel_a(f,man);
     # Fellkragen über den Schultern
+    if CC:zusatz_a(f,art,O,ax,vorn,seit,gb,gs,g)
+    if art in('lava','drache'):return f
     fm=haarmat('#4a3a2e',.4,.5);fh=haarmat('#8a7460',.4,.5);rg=np.random.default_rng(4);a_,b_,n0=np.array(k['upperarm01.R']),np.array(k['upperarm01.L']),np.array(k['neck01']);w_=np.linspace(-1.95,1.95,60);bog=np.stack([n0+np.array((.62*sin(x)*1.0,.02+.40*cos(x)*1.0,-.02-.16*abs(sin(x))**2-.30*max(0,-cos(x)))) for x in w_]);kf=Feld();[kf.k(tuple(p),tuple(q),.12,.12,.05,0,0) for p,q in zip(bog,bog[1:])];kf.netz(tuple(bog.min(0)-.2),tuple(bog.max(0)+.2),.03,mat('#2a2018',0,.9),par=r)
     n=15000;j=rg.integers(0,59,n);u=rg.random((n,1));c=bog[j]*(1-u)+bog[j+1]*u;ta=nm(bog[j+1]-bog[j]);q=nm(np.cross(ta,rg.normal(size=(n,3))));q[:,2]=np.abs(q[:,2])*.6+q[:,2]*.4;q=nm(q);p0=c+q*.11;aw=nm((c-n0)*np.array((1,1,.0)));d0=nm(q*.6+aw*.55+np.array((0,0,-.35))+rg.normal(0,.16,(n,3)));l=rg.uniform(.13,.27,(n,1));t=np.linspace(0,1,7)[None,:,None];H=p0[:,None]+d0[:,None]*l[:,None]*t+np.array((0,0,-.13))*(t**2)*l[:,None]*2.2;gi=cKDTree(p0[:700]).query(p0)[1];H+=(H[gi]-H)*(.55*t);straehnen(H[::2],.0042,fm,.2);straehnen(H[1::2],.0042,fh,.2)
     # Schwert
@@ -129,6 +213,7 @@ def handschuh(f,s,le,st_,go):# Lederhandschuh aus dem Körpernetz, Platten auf H
     if st_ is None:return
     W_=np.array(k['wrist.'+s]);K=[np.array(k[f'finger{i}-1.{s}']) for i in range(2,6)];mi=np.mean(K,0);d=nm(mi-W_);q=nm(K[0]-K[3]);l=np.linalg.norm(mi-W_)
     M=lambda p,z,y:Matrix(np.vstack([np.stack([np.cross(-y,z)*-1 if 0 else np.cross(-y,z),-y,z,p],1),[0,0,0,1]]).tolist())
+    if s=='R' and globals().get('OHNE_HP'):return
     platte2d([(-.13,.02),(-.15,l*.55),(-.14,l*.98),(.14,l*.98),(.15,l*.55),(.13,.02)],.03,st_,.012,f.r,M(W_+rk*.075,d,rk));platte2d([(-.14,-.08),(-.15,.03),(.15,.03),(.14,-.08)],.035,go,.01,f.r,M(W_+rk*.085,d,rk))
     for i in range(2,6):
         for j in(1,2,3):
@@ -160,16 +245,17 @@ def stoppeln(f,m,mz,n=9000):# Dreitagebart
 def dolch(M,L,st_,go,le,gl,par=None):
     e=leer(M,par);P=[(-.05,.1),(-.075,L*.35),(-.06,L*.7),(.055,L),(.07,L*.62),(.055,L*.3),(.05,.1)];platte2d(P,.035,st_,.014,e);platte2d([(.03,.14),(.048,L*.3),(.058,L*.6),(.05,L*.94),(.078,L*.6),(.066,L*.3),(.058,.14)],.012,gl,.002,e);platte2d([(-.15,.13),(-.1,.06),(0,.03),(.1,.06),(.15,.13),(.06,.10),(-.06,.10)],.06,go,.012,e);rohr([(0,0,.06),(0,0,-.2)],lambda t:.03+.006*sin(t*pi),le,12,e,None,1);kugel((0,0,-.22),.042,go,e,n=14);return e
 def figur_b(h=.022,art='b',ritt=None):
-    c_=art=='c';B_REG=globals()['C_REG' if c_ else 'B_REG'];S(4);HA={'spine05':(2,2,14),'spine04':(5,0,6),'spine03':(6,-2,6),'spine02':(6,-3,6),'neck01':(-6,3,-12),'head':(-7,4,-16),'upperleg01.L':(-16,-14,20),'lowerleg01.L':(18,0,0),'upperleg01.R':(12,12,-14),'lowerleg01.R':(10,0,0),'foot.L':('welt',(0,0,28)),'foot.R':('welt',(0,0,-34)),'upperarm01.L':(18,30,8),'lowerarm01.L':(-28,10,0),'upperarm01.R':(-26,-22,-10),'lowerarm01.R':(-34,14,20),**faust('R',(66,92,62)),**faust('L',(66,92,62))}
+    PI=art=='pirat';c_=art in('c','pirat');B_REG=globals()['C_REG' if c_ else 'B_REG'];S(4);HA={'spine05':(2,2,14),'spine04':(5,0,6),'spine03':(6,-2,6),'spine02':(6,-3,6),'neck01':(-6,3,-12),'head':(-7,4,-16),'upperleg01.L':(-16,-14,20),'lowerleg01.L':(18,0,0),'upperleg01.R':(12,12,-14),'lowerleg01.R':(10,0,0),'foot.L':('welt',(0,0,28)),'foot.R':('welt',(0,0,-34)),'upperarm01.L':(18,30,8),'lowerarm01.L':(-28,10,0),'upperarm01.R':(-26,-22,-10),'lowerarm01.R':(-34,14,20),**faust('R',(66,92,62)),**faust('L',(66,92,62))}
     if ritt:
         w_=ritt.get('breit',44);HA={'spine05':(6,0,4),'spine04':(4,0,3),'spine03':(2,0,3),'spine02':(0,0,3),'neck01':(-4,0,8),'head':(-6,0,16),'upperleg01.L':(-62,0,w_),'lowerleg01.L':(78,0,0),'upperleg01.R':(-62,0,-w_),'lowerleg01.R':(78,0,0),'foot.L':('welt',(0,0,w_*.55)),'foot.R':('welt',(0,0,-w_*.55)),'upperarm01.L':(-22,24,-8),'lowerarm01.L':(-48,0,-34),'upperarm01.R':(-40,-8,-24),'lowerarm01.R':(-34,14,20),**faust('R',(66,92,62)),**faust('L',(66,92,62))}
         if ritt.get('lenker'):# Hände an einem Lenker, Beine nach vorn
             HA.update({'spine05':(10,0,0),'spine04':(6,0,0),'spine03':(4,0,0),'spine02':(2,0,0),'neck01':(-8,0,12),'head':(-10,0,22),'upperarm01.L':(-52,22,0),'lowerarm01.L':(-26,0,-6),'upperarm01.R':(-52,-22,0),'lowerarm01.R':(-26,0,6),'upperleg01.L':(-78,0,w_),'lowerleg01.L':(58,0,0),'upperleg01.R':(-78,0,-w_),'lowerleg01.R':(58,0,0)});HA=MH.griff_richten(B_REG,HA,'R',(1,.15,.1));HA=MH.griff_richten(B_REG,HA,'L',(-1,.15,.1))
         else:HA=MH.griff_richten(B_REG,HA,'R',(-.45,-.55,.75));HA=MH.griff_richten(B_REG,HA,'L',(-.8,-.1,.35))
     else:HA=MH.fuss_boden(B_REG,HA,'L');HA=MH.griff_richten(B_REG,HA,'R',(.35,-.75,.45));HA=MH.griff_richten(B_REG,HA,'L',(.75,.35,-.35))
-    f=koerper(B_REG,HA,'#e2b493' if not c_ else '#bf8f74','#b87462' if not c_ else '#955248',h);kopf_b_haar(f,art);k,X,r=f.m.kopf,f.X,f.r;Z=X[...,2];g,gs,gg=f.g,f.gs,f.gg
+    f=koerper(B_REG,HA,'#e2b493' if not c_ else '#bf8f74','#b87462' if not c_ else '#955248',h);kopf_b_haar(f,'c' if c_ else art);k,X,r=f.m.kopf,f.X,f.r;Z=X[...,2];g,gs,gg=f.g,f.gs,f.gg
     stahl_=buckel(mat('#8a90a0',.95,.25,.1,8,.8,'#ffffff',.6,'#0a0a10',.08),15,.06);dunkel=mat('#17151f',.7,.3,.15,8,.85,'#7a78a0',.6,'#030206',.12,coat=.3);led=mat('#15131a',0,.42,.25,16,.5,'#6a6680',.6,'#020203',.1,coat=.15);anzug=mat('#1c1b24',0,.6,.12,20,.3,'#5a5870',.5,'#030306',.08);mant=gewebe(mat('#1b1a26',0,.62,.12,6,.5,'#5c5880',.55,'#010103',.1,sheen=.2),150,.18);futter=mat('#4a1c8a',0,.55,.12,6,.3,'#a070ff',.5,'#10042a',.1,sheen=.3);gl=leucht('#8a2cff',3.0,'#e8ccff');f.gl=gl;import tiere3;schat=tiere3.riss('#120c1e',2.6,.028,3.2,'#8a30ff',ro=.3,bump=.3,bs=8,kante=.8,kc='#7a6ab0',dreck=.6,dc='#020106',var=.1,coat=.4)
     if c_:stahl_=buckel(mat('#6c707c',.95,.3,.14,9,.95,'#f4f6ff',.65,'#08080c',.12),15,.08);dunkel=buckel(mat('#2a2933',.9,.34,.18,9,1.0,'#b8b8d4',.6,'#050508',.14),14,.1);led=buckel(mat('#2c211e',0,.48,.35,12,.7,'#8a6a5a',.7,'#070302',.16,coat=.1),60,.3,d=.007);anzug=gewebe(mat('#2a2a33',0,.85,.2,14,.3,'#6a6878',.5,'#050508',.12),170,.3);mant=buckel(mat('#23222b',0,.46,.3,7,.8,'#8a889c',.6,'#040407',.16,coat=.12),48,.28,d=.008);futter=gewebe(mat('#3c1a66',0,.6,.12,6,.3,'#a070ff',.5,'#0c031e',.14,sheen=.3),150,.2)
+    if PI:mant=buckel(mat('#4a1a16',0,.6,.35,7,.7,'#a86a50',.65,'#0a0302',.2),48,.25,d=.008);futter=gewebe(mat('#8a6a34',0,.75,.3,6,.4,'#e0c080',.5,'#1c1004',.16),140,.25);stahl_=mat('#a07830',.95,.3,.2,10,.75,'#ffe0a0',.75,'#1c0e02',.14);anzug=gewebe(mat('#2c2a30',0,.88,.3,12,.4,'#7a7684',.6,'#060508',.16),150,.3)
     hals=k['neck01'][2];O=np.array(k['spine02']);ax=nm(np.array(k['spine01'])-np.array(k['spine05']));vorn=nm(f.m.R['spine02']@np.array((0,-1,0)));vorn=nm(vorn-ax*(vorn@ax));seit=np.cross(ax,vorn);u=(X-O)@ax;w=(X-O)@seit;t=(X-O)@vorn;kopfab=(X-np.array(k['neck01']))@ax-.02+.5*np.clip((X-np.array(k['neck01']))@vorn,0,.3)
     hand=lambda s,b,v_=.05:(lambda wr,el:np.where(np.linalg.norm(X-(wr+nm(wr-el)*.35),axis=-1)<.55,(X-(wr-nm(wr-el)*b))@nm(wr-el),-1))(np.array(k['wrist.'+s]),np.array(k['lowerarm01.'+s]))
     fa=falten(X,[((.35,.1,1),.23,.3,0),((-.4,.25,1),.33,.35,.4),((1,.3,.35),.46,.3,.2)],.016)
@@ -183,8 +269,8 @@ def figur_b(h=.022,art='b',ritt=None):
     for i,(dz,ks,b) in enumerate(((0,.0,.05),(-.15,.35,.035),(-.13,-.3,.035))):f.platte(np.maximum(np.abs(Z-bz-dz-ks*(X[...,0]-k['spine05'][0]))-b,np.abs(X[...,0]-k['spine05'][0])-.62),.075+.012*i,led,stahl_ if i==0 else None,.006,gs,.03)
     P=f.auf([np.array((k['spine05'][0],k['spine05'][1]-1,bz))],.1,gs)[0];e=leer(T(*P),r);platte2d([(-.08,-.06),(-.1,0),(-.08,.06),(.08,.06),(.1,0),(.08,-.06)],.03,stahl_,.01,e)
     # Mantel oben: Rumpf und Ärmel, vorn offen
-    offen=.16+.18*np.clip(u+.1,0,1)+.05*np.clip(-u-.2,0,1);man=np.maximum.reduce([gf(gg,1.2)-.075-fa*1.25,kopfab+.05,np.where(t>.0,offen-np.abs(w),-1),-(u+.60),hand('L',.14),np.where(np.linalg.norm(X-np.array(k['lowerarm01.R']),axis=-1)<9,-1,-1)])
-    rarm=f.feld(f.glied(k['lowerarm01.R'],k['wrist.R'],-.1,1.6,1.0));man=np.maximum(man,-rarm);f.netz(np.maximum(man,-(gf(gg,1.2)-.045-fa*1.25)),mant)
+    offen=.16+.18*np.clip(u+.1,0,1)+.05*np.clip(-u-.2,0,1);man=np.maximum.reduce([gf(gg,2.4)-.068-fa*1.1,kopfab+.05,np.where(t>.0,offen-np.abs(w),-1),-(u+.60),hand('L',.14),np.where(np.linalg.norm(X-np.array(k['lowerarm01.R']),axis=-1)<9,-1,-1)])
+    rarm=f.feld(f.glied(k['lowerarm01.R'],k['wrist.R'],-.1,1.6,1.0));man=np.maximum(man,-rarm) if not PI else man;f.netz(np.maximum(man,-(gf(gg,2.4)-(.008 if PI else .038)-fa*1.1)),mant)
     # Mantelsaum vorn
     for s_ in(-1,1):
         L_=[]
@@ -200,11 +286,13 @@ def figur_b(h=.022,art='b',ritt=None):
     for L_ in(v[:,0],v[:,-1],v[-1]):rohr([tuple(p) for p in L_[::2]]+[tuple(L_[-1])],.012,stahl_,6,r,None,2)
     # Kragen
     n=34;ph=np.linspace(-2.45,2.45,n);kn=np.array(k['neck01'])-ax*.06;K_=np.zeros((7,n,3))
-    for i in range(7):q=i/6;K_[i]=np.array([kn+(-vorn*cos(p)*(.27+.10*q)+seit*sin(p)*(.29+.13*q))+ax*(q*(.40-.10*abs(p)/2.45)+.02) for p in ph])
+    for i in range(7):q=i/6;K_[i]=np.array([kn+(-vorn*cos(p)*(.27+.10*q)+seit*sin(p)*(.29+.13*q))+ax*(q*(.40-.10*abs(p)/2.45)+.02) for p in ph]) if not PI else np.array([kn+(-vorn*cos(p)*(.27+.20*q)+seit*sin(p)*(.29+.26*q))+ax*(.16*sin(q*pi*.75)+.02) for p in ph])
     o=bahn(K_,mant);verdicken(o,.03,1,futter);rohr([tuple(p) for p in K_[-1]],.013,stahl_,6,r,None,2);[rohr([tuple(p) for p in K_[:,j]],.013,stahl_,6,r,None,2) for j in(0,-1)]
+    f.basis=(O,ax,vorn,seit,gs,gg,g);f.stoffe=dict(stahl=stahl_,dunkel=dunkel,led=led,mant=mant,futter=futter,gl=gl)
     # rechter Arm: Schattenpanzer
-    sh,el,wr=[np.array(k[b+'.R']) for b in('upperarm01','lowerarm01','wrist')];f.platte(f.glied(el,wr,.05,.97,.7),.06,schat,stahl_,.008,gs)
-    for i in range(4):q=el+(wr-el)*(.18+.2*i);au=nm(np.array((-1,.25,.35)));p=f.auf([q+au*.4],.06,gs)[0];horn_(tuple(p),tuple(p+au*.12+nm(el-wr)*.06),tuple(p+au*.2+nm(el-wr)*.24),.05,r,dunkel)
+    if PI:import sets3;sets3.pirat_extra(f);return f
+    sh,el,wr=[np.array(k[b+'.R']) for b in('upperarm01','lowerarm01','wrist')];f.platte(f.glied(el,wr,.05,.97,.42),.06,schat,None,.008,gs);[f.platte(f.glied(el,wr,.08+.22*i,.32+.22*i,.44),.082-.006*i,dunkel,stahl_,.007,gs,.05) for i in range(3)]
+    for i in range(4):q=el+(wr-el)*(.18+.2*i);au=nm(np.array((-1,.25,.35)));p=f.auf([q+au*.4],.06,gs)[0];hornr([tuple(p-au*.03),tuple(p+au*.10+nm(el-wr)*.06),tuple(p+au*.17+nm(el-wr)*.30)],.042,stahl_,r,3,.02,9,.004)
     d=nm(el-sh)
     for i in range(3):
         R0=.27-.018*i;z_=nm(np.array((-.75+.2*i,0,.65-.25*i)));e_=leer(Matrix.Translation(V(sh+d*(.12*i)+np.array((-.03,0,.03))))@V(tuple(z_)).to_track_quat('Z','X').to_matrix().to_4x4(),r);prof=[(max(1e-5,R0*sin(a)),R0*.9*cos(a)) for a in np.linspace(1.35,0 if i==0 else .75,9)];drehk(prof,schat if i%2==0 else dunkel,40,0,e_,T(s=(1,1.12,1)),deckel=False);torus(prof[0][0],.011,stahl_,e_,T(0,0,prof[0][1],s=(1,1.12,1)),40,7)
@@ -213,7 +301,7 @@ def figur_b(h=.022,art='b',ritt=None):
         hu,kn_,an=k['upperleg01.'+s],k['lowerleg01.'+s],k['foot.'+s];vr=nm(f.m.R['lowerleg01.'+s]@np.array((0,-1,0)));schuh(f,s,led,mat('#0a090c',0,.8,.2),stahl_,.0,.80);[f.platte(f.feld(f.glied(kn_,an,t0,t0+.05,.7)),.075,dunkel,None,.01,gs,.04) for t0 in(.32,.52,.72)];[kugel(tuple(f.auf([np.array(kn_)*(1-t0-.025)+np.array(an)*(t0+.025)+vr*.5],.08,gs)[0]),.03,stahl_,r,n=12) for t0 in(.32,.52,.72)]
         MK=Matrix(np.vstack([np.stack([np.cross(nm(np.array(an)-np.array(kn_)),vr),-vr,nm(-(np.array(an)-np.array(kn_))),np.array(kn_)+vr*.13],1),[0,0,0,1]]).tolist());e=leer(MK,r);platte2d([(-.1,-.16),(-.13,.02),(-.07,.16),(0,.22),(.07,.16),(.13,.02),(.1,-.16),(0,-.24)],.05,dunkel,.02,e);platte2d([(-.05,-.1),(-.06,.02),(0,.13),(.06,.02),(.05,-.1),(0,-.15)],.06,stahl_,.012,e,T(0,-.01,0))
     f.platte(f.glied(k['upperleg01.R'],k['lowerleg01.R'],.42,.5,.7),.05,led,None,.01,gs,.03)
-    handschuh(f,'L',led,None,stahl_);handschuh(f,'R',schat,dunkel,stahl_)
+    handschuh(f,'L',led,None,stahl_);handschuh(f,'R',schat,dunkel if not c_ else None,stahl_)
     # Dolche
     f.flamme=[]
     kl_=mat('#1a1430',.8,.18,.08,8,.8,'#c8a8ff',.6,'#040208',.06)
@@ -226,3 +314,7 @@ def reiter_auf(sitz,skal=.74,h=.026,breit=44,dreh=0,art='c',**kw):# Schattenjäg
     vor=set(bpy.data.objects);f=figur_b(h,art,dict(breit=breit,**kw));p=np.array(f.m.kopf['spine05'])+np.array((0,.02,-.36));M=Matrix.Translation(V(sitz))@Matrix.Rotation(dreh,4,'Z')@Matrix.Scale(skal,4)@Matrix.Translation(V(-p))
     for o in [o for o in bpy.data.objects if o not in vor and o.parent is None]:o.matrix_world=M@o.matrix_world
     f.sitzM=M;f.flamme=[(np.array(M@V(a)),np.array(M@V(b))) for a,b in f.flamme];return f
+
+koenig=lambda h=.022:figur_a(h,'koenig')
+lava=lambda h=.022:figur_a(h,'lava')
+drachenritter=lambda h=.022:figur_a(h,'drache')
