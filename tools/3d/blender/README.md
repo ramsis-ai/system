@@ -97,3 +97,8 @@ Neuer Stil: echter Körperbau, Fell und Haare als Strähnen, Federn, Schuppen, S
 - **Feuer:** `feuer.c` (eigene Strömungsrechnung mit Rauch), `feuer.py`. Übersetzen: `gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC feuer.c -o libfeuer.so -lm`. Das Drachenfeuer ist auf 2027 verschoben (Strahl saß neben dem Maul), Nebel und Funken nutzen die Rechnung schon.
 - Dauer auf 2 Kernen: Figur rund 3 Min, Begleiter 2 bis 4 Min, Reittier 5 bis 12 Min je Bild in Endqualität.
 - **Bewegung:** `regung3.py fuchs|eule|geist|wolf|knochen|eisdrache <Bilder> <Proben> <Breite>` bewegt alle Punkte samt Haaren mit einem einfachen Skelett (rund 25 s je Bild), danach `regfilm.py <tier>` für die endlose Schleife als WebP (Fuchs: 480 px, 3 s, rund 850 KB). **Auflösung:** 480 bis 600 px wirkten verpixelt, deshalb ab jetzt rund 1000 px und mehr Proben (`schleifen.sh`). Neue Sitzung: `sh einrichten.sh <Arbeitsordner>`, die Bilderseite liegt dann unter `seite/`. `kachel.py aus.png 110` zeigt alle Proben klein wie im Inventar.
+
+## Tiere je Zeitalter, Entwürfe 25.12.2026 (nichts davon in der App)
+- `entwurf5.py <schneeeule|rabe|blutross|flug|drohne|uhrwerk|fledermaus> <Proben> <Breite>` -> `e_<name>.png`, je rund 15 bis 25 s bei 420 px. Bilder in `entwuerfe/proben/e_*.jpg`, Zuordnung in `entwuerfe/Tiere-je-Zeitalter.jpg`.
+- Icons ohne Reiter: `ohne` als letztes Wort bei wolf3, katze3, pferd3, vogel3, knochen3, gefaehrt3, echse3, drache3. Anderer Ausschnitt über die Umgebungsvariable `ICON=x,y,z,breite` (in `foto`, tierkit.py).
+- `gegner3.py` (Oger) braucht die Dateien in `mh/targets`, die im Repo fehlen.

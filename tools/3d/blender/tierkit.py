@@ -48,7 +48,9 @@ def buehne(akz='#5a90ff',warm='#ffe2c0',z=(0,0,1.8),k=1.0,kalt='#7aa0ff',gross=1
     g=gross;flaeche((6.5*g,-7*g,7.5*g),z,4*g,5*g,1500*k*g*g,warm);flaeche((-4*g,-7.5*g,3*g),z,2*g,5*g,420*k*g*g,kalt);flaeche((-6*g,3.5*g,5*g),z,1.4*g,6*g,1100*k*g*g,akz);flaeche((4*g,6.5*g,5.5*g),z,1.4*g,6*g,1100*k*g*g,akz);flaeche((3*g,-8*g,-.2),z,6*g,1.2*g,150*k*g*g,'#8090b0')
     Netz().add([(-60,-60,0),(60,-60,0),(60,60,0),(-60,60,0)],[(0,1,2,3)]).ob(mat('#17171d',0,.92,.6,2.2,.3,'#5a6488',.3),0)
 def foto(aus,ziel,br,PR=16,W=900,H=None,richt=(9,-10,2.6),linse=70,grund=(.36,.24,.12),bel=0,schein=.45):# Bild mit Studiohintergrund
-    import cv2
+    import cv2,os
+    _i=os.environ.get('ICON')
+    if _i:_v=[float(x) for x in _i.split(',')];ziel,br=tuple(_v[:3]),_v[3]
     H=H or W;ab=br*linse/36;szene(ziel,br,W,H,PR,aus=aus,richt=richt,persp=(linse,ab),himmel=.12,sonne=.12,sr=(.3,-1,1.0),hc=('#2a3458','#5a5a70'),rand=.15,schein=schein,tiefe=aus+'.npy',bel=bel)
     g=cv2.imread(aus);T=np.load(aus+'.npy');yy,xx=np.mgrid[0:H,0:W];x=g.astype(np.float32)/255;r=np.hypot((xx-W*.5)/(W*.62),(yy-H*.42)/(H*.55));gr=np.clip(1-r,0,1)[...,None]**1.4*np.array(grund,np.float32);A=np.where(T>900,1,np.clip((T-(ab+br*.55))/(br*1.6),0,1)).astype(np.float32);A=cv2.GaussianBlur(A,(0,0),.8)[...,None];cv2.imwrite(aus,np.clip((1-(1-x)*(1-gr*A))*255,0,255).astype(np.uint8))
 def schuppenhaut(c,rand,gross=9,ro=.42,tief=.035,glanz=.15,metall=0,var=.35,glut=None):# Reptilienhaut: Zellen mit gewölbten Schuppen, dunklen Fugen und Farbe je Schuppe; Grundfarbe aus 'col'
