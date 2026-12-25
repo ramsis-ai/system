@@ -13,5 +13,5 @@ Z=int(sys.argv[1]);src=open('/home/claude/t/zeitalter.py').read();i=src.index(' 
     m=seite("2026-12-23T12:00:00",**HAND);m.evaluate("document.querySelector('#base').scrollIntoView()");m.wait_for_timeout(700);m.screenshot(path=O+"h_handy.png")
     print("errs",errs);assert not errs;b.close();print("HOCH OK")
 '''.replace("Z_",str(Z))+"''')\n"
-src=src.replace('"n":1,"note":"n%d"%i} for i in range(180)]','"n":%d,"note":"n%%d"%%i} for i in range(180)]'%{3:3,4:4,7:18}.get(Z,2*Z-4))
+src=src.replace('"n":1,"note":"n%d"%i} for i in range(180)]','"n":%d,"note":"n%%d"%%i} for i in range(180)]'%{3:3,4:4,7:18,8:20}.get(Z,2*Z-4))
 exec(src)
