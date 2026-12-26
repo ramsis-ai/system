@@ -1,7 +1,7 @@
 # Gegenstände fürs Inventar und die Deko im Dorf, freigestellt. FREI=1 python dinge.py <name,name|alle> <Proben> <Breite> [dorf]   -> dinge/<name>.png, dinge/<name>_m.png (Maske zum Einfärben), dinge/dk_<name>.png (Blick wie im Dorf)
 import sys,os,time;_a=list(sys.argv)
 from tierkit import *
-G={};DEKO=('laterne','beet','banner','kirschbaum','statue','mondlampen','lichterkette','feuerschale','kristalle','rosenbogen','runenstein','schneemann','wegweiser')
+G={};DEKO=('laterne','beet','banner','kirschbaum','statue','mondlampen','lichterkette','feuerschale','kristalle','rosenbogen','runenstein','schneemann','wegweiser','drachenstatue','wasserfall','duftbrunnen','spieltisch')
 def ding(f):G[f.__name__]=f;return f
 U=lambda a,b:rnd.uniform(a,b)
 def stf():# frische Materialien je Gegenstand
@@ -227,6 +227,55 @@ def wegweiser():
     for i,(z,k,w,l) in enumerate(((2.02,1,.14,1.0),(1.62,-1,-.10,.92),(1.22,1,-.16,.86))):
         e=leer(T(0,-.10,z,0,0,w));bm=buckel(mat('#a87848',0,.7,.6,5,.8,'#e0b888',.8,'#301808',.2),18,.35,d=.012);platte2d([(-.22*k,-.13),(l*k*.82,-.13),(l*k,0),(l*k*.82,.13),(-.22*k,.13)],.065,bm,.014,e);platte2d([(-.14*k,-.045),(l*k*.60,-.045),(l*k*.60,.045),(-.14*k,.045)],.02,mat(F[i],0,.6,.2,6,.4,'#ffffff',.4,'#101010',.1),.006,e,T(0,-.040,0));[kugel((x*k,-.045,0),.018,m['stahl'],e,n=8) for x in(-.18,l*.74)]
     rohr([(0,-.04,.95),(.20,-.06,.92),(.24,-.06,.78)],.016,m['dunkel'],7,None,None,4);drehk([(.02,.12),(.10,.10),(.11,-.08),(.02,-.11)],m['dunkel'],8,.006,None,T(.24,-.06,.64),flach=True);nur(kugel((.24,-.06,.64),.062,leucht('#ffb040',4.5,'#fff4cc'),None,(1,1,1.3),12));punktlicht((.24,-.4,.64),8,'#ffb050',.1);gras((0,0,.0),.8,1300,.18)
+
+def zu_stein(vorher,st,M):# alles, was seit „vorher“ gebaut wurde, wird Stein und bekommt einen neuen Platz
+    neu_=[o for o in bpy.data.objects if o not in vorher];e=leer(M)
+    for o in list(neu_):
+        if o.type=='LIGHT' or o.type=='CURVES':bpy.data.objects.remove(o);continue
+        if o.type=='MESH':o.data.materials.clear();o.data.materials.append(st);[setattr(md,'material_offset',0) for md in o.modifiers if md.type=='SOLIDIFY']
+        if not o.parent:o.parent=e
+@ding
+def drachenstatue():# Eisdrache in Stein auf einem Sockel
+    m=stf();S(7);st=buckel(mat('#b4bcc8',0,.7,.5,3,.8,'#f4f8ff',.9,'#4a5260',.18),14,.35,d=.02);[drehk([(1e-4,z),(r,z),(r,z+h*.8),(r*.95,z+h),(1e-4,z+h)],m['stein'],8,.03,None,T(0,0,0,0,0,pi/8),flach=True) for r,h,z in((1.22,.20,0),(1.02,.34,.20),(1.12,.12,.54))];torus(1.03,.022,m['gold'],None,T(0,0,.37),64,6);vor=set(bpy.data.objects)
+    import drache3;drache3.drache3('eis');zu_stein(vor,st,T(.05,.35,.66,0,0,.10,.37));punktlicht((-.9,-1.6,1.4),16,'#8ac0ff',.3)
+    [nur(kristall((cos(w)*1.02,sin(w)*1.02,.60),.05,.20,leucht('#5ad0ff',1.8),None,(0,0,w),6,.4)) for w in np.arange(8)*pi/4];gras((0,0,.0),1.42,1500,.16)
+@ding
+def wasserfall():# Felsen mit Wasserlauf und kleinem Teich
+    m=stf();S(11);fe=buckel(mat('#6e737c',0,.85,.8,3,.9,'#c0c6d0',.85,'#15181e',.26),8,.6,d=.04);wa=mat('#2a9ad8',.0,.05,.5,9,.0,None,0,'#052a48',.10,trans=.25,ior=1.33,coat=1.,emi='#1a80c8',es=.25);sch=mat('#f4fcff',0,.4,.8,18,.0,None,0,var=.05,sub=.2,emi='#bfe8ff',es=.35)
+    B_=[(-.55,.42,.42,.62,.55,.84),(.55,.46,.40,.60,.52,.80),(0,.62,.72,.70,.50,1.44),(-.30,.55,1.32,.48,.44,.52),(.34,.58,1.24,.46,.42,.46),(.02,.66,1.66,.40,.36,.34),(-.88,.10,.22,.42,.40,.44),(.90,.12,.20,.42,.38,.40)]
+    for x,y,z,a,b,c in B_:Netz().box((0,0,0),(a,b,c),T(x,y,z,U(-.10,.10),U(-.10,.10),U(-.4,.4))).ob(fe,.10,4)
+    [Netz().box((0,0,0),(U(.24,.36),U(.20,.30),U(.18,.28)),T(.98*cos(w),-.32+.66*sin(w),.10,U(-.2,.2),U(-.2,.2),w)).ob(fe,.06,3) for w in np.arange(-3.0,.15,.36)]
+    drehk([(1e-4,.10),(.92,.10),(.94,.13),(1e-4,.145)],wa,48,0,None,T(0,-.30,0)@Matrix.Diagonal((1,.68,1,1)));nz,nx=44,12;u=np.linspace(-1,1,nx);P=np.zeros((nz,nx,3))
+    for i in range(nz):
+        t=i/(nz-1);y=.40-.30*t if t<.12 else .364-.10*min(1,(t-.12)*3)-.16*max(0,t-.45);z=1.62-.02*t*8 if t<.12 else 1.60-1.46*((t-.12)/.88)**1.15;P[i]=np.stack([u*(.17+.09*t)+.02*np.sin(t*9),y-.03*np.cos(u*6+t*20)*.5-.02*np.sin(t*40+u*3)*.4,np.full(nx,z)],1)
+    verdicken(bahn(P,wa),.03);[nur(rohr([(x*(1+.45*t_)+.018*sin(t_*11+x*40),.33-.26*t_-.03,1.58-1.42*t_**1.15) for t_ in np.linspace(a_,b_,8)],lambda t:.004+.017*sin(pi*t)**.7,sch,6,None,None,3)) for x,a_,b_ in((-.15,.06,.5),(-.13,.55,.98),(-.07,.2,.9),(.02,.04,.42),(.0,.5,.97),(.08,.15,.7),(.15,.05,.36),(.16,.42,.95),(.11,.76,.99))]
+    for i in range(34):a=U(0,6.28);r_=U(0,.30);kugel((r_*cos(a)*1.15,-.06+r_*sin(a)*.55,.15+U(0,.07)),U(.03,.08),sch,n=10)
+    [nur(torus(r_,.008,sch,None,T(0,-.20,.150)@Matrix.Diagonal((1,.55,1,1)),48,5)) for r_ in(.44,.60,.76)]
+    lb=mat('#3a8a34',0,.6,.3,6,.4,'#a8e080',.4,'#08200a',.14);[(kugel((x,y,.155),r_,lb,None,(1,1,.10),18),0) for x,y,r_ in((-.52,-.52,.12),(-.34,-.64,.09),(.56,-.50,.11))];bl_=mat('#ffb0d0',0,.5,.2,8,.4,'#ffffff',.3,'#a02050',.08,sub=.15);[kugel((-.52+.05*cos(w),-.52+.05*sin(w),.20),.042,bl_,None,(1,.6,1.2),10) for w in np.arange(6)*pi/3]
+    for x,y,z,n_ in((-.55,.18,.86,240),(.58,.22,.80,240),(0,.50,1.84,160)):gras((x,y,z-.05),.24,n_,.20)
+    gras((0,-.1,.0),1.35,2600,.18);punktlicht((0,-1.0,.7),12,'#8adcff',.3)
+@ding
+def duftbrunnen():# Parfum-Flakon als Brunnen
+    m=stf();S(13);[Netz().box((0,0,0),(.36,.26,.30),T(1.02*cos(w),1.02*sin(w),.15,0,0,w+pi/2)).ob(m['stein'],.05,3) for w in np.arange(0,6.2,.349)];drehk([(1e-4,.0),(1.0,.0),(1.0,.10),(1e-4,.10)],m['stein'],40,0);wa=mat('#c890e8',.0,.04,.5,8,0,None,0,'#5a2080',.08,trans=.25,ior=1.33,coat=1.,emi='#a060d8',es=.30);drehk([(1e-4,.20),(.90,.20),(.90,.22),(1e-4,.235)],wa,48,0);torus(1.03,.030,m['gold'],None,T(0,0,.31),64,7)
+    drehk([(.22,.10),(.18,.42),(.42,.56),(.46,.62),(1e-4,.62)],m['gold'],36,.01);gls=mat('#e8c0ff',0,.03,0,5,0,None,0,var=0,trans=.88,ior=1.35);fl=mat('#a848d8',0,.05,0,5,0,None,0,var=0,trans=.45,ior=1.33,coat=1.,emi='#8a30c8',es=.35);Netz().box((0,0,1.08),(.92,.44,.84)).ob(gls,.12,5);Netz().box((0,0,1.00),(.76,.30,.62)).ob(fl,.08,4);drehk([(.12,1.48),(.12,1.60),(.19,1.62),(.19,1.70)],m['gold'],32,.01);kugel((0,0,1.86),.19,m['gold'],None,(1,1,.95),28);torus(.14,.022,m['gold'],None,T(0,0,1.70),36,8);Netz().box((0,-.235,1.04),(.50,.02,.34)).ob(m['gold'],.01,2);Netz().box((0,-.247,1.04),(.42,.02,.26)).ob(mat('#1c1408',0,.4),.006,1);platte2d([(.075*sin(w)*(1 if i%2==0 else .42),.075*cos(w)*(1 if i%2==0 else .42)) for i,w in enumerate(np.arange(10)*pi/5)],.02,m['gold'],.003,None,T(0,-.262,1.04))
+    tr=mat('#e8d0ff',.0,.05,.0,5,0,None,0,var=0,trans=.35,ior=1.33,coat=1.,emi='#d0a0ff',es=.55)
+    for w in np.arange(8)*pi/4+pi/8:rohr([(.17*cos(w),.17*sin(w),1.92),(.38*cos(w),.38*sin(w),2.16),(.62*cos(w),.62*sin(w),1.62),(.72*cos(w),.72*sin(w),.26)],lambda t:.022-.006*t,tr,7,None,None,7);[kugel(((.72+U(-.07,.07))*cos(w+U(-.1,.1)),(.72+U(-.07,.07))*sin(w+U(-.1,.1)),.25+U(0,.08)),U(.018,.034),tr,n=8) for _ in range(5)]
+    F=[mat(c,0,.5,.2,8,.4,'#ffffff',.3,'#500020',.08,sub=.12) for c in('#ff8ab8','#ffffff','#c890ff')];[(kugel((q*cos(a),q*sin(a),.245),.050,F[i%3],None,(1.2,.8,.25),8)) for i,(q,a) in enumerate((U(.3,.85),U(0,6.28)) for _ in range(26))];punktlicht((0,-1.1,1.0),20,'#d08aff',.25);gras((0,0,.0),1.36,1400,.16)
+@ding
+def spieltisch():# runder Tisch mit Brettspiel und zwei Hockern
+    m=stf();S(5);br=m['holz'];kr=lambda x,y,r,z,h,ma:drehk([(1e-4,z),(r,z),(r*1.02,z+h*.5),(r,z+h),(1e-4,z+h)],ma,40,.012,None,T(x,y,0));kr(0,.05,.92,.86,.10,br);torus(.92,.026,m['gold'],None,T(0,.05,.91),64,7);drehk([(.42,0),(.40,.08),(.14,.18),(.11,.60),(.22,.86)],br,28,.01,None,T(0,.05,0));[rohr([(0,.05,.16),(.36*cos(w),.05+.36*sin(w),.10),(.52*cos(w),.05+.52*sin(w),.02)],.055,br,9,None,None,4) for w in np.arange(4)*pi/2+.6]
+    for x,y,c in((-1.10,-.45,'#c84838'),(1.05,-.55,'#3a78c8')):kr(x,y,.27,.46,.07,br);kr(x,y,.25,.53,.08,gewebe(mat(c,0,.85,.3,8,.4,'#ffffff',.3,'#100808',.12,sheen=.3),80,.3));[rohr([(x+.17*cos(w),y+.17*sin(w),.47),(x+.24*cos(w),y+.24*sin(w),.0)],.035,br,8,None,None,1) for w in np.arange(3)*2*pi/3+.4]
+    z0=.96;Netz().box((0,.10,z0+.02),(.98,.86,.04)).ob(mat('#2a5a88',0,.7,.3,6,.3,'#8ac0f0',.3,'#08182a',.1),.01,2);F=[mat(c,0,.6,.3,8,.3,'#ffffff',.3,'#101010',.1) for c in('#4f8a3a','#d8a83a','#8a8a94','#b85a34','#7ab04a')];k=0
+    for q,rr in((0,1),(1,6),(2,12)):
+        for i in range(rr):
+            w=i*2*pi/rr+(pi/6 if q==1 else 0);r_=0 if q==0 else .245*(1 if q==1 else (2 if i%2==0 else 1.732)) if q else 0;w=w if q!=2 else i*pi/6+pi/6
+            if q==2 and abs(r_*cos(w))>.44:continue
+            Netz().prisma(ngon(6,.136,pi/6+pi/6,r_*cos(w),.10+r_*sin(w)*.86),z0+.04,z0+.075,.97).ob(F[k%5],.006,2);k+=1
+    def mp(x,y,c,s,r_=0):platte2d([(-.30,0),(-.10,0),(0,.14),(.10,0),(.30,0),(.20,.30),(.36,.40),(.32,.52),(.13,.52),(.13,.66),(.08,.76),(-.08,.76),(-.13,.66),(-.13,.52),(-.32,.52),(-.36,.40),(-.20,.30)],.18,c,.035,None,T(x,y,z0+.07,0,0,r_,s),3)
+    lk=lambda c:mat(c,0,.4,.1,8,.3,'#ffffff',.3,coat=.3);[mp(x,y,lk(c),.27,r_) for x,y,c,r_ in((-.20,-.02,'#d8202c',.3),(.22,.14,'#1f6fe0',-.2),(.02,.32,'#f0b020',.1),(-.32,.26,'#30a040',.2))];e=leer(T(.62,-.28,z0+.09,.2,.1,.6,.34));Netz().box((0,0,0),(.46,.46,.46)).ob(m['weiss'],.06,4,True,e);[kugel(p,.05,mat('#101018',0,.4),e,(.4 if abs(p[0])>.2 else 1,.4 if abs(p[1])>.2 else 1,.4 if abs(p[2])>.2 else 1),10) for p in((0,-.232,0),(-.12,-.232,.12),(.12,-.232,-.12),(0,0,.232),(-.12,-.12,.232),(.12,.12,.232))]
+    for j in range(6):e=leer(T(-.60+.055*j,-.42+.012*j*j*.3,z0+.02+.004*j,0,0,.5-.20*j));Netz().box((0,.0,0),(.17,.26,.008)).ob(m['weiss'] if j%2 else mat('#8a2030',0,.5,.1,8,.3,'#fff0c0',.3),.004,1,True,e)
+    for x,y in((.66,.36),):drehk([(.07,z0),(.075,z0+.17),(.066,z0+.17),(.06,z0+.02),(1e-4,z0+.02)],mat('#d8d0c0',0,.4,.2,8,.4,'#ffffff',.4,coat=.4),24,.004,None,T(x,y,0));kugel((x,y,z0+.14),.058,mat('#4a2810',0,.2,coat=1.),None,(1,1,.2),16)
+    rohr([(.55,.72,0),(.57,.74,1.2),(.50,.70,1.95),(.18,.50,2.10),(.04,.38,1.96)],lambda t:.045-.012*t,m['dunkel'],10,None,None,7);drehk([(.03,.0),(.22,-.16),(.20,-.17),(.02,-.03)],m['gold'],28,.003,None,T(.02,.36,1.96));nur(kugel((.02,.36,1.83),.075,leucht('#ffc060',4.5,'#fff4d0'),n=16));punktlicht((.02,.20,1.70),34,'#ffc070',.12);gras((0,0,.0),1.35,1500,.15)
 
 if __name__=='__main__':
     os.makedirs('dinge',exist_ok=True);NM=list(G) if _a[1]=='alle' else _a[1].split(',');PR,W=int(_a[2]),int(_a[3])
