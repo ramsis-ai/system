@@ -38,6 +38,7 @@ with sync_playwright() as p:
     def dev(ls=None,**k):
         c=b.new_context(viewport={"width":390,"height":844},locale="de-DE",timezone_id="Europe/Zurich",service_workers="block",**k); c.expose_function("st",st)
         c.route("**/*",lambda r:(r.fulfill(content_type="text/javascript",body=APP if "app.js" in r.request.url else AUTH if "auth" in r.request.url else FS) if "gstatic.com/firebasejs" in r.request.url else r.continue_() if "127.0.0.1" in r.request.url else r.abort()))
+        c.add_init_script("try{localStorage.setItem('sys_abend',new Date().toLocaleDateString('sv-SE'))}catch(e){}")  # Tagesabschluss-Fenster (ab 20 Uhr) gilt als schon gezeigt, sonst hängen die Tests von der Uhrzeit ab
         if ls: c.add_init_script("if(!localStorage.sys_t){localStorage.sys_t=1;localStorage.sys_bak=%s}"%json.dumps(ls))
         g=c.new_page(); g.on("pageerror",lambda e:errs.append(str(e))); g.on("dialog",lambda d:d.accept())
         g.goto("http://127.0.0.1:8123/index.html"); g.wait_for_timeout(1500); return g

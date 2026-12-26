@@ -5,7 +5,7 @@ pre=pre.replace('S={"doc":{"data":json.dumps(mk(False))','D0=mk(True);D0["coc"][
 t='''
     def at(iso):
         for o in b.contexts: o.close()
-        c=b.new_context(viewport={"width":390,"height":844},locale="de-DE",timezone_id="Europe/Zurich");c.expose_function("st",st)
+        c=b.new_context(viewport={"width":390,"height":844},locale="de-DE",timezone_id="Europe/Zurich");c.expose_function("st",st);c.add_init_script("try{localStorage.setItem('sys_abend',new Date().toLocaleDateString('sv-SE'))}catch(e){}")
         c.route("**/*",lambda r:(r.fulfill(content_type="text/javascript",body=APP if "app.js" in r.request.url else AUTH if "auth" in r.request.url else FS) if "gstatic.com/firebasejs" in r.request.url else r.continue_() if "127.0.0.1" in r.request.url else r.abort()))
         g=c.new_page();g.on("pageerror",lambda e:errs.append(str(e)));g.clock.install(time=iso);g.goto("http://127.0.0.1:8123/index.html");g.clock.run_for(3000);g.wait_for_timeout(700);g.clock.run_for(1000);g.wait_for_timeout(300);return g
     def tx(g): return g.locator("#cocBody").text_content()
