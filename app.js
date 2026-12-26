@@ -623,7 +623,7 @@ const QPOOL = {
   ern: ["Ernährungsgewohnheit gehalten", a => a.startsWith("Ernährungsgewohnheit"), "Ernährungsgewohnheit gehalten"],
   abend: ["Abendroutine", a => a.startsWith("Abendroutine"), "Abendroutine (Zähne, Zwischenräume, Gesicht)"],
   pod: ["Einen Podcast hören", a => a.startsWith("Podcast"), "Podcast gehört"],
-  nagel: ["Tag ohne Nägelkauen", a => a.startsWith("Tag ohne Nägelkauen"), "Tag ohne Nägelkauen"],
+  nagel: ["Ein Tagesabschnitt ohne Nägelkauen", a => /^(Tagesabschnitt|Tag) ohne Nägelkauen/.test(a), "Tagesabschnitt ohne Nägelkauen"], // Ramsis 26.12.2026: ein ganzer Tag ist zu hoch angesetzt
   anki: ["Karteikarten / Anki", a => a.startsWith("Probefragen"), "Probefragen / Karteikarten"],
   vort: ["Vortrag laut üben", a => a.startsWith("Vortrag geübt"), "Vortrag geübt + aufgenommen"],
   trep: ["Treppe statt Lift", a => a.startsWith("Treppe"), "Treppe statt Rolltreppe/Lift"],
@@ -2740,7 +2740,7 @@ const AREAS = {
   koerper: ["Körper", "💪", 6, a => /^(Krafttraining|Ausdauertraining|Dehnen|Beckenboden|Ernährungsgewohnheit|Treppe)/.test(a)],
   studium: ["Studium", "📚", 10, a => /^(Lernblock|Probefragen|Schritt Auslandssemester|Neue Strategie)/.test(a)],
   auftritt: ["Auftreten", "🎤", 4, a => /^(Vortrag|Position|Mundart|Energizer)/.test(a)],
-  diszi: ["Disziplin", "🥋", 8, a => /^(Tagesplanung|Tagesabschluss|Pünktlich|Tag ohne Nägelkauen|Kau-Impuls|Scroll-Impuls|Recovery-Quest|Abendroutine|Wochenrückblick)/.test(a)],
+  diszi: ["Disziplin", "🥋", 8, a => /^(Tagesplanung|Tagesabschluss|Pünktlich|Tag ohne Nägelkauen|Tagesabschnitt ohne|Kau-Impuls|Scroll-Impuls|Recovery-Quest|Abendroutine|Wochenrückblick)/.test(a)],
   finanz: ["Finanzen", "🪙", 10, null],
   frei: ["Freizeit", "🎲", 6, a => /^(Podcast|Parfum|Cardistry|KI- oder|Marvel|Mentalist|Neues Brett)/.test(a)]
 };
@@ -2838,7 +2838,7 @@ $("#evList").addEventListener("click", e => {
 const WQ = {
   pod5: ["5 Podcasts hören", "Podcast", 5, "frei"], str1: ["1 neue Strategie ausprobieren", "Neue Strategie", 1, "studium"], pue3: ["3x pünktlich", "Pünktlich", 3, "diszi"],
   tre20: ["20x Treppe statt Lift", "Treppe", 20, "koerper"], anki3: ["3x Karteikarten / Anki", "Probefragen", 3, "studium"], dehn3: ["3x Dehnen", "Dehnen", 3, "koerper"],
-  wid2: ["2 Impulskäufen widerstehen", "Impulskauf", 2, "finanz"], nae3: ["3 Tage ohne Nägelkauen", "Tag ohne Nägelkauen", 3, "diszi"], mund3: ["3x Mundart", "Mundart", 3, "auftritt"],
+  wid2: ["2 Impulskäufen widerstehen", "Impulskauf", 2, "finanz"], nae3: ["5 Tagesabschnitte ohne Nägelkauen", "Tagesabschnitt ohne Nägelkauen|Tag ohne Nägelkauen", 5, "diszi"], mund3: ["3x Mundart", "Mundart", 3, "auftritt"],
   vort2: ["2x Vortrag laut üben", "Vortrag geübt", 2, "auftritt"], lern5: ["5 Lernblöcke", "Lernblock", 5, "studium"], trai2: ["2 Trainings (Kraft oder Ausdauer)", "Krafttraining|Ausdauertraining", 2, "koerper"]
 };
 const WQ_REWARD = 150;
