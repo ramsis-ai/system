@@ -13,16 +13,16 @@ const ende = m => addDays(addDays(m + "-01", 32).slice(0, 7) + "-01", -1), vor =
 export const MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"], monatName = m => `${MONATE[+m.slice(5) - 1]} ${m.slice(0, 4)}`;
 // Alles, was in diesem Monat ansteht: [{von, bis, ic, n, t, wann: vorbei | jetzt | kommt}]
 export function fahrplan(heute, D){
-  const m = heute.slice(0, 7), a = m + "-01", z = ende(m), T = [], rein = (von, bis, ic, n, t) => { if (von <= z && bis >= a) T.push({von, bis, ic, n, t, wann: bis < heute ? "vorbei" : von <= heute ? "jetzt" : "kommt"}); };
+  const m = heute.slice(0, 7), a = m + "-01", z = ende(m), T = [], rein = (von, bis, ic, n, t, zu = "") => { if (von <= z && bis >= a) T.push({von, bis, ic, n, t, zu, wann: bis < heute ? "vorbei" : von <= heute ? "jetzt" : "kommt"}); };
   const boss = (D.ibosses || []).find(b => b.month === m);
-  rein(a, addDays(a, 6), "📋", `Rückblick auf den ${MONATE[+vor(m).slice(5) - 1]} und System-Check`, (D.rb || {})["S" + vor(m)] ? "erledigt" : "10 Minuten, dann weißt du, was diesen Monat zählt");
-  rein(a, z, "⚔️", boss ? `Monatsboss: ${boss.name}` : "Monatsboss wählen", boss ? "zählt von selbst mit jedem passenden Eintrag" : "drei Vorschläge warten im Bereich Interessen-Boss");
-  vollmonde(a, 3).filter(e => e.voll >= MOND0).forEach(e => rein(e.von, e.bis, "🌕", "Vollmond über dem Dorf", "3 Tage, 5 Stufen, Schmuck und Bewohner"));
-  termine(heute, D.termine).forEach(e => rein(e.von, e.bis, e.ic, e.n, e.je.map(x => x[0]).slice(0, 2).join(" und ")));
-  ((D.termine || {}).pruef || []).forEach(p => rein(p.d, p.d, "✍️", p.n ? `Prüfung: ${p.n}` : "Prüfung", "danach „Prüfung geschrieben“ eintragen"));
-  if (m.endsWith("-12")) { rein(m + "-24", m + "-26", "🎄", "Winterfest", "an 2 von 3 Tagen alle Tagesquests"); rein(m + "-29", z, "🎆", "Jahreswende", "Jahresziele fürs neue Jahr festlegen"); }
-  (((D.yg || {})[m.slice(0, 4)] || {}).goals || []).forEach(g => { const e = (g.ms || [])[+m.slice(5) - 1]; if (e && e.t) rein(z, z, g.ic || "🎯", `Etappe: ${e.t}`, e.d ? "geschafft" : g.title); });
-  rein(addDays(z, -2), z, "💰", "Monatsfinale", "die letzten 3 Tage ohne Ausgabe");
+  rein(a, addDays(a, 6), "📋", `Rückblick auf den ${MONATE[+vor(m).slice(5) - 1]} und System-Check`, (D.rb || {})["S" + vor(m)] ? "erledigt" : "10 Minuten, dann weißt du, was diesen Monat zählt", "check:" + vor(m));
+  rein(a, z, "⚔️", boss ? `Monatsboss: ${boss.name}` : "Monatsboss wählen", boss ? "zählt von selbst mit jedem passenden Eintrag" : "drei Vorschläge warten im Bereich Interessen-Boss", "#iboss");
+  vollmonde(a, 3).filter(e => e.voll >= MOND0).forEach(e => rein(e.von, e.bis, "🌕", "Vollmond über dem Dorf", "3 Tage, 5 Stufen, Schmuck und Bewohner", "mond:"));
+  termine(heute, D.termine).forEach(e => rein(e.von, e.bis, e.ic, e.n, e.je.map(x => x[0]).slice(0, 2).join(" und "), "sai:vor"));
+  ((D.termine || {}).pruef || []).forEach(p => rein(p.d, p.d, "✍️", p.n ? `Prüfung: ${p.n}` : "Prüfung", "danach „Prüfung geschrieben“ eintragen", "pruef:"));
+  if (m.endsWith("-12")) { rein(m + "-24", m + "-26", "🎄", "Winterfest", "an 2 von 3 Tagen alle Tagesquests", "#events"); rein(m + "-29", z, "🎆", "Jahreswende", "Jahresziele fürs neue Jahr festlegen", "#ygsec"); }
+  (((D.yg || {})[m.slice(0, 4)] || {}).goals || []).forEach(g => { const e = (g.ms || [])[+m.slice(5) - 1]; if (e && e.t) rein(z, z, g.ic || "🎯", `Etappe: ${e.t}`, e.d ? "geschafft" : g.title, "#ygsec"); });
+  rein(addDays(z, -2), z, "💰", "Monatsfinale", "die letzten 3 Tage ohne Ausgabe", "#events");
   return {m, T: T.sort((x, y) => x.von < y.von ? -1 : x.von > y.von ? 1 : x.bis < y.bis ? -1 : 1)};
 }
 // Zahlen eines Monats für den System-Check: Wie wurde das System genutzt, wie steht die Spielwirtschaft?
