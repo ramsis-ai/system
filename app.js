@@ -492,16 +492,19 @@ document.addEventListener("denkmal", () => $("#ygsec").scrollIntoView({behavior:
 
 // ---------- Heute dran: Fenster beim Öffnen (Wunsch Ramsis 26.12.) ----------
 // Standard: beim ersten Öffnen am Tag auf jedem Gerät. Umschaltbar auf jedes Öffnen (D.settings.heuteFenster = "tag" | "immer" | "aus").
-let heuteWeg = 0;
+let heuteWeg = 0, fensterVersuch = 0;
 const heuteArt = () => D.settings.heuteFenster || "tag";
 function fensterBeimOeffnen(){ // ab 20 Uhr der Tagesabschluss, sonst die Aufgaben von heute
+  // Läuft gerade eine Feier, das Erwachen oder ein Ausbau, kommt das Fenster gleich danach
+  if (document.querySelector("#awake.on,#cele.on,#loot.on,#bau:not([hidden])")) { if (fensterVersuch++ < 60) setTimeout(fensterBeimOeffnen, 3000); return; }
+  fensterVersuch = 0;
   if (loaded && serverSeen && !state.preview && state.extra && !document.querySelector("#awake.on,#cele.on,#loot.on,#bau:not([hidden])") && alltag.abendFenster()) return;
   heuteFenster();
 }
 function heuteFenster(){
   if (!loaded || !serverSeen || state.preview || !state.extra || heuteArt() === "aus" || document.querySelector("#awake.on,#heute.on,#cele.on,#loot.on,#bau:not([hidden])")) return;
   if (heuteArt() === "tag") { try { if (localStorage.getItem("sys_heute") === todayIso) return; } catch (e) {} }
-  const L = state.extra.tasks.filter(t => !t.done && t.due && t.due <= todayIso); if (!L.length) return;
+  const L = state.extra.tasks.filter(t => !t.done && t.due && t.due <= todayIso); if (!L.length && !dorfui.mondZeile()) return;
   try { localStorage.setItem("sys_heute", todayIso); } catch (e) {}
   zeigeHeute(); $("#heute").classList.add("on"); $("#heuteX").focus({preventScroll: true});
 }
@@ -510,13 +513,14 @@ function zeigeHeute(){
   const zeile = (t, cls) => `<li class="${cls}"><button type="button" class="hk" data-hd="${esc(t.id)}" aria-label="Erledigt: ${esc(t.t)}"></button><span>${t.frog ? "🐸 " : ""}${esc(t.t)}${cls === "od" ? `<small>seit ${deOf(t.due).slice(0, 6)}</small>` : t.rep ? `<small>🔁 ${esc(repLabel(t.rep))}</small>` : ""}</span></li>`;
   const ev = ((D.cal || {}).ev || []).filter(x => x.d === todayIso && !x.canceled && !x.all).sort((a, b) => (a.s || "").localeCompare(b.s || "")).slice(0, 4);
   $("#heT").textContent = new Date(todayIso + "T12:00:00").toLocaleDateString("de-DE", {weekday: "long", day: "numeric", month: "long"});
-  $("#heB").innerHTML = (heute.length ? `<h3>Heute dran <small>${heute.length}</small></h3><ul>${heute.map(t => zeile(t, "hd")).join("")}</ul>` : `<p class="heok">Für heute ist alles abgehakt. 🎉</p>`)
+  $("#heB").innerHTML = dorfui.mondZeile() + (heute.length ? `<h3>Heute dran <small>${heute.length}</small></h3><ul>${heute.map(t => zeile(t, "hd")).join("")}</ul>` : `<p class="heok">Für heute ist alles abgehakt. 🎉</p>`)
     + (ev.length ? `<h3>Termine</h3><ul class="hev">${ev.map(x => `<li><b>${esc(x.s)}</b><span>${esc(x.t)}</span></li>`).join("")}</ul>` : "")
     + (alt.length ? `<details${heute.length ? "" : " open"}><summary>Überfällig <small>${alt.length}</small></summary><ul>${alt.slice(0, 8).map(t => zeile(t, "od")).join("")}</ul>${alt.length > 8 ? `<p class="pnote">und ${alt.length - 8} weitere in der Aufgabenliste</p>` : ""}</details>` : "")
     + `<label class="hesel">Zeigen <select class="in" id="heArt"><option value="tag">beim ersten Öffnen am Tag</option><option value="immer">bei jedem Öffnen</option><option value="aus">nie</option></select></label>`;
   $("#heArt").value = heuteArt(); $("#hePlan").textContent = P && !P.noPlan ? "Zum Tagesplan" : "🐸 Tagesplan machen";
 }
 $("#heute").addEventListener("click", e => {
+  if (e.target.closest("[data-alltag]")) { $("#heute").classList.remove("on"); return; }
   const zu = () => $("#heute").classList.remove("on"), hd = e.target.closest("[data-hd]");
   if (hd) { const t = D.tasks.find(x => x.id === hd.dataset.hd); if (t) { hd.closest("li").classList.add("weg"); hd.disabled = true; setTimeout(() => { completeTask(t); zeigeHeute(); }, 280); } return; }
   if (e.target.id === "hePlan") { zu(); $("#dayplan").scrollIntoView({behavior: "smooth", block: "start"}); }
