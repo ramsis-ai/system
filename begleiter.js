@@ -38,7 +38,7 @@ export function tierBild(t, art = "i"){ // art: gross | i (bewegt) | s (steht) |
 // ---------- Der Schattenjäger: eine Rüstung je Zeitalter ----------
 export const RUEST = ["Rüstung der Wildnis", "Ritterplatte", "Dampfpanzer", "Neonanzug", "Schattenpanzer", "Blutmond-Gewand", "Geisterpanzer", "Lavaplatte", "Eisharnisch"];
 export const RK = ["wild", "koenig", "masch", "neon", "schatten", "blut", "geist", "lava", "eis"];
-export const HELD = {"wild": 0.805, "wild_echse": 1.351}; // vorhandene Bilder mit Seitenverhältnis (Breite durch Höhe): "wild" = stehend, "wild_echse" = im Sattel
+export const HELD = {"blut": 0.596, "eis": 0.798, "geist": 0.588, "koenig": 0.754, "koenig_baer": 0.738, "lava": 0.688, "masch": 0.614, "masch_dampfross": 0.973, "neon": 0.742, "neon_flug": 0.807, "schatten": 0.884, "wild": 0.805, "wild_echse": 1.351}; // vorhandene Bilder mit Seitenverhältnis (Breite durch Höhe): "wild" = stehend, "wild_echse" = im Sattel
 const H = n => `img/held/${n}.webp?b=2`;
 export const ruestDa = z => { for (let i = Math.min(z, RK.length - 1); i >= 0; i--) if (HELD[RK[i]]) return i; return -1; }; // neueste fertige Rüstung bis zu diesem Zeitalter
 // Umhang und Klinge haben je eine Maske und lassen sich in der Farbe des Skins einfärben, die Aura leuchtet um den ganzen Umriss.

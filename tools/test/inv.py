@@ -18,7 +18,7 @@ src=open('/home/claude/t/zeitalter.py').read();i=src.index('    # 1) heute');src
     # kaufen: Begleiter geht (6), Reittier noch nicht (12)
     TV=lambda i:(g.evaluate("i=>document.querySelector('#shop [data-tier='+i+']').click()",i),g.wait_for_timeout(400))
     TV("m_echse");assert g.locator("#tierV [data-tv=kauf]").is_disabled();g.screenshot(path=O+"i_vorschau0.png");g.evaluate("document.querySelector('#tierV [data-tv=zu]').click()");TV("p_ei");g.screenshot(path=O+"i_vorschau.png");g.evaluate("document.querySelector('#tierV [data-tv=kauf]').click()");g.wait_for_timeout(1000);d=data();assert d["inv"]["seelen"]==1 and d["equip"]["pet"]=="p_ei" and "p_ei" in d["inv"]["pets"]
-    setz(lambda x:x["inv"].update(seelen=20));g.wait_for_timeout(500);TV("m_echse");g.evaluate("document.querySelector('#tierV [data-tv=kauf]').click()");g.wait_for_timeout(1000);d=data();assert d["equip"]["mount"]=="m_echse" and g.locator("#chrBox .held3d.reitet").count()==1
+    setz(lambda x:x["inv"].update(seelen=20));g.wait_for_timeout(500);TV("m_echse");g.evaluate("document.querySelector('#tierV [data-tv=kauf]').click()");g.wait_for_timeout(1000);d=data();assert d["equip"]["mount"]=="m_echse" and g.locator("#chrBox .held3d.reitet,#chrBox .held3d.mittier").count()==1
     g.evaluate("document.querySelector('#chrBox').scrollIntoView({block:'start'})");g.wait_for_timeout(700);g.screenshot(path=O+"i_reiten.png")
     for k in ("pets","mounts","ruest","deko","gewinne"):
         g.evaluate(f"document.querySelector('#invTabs [data-fach={k}]').click();document.querySelector('#invTabs').scrollIntoView()");g.wait_for_timeout(500);g.screenshot(path=O+f"i_fach_{k}.png");assert breit(g),k

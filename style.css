@@ -1010,8 +1010,8 @@ button.gslot .k{grid-area:k;align-self:end}button.gslot .v{grid-area:v;align-sel
 button.gslot .gi .tier,button.gslot .gi img{width:42px;height:42px;object-fit:contain}
 .rkammer{grid-column:1/-1;display:flex;gap:6px;overflow-x:auto;padding:4px 1px 6px;scrollbar-width:thin}
 .rkammer span{flex:0 0 64px;text-align:center;border:1px solid #143763;border-radius:6px;background:#050d1c;padding:3px 2px;min-width:0}
-.rkammer img{display:block;width:100%;height:auto}.rkammer .zu img{filter:brightness(0) drop-shadow(0 0 1px #3fa9ff)}.rkammer .jetzt{border-color:var(--ice);box-shadow:0 0 10px #3fa9ff55}
-.rkammer small{display:block;font-size:10.5px;line-height:1.15;color:var(--dim);overflow:hidden;text-overflow:ellipsis}.rkammer .jetzt small{color:var(--ice)}
+.rkammer img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:contain}.rkammer .zu img{filter:brightness(0) drop-shadow(0 0 1px #3fa9ff)}.rkammer .jetzt{border-color:var(--ice);box-shadow:0 0 10px #3fa9ff55}
+.rkammer small{display:block;font-size:10.5px;line-height:1.15;color:var(--dim);overflow-wrap:anywhere;hyphens:auto}.rkammer .jetzt small{color:var(--ice)}
 /* Fächer */
 #invTabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:2px 1px 8px;scroll-margin-top:70px}
 #invTabs button{display:flex;min-width:0;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:6px 12px;font:600 15px Rajdhani,sans-serif;color:var(--dim);background:#06101f;border:1px solid #143763;border-radius:8px;cursor:pointer}
