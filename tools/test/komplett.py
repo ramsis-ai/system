@@ -24,8 +24,8 @@ exec(pre+r'''
       const top=document.querySelector('#bau:not([hidden]),.modal.on,#awake.on');const M=top?L.filter(e=>top.contains(e)):L;const e=M.find(x=>!seen.has(sig(x)));if(!e)return null;const s=sig(e);
       if(e.tagName==='SELECT'){e.selectedIndex=(e.selectedIndex+1)%e.options.length;e.dispatchEvent(new Event('change',{bubbles:true}))}else e.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));return s}"""
     NUR=sys.argv[2:] ;
-    for geraet,(w,h,k) in {"Laptop":(1280,800,{}),"Handy":(390,844,dict(is_mobile=True,has_touch=True,user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)"))}.items():
-        if NUR and geraet not in NUR:continue
+    for geraet,(w,h,k) in {"Laptop":(1280,800,{}),"Handy":(390,844,dict(is_mobile=True,has_touch=True,user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)")),"Tablet":(820,1180,dict(is_mobile=True,has_touch=True,user_agent="Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X)"))}.items():
+        if (NUR and geraet not in NUR) or (not NUR and geraet=="Tablet"):continue  # Tablet nur auf Wunsch: python komplett.py 900 Tablet
         for zeit in("2026-12-23T11:00:00","2026-12-23T21:30:00","2027-01-01T09:00:00","2027-01-12T18:00:00"):
             S["doc"]=json.loads(START);S["ver"]+=1;errs.clear()
             c=b.new_context(viewport={"width":w,"height":h},locale="de-DE",timezone_id="Europe/Zurich",service_workers="block",**k);c.expose_function("st",st)
