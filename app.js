@@ -6,7 +6,7 @@ import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG } from "./en
 import { renderBase, initBase, jahresDorf, malHoefe, sternSvg } from "./base.js?v=106";
 import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=106";
 import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=106";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, RUEST, denkmaeler, denkBild, DENKNAME, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE } from "./begleiter.js?v=106";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, RUEST, denkmaeler, denkBild, DENKNAME, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=106";
 import { makeKeys, fetchSync } from "./sync.js?v=106";
 import { merge3, eq as sameData, dedupe, sterneAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=106";
 import "./aufstieg.js?v=106";
@@ -16,6 +16,7 @@ import { woche, monat, bestwerte, montag } from "./ruhm.js?v=106";
 import * as alltag from "./alltag.js?v=106";
 import * as dorfui from "./dorfui.js?v=106";
 import { extraVon } from "./extras.js?v=106";
+import { RAR, RCOL, rarChip } from "./rar.js?v=106";
 import { REIHEN } from "./reihen.js?v=106";
 import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=106";
 
@@ -2481,7 +2482,7 @@ function shopBlock(it){
 const shopKarte = it => { const bl = shopBlock(it), own = bl === "hast du"; return `<button type="button" class="si${own ? " own" : ""}" data-buy="${it.id}"${bl ? " disabled" : ""}><span class="ic">${artOf(it)}</span><b>${esc(it.n)}</b><small>${own ? "✓ hast du" : `<span class="pr">${it.p} ${CUR[it.cur]}</span>${bl ? " · " + esc(bl) : it.d ? " · " + esc(it.d) : ""}`}</small></button>`; };
 // Tiere nach Zeitaltern: das aktuelle groß, frühere darunter, vom nächsten nur die Umrisse
 function shopTiere(){
-  const z = tierZeit(), karte = t => { const bl = shopBlock(t), own = bl === "hast du", zu = t.z > z; return `<button type="button" class="tk${own ? " own" : ""}${zu ? " zu" : ""}" data-tier="${t.id}"${zu ? " disabled" : ""}><span class="tr">${t.kind === "mount" ? "Reittier" : "Begleiter"}</span>${tierBild(t, zu ? "umriss" : "i")}<b>${zu ? "???" : esc(t.n)}</b><small>${own ? "✓ hast du" : zu ? `ab Rathaus ${t.z * 3 + 1}` : `${t.alt ? `<s>${t.alt}</s> ` : ""}<span class="pr">${t.p} ◆</span>${t.alt ? " Startpreis" : ""}${bl ? " · " + esc(bl) : ""}`}</small></button>`; };
+  const z = tierZeit(), karte = t => { const bl = shopBlock(t), own = bl === "hast du", zu = t.z > z; return `<button type="button" class="tk${own ? " own" : ""}${zu ? " zu" : ""}" data-tier="${t.id}"${zu ? " disabled" : ""}><span class="tr">${t.kind === "mount" ? "Reittier" : "Begleiter"}</span>${tierBild(t, zu ? "umriss" : "i")}<b>${zu ? "???" : esc(t.n)}</b>${rarChip(tierSelt(t))}<small>${own ? "✓ hast du" : zu ? `ab Rathaus ${t.z * 3 + 1}` : `${t.alt ? `<s>${t.alt}</s> ` : ""}<span class="pr">${t.p} ◆</span>${t.alt ? " Startpreis" : ""}${bl ? " · " + esc(bl) : ""}`}</small></button>`; };
   const da = TIERE.filter(tierFertig), reihe = a => da.filter(t => t.z === a), jetzt = [...Array(z + 1)].map((_, i) => z - i).filter(a => reihe(a).length), kommt = reihe(z + 1);
   return jetzt.map((a, i) => `<div class="sgrp zt" style="--zl:${ZEIT[a].licht}"><h4>${ZEIT[a].n}${i ? "" : ` <small>${season().on ? "dein Zeitalter" : "dein Zeitalter ab 01.01."}</small>`}</h4><div class="tkr">${reihe(a).map(karte).join("")}</div></div>`).join("")
     + (kommt.length ? `<div class="sgrp zt kommt" style="--zl:${ZEIT[z + 1].licht}"><h4>Als Nächstes: ${ZEIT[z + 1].n}</h4><div class="tkr">${kommt.map(karte).join("")}</div></div>` : "");
@@ -2498,7 +2499,7 @@ function zeigeTier(id){
   const t = tierVon(id); if (!t || !tierFertig(t)) return;
   const own = D.inv.pets.includes(t.id), an = D.equip[t.kind] === t.id, bl = own || t.ev ? "" : shopBlock(t), rest = D.inv.seelen - t.p, z = ZEIT[t.z ?? 0];
   $("#tvB").style.setProperty("--zl", t.ev ? "#ffd166" : z.licht); $("#tvB").dataset.id = t.id;
-  $("#tvB").innerHTML = `<div class="tvbild">${tierBild(t, "gross")}</div><h2 id="tvN">${esc(t.n)}</h2><p class="tva">${t.kind === "mount" ? "Reittier" : "Begleiter"} · ${t.ev ? esc(t.von) : z.n}</p>
+  $("#tvB").innerHTML = `<div class="tvbild">${tierBild(t, "gross")}</div><h2 id="tvN">${esc(t.n)}</h2><p class="tva">${t.kind === "mount" ? "Reittier" : "Begleiter"} · ${t.ev ? esc(t.von) : z.n} ${rarChip(tierSelt(t))}</p>
     <p>${t.kind === "mount" ? "Dein Reittier im Charakterfenster." : "Begleitet dich im Charakterfenster und lebt in deinem Dorf. Antippen: es " + esc(t.say) + "."}</p>
     ${stufenHtml(t)}
     ${own ? "" : t.ev ? `<p class="pnote">Gibt es nur bei diesem Event, nicht im Shop.</p>` : `<p class="pnote">Du hast ${muenze("seele", D.inv.seelen)}. ${rest >= 0 ? `Danach bleiben ${rest}.` : `Es fehlen noch ${-rest}: 1 je geschaffter Zielwoche, 3 je Monats-Etappe.`}</p>`}
@@ -2529,7 +2530,6 @@ $("#shop").addEventListener("click", e => {
 });
 
 // ---------- Lootbox ----------
-const RAR = {common: "Gewöhnlich", rare: "Selten", epic: "Episch", legendary: "Legendär"};
 const RORD = ["legendary", "epic", "rare", "common"];
 const KIND = {essenz: ["Essenz","✦"], seelen: ["Seelensteine","◆"], titel: ["Titel","👑"], skin: ["Skin","🎭"], deko: ["Deko","🏮"], echt: ["Echte Belohnung","🎁"]};
 const WEEK_CAP = 5;
@@ -2567,7 +2567,7 @@ function renderLoot(){
   renderShop();
   const used = D.inv.rewards.filter(r => r.used).length; $("#vaultInfo").innerHTML = `${muenze("essenz", D.inv.essenz)} <small>Essenz</small> ${muenze("seele", D.inv.seelen)} <small>Seelensteine</small>`; $("#boxInfo").title = `${D.boxes.length} Boxen geöffnet${used ? `, ${used} Belohnungen eingelöst` : ""}`;
   if (!$("#lootEdit").contains(document.activeElement)) {
-    $("#lootRows").innerHTML = D.loot.map((x, i) => `<div class="lrow" data-i="${i}"><input class="in" data-f="name" value="${esc(x.name)}" aria-label="Belohnung"><select class="in" data-f="rarity" aria-label="Seltenheit">${Object.entries(RAR).map(([k, v]) => `<option value="${k}"${x.rarity === k ? " selected" : ""}>${v}</option>`).join("")}</select><select class="in kd" data-f="kind" aria-label="Art">${Object.entries(KIND).map(([k, v]) => `<option value="${k}"${x.kind === k ? " selected" : ""}>${v[0]}</option>`).join("")}</select><input class="in am" data-f="amount" type="number" min="0" step="1" value="${x.amount}" aria-label="Menge"><button class="x" data-ldel="${i}" aria-label="Entfernen">✕</button></div>`).join("");
+    $("#lootRows").innerHTML = D.loot.map((x, i) => `<div class="lrow" data-i="${i}"><input class="in" data-f="name" value="${esc(x.name)}" aria-label="Belohnung"><select class="in" data-f="rarity" aria-label="Seltenheit">${Object.entries(RAR).filter(([k]) => RORD.includes(k)).map(([k, v]) => `<option value="${k}"${x.rarity === k ? " selected" : ""}>${v}</option>`).join("")}</select><select class="in kd" data-f="kind" aria-label="Art">${Object.entries(KIND).map(([k, v]) => `<option value="${k}"${x.kind === k ? " selected" : ""}>${v[0]}</option>`).join("")}</select><input class="in am" data-f="amount" type="number" min="0" step="1" value="${x.amount}" aria-label="Menge"><button class="x" data-ldel="${i}" aria-label="Entfernen">✕</button></div>`).join("");
   }
 }
 // ---------- Inventar mit Fächern ----------
@@ -2588,10 +2588,10 @@ function renderInv(){
   let h = "", note = "";
   if (invTab === "pets" || invTab === "mounts") {
     const kind = invTab === "pets" ? "pet" : "mount", z = tierZeit(), da = hat(kind), hab = new Set(D.inv.pets);
-    const eigen = da.map(it => `<button type="button" class="it tier3 epic${D.equip[it.kind] === it.id ? " eq" : ""}" data-pet="${it.id}" aria-label="${esc(it.n)} ansehen"><span class="ic">${artOf(it)}</span><span class="nm">${esc(it.n)}</span>${tierVon(it.id) ? stPunkte(stufeT(it).s) : ""}</button>`).join("");
+    const eigen = da.map(it => `<button type="button" class="it tier3 ${tierVon(it.id) ? tierSelt(it) : "epic"}${D.equip[it.kind] === it.id ? " eq" : ""}" data-pet="${it.id}" aria-label="${esc(it.n)} ansehen"><span class="ic">${artOf(it)}</span><span class="nm">${esc(it.n)}</span>${tierVon(it.id) ? stPunkte(stufeT(it).s) : ""}</button>`).join("");
     // Sammelbuch: alles, was noch fehlt, als Umriss mit dem Weg dorthin
     const fehlt = [...TIERE, ...BESONDERE].filter(t => t.kind === kind && tierFertig(t) && !hab.has(t.id)), im = t => !t.ev && t.z <= z;
-    h = (eigen || `<p class="pnote leer">Noch ${kind === "pet" ? "kein Begleiter" : "kein Reittier"}. ${kind === "pet" ? "Der erste wartet" : "Das erste wartet"} unten im Shop.</p>`) + (fehlt.length ? `<h4 class="sb">Sammelbuch <small>${da.filter(x => tierVon(x.id)).length} von ${[...TIERE, ...BESONDERE].filter(t => t.kind === kind && tierFertig(t)).length}</small></h4>` + fehlt.map(t => `<div class="it tier3 zu${im(t) ? " shop" : ""}"${im(t) ? ` data-zeig="${t.id}" role="button" tabindex="0"` : ""}><span class="ic">${tierBild(t, im(t) ? "s" : "umriss")}</span><span class="nm">${im(t) ? esc(t.n) : "???"}</span><small>${im(t) ? `im Shop, ${t.p} ◆` : t.ev ? esc(t.von) : `ab Rathaus ${t.z * 3 + 1}`}</small></div>`).join("") : "");
+    h = (eigen || `<p class="pnote leer">Noch ${kind === "pet" ? "kein Begleiter" : "kein Reittier"}. ${kind === "pet" ? "Der erste wartet" : "Das erste wartet"} unten im Shop.</p>`) + (fehlt.length ? `<h4 class="sb">Sammelbuch <small>${da.filter(x => tierVon(x.id)).length} von ${[...TIERE, ...BESONDERE].filter(t => t.kind === kind && tierFertig(t)).length}</small></h4>` + fehlt.map(t => `<div class="it tier3 zu ${tierSelt(t)}${im(t) ? " shop" : ""}"${im(t) ? ` data-zeig="${t.id}" role="button" tabindex="0"` : ""}><span class="ic">${tierBild(t, im(t) ? "s" : "umriss")}</span><span class="nm">${im(t) ? esc(t.n) : "???"}</span><small>${im(t) ? `im Shop, ${t.p} ◆` : t.ev ? esc(t.von) : `ab Rathaus ${t.z * 3 + 1}`}</small></div>`).join("") : "");
     note = "Antippen zum Ansehen und Anlegen. Deine Tiere steigen durch passende Taten auf. Umrisse zeigen, was es noch gibt und wie du es bekommst.";
   } else if (invTab === "ruest") {
     const ORD = ["umhang", "waffe", "aura", "sonst"], ART = {umhang: "Umhang", waffe: "Waffe", aura: "Aura", sonst: "Dorf"}, slot = n => skinInfo(n).slot, sort = (a, b) => ORD.indexOf(slot(a)) - ORD.indexOf(slot(b)) || a.localeCompare(b, "de"), kachel = n => `<span class="ic">${ding(n)}</span><span class="nm">${esc(name(n))}</span>`;
@@ -2662,7 +2662,6 @@ function drawCards(){
   return rs.map(r => { const x = pickFrom(r, used); used.add(x.name); return x; });
 }
 let deal = null, flipping = false;
-const RCOL = {common: "#8aa6c4", rare: "#3fa9ff", epic: "#c084ff", legendary: "#ffd166"};
 $("#boxBtn").onclick = () => {
   const b = boxState(); if (b.avail <= 0 || b.week >= b.cap || !D.loot.length) return;
   deal = drawCards();

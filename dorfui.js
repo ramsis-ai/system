@@ -2,9 +2,10 @@
 import { addDays, deOf } from "./engine.js?v=106";
 import { attribute } from "./werte.js?v=106";
 import { SCHMUCK, HAUSSKIN, BEWOHNER, ARTN, extraVon, hatExtra, heim, saetze, vollmonde, MOND0, MSTUFEN, MBOSS, mondlicht, mondLohn, lohnText } from "./extras.js?v=106";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild } from "./begleiter.js?v=106";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, tierSelt } from "./begleiter.js?v=106";
 import { zeig, kopf, erweitere, zu } from "./alltag.js?v=106";
 import { bildUrl } from "./dorf.js?v=106";
+import { rarChip } from "./rar.js?v=106";
 
 let X; const $ = s => document.querySelector(s);
 const HAUS = [["rathaus", "Rathaus"], ["bib", "Bibliothek"], ["radio", "Radio"], ["oper", "Oper"], ["halle", "Trainingshalle"], ["arena", "Arena"], ["dojo", "Dojo"], ["schatz", "Schatzkammer"], ["farm", "Farm"], ["brunnen", "Brunnen"], ["bank", "Bank"], ["kino", "Kino"], ["festung", "Kriegsfestung"]];
@@ -16,28 +17,30 @@ export function start(ctx){
 // Was das Dorf zum Zeichnen braucht (base.js): Schmuck, Skins, Tiere an ihren Gebäuden, Namen der Bewohner
 export function fuersDorf(){
   const D = X.D, w = {}; D.inv.pets.map(tierVon).filter(t => t && tierFertig(t) && D.equip.pet !== t.id).forEach(t => { const h = heim(t, D.dorf); if (h) (w[h] = w[h] || []).push(t); });
-  return {s: Object.fromEntries(Object.entries(D.dorf.s).filter(([, k]) => k && hatExtra(D.inv, "s:" + k)).map(([h, k]) => [h, SCHMUCK.find(x => x.id === k)])), k: Object.fromEntries(Object.entries(D.dorf.k).filter(([, k]) => k && hatExtra(D.inv, "k:" + k)).map(([h, k]) => [h, HAUSSKIN.find(x => x.id === k)])), w, b: BEWOHNER.map(b => hatExtra(D.inv, "b:" + b.id) ? b : null)};
+  return {s: Object.fromEntries(Object.entries(D.dorf.s).filter(([, k]) => k && hatExtra(D.inv, "s:" + k)).map(([h, k]) => [h, SCHMUCK.find(x => x.id === k)])), k: Object.fromEntries(Object.entries(D.dorf.k).filter(([, k]) => k && hatExtra(D.inv, "k:" + k)).map(([h, k]) => [h, HAUSSKIN.find(x => x.id === k)])), w, b: unterwegs()};
 }
 
+// 8 Wege, bis zu 10 Bewohner: Wer da ist, geht zuerst. Sind es mehr als 8, wechseln sie täglich, die seltenen sind immer dabei
+function unterwegs(){ const da = BEWOHNER.filter(b => hatExtra(X.D.inv, "b:" + b.id)), n = Math.round(Date.parse(X.today) / 864e5), oft = da.slice(0, -4), fest = da.slice(-4), L = da.length <= 8 ? da : [...fest, ...oft.map((_, i) => oft[(i + n) % oft.length]).slice(0, 4)]; return Array.from({length: 8}, (_, i) => L[i] || null); }
 // ---------- Bewohner sprechen ----------
 function kontext(){
   const ex = X.state.extra, L = ex.log, h = X.today, seit = f => { const d = L.filter(f).reduce((m, r) => r.d > m ? r.d : m, ""); return d ? Math.round((Date.parse(h) - Date.parse(d)) / 864e5) : -1; }, am = (d, re) => L.some(r => r.d === d && re.test(r.a)), wo = addDays(h, -6);
   const st = Object.entries(X.D.tb || {}).filter(([d, t]) => d >= addDays(h, -30) && (t.s || []).length).flatMap(([, t]) => t.s), A = attribute(ex).A, z = vollmonde(h, 1)[0], j = (X.state.geb || []).find(b => X.baubar && X.baubar(b));
   const tag = ex.days[ex.days.length - 1] || {};
-  return {uhr: new Date().getHours(), wt: new Date(h + "T12:00:00").getDay(), level: ex.level, stolz: st.length ? st[Math.floor(Math.random() * st.length)] : "", naechst: j ? {n: j.name} : null, plan: am(h, /^Tagesplanung/), train: seit(r => r.type === "Training"), konsum: tag.sk || 0, serie: tag.sp || 0, kraft: (A.find(a => a.id === "kraft") || {}).w || 0,
+  return {uhr: new Date().getHours(), wt: new Date(h + "T12:00:00").getDay(), level: ex.level, stolz: st.length ? st[Math.floor(Math.random() * st.length)] : "", naechst: j ? {n: j.name} : null, plan: am(h, /^Tagesplanung/), train: seit(r => r.type === "Training"), konsum: tag.sk || 0, serie: tag.sp || 0, kraft: (A.find(a => a.id === "kraft") || {}).w || 0, schwach: ([...A].sort((a, b) => a.neu - b.neu)[0] || {}).n || "", stark: ([...A].sort((a, b) => b.w - a.w)[0] || {}).n || "", taten: L.length, seit: ex.days.length,
     lernHeute: L.filter(r => r.d === h && r.type === "Lernblock").reduce((s, r) => s + r.qty, 0), lern: seit(r => r.type === "Lernblock"), news: seit(r => /^News/.test(r.a)), impuls: L.filter(r => r.d >= wo && /^(Impulskauf wid|Kau-Impuls|Scroll-Impuls)/.test(r.a)).reduce((s, r) => s + r.qty, 0), vortrag: seit(r => /^Vortrag/.test(r.a)), mund: L.filter(r => /^Mundart/.test(r.a)).length,
     essen: ((X.D.body || {}).food || []).some(f => f.d === h && f.kcal > 0), geld: am(h, /^(Ausgaben eingetragen|Budget-Check)/), schlaf: am(h, /^Schlafziel/), mond: z ? Math.round((Date.parse(z.voll) - Date.parse(h)) / 864e5) : 99};
 }
 const gesagt = {};
-const portrait = b => `<span class="bwp"><img src="${bildUrl(X.umland(), "geher_" + BEWOHNER.indexOf(b) % 4)}" alt="" width="92" height="92"></span>`;
+const portrait = b => `<span class="bwp sr-${b.s}"><img src="${bildUrl(X.umland(), "geher_" + b.f)}" alt="" width="92" height="92"></span>`;
 function satz(id){ const L = saetze(id, kontext()), i = gesagt[id] = ((gesagt[id] ?? -1) + 1) % L.length; return L[i]; }
 let bT = null;
 function sprich(id, klein){
   const b = BEWOHNER.find(x => x.id === id), k = $("#bewK"); if (!k) return; clearTimeout(bT);
   const da = b && hatExtra(X.D.inv, "b:" + b.id);
-  k.innerHTML = da ? `${portrait(b)}<div><b>${b.n}</b> <small>${b.r}</small><p>${X.esc(satz(id))}</p></div><button type="button" class="dlx" data-bewzu aria-label="Schließen">✕</button>` : `<div><b>Ein Reisender</b><p>„Ich bin nur auf der Durchreise. Beim nächsten Vollmond überlege ich, ob ich bleibe.“</p></div><button type="button" class="dlx" data-bewzu aria-label="Schließen">✕</button>`;
+  k.innerHTML = da ? `${portrait(b)}<div><b>${b.n}</b> <small>${b.r}</small> ${rarChip(b.s)}<p>${X.esc(satz(id))}</p></div><button type="button" class="dlx" data-bewzu aria-label="Schließen">✕</button>` : `<div><b>Ein Reisender</b><p>„Ich bin nur auf der Durchreise. Beim nächsten Vollmond überlege ich, ob ich bleibe.“</p></div><button type="button" class="dlx" data-bewzu aria-label="Schließen">✕</button>`;
   if (!klein) { zu(); setTimeout(() => k.scrollIntoView({behavior: "smooth", block: "center"}), 60); }
-  k.dataset.bew = id || ""; k.classList.add("on"); bT = setTimeout(() => k.classList.remove("on"), 9000);
+  k.dataset.bew = id || ""; k.className = "on" + (da ? " sr-" + b.s : ""); bT = setTimeout(() => k.classList.remove("on"), 9000);
 }
 document.addEventListener("click", e => { const k = $("#bewK"); if (!k || !k.contains(e.target)) return; if (e.target.closest("[data-bewzu]")) { k.classList.remove("on"); return; } if (k.dataset.bew) sprich(k.dataset.bew, true); });
 
@@ -47,16 +50,16 @@ const hausBild = (h, skin) => { const g = (X.state.geb || []).find(b => b.id ===
 const ort = (obj, id) => Object.entries(obj).filter(([, k]) => k === id).map(([h]) => hname(h)).join(", ");
 function zeigDorf(){
   const D = X.D, inv = D.inv, da = L => L.filter(x => hatExtra(inv, x)).length, tiere = inv.pets.map(tierVon).filter(t => t && tierFertig(t));
-  const zeile = (L, art, bild, obj) => `<div class="dxg">${L.map(s => { const h = hatExtra(inv, `${art}:${s.id}`), o = h && ort(obj, s.id); return `<button type="button" class="dx${h ? "" : " zu"}${o ? " steht" : ""}"${h ? ` data-do="dxwahl" data-v="${art}:${s.id}"` : " disabled"}>${bild(s)}<b>${h ? s.n : "???"}</b><small>${h ? o || "noch nicht aufgestellt" : s.von || (art === "s" ? "Vollmond" : "Vollmond oder Boss")}</small></button>`; }).join("")}</div>`;
+  const zeile = (L, art, bild, obj) => `<div class="dxg">${L.map(s => { const h = hatExtra(inv, `${art}:${s.id}`), o = h && ort(obj, s.id); return `<button type="button" class="dx sr-${s.r}${h ? "" : " zu"}${o ? " steht" : ""}"${h ? ` data-do="dxwahl" data-v="${art}:${s.id}"` : " disabled"}>${bild(s)}<b>${h ? s.n : "???"}</b><small>${h ? o || "noch nicht aufgestellt" : s.von || (art === "s" ? "Vollmond" : "Vollmond oder Boss")}</small>${rarChip(s.r)}</button>`; }).join("")}</div>`;
   zeig(kopf("🏘️ Dein Dorf", "gestalten") + `<p class="pnote">Alles hier kommt aus Events und von Bossen, also durch deine Taten.</p>
-    <h3>Bewohner <small class="dimm">${da(BEWOHNER.map(b => "b:" + b.id))} von ${BEWOHNER.length}</small></h3><div class="dxb">${BEWOHNER.map(b => { const h = hatExtra(inv, "b:" + b.id); return `<button type="button" class="${h ? "" : "zu"}"${h ? ` data-do="dxbew" data-v="${b.id}"` : " disabled"}>${portrait(b)}<span><b>${h ? b.n : "???"}</b><small>${h ? b.r : "zieht nach einem Event ein"}</small></span></button>`; }).join("")}</div>
+    <h3>Bewohner <small class="dimm">${da(BEWOHNER.map(b => "b:" + b.id))} von ${BEWOHNER.length}</small></h3><div class="dxb">${BEWOHNER.map(b => { const h = hatExtra(inv, "b:" + b.id); return `<button type="button" class="sr-${b.s}${h ? "" : " zu"}"${h ? ` data-do="dxbew" data-v="${b.id}"` : " disabled"}>${portrait(b)}<span><b>${h ? b.n : "???"}</b><small>${h ? b.r : "zieht nach einem Event ein"}</small></span>${rarChip(b.s)}</button>`; }).join("")}</div>
     <h3>Schmuck <small class="dimm">${da(SCHMUCK.map(b => "s:" + b.id))} von ${SCHMUCK.length}</small></h3>${zeile(SCHMUCK, "s", schmuckBild, D.dorf.s)}
     <h3>Gebäude-Skins <small class="dimm">${da(HAUSSKIN.map(b => "k:" + b.id))} von ${HAUSSKIN.length}</small></h3>${zeile(HAUSSKIN, "k", s => hausBild("rathaus", s.id), D.dorf.k)}
     ${tiere.length ? `<h3>Tiere und ihr Zuhause</h3><div class="dxt">${tiere.map(t => `<label><span>${tierBild(t, "s")}</span><b>${X.esc(t.n)}</b><select class="in" data-heim="${t.id}" aria-label="Zuhause von ${X.esc(t.n)}">${D.equip.pet === t.id ? `<option>begleitet dich gerade</option>` : [["", "nicht im Dorf"], ...HAUS].map(([h, n]) => `<option value="${h}"${heim(t, D.dorf) === h ? " selected" : ""}>${n}</option>`).join("")}</select></label>`).join("")}</div>` : ""}`, "dorf", "#7dffb0");
 }
 function zeigWohin(key){
   const e = extraVon(key), D = X.D, obj = D.dorf[e.art];
-  zeig(kopf(e.n, ARTN[e.art]) + `<div class="dxv">${e.art === "s" ? schmuckBild(e) : hausBild("rathaus", e.id)}</div><p>An welches Gebäude? ${e.art === "s" ? "Jedes Gebäude hat Platz für ein Schmuckstück." : "Ein Skin passt an genau ein Gebäude."}</p><div class="dxh">${HAUS.filter(([h]) => e.art === "s" || h !== "festung").map(([h, n]) => `<button type="button" class="${obj[h] === e.id ? "steht" : ""}" data-do="dxort" data-v="${key}:${h}">${n}${obj[h] && obj[h] !== e.id ? `<small>jetzt ${extraVon(e.art + ":" + obj[h]).n}</small>` : ""}</button>`).join("")}</div><div class="dlb"><button type="button" class="btn" data-do="dxort" data-v="${key}:">Einpacken</button><button type="button" class="btn" data-do="dxzur">Zurück</button></div>`, "dorf", "#7dffb0");
+  zeig(kopf(e.n, ARTN[e.art]) + `<div class="dxv sr-${e.selt}">${e.art === "s" ? schmuckBild(e) : hausBild("rathaus", e.id)}</div><p>An welches Gebäude? ${e.art === "s" ? "Jedes Gebäude hat Platz für ein Schmuckstück." : "Ein Skin passt an genau ein Gebäude."} ${rarChip(e.selt)}</p><div class="dxh">${HAUS.filter(([h]) => e.art === "s" || h !== "festung").map(([h, n]) => `<button type="button" class="${obj[h] === e.id ? "steht" : ""}" data-do="dxort" data-v="${key}:${h}">${n}${obj[h] && obj[h] !== e.id ? `<small>jetzt ${extraVon(e.art + ":" + obj[h]).n}</small>` : ""}</button>`).join("")}</div><div class="dlb"><button type="button" class="btn" data-do="dxort" data-v="${key}:">Einpacken</button><button type="button" class="btn" data-do="dxzur">Zurück</button></div>`, "dorf", "#7dffb0");
 }
 function klick(b, v){
   const D = X.D;
@@ -82,19 +85,20 @@ const stand = ev => mondlicht(ev, X.state.extra, X.questsAm), hatSt = (ev, i) =>
 const offen = ev => { const s = stand(ev); return MSTUFEN.some((m, i) => s.n >= m && !hatSt(ev, i + 1)) || s.tot && !hatSt(ev, "b"); };
 // Vorschau der noch offenen Stufen: Schmuck und Bewohner werden der Reihe nach vergeben
 function lohnListe(ev){ const D = X.D, inv = {...D.inv, extras: [...D.inv.extras], skins: [...D.inv.skins]}; return MSTUFEN.map((m, i) => { const c = D.evClaim[`mond:${ev.key}:${i + 1}`]; if (c) return c.l || {}; const l = mondLohn(i + 1, mondNr(ev), inv); if (l.extra) inv.extras.push(l.extra); if (l.skin) inv.skins.push(l.skin); return l; }); }
+const lohnSelt = l => l.extra ? extraVon(l.extra).selt : l.tier ? tierSelt(tierVon(l.tier)) : "";
 const lohnBild = l => l.extra ? l.extra[0] === "s" ? `<img src="img/dinge/${l.extra.slice(2)}.webp?b=1" alt="" width="60" height="60">` : l.extra[0] === "b" ? portrait(BEWOHNER.find(b => "b:" + b.id === l.extra)) : "🏠" : l.tier ? tierBild(tierVon(l.tier), "s") : l.box ? `<img src="img/dinge/kiste.webp?b=1" alt="" width="60" height="60">` : l.skin ? "🧥" : `<img src="img/dinge/essenz.webp?b=1" alt="" width="60" height="60">`;
 export function mondKarte(){
   const {jetzt: ev, next} = mondEvent(); if (!ev) return next ? `<button type="button" class="mvor" data-alltag="mond:"><i class="mm"></i><span><b>Nächster Vollmond: ${deOf(next.voll).slice(0, 6)}</b><small>Event vom ${deOf(next.von).slice(0, 6)} bis ${deOf(next.bis).slice(0, 6)}, 5 Stufen</small></span></button>` : "";
   const s = stand(ev), L = lohnListe(ev), rest = Math.round((Date.parse(ev.bis) - Date.parse(X.today)) / 864e5), vor = MSTUFEN.find(m => s.n < m), hol = offen(ev);
   return `<div class="mond"><i class="msterne"></i><div class="mk"><i class="mm gross"></i><div><h3>Vollmond über dem Dorf</h3><small>${rest < 0 ? "beendet" : rest ? `noch ${rest + 1} Tage` : "letzter Tag"} · Mondlicht <b>${s.n}</b>${vor ? `, noch ${vor - s.n} bis Stufe ${s.st + 1}` : ", alle Stufen geschafft"}</small></div></div>
-    <div class="ml"><i class="mlb"><b style="width:${Math.min(100, s.n / MSTUFEN[4] * 100)}%"></b></i>${MSTUFEN.map((m, i) => { const c = hatSt(ev, i + 1), d = s.n >= m; return `<span class="${c ? "hat" : d ? "da" : ""}" title="${X.esc(lohnText(L[i], tn))}"><i>${lohnBild(L[i])}</i><b>${c ? "✓" : m}</b></span>`; }).join("")}</div>
+    <div class="ml"><i class="mlb"><b style="width:${Math.min(100, s.n / MSTUFEN[4] * 100)}%"></b></i>${MSTUFEN.map((m, i) => { const c = hatSt(ev, i + 1), d = s.n >= m; return `<span class="${c ? "hat" : d ? "da" : ""}" title="${X.esc(lohnText(L[i], tn))}"><i${lohnSelt(L[i]) ? ` class="sr-${lohnSelt(L[i])}"` : ""}>${lohnBild(L[i])}</i><b>${c ? "✓" : m}</b></span>`; }).join("")}</div>
     <div class="mb2"><div class="mbf${s.tot ? " tot" : ""}"><img src="img/boss/stunde_k.webp?b=1" alt="" width="72" height="72" loading="lazy"></div><div><b>Mondschatten</b> <small>${s.tot ? "besiegt" : `${MBOSS - s.treffer} von ${MBOSS} Leben`}</small><div class="bar"><i style="width:${s.tot ? 0 : (MBOSS - s.treffer) / MBOSS * 100}%"></i></div><small>Seine Schwäche: ${s.S.ic} <b>${s.S.n}</b>, dein stillster Bereich der letzten 4 Wochen. Zählt: ${X.esc(s.S.how)}.</small></div></div>
     <p class="pnote">1 Mondlicht je Tagesquest, 2 je Training, 2 je Tat für ${s.S.n}.</p><div class="dlb">${hol ? `<button type="button" class="btn main" data-alltag="mond:hol">Belohnung abholen</button>` : ""}<button type="button" class="btn" data-alltag="mond:">Alle Stufen ansehen</button></div></div>`;
 }
 function zeigMond(v){
   const {jetzt, next} = mondEvent(), ev = jetzt || next; if (!ev) return; if (v === "hol" && jetzt) { holMond(ev.key); return; }
   const L = lohnListe(ev), s = stand(ev);
-  zeig(kopf("🌕 Vollmond", `${deOf(ev.von).slice(0, 6)} bis ${deOf(ev.bis).slice(0, 6)}`) + `<p>Drei Tage lang sammelst du Mondlicht mit echten Taten. Verpasst ist nichts: Der nächste Vollmond kommt in vier Wochen, und was du noch nicht hast, bleibt in der Reihe.</p><div class="mst">${L.map((l, i) => `<div class="${hatSt(ev, i + 1) ? "hat" : jetzt && s.n >= MSTUFEN[i] ? "da" : ""}"><i>${lohnBild(l)}</i><div><small>Stufe ${i + 1}, ab ${MSTUFEN[i]} Mondlicht</small><b>${X.esc(lohnText(l, tn))}</b></div></div>`).join("")}<div class="${hatSt(ev, "b") ? "hat" : jetzt && s.tot ? "da" : ""}"><i><img src="img/boss/stunde_k.webp?b=1" alt="" width="60" height="60"></i><div><small>Mondschatten besiegt (${MBOSS} Taten im schwächsten Bereich)</small><b>2 Seelensteine</b></div></div></div>
+  zeig(kopf("🌕 Vollmond", `${deOf(ev.von).slice(0, 6)} bis ${deOf(ev.bis).slice(0, 6)}`) + `<p>Drei Tage lang sammelst du Mondlicht mit echten Taten. Verpasst ist nichts: Der nächste Vollmond kommt in vier Wochen, und was du noch nicht hast, bleibt in der Reihe.</p><div class="mst">${L.map((l, i) => `<div class="${hatSt(ev, i + 1) ? "hat" : jetzt && s.n >= MSTUFEN[i] ? "da" : ""}"><i>${lohnBild(l)}</i><div><small>Stufe ${i + 1}, ab ${MSTUFEN[i]} Mondlicht</small><b>${X.esc(lohnText(l, tn))}</b>${lohnSelt(l) ? rarChip(lohnSelt(l)) : ""}</div></div>`).join("")}<div class="${hatSt(ev, "b") ? "hat" : jetzt && s.tot ? "da" : ""}"><i><img src="img/boss/stunde_k.webp?b=1" alt="" width="60" height="60"></i><div><small>Mondschatten besiegt (${MBOSS} Taten im schwächsten Bereich)</small><b>2 Seelensteine</b></div></div></div>
     <h3>So sammelst du</h3><p>1 Mondlicht je erledigter Tagesquest. 2 je Training, höchstens zwei am Tag. 2 je Tat in dem Bereich, der zuletzt am wenigsten bekommen hat, höchstens drei am Tag. Sie treffen auch den Mondschatten.</p>`, "mond", "#cfd8ff");
 }
 function holMond(){

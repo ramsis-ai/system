@@ -3,22 +3,32 @@
 import { addDays } from "./engine.js?v=106";
 import { ATTR, punkte } from "./werte.js?v=106";
 
-export const SCHMUCK = [ // Reihenfolge = Reihenfolge beim Vollmond; b = Breite im Dorf
-  {id: "mondlampen", n: "Mondlampen", b: 126}, {id: "kristalle", n: "Kristallgarten", b: 92}, {id: "drachenstatue", n: "Drachenstatue", b: 112}, {id: "duftbrunnen", n: "Duftbrunnen", b: 100},
-  {id: "spieltisch", n: "Spieltisch", b: 104}, {id: "wasserfall", n: "Kleiner Wasserfall", b: 104}, {id: "runenstein", n: "Runenstein", b: 96}, {id: "rosenbogen", n: "Rosenbogen", b: 108},
-  {id: "feuerschale", n: "Feuerschale", b: 92}, {id: "wegweiser", n: "Wegweiser", b: 92}, {id: "lichterkette", n: "Lichterkette", b: 134, von: "Jahreswende"}, {id: "schneemann", n: "Schneemann", b: 92, von: "Winterfest"}
+export const SCHMUCK = [ // Reihenfolge = Reihenfolge beim Vollmond, hinten wird es seltener; b = Breite im Dorf, r = Seltenheit
+  {id: "mondlampen", n: "Mondlampen", b: 126, r: "rare"},
+  {id: "wegweiser", n: "Wegweiser", b: 92, r: "common"},
+  {id: "kristalle", n: "Kristallgarten", b: 92, r: "epic"},
+  {id: "feuerschale", n: "Feuerschale", b: 92, r: "common"},
+  {id: "runenstein", n: "Runenstein", b: 96, r: "epic"},
+  {id: "rosenbogen", n: "Rosenbogen", b: 108, r: "epic"},
+  {id: "spieltisch", n: "Spieltisch", b: 104, r: "legendary"},
+  {id: "duftbrunnen", n: "Duftbrunnen", b: 100, r: "legendary"},
+  {id: "wasserfall", n: "Kleiner Wasserfall", b: 104, r: "mythic"},
+  {id: "drachenstatue", n: "Drachenstatue", b: 112, r: "divine"},
+  {id: "lichterkette", n: "Lichterkette", b: 134, r: "rare", von: "Jahreswende"},
+  {id: "schneemann", n: "Schneemann", b: 92, r: "rare", von: "Winterfest"}
 ];
 // Farbverlauf je Skin: dunkel, mittel, hell. m = wie viel vom Original bleibt
 export const HAUSSKIN = [
-  {id: "gold", n: "Goldglanz", v: ["#2a1402", "#c8892a", "#fff2b8"], m: .30}, {id: "frost", n: "Frostkleid", v: ["#0a1a3a", "#5aa8e0", "#f4fcff"], m: .32}, {id: "kirsche", n: "Kirschblüte", v: ["#3a0c24", "#e87aa0", "#fff2f6"], m: .36},
-  {id: "jade", n: "Jadeglanz", v: ["#04201a", "#2aa878", "#dcffe8"], m: .32}, {id: "schatten", n: "Schattengewand", v: ["#08040f", "#4a2c8a", "#c8b0ff"], m: .28}, {id: "glut", n: "Glutmantel", v: ["#180402", "#c8401a", "#ffd890"], m: .28}
+  {id: "kirsche", n: "Kirschblüte", v: ["#3a0c24", "#e87aa0", "#fff2f6"], m: .36, r: "rare"}, {id: "jade", n: "Jadeglanz", v: ["#04201a", "#2aa878", "#dcffe8"], m: .32, r: "rare"}, {id: "frost", n: "Frostkleid", v: ["#0a1a3a", "#5aa8e0", "#f4fcff"], m: .32, r: "epic"},
+  {id: "schatten", n: "Schattengewand", v: ["#08040f", "#4a2c8a", "#c8b0ff"], m: .28, r: "legendary"}, {id: "glut", n: "Glutmantel", v: ["#180402", "#c8401a", "#ffd890"], m: .28, r: "mythic"}, {id: "gold", n: "Goldglanz", v: ["#2a1402", "#c8892a", "#fff2b8"], m: .30, r: "divine"}
 ];
-export const BEWOHNER = [
-  {id: "tilda", n: "Tilda", r: "Schreiberin im Rathaus", start: 1}, {id: "bram", n: "Bram", r: "Trainer der Trainingshalle", start: 1}, {id: "runa", n: "Runa", r: "Hüterin der Bibliothek"}, {id: "senn", n: "Senn", r: "Meister im Dojo"},
-  {id: "elio", n: "Elio", r: "Redner der Oper"}, {id: "juno", n: "Juno", r: "Köchin auf der Farm"}, {id: "marla", n: "Marla", r: "Händlerin vor der Bank"}, {id: "koda", n: "Koda", r: "Nachtwächter"}
+export const BEWOHNER = [ // f = Figur (geher_0 bis 3)
+  {id: "tilda", n: "Tilda", r: "Schreiberin im Rathaus", start: 1, s: "common", f: 0}, {id: "bram", n: "Bram", r: "Trainer der Trainingshalle", start: 1, s: "common", f: 2}, {id: "runa", n: "Runa", r: "Hüterin der Bibliothek", s: "rare", f: 1}, {id: "senn", n: "Senn", r: "Meister im Dojo", s: "rare", f: 3},
+  {id: "juno", n: "Juno", r: "Köchin auf der Farm", s: "epic", f: 1}, {id: "elio", n: "Elio", r: "Redner der Oper", s: "epic", f: 3}, {id: "marla", n: "Marla", r: "Händlerin vor der Bank", s: "legendary", f: 0}, {id: "koda", n: "Koda", r: "Nachtwächter", s: "legendary", f: 2},
+  {id: "sora", n: "Sora", r: "Sternendeuterin", s: "mythic", f: 1}, {id: "aurel", n: "Aurel", r: "Hüter der Zeit", s: "divine", f: 0}
 ];
 const POOL = {s: SCHMUCK, k: HAUSSKIN, b: BEWOHNER};
-export const extraVon = x => { const [a, id] = String(x).split(":"), o = (POOL[a] || []).find(y => y.id === id); return o ? {...o, art: a, key: x} : null; };
+export const extraVon = x => { const [a, id] = String(x).split(":"), o = (POOL[a] || []).find(y => y.id === id); return o ? {...o, art: a, key: x, selt: a === "b" ? o.s : o.r} : null; };
 export const ARTN = {s: "Schmuck", k: "Gebäude-Skin", b: "Bewohner"};
 export const hatExtra = (inv, key) => inv.extras.includes(key) || !!(extraVon(key) || {}).start;
 export const naechstes = (inv, art) => { const o = POOL[art].find(x => !x.von && !x.start && !inv.extras.includes(`${art}:${x.id}`)); return o ? `${art}:${o.id}` : ""; };
@@ -74,7 +84,9 @@ const S = {
   elio: K => [K.vortrag >= 0 && K.vortrag < 7 && `Dein letzter Vortrag war ${K.vortrag ? tage(K.vortrag) : "heute"}. Die Bühne kennt dich inzwischen.`, (K.vortrag < 0 || K.vortrag >= 7) && "Die Bühne ist leer. Ein Satz laut gesprochen genügt für heute.", "Eine Pause vor dem wichtigsten Satz. Zähl bis zwei. Das Publikum lehnt sich vor.", "Lampenfieber? Das ist nur Energie, die noch keinen Platz gefunden hat.", K.mund > 5 && "Es Wort Mundart am Tag, und bald merkt es keiner mehr."],
   juno: K => [K.essen && "Du hast heute schon aufgeschrieben, was es gab. Das macht mir die Planung leicht.", !K.essen && K.uhr > 17 && "Was gab es heute? Trag es kurz ein, bevor du es vergisst.", K.wt === 0 && "Sonntag ist Kochtag. Was du heute vorbereitest, rettet dir den Mittwoch.", "Am Herd gilt: Erst schnippeln, dann anmachen. Beim Leben oft auch.", "Ich habe einen Topf Suppe aufgesetzt. Für alle, die heute fleißig waren."],
   marla: K => [K.konsum > 0 && `${K.konsum} ${K.konsum === 1 ? "Tag" : "Tage"} ohne Ausgaben. Schlecht für mein Geschäft, gut für deinen Beutel.`, K.geld && "Du hast heute in dein Haushaltsbuch geschaut. Das machen nur die Wenigsten.", !K.geld && "Schon ins Haushaltsbuch geschaut? Eine Minute, mehr braucht es nicht.", "Ein guter Händler fragt zweimal: Brauche ich es, und brauche ich es heute?", "Schlaf zwei Nächte über den Preis. Was du dann noch willst, ist es wert."],
-  koda: K => [(K.uhr >= 22 || K.uhr < 5) && "Es ist spät. Ich halte Wache, du darfst schlafen.", K.schlaf && "Du hast dein Schlafziel erreicht. Dann war meine Runde ruhig.", K.uhr >= 20 && K.uhr < 22 && "Wenn die Fackeln brennen, darf das Handy ruhen.", K.mond === 0 && "Vollmond! Heute Nacht ist im Dorf etwas los.", "Tagsüber baust du. Nachts wächst es fest. So war es schon immer.", "Morgens Licht, abends Ruhe. Mehr Geheimnis steckt nicht dahinter."]
+  koda: K => [(K.uhr >= 22 || K.uhr < 5) && "Es ist spät. Ich halte Wache, du darfst schlafen.", K.schlaf && "Du hast dein Schlafziel erreicht. Dann war meine Runde ruhig.", K.uhr >= 20 && K.uhr < 22 && "Wenn die Fackeln brennen, darf das Handy ruhen.", K.mond === 0 && "Vollmond! Heute Nacht ist im Dorf etwas los.", "Tagsüber baust du. Nachts wächst es fest. So war es schon immer.", "Morgens Licht, abends Ruhe. Mehr Geheimnis steckt nicht dahinter."],
+  sora: K => [K.mond === 0 ? "Heute steht er voll. Was du heute anfängst, hat gutes Licht." : `Der Mond ist in ${K.mond} ${K.mond === 1 ? "Tag" : "Tagen"} voll. Ich sehe ihn schon wachsen.`, K.schwach && `Ein Stern flackert: ${K.schwach}. Eine kleine Tat, und er leuchtet wieder.`, K.stark && `Dein hellster Stern heißt ${K.stark}. An ihm kannst du dich ausrichten, wenn es dunkel ist.`, "Ich deute keine Zukunft. Ich deute Gewohnheiten, das kommt aufs Gleiche heraus.", K.stolz && `Am Himmel steht ein kleiner Punkt, den nur wir sehen: „${K.stolz}“.`],
+  aurel: K => [K.taten && `${K.taten} Taten habe ich seit Beginn gezählt. Keine einzige ist verloren gegangen.`, K.seit > 0 && `Seit ${K.seit} Tagen baust du an diesem Ort. Die Zeit arbeitet jetzt für dich.`, "Ein Jahr ist nur ein Tag, den du oft genug wiederholt hast.", "Wer heute zehn Minuten sät, erkennt sein Feld im Herbst nicht wieder.", `Level ${K.level}. Ich kannte dich schon, da stand hier eine Eins.`]
 };
 export const saetze = (id, K) => (S[id] ? S[id](K) : []).filter(Boolean);
 // Farbfilter für Gebäude, liegt einmal in den defs des Dorfs

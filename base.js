@@ -2,6 +2,9 @@
 import { ZEIT, KOMMT, JE, BILDER, abLevel, zeitVon, ansicht, abzeichen, bild, bildUrl, hoeheVon, FEUER, DORFMASS } from "./dorf.js?v=106";
 import { denkBild, DENKNAME, stufenBild } from "./begleiter.js?v=106";
 import { skinFilter } from "./extras.js?v=106";
+import { RCOL, RSTUFE } from "./rar.js?v=106";
+// Ring unter den Füßen in der Farbe der Seltenheit, je seltener, desto mehr Licht
+const leuteRing = s => { const n = RSTUFE.indexOf(s), c = RCOL[s]; return `<g pointer-events="none"><ellipse cx="0" cy="1" rx="${12 + n}" ry="${5.4 + n * .5}" fill="${c}" fill-opacity="${(.16 + n * .07).toFixed(2)}" stroke="${c}" stroke-width="${(1.6 + n * .2).toFixed(1)}"/>${n > 2 ? `<ellipse class="flick" cx="0" cy="1" rx="${17 + n}" ry="${7.5 + n * .5}" fill="none" stroke="${c}" stroke-width="1" stroke-dasharray="4 5"/>` : ""}${n > 3 ? [-9, 0, 9].map((x, i) => `<circle class="flick" style="animation-delay:${i * .3}s" cx="${x}" cy="${-30 - i % 2 * 9}" r="1.7" fill="${c}"/>`).join("") : ""}</g>`; };
 import { BUILD, FARBEN, STERNLOS, sterneAus, farbeVon, sternName, sternTeile, umlandZiel, rekord, wimpel } from "./stand.js?v=106";
 let ctx = null;
 let state, find, num, blocks, season, esc, $, deko = [], bskin = "", coc = null, kino = null, pet = "", denk = [], ex = {s: {}, k: {}, w: {}, b: []};
@@ -365,7 +368,7 @@ export function renderBase(c){
     .filter(b => !b.coc || coc).sort((p, q) => (p.ij[0]+p.ij[1]) - (q.ij[0]+q.ij[1]) || p.ij[0]-q.ij[0]);
   let g = "", lbl = "", bub = "", glut = "";
   // Bewohner und Haustier: Bewegung und Tiefe übernimmt gehen(), hier entstehen nur die Figuren
-  let wg = ROUTEN.map((r, k) => { const b = ex.b[k], i = b ? k : r.f; return `<g class="wk" data-w="${k}" data-bew="${b ? b.id : ""}" style="cursor:pointer">${geher(a, i)}<ellipse cx="0" cy="-18" rx="26" ry="32" fill="#000" fill-opacity="0" pointer-events="all"/></g>`; }).join("");
+  let wg = ROUTEN.map((r, k) => { const b = ex.b[k], i = b ? b.f : r.f; return `<g class="wk" data-w="${k}" data-bew="${b ? b.id : ""}" style="cursor:pointer">${b ? leuteRing(b.s) : ""}${geher(a, i)}<ellipse cx="0" cy="-18" rx="26" ry="32" fill="#000" fill-opacity="0" pointer-events="all"/></g>`; }).join("");
   // Schmuck und Tiere an ihren Gebäuden (Dorf-Extras, dorfui.js)
   const schmuck = (s, x, y) => `<g data-y="${(y + 42).toFixed(1)}" pointer-events="none"><image href="img/dinge/dk_${s.id}.webp?b=1" x="${(x - s.b / 2 + 2).toFixed(1)}" y="${(y + 43 - .769 * s.b).toFixed(1)}" width="${s.b}" height="${s.b}"/></g>`;
   const wohnt = (L, x, y) => L.slice(0, 2).map((t, n) => { const w = t.kind === "mount" ? 74 : 50, X = x + (n ? -86 : t.kind === "mount" ? 60 : 54), Y = y + (n ? 12 : 40), flug = /drohne|fledermaus|geist/.test(t.b); return `<g data-y="${Y.toFixed(1)}"><g class="dtier" data-dtier="${t.id}" role="button" tabindex="0" aria-label="${esc(t.n)}" style="cursor:pointer"><ellipse cx="${X}" cy="${Y}" rx="${(w * .32).toFixed(1)}" ry="${(w * .13).toFixed(1)}" fill="#fff3c855" stroke="#fff3c8aa" stroke-width="1"/><g${flug ? ` class="bob"` : ""}><image href="img/tiere/${stufenBild(t)}_s.webp?b=1" x="${(X - w / 2).toFixed(1)}" y="${(Y - w * .94 - (flug ? 12 : 0)).toFixed(1)}" width="${w}" height="${w}" preserveAspectRatio="xMidYMax meet"/></g><rect x="${(X - w / 2).toFixed(1)}" y="${(Y - w * .9).toFixed(1)}" width="${w}" height="${w}" fill="#000" fill-opacity="0" pointer-events="all"/></g></g>`; }).join("");

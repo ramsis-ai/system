@@ -25,6 +25,9 @@ export const BESONDERE = [
   E("e_feuer", "mount", "Feuerdrache", "feuerdrache", "Sommer", "schnaubt Glut"), E("e_ross", "mount", "Schattenross", "ross", "Semesterstart im Herbst", "wiehert"),
   E("e_fuchs", "pet", "Fuchs", "fuchs", "Herbst", "spitzt die Ohren"), E("e_eis", "mount", "Eisdrache", "eisdrache", "Winterfest", "haucht Frost")
 ];
+// Seltenheit: bei Shop-Tieren nach Zeitalter, bei Event-Tieren einzeln
+const ZSELT = ["common", "rare", "rare", "epic", "epic", "legendary", "legendary", "mythic", "mythic"], ESELT = {e_fuchs: "rare", e_geist: "epic", e_boss: "epic", e_wolf: "legendary", e_adler: "legendary", e_ross: "mythic", e_feuer: "divine", e_eis: "divine"};
+export const tierSelt = t => t.ev ? ESELT[t.id] : ZSELT[t.z];
 export const tierVon = id => TIERE.find(t => t.id === id) || BESONDERE.find(t => t.id === id);
 // Welche Bilder liegen schon im Ordner? Wird beim Einbau gepflegt (tools/3d/blender/app_tiere.py): g = groß und bewegt, i = bewegtes Icon
 export const DA = {"g": ["baer", "drachenkind", "echse", "eule"], "i": ["baer", "blutross", "dampfross", "drachenkind", "drohne", "echse", "eule", "fledermaus", "flug", "fuchs", "geist", "knochen", "knochenkatze", "koloss", "krabbe", "panther", "phoenix", "skorpion", "tiger", "welpe", "wolf", "yeti"]};
