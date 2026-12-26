@@ -12,7 +12,7 @@
 <title>System Statusfenster</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=105">
+<link rel="stylesheet" href="style.css?v=106">
 </head>
 <body>
 
@@ -79,6 +79,7 @@
         <button class="btn main" type="button" id="boxBtn">Lootbox öffnen</button>
       </div>
     </div>
+    <div id="skills"></div>
     <h3 class="ih">Inventar <small id="vaultInfo"></small></h3>
     <div id="invTabs" role="tablist" aria-label="Fächer im Inventar"></div>
     <div id="invGrid"></div>
@@ -97,6 +98,7 @@
 <section class="band" id="dayplan">
   <div class="panel">
     <h2>Tagesplan <small id="dpDate"></small></h2>
+    <div class="tbkn"><button type="button" class="btn sm" data-alltag="stolz:">✨ Stolz-Moment</button><button type="button" class="btn sm" data-alltag="tb:">📔 Tagebuch</button></div>
     <div id="myDay"></div>
     <div id="dpBody"></div>
   </div>
@@ -112,6 +114,7 @@
     <h2>Bosskampf der Woche <small id="bkDate"></small></h2>
     <ul class="q" id="boss"></ul>
     <p class="reward" id="bkNote"></p>
+    <div class="tbkn"><button type="button" class="btn sm" data-alltag="woche:">📋 Wochenrückblick</button><button type="button" class="btn sm" data-alltag="monat:">🗓️ Monatsrückblick</button></div>
     <h3 class="sq">Zusatzquest der Woche</h3>
     <ul class="q" id="wq"></ul>
   </div>
@@ -252,6 +255,9 @@
 <div id="ruhm" role="dialog" aria-modal="true" aria-labelledby="ruT">
   <div class="panel box"><h2 id="ruT">🏆 Ruhmeshalle <button type="button" class="btn sm" id="ruX">Schließen</button></h2><div id="ruB"></div></div>
 </div>
+<div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+  <div class="panel box" id="dlgB"></div>
+</div>
 <div id="tierV" role="dialog" aria-modal="true" aria-labelledby="tvN">
   <div class="panel box" id="tvB"></div>
 </div>
@@ -366,6 +372,6 @@
 </div>
 <div id="cele" role="dialog" aria-modal="true"><div class="rays"></div><div class="cbox"><div class="ck">[ SYSTEM ]</div><div class="ct" id="celeT"></div><div class="cs" id="celeS"></div><div class="tap">Antippen zum Schließen</div></div><div id="confetti"></div></div>
 
-<script type="module" src="app.js?v=105"></script>
+<script type="module" src="app.js?v=106"></script>
 </body>
 </html>

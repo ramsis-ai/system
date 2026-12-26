@@ -1,13 +1,13 @@
 // Ruhmeshalle, Rechnung ohne DOM: „Du gegen dich“ (Woche gegen den eigenen 4-Wochen-Schnitt, Monat gegen den letzten) und Bestwerte.
 // Laufende Zeiträume werden nur bis zum gleichen Wochentag oder Monatstag verglichen. Hier wird nur gelesen, nichts gespeichert.
-import { zeitraum, addDays } from "./engine.js?v=105";
+import { zeitraum, addDays } from "./engine.js?v=106";
 
 export const WERTE = [
   {id: "xp", ic: "✨", n: "XP"}, {id: "train", ic: "💪", n: "Trainings"}, {id: "lern", ic: "📚", n: "Lernblöcke"}, {id: "auft", ic: "🎤", n: "Auftreten"},
   {id: "plan", ic: "🗓️", n: "Tagesplanungen"}, {id: "ern", ic: "🥗", n: "Ernährungstage"}, {id: "kons", ic: "💰", n: "Tage ohne Ausgaben"}
 ];
 // Zählt [von, bis). Tage ohne Ausgaben enden einen Tag früher, weil der laufende Tag noch nicht vorbei ist (kBis).
-function zaehle(extra, von, bis, kBis = addDays(bis, -1)){
+export function zaehle(extra, von, bis, kBis = addDays(bis, -1)){
   const L = extra.log.filter(r => r.d >= von && r.d < bis), typ = (...t) => L.reduce((s, r) => s + (t.includes(r.type) ? r.qty : 0), 0);
   return {xp: Math.round(zeitraum(extra, von, bis).xp), train: typ("Training"), lern: typ("Lernblock"), auft: typ("Vortrag", "Auftreten", "Referat"), plan: typ("Planung"), ern: typ("Ernaehrung"), kons: extra.days.filter(x => x.d >= von && x.d < kBis && x.kons).length};
 }

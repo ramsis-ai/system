@@ -53,7 +53,9 @@ export const DEFAULT_ACTIONS = [
   ["Schlafziel erreicht", "Körper", "Schlafziel", 10, 0, "Mindestens deine Ziel-Schlafdauer (Standard 8 Stunden)"],
   ["Handyfrei vor dem Schlafen (30 Min)", "Disziplin", "Handy", 10, 0, "Letzte 30 Min vor dem Schlafen ohne Handy"],
   ["Neue Strategie ausprobiert", "Geist", "Strategie", 15, 0, "Neue Lern-, Vortrags- oder Gewohnheitsstrategie getestet"],
-  ["Podcast gehört", "Geist", "Podcast", 10, 0, "Pro Folge. Baut das Radio aus"]
+  ["Podcast gehört", "Geist", "Podcast", 10, 0, "Pro Folge. Baut das Radio aus"],
+  ["News-Update (10 Min)", "Geist", "News", 10, 0, "Nachrichten bewusst gelesen, gehört oder geschaut. Zählt für die Fertigkeit News"],
+  ["active365-Einheit", "Körper", "Active", 5, 0, "Eine Einheit in der active365-App. Baut den Brunnen aus"]
 ].map(([name, skill, type, xp, gold, hint]) => ({ name, skill, type, xp, gold, hint }));
 
 export const DEFAULT_CHESTS = [
@@ -149,6 +151,7 @@ export function normalize(D) {
     recov: D.recov || [],
     woop: D.woop || [],
     yg: D.yg || {},
+    skills: Array.isArray(D.skills) && D.skills.length ? D.skills : null, tb: D.tb || {}, rb: D.rb || {}, css: { stand: [], nach: {}, w: {}, ...(D.css || {}) },
     rev: D.rev || 0,
     wid: D.wid || "", wids: D.wids || [], weg: Array.isArray(D.weg) ? D.weg : [],
     ui: { col: {}, order: [], ...(D.ui || {}) },

@@ -1,6 +1,6 @@
 // Stand der Gebäude: eigene Level, Zeitalter, Meistersterne, Chronik. Reine Rechnung ohne DOM (Konzept vom 23.12.2026).
 // Grundlage ist immer ein Zeitraum: ab 01.01. zählen nur Punkte der Saison. Das eigene Level (raw) läuft weiter, die Stufe (lvl) ist durchs Rathaus begrenzt.
-import { zeitraum } from "./engine.js?v=105";
+import { zeitraum } from "./engine.js?v=106";
 
 const triLvl = p => Math.floor((Math.sqrt(8 * Math.max(0, p) + 1) - 1) / 2) + 1, tri = n => n * (n + 1) / 2;
 const skillLvl = x => Math.floor((1 + Math.sqrt(1 + .16 * Math.max(0, x))) / 2), skillXp = l => 25 * l * (l - 1);
@@ -19,8 +19,8 @@ export const BUILD = [
   {id:"dojo", ij:[1,2], name:"Dojo", area:"Disziplin", skill:"Disziplin", how:"Tagesplanung, pünktlich sein, Impulse widerstehen, Rückblick"},
   {id:"schatz", ij:[1,1], name:"Schatzkammer", area:"Gold und Konsum", pts:(c,z)=>z.konsum, how:"Dein Rekord an konsumfreien Tagen in dieser Saison"},
   {id:"farm", ij:[0,3], name:"Farm", area:"Ernährung", pts:c=>c("Ernährungsgewohnheit"), how:"Jeder Tag mit gehaltener Ernährungsgewohnheit"},
-  {id:"brunnen", ij:[2,2], name:"Brunnen", area:"Gesundheit (CSS)", lock:"Kommt mit deinen CSS-Punkten"},
-  {id:"bank", ij:[3,0], name:"Bank", area:"Echtgeld", lock:"Kommt mit dem Echtgeld-Tracking"}
+  {id:"brunnen", ij:[2,2], name:"Brunnen", area:"Gesundheit (active365)", lock:"Trag deine erste active365-Einheit ein", unlock:c=>c("active365")>0, pts:c=>c("active365"), how:"Einheiten in der active365-App (höchstens 1 am Tag)"},
+  {id:"bank", ij:[3,0], name:"Bank", area:"Vermögen", lock:"Mach deinen ersten Budget-Check", unlock:c=>c("Budget-Check")+c("Spar-")+c("Finanzen gelernt")>0, pts:c=>c("Budget-Check")+c("Spar-")+c("Finanzen gelernt"), how:"Budget-Check, Sparschritt oder Finanzen gelernt"}
 ];
 
 // ---------- Ab Saison 2027 (Ramsis 23.12.): erst das Rathaus, dann das Gebäude bis zum Maximum, danach sammelt es Sterne ----------
@@ -28,7 +28,7 @@ export const BUILD = [
 // Preise in Wochen deines eigenen Normaltempos, für alle Gebäude gleich. Schwerer wird es mit jeder Farbe.
 export const LEVEL_WO = .5, STERN_WO = [1, 2, 4, 6, 8];
 // Startwerte je Woche, falls es noch zu wenig eigene Daten gibt. Grenzen fürs eigene Tempo: 0,5- bis 2,5-mal so viel.
-const NORMAL = {bib: 220, oper: 30, dojo: 175, halle: 2, arena: 1, farm: 5, radio: 2 / 3, schatz: 4};
+const NORMAL = {bib: 220, oper: 30, dojo: 175, halle: 2, arena: 1, farm: 5, radio: 2 / 3, schatz: 4, brunnen: 4, bank: 1.5};
 const HOCH = 1.1, RUNTER = .8; // Anpassung je Vierteljahr: höchstens 10 % schwerer oder 20 % leichter
 const tagPlus = (iso, n) => { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 // Punkte je Tag und Gebäude aus Log, Aufgaben und konsumfreien Tagen

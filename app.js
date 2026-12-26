@@ -2,19 +2,20 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, zeitraum, normalize, isoOf, deOf, addDays } from "./engine.js?v=105";
-import { renderBase, initBase, jahresDorf, malHoefe, sternSvg } from "./base.js?v=105";
-import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=105";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=105";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, RUEST, denkmaeler, denkBild, DENKNAME } from "./begleiter.js?v=105";
-import { makeKeys, fetchSync } from "./sync.js?v=105";
-import { merge3, eq as sameData, dedupe, sterneAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=105";
-import "./aufstieg.js?v=105";
-import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=105";
-import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord } from "./stand.js?v=105";
-import { woche, monat, bestwerte, montag } from "./ruhm.js?v=105";
-import { REIHEN } from "./reihen.js?v=105";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=105";
+import { compute, zeitraum, normalize, isoOf, deOf, addDays } from "./engine.js?v=106";
+import { renderBase, initBase, jahresDorf, malHoefe, sternSvg } from "./base.js?v=106";
+import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=106";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=106";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, RUEST, denkmaeler, denkBild, DENKNAME } from "./begleiter.js?v=106";
+import { makeKeys, fetchSync } from "./sync.js?v=106";
+import { merge3, eq as sameData, dedupe, sterneAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=106";
+import "./aufstieg.js?v=106";
+import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=106";
+import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord } from "./stand.js?v=106";
+import { woche, monat, bestwerte, montag } from "./ruhm.js?v=106";
+import * as alltag from "./alltag.js?v=106";
+import { REIHEN } from "./reihen.js?v=106";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=106";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -152,7 +153,7 @@ onAuthStateChanged(auth, u => {
       rettInfo = raw.rett || null; devCopies = Object.keys(raw).filter(k => k.startsWith("dev_")).map(k => raw[k]);
       if (!pendTried) { pendTried = true; checkOwn(); loadPend(); }
       if (snap.exists() && !pend) rescueCopies(raw).then(ok => ok && dailyBackup());
-      kinoNotice(); setTimeout(heuteFenster, 1100); if (dirty) flush();
+      kinoNotice(); setTimeout(fensterBeimOeffnen, 1100); if (dirty) flush();
     }
     loaded = true;
     const t = new Date();
@@ -489,6 +490,10 @@ document.addEventListener("denkmal", () => $("#ygsec").scrollIntoView({behavior:
 // Standard: beim ersten Öffnen am Tag auf jedem Gerät. Umschaltbar auf jedes Öffnen (D.settings.heuteFenster = "tag" | "immer" | "aus").
 let heuteWeg = 0;
 const heuteArt = () => D.settings.heuteFenster || "tag";
+function fensterBeimOeffnen(){ // ab 20 Uhr der Tagesabschluss, sonst die Aufgaben von heute
+  if (loaded && serverSeen && !state.preview && state.extra && !document.querySelector("#awake.on,#cele.on,#loot.on,#bau:not([hidden])") && alltag.abendFenster()) return;
+  heuteFenster();
+}
 function heuteFenster(){
   if (!loaded || !serverSeen || state.preview || !state.extra || heuteArt() === "aus" || document.querySelector("#awake.on,#heute.on,#cele.on,#loot.on,#bau:not([hidden])")) return;
   if (heuteArt() === "tag") { try { if (localStorage.getItem("sys_heute") === todayIso) return; } catch (e) {} }
@@ -516,7 +521,7 @@ $("#heute").addEventListener("click", e => {
 $("#heute").addEventListener("change", e => { if (e.target.id === "heArt") { D.settings.heuteFenster = e.target.value; save("Gespeichert"); } });
 document.addEventListener("keydown", e => { if (e.key === "Escape") $("#heute").classList.remove("on"); });
 // „Bei jedem Öffnen“ heißt auch: nach mindestens 20 Minuten Pause zurück in die App
-document.addEventListener("visibilitychange", () => { if (document.hidden) heuteWeg = Date.now(); else if (heuteWeg && (Date.now() - heuteWeg > 12e5 || heuteArt() === "tag")) setTimeout(heuteFenster, 700); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) heuteWeg = Date.now(); else if (heuteWeg && (Date.now() - heuteWeg > 12e5 || heuteArt() === "tag")) setTimeout(fensterBeimOeffnen, 700); });
 
 // ---------- Saison und Erwachen ----------
 const SEASON0 = new Date(2027, 0, 1);
@@ -703,7 +708,7 @@ function render(){
   if (odn > 20) m += ` ${odn} Aufgaben überfällig.`;
   $("#msg").textContent = "[System] " + m;
 
-  state.geb = gebaeude(state.extra, season().von); pflegeBasis();
+  state.geb = gebaeude(state.extra, season().von); pflegeBasis(); alltag.rechne();
   renderSeason();
   renderBase({geb: state.geb, chronik: D.ui.chronik || {}, jahr: season().on ? 2026 + season().n : JAHR0, dorf: dorfStand(), pet: petDorf(), denk: denkJetzt(), state, find, num, blocks, season, esc, $, deko: D.inv.deko, bskin: D.equip.bskin || "", coc: cocFortInfo(), kino: {neu: (D.kinoNew || []).length, lauft: kinoList().filter(x => x.kino <= todayIso).length}});
   renderPath();
@@ -882,6 +887,7 @@ const dailyHit = e => {
     if (!confirm(`„${q[0]}“ zurücknehmen?\nGelöscht wird der Eintrag „${last.a}“ von heute.`)) return;
     const snap = JSON.stringify(D); D.log = D.log.filter(l => l.id !== last.id); save(null); offerUndo("Zurückgenommen: " + last.a, snap); return;
   }
+  if (/^Wochenrückblick/.test(li.dataset.a)) { alltag.fenster.woche(); return; }
   if (li.dataset.a === "Tagesplanung gemacht") { $("#dayplan").scrollIntoView({behavior: "smooth", block: "start"}); const f = $("#dpF0"); if (f) setTimeout(() => f.focus(), 400); return; }
   addLog(li.dataset.a, todayIso, 1, "");
 };
@@ -2278,7 +2284,7 @@ $("#reihen").addEventListener("click", e => {
 });
 
 // ---------- Tagesplan (Morgenplanung und Tagesabschluss) ----------
-let dpEdit = false, dpClose = false, dpTom = false;
+let dpEdit = false, dpTom = false;
 const hasLog = (a, d) => D.log.some(x => x.a === a && x.d === d);
 function planOpts(sel, day){
   const ex = state.extra; if (!ex) return "";
@@ -2321,10 +2327,6 @@ function renderPlan(){
   const hour = new Date().getHours(), tomIso = addDays(todayIso, 1), PT = D.plans[tomIso];
   const day = dpTom ? tomIso : todayIso, P = D.plans[day];
   $("#dpDate").textContent = dpTom ? "für morgen, " + deOf(tomIso) : today;
-  if (dpClose && !D.plans[todayIso]) {
-    $("#dpBody").innerHTML = `<div class="dpclose"><h3 class="sq">Tagesabschluss (1 Minute)</h3><p class="pnote">Heute gab es keinen Tagesplan. Ein Satz Rückblick reicht.</p><input class="in wide" id="dpRev" placeholder="Was hat heute geklappt? (1 Satz)"><div class="dpbtns"><button class="btn main" type="button" id="dpEnd">Tag abschließen</button><button class="btn sm" type="button" id="dpBack">Zurück</button></div></div>`;
-    return;
-  }
   if (!P || dpEdit || dpTom) {
     const ids = P ? P.ids : [], warn = ex.tasks.filter(t => !t.done && t.status.startsWith("⚠️")).length;
     const row = (i, lbl) => `<div class="dprow"><b>${lbl}</b><select class="in" id="dpF${i}" aria-label="Priorität ${i + 1}">${planOpts(ids[i], day)}</select><input class="in" id="dpN${i}" placeholder="oder neue Aufgabe für ${dpTom ? "morgen" : "heute"}"></div>`;
@@ -2344,13 +2346,10 @@ function renderPlan(){
   const nDone = tk.filter(t => t.done).length;
   const li = (t, i) => `<li class="${t.done ? "done" : ""}"><span class="c">${t.done ? "✓" : ""}</span><span class="t">${i === 0 ? "🐸 " : ""}${esc(t.t)}${i === 0 && (P.step || P.time) ? `<br><small>Start: ${esc(P.step || "anfangen")}${P.time ? " · " + esc(P.time) + " Uhr" : ""}</small>` : ""}</span>${t.done ? `<span class="n">+${t.xp} XP</span>` : P.closed ? `<span class="n">${t.due > todayIso ? "→ " + deOf(t.due).slice(0, 6) : "offen"}</span>` : `<button class="btn sm" data-pd="${esc(t.id)}">Erledigt</button>`}</li>`;
   let html = P.noPlan ? "" : `<ul class="q">${tk.map(li).join("") || `<li><span class="c"></span><span class="t">Die geplanten Aufgaben gibt es nicht mehr.</span></li>`}</ul>`;
-  if (P.closed) html += `<p class="reward"><b>Tag abgeschlossen.</b> ${P.noPlan ? "" : `${nDone} von ${tk.length} erledigt.`}${P.review ? ` „${esc(P.review)}“` : ""}</p><div class="dpbtns"><button class="btn${PT ? " sm" : " main"}" type="button" id="dpTomB">${PT ? "Plan für morgen ansehen" : "Morgen planen"}</button></div>`;
-  else if (dpClose) {
-    const rest = tk.filter(t => !t.done);
-    html += `<div class="dpclose"><h3 class="sq">Tagesabschluss (1 Minute)</h3>${rest.map(t => `<div class="dprow"><span>${esc(t.t)}</span><select class="in" data-pc="${esc(t.id)}"><option value="tom">morgen weiter</option><option value="keep">offen lassen</option><option value="del">streichen</option></select></div>`).join("")}
-      <input class="in wide" id="dpRev" placeholder="Was hat heute geklappt? (1 Satz)">
-      <div class="dpbtns"><button class="btn main" type="button" id="dpEnd">Tag abschließen</button><button class="btn sm" type="button" id="dpBack">Zurück</button></div></div>`;
-  } else html += `<p class="reward">${nDone} von ${tk.length} erledigt.</p><div class="dpbtns"><button class="btn${hour >= 17 ? " main" : ""}" type="button" id="dpClose">Tagesabschluss${hour >= 17 ? " (jetzt dran)" : ""}</button><button class="btn sm" type="button" id="dpEditB">Plan ändern</button>${hour >= 15 ? `<button class="btn sm" type="button" id="dpTomB">${PT ? "Plan für morgen ansehen" : "Morgen planen"}</button>` : ""}</div>`;
+  if (P.closed) html += `<p class="reward"><b>Tag abgeschlossen${(D.tb[todayIso] || {}).m ? " " + alltag.LAUNE[D.tb[todayIso].m] : ""}.</b> ${P.noPlan ? "" : `${nDone} von ${tk.length} erledigt.`}${P.review ? ` „${esc(P.review)}“` : ""}</p><div class="dpbtns"><button class="btn sm" type="button" data-alltag="abend:">Ändern</button><button class="btn${PT ? " sm" : " main"}" type="button" id="dpTomB">${PT ? "Plan für morgen ansehen" : "Morgen planen"}</button></div>`;
+  else {
+    html += `<p class="reward">${nDone} von ${tk.length} erledigt.</p><div class="dpbtns"><button class="btn${hour >= 17 ? " main" : ""}" type="button" id="dpClose">Tagesabschluss${hour >= 17 ? " (jetzt dran)" : ""}</button><button class="btn sm" type="button" id="dpEditB">Plan ändern</button>${hour >= 15 ? `<button class="btn sm" type="button" id="dpTomB">${PT ? "Plan für morgen ansehen" : "Morgen planen"}</button>` : ""}</div>`;
+  }
   $("#dpBody").innerHTML = html;
   renderMyDay();
 }
@@ -2360,9 +2359,8 @@ $("#dpBody").addEventListener("click", e => {
   if (pd) { const t = D.tasks.find(x => x.id === pd); if (t) completeTask(t); return; }
   if (id === "dpEditB") { dpEdit = true; renderPlan(); }
   else if (id === "dpCancel") { dpEdit = false; renderPlan(); }
-  else if (id === "dpClose") { dpClose = true; renderPlan(); }
-  else if (id === "dpBack") { dpClose = false; renderPlan(); }
-  else if (id === "dpTomB") { dpTom = true; dpClose = false; renderPlan(); $("#dayplan").scrollIntoView({behavior: "smooth", block: "start"}); }
+  else if (id === "dpClose") alltag.zeigAbend();
+  else if (id === "dpTomB") { dpTom = true; renderPlan(); $("#dayplan").scrollIntoView({behavior: "smooth", block: "start"}); }
   else if (id === "dpTomX") { dpTom = false; renderPlan(); }
   else if (id === "dpGo") {
     const ids = [], day = dpTom ? addDays(todayIso, 1) : todayIso;
@@ -2382,24 +2380,6 @@ $("#dpBody").addEventListener("click", e => {
     // Die Planung zählt für den geplanten Tag (Abendplanung = Tagesplanung für morgen)
     if (!hasLog("Tagesplanung gemacht", day)) { D.log.push({id: uid(), d: day, a: "Tagesplanung gemacht", n: 1, note: wasTom ? "am Vorabend geplant" : "Tagesplan in der App"}); save(wasTom ? "Plan für morgen steht. Gute Nacht." : "Tagesplan steht", 10); }
     else save(first ? "Tagesplan steht" : "Plan gespeichert");
-  }
-  else if (id === "dpEnd" && !D.plans[todayIso]) {
-    const rev = $("#dpRev").value.trim(); dpClose = false;
-    D.plans[todayIso] = {ids: [], closed: true, review: rev, at: new Date().toISOString(), noPlan: true};
-    if (!hasLog("Tagesabschluss gemacht", todayIso)) { D.log.push({id: uid(), d: todayIso, a: "Tagesabschluss gemacht", n: 1, note: rev}); save("Tag abgeschlossen", 10); }
-    else save("Tag abgeschlossen");
-  }
-  else if (id === "dpEnd") {
-    const P = D.plans[todayIso]; if (!P) return;
-    const tom = addDays(todayIso, 1);
-    document.querySelectorAll("[data-pc]").forEach(s => {
-      const t = D.tasks.find(x => x.id === s.dataset.pc); if (!t) return;
-      if (s.value === "del") D.tasks = D.tasks.filter(x => x.id !== t.id);
-      else if (s.value === "tom" && (!t.due || t.due <= todayIso)) { if (t.due) t.moved = (t.moved || 0) + 1; t.due = tom; }
-    });
-    P.closed = true; P.review = $("#dpRev").value.trim(); dpClose = false;
-    if (!hasLog("Tagesabschluss gemacht", todayIso)) { D.log.push({id: uid(), d: todayIso, a: "Tagesabschluss gemacht", n: 1, note: P.review}); save("Tag abgeschlossen", 10); }
-    else save("Tag abgeschlossen");
   }
 });
 
@@ -2556,7 +2536,7 @@ function renderLoot(){
   if (box.dataset.b !== bild) { box.dataset.b = bild; box.innerHTML = bild; box.style.setProperty("--zl", ZEIT[Math.max(0, ruestDa(z))].licht); box.classList.toggle("d3", !!held); }
   const hb = $("#chrBox .h3-k img"); if (hb) hb.onerror = () => { box.classList.remove("d3"); box.innerHTML = drawChar(L, {...D.equip, mount: ""}) + altPet; };
   const rank = RANKS[Math.min(5, Math.floor(L / 10))], name = n => n.replace(/^[^:]*:\s*/, "");
-  $("#chrName").innerHTML = `<div class="nm">Ramsis</div><div class="tl">${esc(D.activeTitle || find(state.ch, "Gesamtlevel")[2] || "")}</div><div class="rk">Jäger Rang ${rank} · Level ${L}</div><div class="st">${STATS.map(([k, ab]) => `<span>${ab} <b>${esc(find(state.ch, k)[2] || "–")}</b></span>`).join("")}</div>`;
+  $("#chrName").innerHTML = `<div class="nm">Ramsis</div><div class="tl">${esc(D.activeTitle || find(state.ch, "Gesamtlevel")[2] || "")}</div><div class="rk">Jäger Rang ${rank} · Level ${L}${alltag.klasse() ? ` · <b class="kl">${alltag.klasse()}</b>` : ""}</div>${alltag.attrHtml()}`; $("#skills").innerHTML = alltag.skillHtml();
   $("#chrInfo").textContent = held ? RUEST[ruestDa(z)] : armorOf(L).n;
   // Ausrüstungsplätze: antippen öffnet das passende Fach im Inventar
   const platz = (k, l, v, ic, tab) => `<button type="button" class="gslot${v ? " on" : ""}" data-fach="${tab}"><span class="gi">${ic}</span><span class="k">${l}</span><span class="v">${esc(v || "leer")}</span></button>`, tier = k => { const it = ware(D.equip[k]); return it ? [it.n, artOf(it)] : ["", fachBild(k === "pet" ? "pets" : "mounts")]; };
@@ -3470,7 +3450,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "105";
+const VERSION = "106";
 $("#ver").textContent = "Version " + VERSION;
 async function checkUpdate(){
   try {
@@ -3483,6 +3463,9 @@ setInterval(checkUpdate, 5 * 60000);
 
 // ---------- Start ----------
 initBase($);
+alltag.start({get D(){ return D; }, state, get today(){ return todayIso; }, save, addLog, toast, offerUndo, esc, uid, hasLog, season, find, num, woWeek, woRevText, zielWoche, ygKlemmt: () => (D.yg[+todayIso.slice(0, 4)] || {goals: []}).goals.map(g => [g, ygKlemmt(g, ygCells(g, +todayIso.slice(0, 4)))]).filter(x => x[1])});
+// Jahresziele einer Woche (Montag mo) für den Rückblick
+function zielWoche(mo){ const out = []; for (const Y of [+mo.slice(0, 4), +addDays(mo, 6).slice(0, 4)]) for (const g of (D.yg[Y] || {}).goals || []) { const c = ygCells(g, Y).find(x => x.a === mo); if (c && !out.some(o => o.id === g.id)) out.push({id: g.id, ic: g.ic || "🎯", t: g.title, ok: c.done, joker: !!c.joker, text: ygConds(g).map((k, i) => `${c.cnt[i]}/${k.target || 1}`).join(" · ")}); } return out; }
 render();
 setInterval(() => { if (isoOf(new Date()) !== todayIso) { $("#eDate").value = isoOf(new Date()); render(); } }, 60000);
 $("#loot").addEventListener("click", e => { if (e.target.id === "loot" && !$("#chest").classList.contains("open")) { $("#loot").classList.remove("on"); deal = null; } });
