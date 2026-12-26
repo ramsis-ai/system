@@ -16,7 +16,7 @@ export const AM_TAG = 2; // so viele kurze Level gehen an einem Tag, damit sie n
 const WAECHTER = [["gaukler", "Der Kartengaukler"], ["stunde", "Der Stundenschemen"], ["wyrm", "Der Tintenwyrm"], ["maske", "Der Maskenfürst"], ["schlund", "Der Goldschlund"], ["koloss", "Der Eisenkoloss"], ["flakon", "Der lebende Flakon"], ["kern", "Der Rechenkern"], ["waechter", "Der Wächter der Welten"]];
 const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 // Beute je Etappe, bewusst klein, weil bis zu 12 Etappen im Monat möglich sind: immer Essenz, jede dritte ein Seelenstein, jede sechste dazu eine Lootbox
-export const lohn = e => ({essenz: 20, ...(e % 3 === 2 ? {seelen: 1} : {}), ...(e % 6 === 5 ? {box: 1} : {})});
+export const lohn = e => ({essenz: 15, ...(e % 3 === 2 ? {seelen: 1} : {}), ...(e % 6 === 5 ? {box: 1} : {})});
 const key = (jahr, n) => `lv:${jahr}:${n}`;
 // Level n (ab 1): jedes fünfte ist ein Boss. tausch = wie oft „Andere Aufgabe“ getippt wurde
 export function level(jahr, n, tausch = 0){

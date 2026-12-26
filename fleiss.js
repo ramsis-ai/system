@@ -56,6 +56,7 @@ export function liga(extra, stunde){
   for (let a = LSTART; a < mo; a = addDays(a, 7)) { const L = tabelle(T, a, l, 7, 0, erster), du = L.find(x => x.du), auf = du.p <= AUF && du.xp > 0 && l < LIGEN.length - 1, ab = du.p === L.length && l > 0, neu = l + (auf ? 1 : ab ? -1 : 0); V.push({mo: a, liga: l, p: du.p, von: L.length, xp: du.xp, auf, ab, neu, erst: neu > hoch}); hoch = Math.max(hoch, neu); l = neu; }
   const n = Math.round((Date.parse(heute) - Date.parse(mo)) / 864e5); return {mo, liga: l, hoch, probe: mo < LSTART, L: tabelle(T, mo, l, n, Math.min(1, stunde / 24), erster), rest: 7 - n, V};
 }
+export const LIGAESSENZ = [40, 25, 15]; // bewusst klein: Die Liga läuft jede Woche, und Essenz gibt es schon aus vielen Quellen
 // Lohn einer fertigen Woche: Platz 1 bis 3, dazu einmalig für jede neu erreichte Liga
 const NEU = [null, () => ({essenz: 80}), inv => E(inv, "s", {essenz: 120}), () => ({box: 1}), inv => E(inv, "k", {seelen: 3}), inv => S(inv, "Aura: Göttlicher Glanz", {seelen: 6})];
-export function ligaLohn(w, inv){ const l = w.p <= 3 && w.xp > 0 ? {essenz: [60, 40, 25][w.p - 1]} : {}; if (w.erst && NEU[w.neu]) { const x = NEU[w.neu](inv); if (x.essenz) l.essenz = (l.essenz || 0) + x.essenz; Object.assign(l, {...x, essenz: l.essenz || 0}); } return l; }
+export function ligaLohn(w, inv){ const l = w.p <= 3 && w.xp > 0 ? {essenz: LIGAESSENZ[w.p - 1]} : {}; if (w.erst && NEU[w.neu]) { const x = NEU[w.neu](inv); if (x.essenz) l.essenz = (l.essenz || 0) + x.essenz; Object.assign(l, {...x, essenz: l.essenz || 0}); } return l; }
