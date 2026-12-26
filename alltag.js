@@ -1,9 +1,9 @@
 // Alltag (v106): Attribute und Fertigkeiten, Tagesabschluss mit Tagebuch, Wochen- und Monatsrückblick, Brunnen (active365), Bank-Übersicht.
 // Alles läuft in einem gemeinsamen Fenster (#dlg). X = Zugriff auf Daten und Helfer aus app.js.
-import { addDays, deOf, ALLTAG } from "./engine.js?v=106";
-import { lage, hebel, sofort, einlesen, textFinanz, proMonat, RH, FIXG, CHF, CHF2 } from "./geld.js?v=106";
-import { zaehle, montag } from "./ruhm.js?v=106";
-import { attribute, verlauf, beste, fertigkeiten, skillRang, SKILLS0 } from "./werte.js?v=106";
+import { addDays, deOf, ALLTAG } from "./engine.js?v=107";
+import { lage, hebel, sofort, einlesen, textFinanz, proMonat, RH, FIXG, CHF, CHF2 } from "./geld.js?v=107";
+import { zaehle, montag } from "./ruhm.js?v=107";
+import { attribute, verlauf, beste, fertigkeiten, skillRang, SKILLS0 } from "./werte.js?v=107";
 
 let X, A = null, F = null, offen = "";
 const $ = s => document.querySelector(s), MON = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
@@ -133,6 +133,7 @@ function zeigRueckblick(art, zeit){
     ${klemmt.length ? `<p class="pnote warn">In 3 der letzten 4 Wochen verfehlt: ${klemmt.map(([g, t]) => `${X.esc(g.title)} (${X.esc(t)})`).join(", ")}. Passt das Ziel noch oder braucht es eine Anpassung?</p>` : ""}
     ${woo && woo.top.length ? `<p class="pnote">Häufigstes Hindernis in deinen Sessions: ${X.esc(woo.top[0][0])}${woo.came ? `, der Plan half ${woo.helped} von ${woo.came} Mal` : ""}.</p>` : ""}
     ${r.z.stolz.length ? `<h3>Darauf warst du stolz</h3><ul class="tbl kl">${r.z.stolz.slice(-6).map(([d, t]) => `<li><span class="tbd"><small>${deOf(d).slice(0, 6)}</small></span><div><p>✨ ${X.esc(t)}</p></div></li>`).join("")}</ul>` : ""}
+    ${a.at ? `<p class="pnote rbsp">✓ Gespeichert am ${(d => `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.`)(new Date(a.at))} Du kannst deine Antworten jederzeit ändern.</p>` : r.laeuft ? "" : `<p class="pnote rbsp">Noch offen. Du kannst ihn jetzt nachholen.</p>`}
     <form id="rbF">${FRAGE[rbArt].map(([k, q]) => `<label class="dll">${q}<textarea class="in" id="rb_${k}" rows="2" maxlength="600">${X.esc(a[k] || "")}</textarea></label>`).join("")}
     <div class="dlb"><button class="btn main" type="submit">${a.at ? "Speichern" : "Rückblick abschließen"}</button><button type="button" class="btn" data-do="rbk">Für den Planungs-Chat kopieren</button>${r.W ? "" : `<button type="button" class="btn" data-alltag="check:${rbZeit}">Weiter zum System-Check</button>`}</div></form>`, "rb");
 }
@@ -261,8 +262,8 @@ function absenden(e){
   else if (f === "bpF") { const k = komma($("#bpK").value); if (k && !(k > .3 && k < 3)) { X.toast("Der Kurs sollte zwischen 0,3 und 3 liegen."); return; } const snap = JSON.stringify(D); if (k) D.bank.kurs = k; const b = {}; ALLTAG.forEach((c, i) => { const v = komma($("#bpB" + i).value); if (v > 0) b[c] = v; }); D.bank.bud = b; X.save(null); X.offerUndo("Budgets gespeichert", snap); zeigBank(); }
   else if (f === "rbF") {
     const r = rbDaten(), alt = D.rb[r.key] || {}, neu = Object.fromEntries(["a", "b", "c"].map(k => [k, $("#rb_" + k).value.trim()])); if (!neu.a && !neu.b && !neu.c) { X.toast("Beantworte mindestens eine Frage."); return; }
-    const snap = JSON.stringify(D), log = r.W && !alt.at && !D.log.some(l => /^Wochenrückblick/.test(l.a) && l.d >= addDays(r.von, 4) && l.d <= addDays(r.von, 10)); D.rb[r.key] = {...neu, at: new Date().toISOString()};
-    if (log) D.log.push({id: X.uid(), d: X.today, a: "Wochenrückblick (Bosskampf)", n: 1, note: "in der App"});
+    const snap = JSON.stringify(D), log = r.W && !alt.at && r.von >= addDays(montag(X.today), -28) && !D.log.some(l => /^Wochenrückblick/.test(l.a) && !/^in der App/.test(l.note || "") && l.d >= addDays(r.von, 4) && l.d <= addDays(r.von, 10)); D.rb[r.key] = {...neu, at: new Date().toISOString()};
+    if (log) D.log.push({id: X.uid(), d: X.today, a: "Wochenrückblick (Bosskampf)", n: 1, note: "in der App" + (r.bis <= X.today ? `, Woche ab ${deOf(r.von).slice(0, 6)}` : "")});
     zu(); X.save(null, log ? 50 : 0); X.offerUndo(r.W ? "Wochenrückblick abgeschlossen" : "Monatsrückblick gespeichert", snap);
   }
   else if (f === "stF") { const t = $("#stT").value.trim(); if (!t) return; const d = D.tb[X.today] || {}, snap = JSON.stringify(D); D.tb[X.today] = {...d, s: [...(d.s || []), t]}; zu(); X.save(null); X.offerUndo("Festgehalten. Stark.", snap); }

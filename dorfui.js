@@ -1,16 +1,16 @@
 // Dorf gestalten, Bewohner und Vollmond-Event (v106): Fenster und Karten. Rechnung und Texte in extras.js, gemeinsames Fenster aus alltag.js.
-import { addDays, deOf } from "./engine.js?v=106";
-import { attribute } from "./werte.js?v=106";
-import { SCHMUCK, HAUSSKIN, BEWOHNER, ARTN, extraVon, hatExtra, heim, saetze, vollmonde, MOND0, MSTUFEN, MBOSS, mondlicht, mondLohn, lohnText, phasen, bossLohn, VORBOTE } from "./extras.js?v=106";
-import { PFAD, stufe, wahl, WOCHE, RUECK, fleiss, liga, ligaLohn, LIGEN, AUF, LSTART, LIGAESSENZ } from "./fleiss.js?v=106";
-import { etappe, level, AM_TAG } from "./etappe.js?v=106";
-import { fahrplan, bilanz, systemFuer, monatName, FRAGEN, checkText } from "./fahrplan.js?v=106";
-import { regeln, kampf, plan, lebenNeu, TAGMAX } from "./boss.js?v=106";
-import { termine, saisonStand, saisonLohn } from "./saison.js?v=106";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, tierSelt, heldSzene } from "./begleiter.js?v=106";
-import { zeig, kopf, erweitere, zu, kopiere } from "./alltag.js?v=106";
-import { bildUrl } from "./dorf.js?v=106";
-import { RAR, SKINR, rarChip } from "./rar.js?v=106";
+import { addDays, deOf } from "./engine.js?v=107";
+import { attribute } from "./werte.js?v=107";
+import { SCHMUCK, HAUSSKIN, BEWOHNER, ARTN, extraVon, hatExtra, heim, saetze, vollmonde, MOND0, MSTUFEN, MBOSS, mondlicht, mondLohn, lohnText, phasen, bossLohn, VORBOTE } from "./extras.js?v=107";
+import { PFAD, stufe, wahl, WOCHE, RUECK, fleiss, liga, ligaLohn, LIGEN, AUF, LSTART, LIGAESSENZ } from "./fleiss.js?v=107";
+import { etappe, level, AM_TAG } from "./etappe.js?v=107";
+import { fahrplan, bilanz, systemFuer, monatName, FRAGEN, checkText } from "./fahrplan.js?v=107";
+import { regeln, kampf, plan, lebenNeu, TAGMAX } from "./boss.js?v=107";
+import { termine, saisonStand, saisonLohn } from "./saison.js?v=107";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, tierSelt, heldSzene } from "./begleiter.js?v=107";
+import { zeig, kopf, erweitere, zu, kopiere } from "./alltag.js?v=107";
+import { bildUrl } from "./dorf.js?v=107";
+import { RAR, SKINR, rarChip } from "./rar.js?v=107";
 
 let X; const $ = s => document.querySelector(s);
 const HAUS = [["rathaus", "Rathaus"], ["bib", "Bibliothek"], ["radio", "Radio"], ["oper", "Oper"], ["halle", "Trainingshalle"], ["arena", "Arena"], ["dojo", "Dojo"], ["schatz", "Schatzkammer"], ["farm", "Farm"], ["brunnen", "Brunnen"], ["bank", "Bank"], ["kino", "Kino"], ["festung", "Kriegsfestung"]];
@@ -250,14 +250,21 @@ function zeigWahl(i, nurSchau){
   const x = stufe(i), W = wahl(x, X.D.inv); if (!W || !nurSchau && (pfadHat(i) || !pfadOffen(FL()).includes(i))) return;
   zeig(kopf("🎁 Du wählst", `Fleißpfad, ${x.ab} Punkte`) + `<p>${nurSchau ? `Ab ${x.ab} Punkten suchst du dir eine davon aus. Antippen zeigt sie groß.` : "Such dir eine Belohnung aus. Die anderen kommen auf anderen Wegen wieder."}</p><div class="pfwahl sr-${x.r}">${W.map((l, k) => `<button type="button" ${nurSchau ? `data-lohn="${X.esc(JSON.stringify(l))}"` : `data-alltag="pfad:n${i}.${k}"`} class="sr-${lohnSelt(l) || x.r}"><i>${lohnBild(l)}</i><b>${X.esc(lohnText(l, tn))}</b>${lohnSelt(l) ? rarChip(lohnSelt(l)) : ""}</button>`).join("")}</div>`, "pfad", "#7dffb0");
 }
+// Liga-Leiter: alle sechs Ligen von oben nach unten, mit Stärke der Gegner und der einmaligen Belohnung (Frage Ramsis 26.12.2026: „Was bringt mir das?“)
+export function ligaLeiter(l){
+  const zeile = (x, i) => { const L = i ? einzeln(ligaLohn({p: 9, xp: 0, erst: true, neu: i}, X.D.inv)) : [], hier = i === l.liga, war = i <= l.hoch;
+    return `<li class="sr-${x.r}${hier ? " hier" : war ? " war" : ""}"><span class="lgn"><b>${x.n}</b><small>Gegner bei ${Math.round(x.m * 100)} % deines Schnitts</small></span><span class="lgb">${hier ? `<em>Du bist hier</em>` : ""}${!i ? (hier ? "" : `<small>Start</small>`) : war ? (hier ? "" : `<small>✓ erreicht</small>`) : `${L.map(y => lohnKnopf(y, "kl")).join("")}<small>${X.esc(L.map(y => lohnText(y, tn)).join(" und "))}</small>`}</span></li>`; };
+  return `<h3 class="lglh">Die sechs Ligen</h3><p class="pnote lglp">Aufstieg bringt einmalig die Belohnung rechts und stärkere Gegner. Platz 1 bis 3 bringen jede Woche ${LIGAESSENZ.join(", ").replace(/, (\d+)$/, " und $1")} Essenz.</p><ol class="lgl">${LIGEN.map((x, i) => [x, i]).reverse().map(([x, i]) => zeile(x, i)).join("")}</ol>`;
+}
 export function ligaHtml(){
   const l = LG(), L = LIGEN[l.liga], du = l.L.find(x => x.du), off = ligaOffen(l), vor = du.p > 1 ? l.L[du.p - 2] : null, zp = X.zahl, letzte = l.V.slice(-5).reverse();
   const bild = x => x.riv ? `<img src="img/held/${x.bild}_t.webp?b=2" alt="">` : `<img src="img/held/${X.ruestK()}_t.webp?b=2" alt="">`;
   return `<div class="lgk sr-${L.r}"><span class="lgw">${du.p}</span><div><h3>${L.n}</h3><p>${l.probe ? `Probewoche. Die erste Wertung beginnt am Montag, ${deOf(LSTART).slice(0, 6)}` : `Noch ${l.rest} ${l.rest === 1 ? "Tag" : "Tage"}. ${vor ? `${zp(vor.xp - du.xp + 1)} XP bis Platz ${du.p - 1}` : "Du führst"}`}</p></div></div>
-    <div class="lgs">${LIGEN.map((x, i) => `<span class="sr-${x.r}${i === l.liga ? " hier" : ""}">${x.n}</span>`).join("")}</div>${off.length ? `<div class="dlb"><button type="button" class="btn main" data-alltag="liga:hol">Belohnung abholen</button></div>` : ""}
+    ${off.length ? `<div class="dlb"><button type="button" class="btn main" data-alltag="liga:hol">Belohnung abholen</button></div>` : ""}
     ${l.liga < LIGEN.length - 1 && l.hoch <= l.liga ? `<div class="lgauf sr-${LIGEN[l.liga + 1].r}"><span>Beim ersten Aufstieg in die <b>${LIGEN[l.liga + 1].n}</b></span>${lohnKnoepfe(ligaLohn({p: 9, xp: 0, erst: true, neu: l.liga + 1}, X.D.inv))}</div>` : ""}
     <ol class="lgtab sr-${L.r}">${l.L.map(x => `<li class="${x.du ? "du" : x.geist ? "geist" : ""}${x.p <= AUF && l.liga < LIGEN.length - 1 ? " hoch" : x.p === l.L.length && l.liga ? " runter" : ""}"><b>${x.p}</b><span class="p">${bild(x)}</span><span><b>${x.n}</b>${x.t ? `<small>${x.t}</small>` : ""}</span><span class="x">${zp(x.xp)}<small>XP</small></span></li>`).join("")}</ol>
-    <p class="pnote">Die ersten zwei steigen am Sonntagabend auf${l.liga ? ", der letzte Platz steigt ab" : ""}. Platz 1 bis 3 bringen ${LIGAESSENZ.join(", ").replace(/, (\d+)$/, " und $1")} Essenz, jede neue Liga eine eigene Belohnung. Die Geister sind deine echten früheren Wochen zur gleichen Uhrzeit. Kael, Nyra, Torvin und Mirell sind erfunden und so stark wie dein Schnitt der letzten vier Wochen, in höheren Ligen etwas stärker.</p>
+    <p class="pnote">Die ersten zwei steigen am Sonntagabend auf${l.liga ? ", der letzte Platz steigt ab" : ""}. Die Geister sind deine echten früheren Wochen zur gleichen Uhrzeit. Kael, Nyra, Torvin und Mirell sind erfunden und richten sich nach deinem Schnitt der letzten vier Wochen: Du misst dich immer an dir selbst.</p>
+    ${ligaLeiter(l)}
     ${letzte.length ? `<h3>Letzte Wochen</h3><div class="rug">${letzte.map(w => `<div><span class="i">${w.p <= 3 ? ["🥇", "🥈", "🥉"][w.p - 1] : "⚔️"}</span><b>Platz ${w.p} von ${w.von}</b><small>Woche ab ${deOf(w.mo).slice(0, 6)}, ${LIGEN[w.liga].n}${w.auf ? ", Aufstieg" : w.ab ? ", Abstieg" : ""}</small><span class="v">${zp(w.xp)} XP</span></div>`).join("")}</div>` : ""}`;
 }
 export function fleissKarte(){ if (!X || !X.state.extra) return ""; const f = FL(), l = LG(), du = l.L.find(x => x.du), po = pfadOffen(f).length, lo = ligaOffen(l).length; return `<div class="flk"><button type="button" class="sr-${f.next.r}${po ? " hol" : ""}" data-ruhm="pfad"><span class="lgw">${jahrDa() ? f.p : 0}</span><span><b>Fleißpfad</b><small>${po ? "Belohnung wartet" : !jahrDa() ? "beginnt am 1. Januar" : `noch ${f.next.ab - f.p} bis ${RAR[f.next.r]}`}</small></span></button><button type="button" class="sr-${LIGEN[l.liga].r}${lo ? " hol" : ""}" data-ruhm="liga"><span class="lgw">${du.p}</span><span><b>${LIGEN[l.liga].n}</b><small>${lo ? "Belohnung wartet" : `Platz ${du.p} von ${l.L.length}${l.probe ? ", Probewoche" : ""}`}</small></span></button></div>${etpZeile()}`; }
