@@ -3,6 +3,7 @@ import sys,inspect;from tierkit import *;import begleiter3,begleiter4,pferd3,fig
 from figA import zahnrad_ as z__
 from begleiter3 import lidauge
 def zahnrad_(par,M,R0,d,a,b):return z__(par,M,R0,max(12,int(R0*20)),d,a,b)
+def dreh_(par,n,M):e=leer(M,par);e['kn']=n;return e# eigenes Drehteil für regung4
 def um(fn,mod,R):
     s=inspect.getsource(fn)
     for a,b in R:
@@ -41,14 +42,14 @@ def flug():# Schwebemotorrad der Neonstadt
         for x in(-1.25,1.35):rohr([(x,k*.2,1.35),(x,k*.55,1.10),(x,k*.62,.95)],.075,st,12,e)
         platte2d([(-1.6,1.4),(-2.5,1.75),(-2.45,1.55),(-1.5,1.15)],.05,ws,.015,e,T(0,k*.42,0));platte2d([(-.4,1.25),(.1,1.32),(.1,1.22),(-.4,1.12)],.16,st,.02,e,T(0,k*.42,0))
     for x,c in((-1.35,pi_),(1.45,cy)):
-        drehk([(.52,-.16),(.70,-.20),(.80,-.05),(.78,.12),(.62,.18),(.50,.10)],lk,56,.02,e,T(x,0,.80));torus(.80,.030,c,e,T(x,0,.78),56,8);torus(.60,.045,c,e,T(x,0,.62),56,8);kugel((x,0,.80),.20,st,e,(1,1,.7),20);[rohr([(x,0,.80),(x+.58*cos(w),.58*sin(w),.80)],.035,st,8,e,None,1) for w in(i*pi/3+.3 for i in range(6))];punktlicht((0,-x,.55),26,'#30e8ff' if x>0 else '#ff3ab8',.4)
+        drehk([(.52,-.16),(.70,-.20),(.80,-.05),(.78,.12),(.62,.18),(.50,.10)],lk,56,.02,e,T(x,0,.80));torus(.80,.030,c,e,T(x,0,.78),56,8);torus(.60,.045,c,e,T(x,0,.62),56,8);kugel((x,0,.80),.20,st,e,(1,1,.7),20);[rohr([(0,0,0),(.58*cos(w),.58*sin(w),0)],.035,st,8,ro_,None,1) for ro_ in(dreh_(e,'ro'+('0' if x<0 else '1'),T(x,0,.80)),) for w in(i*pi/3+.3 for i in range(6))];punktlicht((0,-x,.55),26,'#30e8ff' if x>0 else '#ff3ab8',.4)
     for k in(-1,1):kugel((2.28,k*.14,1.46),.09,leucht('#eafcff',7.),e,(1,1,.6),14)
     [rohr([(-2.2,k*.16,1.85),(-2.45,k*.16,1.85)],.10,st,16,e,None,1) or kugel((-2.45,k*.16,1.85),.085,pi_,e,(.3,1,1),14) for k in(-1,1)];return T_,dict(ziel=(.05,-.05,1.75),br=6.2),'#ff5ad0',(.36,.12,.26),1
 def drohne():
     T_=type('X',(),{})();r=leer();T_.r=r;T_.nebel=[];K=leer(T(0,0,1.75,.05,.06,.18),r);ws=mat('#e4e8f4',.1,.22,.04,8,.4,'#ffffff',.25,'#404860',.04,coat=.9);lk=mat('#0c0d18',.3,.08,.0,8,.3,'#8aa0ff',.1,'#000000',.02,coat=1.);st=mat('#50566a',.95,.3,.2,9,.7,'#e0e8ff',.4);cy,pk=leucht('#30e8ff',5.),leucht('#ff3ab8',4.)
     kugel((0,0,0),.82,ws,K,(1,.92,.90),64);kugel((0,-.14,.02),.74,lk,K,(.92,.95,.72),56);torus(.60,.022,pk,K,T(0,-.60,.02,pi/2,0,0)@Matrix.Diagonal((1.08,.84,1,1)),64,8)
     for k in(-1,1):# Augen als Anzeige
-        rohr([(k*.27+.13*cos(t),-.835+.03*abs(cos(t)),.0+.15*sin(t)) for t in np.linspace(.25,pi-.25,9)],.036,cy,8,K,None,3);A=leer(T(k*1.18,.02,.05,0,k*.18,0),K);rohr([(k*.76,.02,.02),(k*.95,.02,.05)],.10,st,14,K,None,1);drehk([(.30,-.12),(.40,-.10),(.43,.0),(.40,.10),(.30,.10)],ws,44,.015,A);torus(.435,.022,cy if k>0 else pk,A,T(),48,8);kugel((0,0,0),.10,st,A,n=16);[platte2d([(.08,-.02),(.30,-.05),(.30,.03),(.08,.02)],.05,lk,.01,A,T(0,0,0,.5,0,w)) for w in(i*2*pi/5 for i in range(5))]
+        rohr([(k*.27+.13*cos(t),-.835+.03*abs(cos(t)),.0+.15*sin(t)) for t in np.linspace(.25,pi-.25,9)],.036,cy,8,K,None,3)['blink']=1;A=leer(T(k*1.18,.02,.05,0,k*.18,0),K);rohr([(k*.76,.02,.02),(k*.95,.02,.05)],.10,st,14,K,None,1);drehk([(.30,-.12),(.40,-.10),(.43,.0),(.40,.10),(.30,.10)],ws,44,.015,A);torus(.435,.022,cy if k>0 else pk,A,T(),48,8);kugel((0,0,0),.10,st,A,n=16);[platte2d([(.08,-.02),(.30,-.05),(.30,.03),(.08,.02)],.05,lk,.01,ro_,T(0,0,0,0,0,w)@T(0,0,0,.5,0,0)) for ro_ in(dreh_(A,'ro'+('0' if k<0 else '1'),T()),) for w in(i*2*pi/5 for i in range(5))]
         rohr([(k*.30,.05,.70),(k*.42,.10,1.02)],.030,st,8,K,None,1);kugel((k*.42,.10,1.06),.065,pk if k>0 else cy,K,n=14);rohr([(k*.26,-.05,-.72),(k*.34,-.18,-.95),(k*.24,-.30,-1.05)],.04,st,8,K)
     rohr([(-.10,-.80,-.24),(0,-.815,-.28),(.10,-.80,-.24)],.024,cy,8,K,None,5);drehk([(.34,-.70),(.40,-.80),(.22,-.92),(.18,-.84)],st,36,.01,K);torus(.27,.04,cy,K,T(0,0,-.88),36,8);punktlicht((0,-.1,.6),16,'#30e8ff',.3);return T_,dict(ziel=(0,0,1.72),br=3.9),'#ff5ad0',(.34,.14,.24),0
 def uhrwerk():

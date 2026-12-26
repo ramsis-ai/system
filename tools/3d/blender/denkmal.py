@@ -8,8 +8,15 @@ def sockel6(n):# runder Sockel, 12 Monatssteine: leuchtend = geschafft
     for i in range(12):# Beginn links hinten, einmal im Uhrzeigersinn um den Sockel, wie eine Uhr
         w=pi/2-(i+.5)*pi/6;e=leer(T(1.71*cos(w),1.71*sin(w),.24,0,0,w+pi/2),g);Netz().box((0,0,.06),(.5,.3,.12)).ob(bgold if i<n else grau6,.02,2,True,e);Netz().box((0,0,.125),(.38,.2,.03)).ob(an if i<n else dmarm,.01,1,True,e)
     return leer(T(0,0,.4)@VIERTEL)
+def leer0(art):# Stufe 0 (Stand am 01.01.): leerer Sockel, nur ein flaches Zeichen im Stein zeigt, wofür er da ist
+    g=sockel6(0);drehk([(1e-4,0),(.92,0),(.90,.045),(1e-4,.05)],dmarm,56,.008,g,None,False);torus(.92,.026,bgold,g,T(0,0,.045),60,7);e=leer(T(0,0,.075,-pi/2+.0,0,0),g)
+    if art=='herz':platte2d([(0,.40),(.13,.55),(.32,.58),(.50,.47),(.55,.25),(.46,.0),(.25,-.25),(0,-.52),(-.25,-.25),(-.46,.0),(-.55,.25),(-.50,.47),(-.32,.58),(-.13,.55)],.05,bgold,.012,e)
+    elif art=='muenze':torus(.56,.045,bgold,e,T(0,0,0,pi/2,0,0),50,8);rohr([(.08+.33*cos(t),0,.33*sin(t)) for t in np.linspace(.8,2*pi-.8,16)],.055,bgold,8,e,None,2);[platte2d([(-.42,z-.04),(.12,z-.04),(.12,z+.04),(-.42,z+.04)],.05,bgold,.010,e) for z in(.09,-.09)]
+    else:# Mikrofon
+        platte2d([(.24*cos(w),.24+(.30 if sin(w)>0 else .30)*sin(w)) for w in np.linspace(0,2*pi,28)[:-1]],.05,bgold,.012,e);rohr([(.38*cos(w),0,.20+.38*sin(w)) for w in np.linspace(pi,2*pi,18)],.035,bgold,8,e,None,2);rohr([(0,0,-.18),(0,0,-.46)],.035,bgold,8,e,None,1);rohr([(-.24,0,-.48),(.24,0,-.48)],.035,bgold,8,e,None,1)
 @geb
 def gipfel(n):# Fit und gesund: ein Berg, der jeden Monat höher wird, oben das Herz
+    if not n:return leer0('herz')
     S(200);g=sockel6(n);h=.265;top=0
     for i in range(n):
         S(210+i);r=1.32*(1-i/12)**.82+.14;k=13;P=[(r*(1+U(-.09,.09))*cos(j*2*pi/k+i),r*(1+U(-.09,.09))*sin(j*2*pi/k+i)) for j in range(k)];Netz().prisma(P,i*h-.03,(i+1)*h,.86).ob(schnee if i>8 else gfels,.035,2,False,g)
@@ -22,6 +29,7 @@ def maennchen(e):# goldener Kletterer mit Fahne
     [rohr([(k*.07,0,0),(k*.06,0,.3)],.055,bgold,8,e,None,1) for k in(-1,1)];drehk([(.1,.28),(.15,.5),(.13,.62),(.05,.66)],bgold,14,.01,e);kugel((0,0,.78),.11,bgold,e,n=14);rohr([(-.13,0,.58),(-.25,-.05,.42)],.045,bgold,7,e,None,1);rohr([(.13,0,.58),(.26,-.05,.78)],.045,bgold,7,e,None,1);rohr([(.27,-.05,.1),(.27,-.05,1.35)],.02,porz,6,e,None,1);platte2d([(.28,1.33),(.72,1.2),(.28,1.02)],.03,dachr,.006,e,T(0,-.05,0))
 @geb
 def baum(n):# Vermögen aufbauen: ein Goldbaum, jeder Monat bringt einen Ast mit einer Münze
+    if not n:return leer0('muenze')
     S(300);g=sockel6(n);Netz().prisma(ngon(28,1.1),0,.14,.92).ob(gras6,.03,2,True,g);H=.55+.23*n;rm=.1+.02*n;pfad=[(0,0,-.05),(.06*n/12,0,H*.3),(-.08*n/12,.03,H*.62),(0,0,H)];rohr(pfad,lambda t:rm*(1.25*(1-t)**1.1+.22),ast,12,g);[rohr([(0,0,.3),(.3*cos(w),.3*sin(w),.17),(.4*cos(w+.2)+.35*n/12*cos(w),.4*sin(w+.2)+.35*n/12*sin(w),.1)],lambda t:rm*.6*(1-t)+.02,ast,7,g) for w in np.arange(.2,6.3,1.26)]
     W=[-1.2,-2.1,-.3,-2.9,.6,2.3,-1.6,-.8,-2.5,.1,3.2,1.5];LZ=[.5,.52,.6,.62,.66,.68,.78,.8,.84,.88,.9,.99]
     for i in range(n):
@@ -50,6 +58,7 @@ def stimme(n):# Sicher präsentieren: ein Mikrofon, das Stein für Stein wächst
     elif 2<n<9:e=leer(T(0,0,z,s=.55),g);maennchen(e) if 0 else kugel((0,0,z+.02),.12,bgold,g,(1,1,.5),14)
 @geb
 def redner(n):# Auftreten, zweite Fassung: der Redner steht von Anfang an da, Bühne und Publikum wachsen (4 Zuhörer je Monat)
+    if not n:return leer0('mikro')
     S(500);g=sockel6(n);h=.12+.022*n;by=.42
     drehk([(1e-4,0),(.46+.012*n,0),(.44+.012*n,h*.5),(.40+.012*n,h*.55),(.38+.012*n,h),(1e-4,h)],gran,44,.012,g,T(0,by,0));torus(.40+.012*n,.018,bgold,g,T(0,by,h),44,7)
     f=leer(T(0,by-.02,h,s=.80+.012*n),g);[rohr([(k*.07,0,0),(k*.06,0,.3)],.055,bgold,8,f,None,1) for k in(-1,1)];drehk([(.1,.28),(.15,.5),(.13,.62),(.05,.66)],bgold,14,.01,f);kugel((0,0,.78),.11,bgold,f,n=14)

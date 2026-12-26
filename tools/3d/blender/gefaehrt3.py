@@ -14,11 +14,14 @@ def gefaehrt3():
         niete([(x+s*b*.51,y+(R0-.075)*cos(a),z+(R0-.075)*sin(a)) for a in np.arange(n)*2*pi/n for s in(-1,1)],.020)
         if stachel:[horn_((x+dx,y+(R0)*cos(a),z+R0*sin(a)),(x+dx,y+(R0+.07)*cos(a),z+(R0+.07)*sin(a)),(x+dx,y+(R0+.15)*cos(a),z+(R0+.15)*sin(a)),.055,r,st_) for i,a in enumerate(np.arange(20)*pi/10) for dx in((-b*.25,b*.25) if i%2 else (0,))]
         else:[Netz().box((0,0,0),(b*.95,.06,.045),T(x,y+(R0+.02)*cos(a),z+(R0+.02)*sin(a),a-pi/2,0,0)).ob(ei,.01,2,True,r) for a in np.arange(26)*2*pi/26]
+    zr=[]
     def zahnrad(M,R0,z,d,mm,loch=5):
-        P=[]
+        P=[];vor=set(bpy.data.objects)
         for i in range(z):
             for u,q in((-.30,1),(-.17,1.13),(.17,1.13),(.30,1)):a=(i+u)*2*pi/z;P.append((R0*q*cos(a),R0*q*sin(a)))
         Netz().prisma(P,-d/2,d/2).ob(mm,.008,2,True,r,M);drehk([(R0*.62,-d*.62),(R0*.86,-d*.62),(R0*.86,d*.62),(R0*.62,d*.62)],ei,40,.006,r,M,True,False,False);zyl(M,R0*.24,d*1.9,ei,24);niete([tuple(M@V((R0*.44*cos(a),R0*.44*sin(a),d*.6))) for a in np.arange(loch)*2*pi/loch],R0*.075)
+        e_=leer(M,r);e_['kn']=f'zr{len(zr)}';zr.append(e_)
+        for o in set(bpy.data.objects)-vor-{e_}:o.parent=e_;o.matrix_parent_inverse=Matrix(M).inverted()
     rad(1.22,1.45,1.22,1.18,.24,12,False,1);rad(-1.22,1.45,1.22,1.18,.24,12,False,-1);rad(0,-2.25,1.02,1.0,.34,10,True,1);zyl(T(0,1.45,1.22)@X90,.07,2.7,ei)
     # Rahmen
     for k in(-1,1):

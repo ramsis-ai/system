@@ -1,6 +1,13 @@
 # Dritte Fassung der Tiere: Anatomie mit Muskeln, echtes Fell aus Haaren, Schuppenhaut, Studiolicht. Blickrichtung -y.
 from figA import *
 from studio import *
+import os
+FREI=bool(os.environ.get('FREI'))# FREI=1: freigestellt mit Schatten statt Studiohintergrund, für die App
+def rahmen(P,richt,linse=70,rand=.06,lo=.5,hi=1.5):# kleinster Ausschnitt, der alle Punkte P zeigt (wie persp in szene): Ziel, Breite der längeren Seite, Verhältnis Höhe zu Breite
+    d=nm(np.array(richt,float));x=nm(np.cross((0,0,1.),d));y=np.cross(d,x);P=np.asarray(P,float);z=(P.min(0)+P.max(0))/2;br=np.linalg.norm(P.max(0)-P.min(0))
+    for _ in range(30):
+        ab=br*linse/36;q=P-z;t=np.maximum(ab-q@d,.1);u=(q@x)/t*ab;v=(q@y)/t*ab;z=z+x*(u.max()+u.min())/2+y*(v.max()+v.min())/2;du,dv=u.max()-u.min(),v.max()-v.min();f=min(hi,max(lo,dv/du));br=(max(du,dv/f) if f<1 else max(dv,du*f))/(1-2*rand)*.7+br*.3
+    return tuple(float(a) for a in z),float(br),float(f)
 def nur(o):o.visible_shadow=False;o.visible_diffuse=False;o.visible_glossy=False;return o
 def stoffe():
     m={};m['stahl']=buckel(mat('#6c707c',.95,.34,.2,9,.95,'#f4f6ff',.65,'#0a0806',.14),15,.10);m['dunkel']=buckel(mat('#2c2b33',.9,.4,.22,9,1.0,'#b8b8d0',.65,'#060506',.16),14,.12);m['rost']=buckel(mat('#5a3c2a',.75,.55,.4,10,.7,'#c09070',.75,'#140804',.22),22,.2);m['gold']=mat('#9a6c2c',.95,.34,.2,10,.75,'#ffdca0',.75,'#1c0e02',.14);m['led']=buckel(mat('#4a2c1c',0,.55,.4,10,.6,'#a87850',.75,'#0e0502',.18),45,.35,d=.01);m['ledd']=buckel(mat('#221613',0,.5,.4,10,.6,'#7a5a48',.75,'#050201',.16),45,.35,d=.01);m['bein']=buckel(mat('#b9a98a',0,.5,.35,9,.6,'#f0e4c8',.85,'#2a1a0c',.18),30,.15);m['horn']=buckel(mat('#2a2422',.05,.42,.35,8,.8,'#a89888',.7,'#060302',.16),26,.2);return m
@@ -46,12 +53,14 @@ def zaehne(par,L_,m):# (Fuß, Spitze, Dicke)
 def kette3(par,P,m,gl=.055,d=.016):import tiere4;tiere4.kette_(par,P,m,gl,d)
 def buehne(akz='#5a90ff',warm='#ffe2c0',z=(0,0,1.8),k=1.0,kalt='#7aa0ff',gross=1.0):
     g=gross;flaeche((6.5*g,-7*g,7.5*g),z,4*g,5*g,1500*k*g*g,warm);flaeche((-4*g,-7.5*g,3*g),z,2*g,5*g,420*k*g*g,kalt);flaeche((-6*g,3.5*g,5*g),z,1.4*g,6*g,1100*k*g*g,akz);flaeche((4*g,6.5*g,5.5*g),z,1.4*g,6*g,1100*k*g*g,akz);flaeche((3*g,-8*g,-.2),z,6*g,1.2*g,150*k*g*g,'#8090b0')
-    Netz().add([(-60,-60,0),(60,-60,0),(60,60,0),(-60,60,0)],[(0,1,2,3)]).ob(mat('#17171d',0,.92,.6,2.2,.3,'#5a6488',.3),0)
+    o=Netz().add([(-60,-60,0),(60,-60,0),(60,60,0),(-60,60,0)],[(0,1,2,3)]).ob(mat('#17171d',0,.92,.6,2.2,.3,'#5a6488',.3),0);o.is_shadow_catcher=FREI;return o
 def foto(aus,ziel,br,PR=16,W=900,H=None,richt=(9,-10,2.6),linse=70,grund=(.36,.24,.12),bel=0,schein=.45):# Bild mit Studiohintergrund
     import cv2,os
     _i=os.environ.get('ICON')
     if _i:_v=[float(x) for x in _i.split(',')];ziel,br=tuple(_v[:3]),_v[3]
-    H=H or W;ab=br*linse/36;szene(ziel,br,W,H,PR,aus=aus,richt=richt,persp=(linse,ab),himmel=.12,sonne=.12,sr=(.3,-1,1.0),hc=('#2a3458','#5a5a70'),rand=.15,schein=schein,tiefe=aus+'.npy',bel=bel)
+    H=H or W;ab=br*linse/36
+    if FREI:szene(ziel,br,W,H,PR,aus=aus,richt=richt,persp=(linse,ab),himmel=.12,sonne=.12,sr=(.3,-1,1.0),hc=('#2a3458','#5a5a70'),rand=.15,schein=schein,tiefe=aus+'.npy' if os.environ.get('TIEFE') else None,bel=bel,trans=True);return
+    szene(ziel,br,W,H,PR,aus=aus,richt=richt,persp=(linse,ab),himmel=.12,sonne=.12,sr=(.3,-1,1.0),hc=('#2a3458','#5a5a70'),rand=.15,schein=schein,tiefe=aus+'.npy',bel=bel)
     g=cv2.imread(aus);T=np.load(aus+'.npy');yy,xx=np.mgrid[0:H,0:W];x=g.astype(np.float32)/255;r=np.hypot((xx-W*.5)/(W*.62),(yy-H*.42)/(H*.55));gr=np.clip(1-r,0,1)[...,None]**1.4*np.array(grund,np.float32);A=np.where(T>900,1,np.clip((T-(ab+br*.55))/(br*1.6),0,1)).astype(np.float32);A=cv2.GaussianBlur(A,(0,0),.8)[...,None];cv2.imwrite(aus,np.clip((1-(1-x)*(1-gr*A))*255,0,255).astype(np.uint8))
 def schuppenhaut(c,rand,gross=9,ro=.42,tief=.035,glanz=.15,metall=0,var=.35,glut=None):# Reptilienhaut: Zellen mit gewölbten Schuppen, dunklen Fugen und Farbe je Schuppe; Grundfarbe aus 'col'
     m=bpy.data.materials.new('schuppe');m.use_nodes=True;n=m.node_tree;N,L=n.nodes,n.links;b=N['Principled BSDF'];b.inputs['Roughness'].default_value=ro;b.inputs['Metallic'].default_value=metall;b.inputs['Coat Weight'].default_value=glanz;b.inputs['Coat Roughness'].default_value=.25;tc=N.new('ShaderNodeTexCoord');no=N.new('ShaderNodeTexNoise');no.inputs['Scale'].default_value=1.6;L.new(tc.outputs['Object'],no.inputs['Vector']);wx=N.new('ShaderNodeMix');wx.data_type='RGBA';wx.inputs[0].default_value=.05;L.new(tc.outputs['Object'],wx.inputs[6]);L.new(no.outputs['Color'],wx.inputs[7])
@@ -124,7 +133,7 @@ def kurve(P,n):# glatte Punktfolge durch Stützpunkte, gleichmäßig
     Q=np.array(Q+[P[-1]]);s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(Q,axis=0),axis=1))];return np.stack([np.interp(np.linspace(0,s[-1],n),s,Q[:,i]) for i in range(3)],1)
 def geisternebel(aus,ziel,br,richt,linse,quellen,farbe,h=.05,n=60,dichte=3,st=.9,box=None,funken=.25,auf=2.2,rfarbe=(.03,.05,.05),rauch=.5,rd=1.2,leer_=None):# leuchtender Nebel mit Tiefe ins fertige Bild
     import cv2;import feuer as FE
-    g=cv2.imread(aus);T=np.load(aus+'.npy');H,W=T.shape;ab=br*linse/36;kam,px=FE.kamera_p(ziel,richt,linse,ab,W,H);Q=np.array(quellen,float);lo,hi=box or (Q[:,:3].min(0)-1.0,Q[:,:3].max(0)+np.array((1.0,1.0,1.9)));f=FE.Feuer(lo,hi,h,auftrieb=auf,wirbel=7,kuehl2=.5,kuehl1=.55,rauch=rauch,rauchweg=.7 if rauch<1 else .18,unruhe=14,druck=.5);f.lauf(lambda t:[(*q[:3],q[3],.4*np.sin(t*5+i),.4*np.cos(t*4+i*2),.5,q[4],1.5) for i,q in enumerate(Q)],n,funken=funken,it=12,dt=.02,leben=1.6,fall=-.8);o=f.bild(kam,W,H,px,T,farbe=farbe,dichte=dichte,rdichte=rd,rfarbe=rfarbe);fu=f.funkenbild(kam,W,H,px,T,farbe=tuple(float(x) for x in farbe[40]),dick=1.6);cv2.imwrite(aus,FE.mischen(g,o*np.array((st,st,st,1),np.float32),fu*.7,.6)[...,:3])
+    g=cv2.imread(aus,-1 if FREI else 1);T=np.load(aus+'.npy');H,W=T.shape;ab=br*linse/36;kam,px=FE.kamera_p(ziel,richt,linse,ab,W,H);Q=np.array(quellen,float);lo,hi=box or (Q[:,:3].min(0)-1.0,Q[:,:3].max(0)+np.array((1.0,1.0,1.9)));f=FE.Feuer(lo,hi,h,auftrieb=auf,wirbel=7,kuehl2=.5,kuehl1=.55,rauch=rauch,rauchweg=.7 if rauch<1 else .18,unruhe=14,druck=.5);f.lauf(lambda t:[(*q[:3],q[3],.4*np.sin(t*5+i),.4*np.cos(t*4+i*2),.5,q[4],1.5) for i,q in enumerate(Q)],n,funken=funken,it=12,dt=.02,leben=1.6,fall=-.8);o=f.bild(kam,W,H,px,T,farbe=farbe,dichte=dichte,rdichte=rd,rfarbe=rfarbe);fu=f.funkenbild(kam,W,H,px,T,farbe=tuple(float(x) for x in farbe[40]),dick=1.6);cv2.imwrite(aus,FE.mischen(g,o*np.array((st,st,st,1),np.float32),fu*.7,.6)[...,:4 if FREI else 3])
 def maehne(T_,P0,D0,L_,n=12,schwer=.5,wind=(0,.3,0),ng=260,buesch=.75,dick=.0036,farbe=None,spitze=None,seed=3,wirr=.10,welle=.25,g=None,m=None):# lange Haare mit Schwerkraft, Wind und Anstoßen am Körper
     rg=np.random.default_rng(seed);N=len(P0);G=rg.choice(N,min(ng,N),False);gi=cKDTree(P0[G]).query(P0)[1];wg=rg.normal(0,wirr*2,(len(G),3))[gi];lg=rg.uniform(.75,1.15,len(G))[gi];L_=L_*lg*rg.uniform(.85,1.1,N);d=nm(D0+wg+rg.normal(0,wirr,(N,3)));ph=rg.uniform(0,6.28,(len(G),3))[gi];Q=np.empty((N,n,3));Q[:,0]=P0;st=(L_/(n-1))[:,None];wi=np.array(wind,float)
     for i in range(1,n):

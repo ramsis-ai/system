@@ -39,8 +39,8 @@ def echse3(h=.026,dreh=.55):
     for i,w in enumerate(U_):
         zick=abs(cos((i/10)*pi));L_=.84*(1-.14*abs(w)/2.45)*(.74+.26*zick**2.2);fa=.055*cos(i/10*2*pi)
         for j in range(nv):t=j/(nv-1);R_=.30+L_*t;v.append((sin(w)*R_,.34+.30*t+.22*t*t+fa*t,-.03+cos(w)*R_*.92))
-    fc=[(i*nv+j,i*nv+j+1,(i+1)*nv+j+1,(i+1)*nv+j) for i in range(nu-1) for j in range(nv-1)];me=bpy.data.meshes.new('kr');me.from_pydata(v,[],fc);me.update();C=np.ones((nu*nv,4),'f');t=np.tile(np.linspace(0,1,nv),nu);C[:,:3]=mischf(np.broadcast_to(np.array((.30,.55,.42)),(nu*nv,3)),np.array((1.35,.85,.55)),np.clip(t*1.5-.35,0,1)+.35*np.clip(np.sin(t*11),0,1));me.color_attributes.new('col','FLOAT_COLOR','POINT').data.foreach_set('color',C.ravel());fertig(me,fh,0,2,True,e,None,1)
-    for w in W0:P=[(sin(w)*(.26+.86*t*(1-.14*abs(w)/2.45)),.33+.30*t+.22*t*t+.05*t,-.03+cos(w)*(.26+.86*t*(1-.14*abs(w)/2.45))*.92) for t in(0,.35,.7,1.08)];hornr(P,.036,kn,e,2,.03,8,.008)
+    fc=[(i*nv+j,i*nv+j+1,(i+1)*nv+j+1,(i+1)*nv+j) for i in range(nu-1) for j in range(nv-1)];me=bpy.data.meshes.new('kr');me.from_pydata(v,[],fc);me.update();C=np.ones((nu*nv,4),'f');t=np.tile(np.linspace(0,1,nv),nu);C[:,:3]=mischf(np.broadcast_to(np.array((.30,.55,.42)),(nu*nv,3)),np.array((1.35,.85,.55)),np.clip(t*1.5-.35,0,1)+.35*np.clip(np.sin(t*11),0,1));me.color_attributes.new('col','FLOAT_COLOR','POINT').data.foreach_set('color',C.ravel());fertig(me,fh,0,2,True,e,None,1)['kr']=1
+    for w in W0:P=[(sin(w)*(.26+.86*t*(1-.14*abs(w)/2.45)),.33+.30*t+.22*t*t+.05*t,-.03+cos(w)*(.26+.86*t*(1-.14*abs(w)/2.45))*.92) for t in(0,.35,.7,1.08)];hornr(P,.036,kn,e,2,.03,8,.008)['kr']=1
     [kralle3(T_,p,d,l,.055,kn) for p,d,l in ZE]
     # Geschirr aus Leder, Knochen, Federn und Holz
     g3=gf(T_.g,4)-.10;sa=np.abs(X[...,1]-.32);T_.platte(np.maximum.reduce([sa-.66+.05*np.sin(X[...,2]*14),1.25+.06*np.sin(X[...,1]*13)-X[...,2],np.abs(X[...,0])-1.05]),.08,m['led'],None,.013,g3,.05);fm=mat('#6a5238',0,.9,.3,9);T_.platte(np.maximum.reduce([sa-.46,1.80-X[...,2],np.abs(X[...,0])-.70]),.15,m['ledd'],m['bein'],.014,g3,.07)
