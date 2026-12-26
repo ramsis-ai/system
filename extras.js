@@ -1,0 +1,80 @@
+// Dorf-Extras und Vollmond-Event (v106), reiner Rechen- und Textteil. Alles kommt aus Events und von Bossen, nichts davon gibt es im Shop (Ramsis 26.12.2026).
+// D.inv.extras = ["s:mondlampen", "k:gold", "b:runa"], D.dorf = {s: {Gebäude: Schmuck}, k: {Gebäude: Skin}, w: {Tier-Id: Gebäude}}
+import { addDays } from "./engine.js?v=106";
+import { ATTR, punkte } from "./werte.js?v=106";
+
+export const SCHMUCK = [ // Reihenfolge = Reihenfolge beim Vollmond; b = Breite im Dorf
+  {id: "mondlampen", n: "Mondlampen", b: 126}, {id: "kristalle", n: "Kristallgarten", b: 92}, {id: "runenstein", n: "Runenstein", b: 96}, {id: "rosenbogen", n: "Rosenbogen", b: 108},
+  {id: "feuerschale", n: "Feuerschale", b: 92}, {id: "wegweiser", n: "Wegweiser", b: 92}, {id: "lichterkette", n: "Lichterkette", b: 134, von: "Jahreswende"}, {id: "schneemann", n: "Schneemann", b: 92, von: "Winterfest"}
+];
+// Farbverlauf je Skin: dunkel, mittel, hell. m = wie viel vom Original bleibt
+export const HAUSSKIN = [
+  {id: "gold", n: "Goldglanz", v: ["#2a1402", "#c8892a", "#fff2b8"], m: .30}, {id: "frost", n: "Frostkleid", v: ["#0a1a3a", "#5aa8e0", "#f4fcff"], m: .32}, {id: "kirsche", n: "Kirschblüte", v: ["#3a0c24", "#e87aa0", "#fff2f6"], m: .36},
+  {id: "jade", n: "Jadeglanz", v: ["#04201a", "#2aa878", "#dcffe8"], m: .32}, {id: "schatten", n: "Schattengewand", v: ["#08040f", "#4a2c8a", "#c8b0ff"], m: .28}, {id: "glut", n: "Glutmantel", v: ["#180402", "#c8401a", "#ffd890"], m: .28}
+];
+export const BEWOHNER = [
+  {id: "tilda", n: "Tilda", r: "Schreiberin im Rathaus", start: 1}, {id: "bram", n: "Bram", r: "Trainer der Trainingshalle", start: 1}, {id: "runa", n: "Runa", r: "Hüterin der Bibliothek"}, {id: "senn", n: "Senn", r: "Meister im Dojo"},
+  {id: "elio", n: "Elio", r: "Redner der Oper"}, {id: "juno", n: "Juno", r: "Köchin auf der Farm"}, {id: "marla", n: "Marla", r: "Händlerin vor der Bank"}, {id: "koda", n: "Koda", r: "Nachtwächter"}
+];
+const POOL = {s: SCHMUCK, k: HAUSSKIN, b: BEWOHNER};
+export const extraVon = x => { const [a, id] = String(x).split(":"), o = (POOL[a] || []).find(y => y.id === id); return o ? {...o, art: a, key: x} : null; };
+export const ARTN = {s: "Schmuck", k: "Gebäude-Skin", b: "Bewohner"};
+export const hatExtra = (inv, key) => inv.extras.includes(key) || !!(extraVon(key) || {}).start;
+export const naechstes = (inv, art) => { const o = POOL[art].find(x => !x.von && !x.start && !inv.extras.includes(`${art}:${x.id}`)); return o ? `${art}:${o.id}` : ""; };
+
+// Wo ein Tier wohnt, wenn Ramsis nichts anderes wählt: an dem Gebäude, dessen Taten es stärken
+const HEIM = {echse: "arena", drachenkind: "rathaus", baer: "halle", eule: "bib", dampfross: "arena", krabbe: "brunnen", flug: "arena", drohne: "radio", panther: "dojo", welpe: "dojo", blutross: "halle", fledermaus: "schatz", knochen: "oper", knochenkatze: "brunnen", skorpion: "dojo", phoenix: "rathaus", tiger: "halle", yeti: "farm", geist: "oper", koloss: "festung", adler: "bib", wolf: "bib", feuerdrache: "halle", ross: "bib", fuchs: "radio", eisdrache: "arena"};
+export const heim = (t, dorf) => (dorf.w || {})[t.id] ?? (HEIM[t.b] || "rathaus");
+
+// ---------- Vollmond: Zeitpunkt nach Meeus, auf wenige Minuten genau ----------
+function vollmondUTC(k){
+  const T = k / 1236.85, r = Math.PI / 180, M = (2.5534 + 29.1053567 * k) * r, N = (201.5643 + 385.81693528 * k + .0107582 * T * T) * r, F = (160.7108 + 390.67050284 * k) * r, O = (124.7746 - 1.56375588 * k) * r, E = 1 - .002516 * T, s = Math.sin;
+  const jd = 2451550.09766 + 29.530588861 * k + .00015437 * T * T - .40614 * s(N) + .17302 * E * s(M) + .01614 * s(2 * N) + .01043 * s(2 * F) + .00734 * E * s(N - M) - .00515 * E * s(N + M) + .00209 * E * E * s(2 * M) - .00111 * s(N - 2 * F) - .00057 * s(N + 2 * F) + .00056 * E * s(2 * N + M) - .00042 * s(3 * N) + .00042 * E * s(M + 2 * F) + .00038 * E * s(M - 2 * F) - .00024 * E * s(2 * N - M) - .00017 * s(O);
+  return new Date((jd - 2440587.5) * 864e5 - 70000);
+}
+const lokal = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+export function vollmonde(ab, n = 3){ // die nächsten n Vollmonde, deren Event am Tag ab noch nicht vorbei ist
+  const L = []; let k = Math.floor((Date.parse(ab) / 864e5 + 2440587.5 - 2451550.1) / 29.530588861) - 1.5;
+  while (L.length < n) { const z = vollmondUTC(k), d = lokal(z); if (addDays(d, 1) >= ab) L.push({voll: d, uhr: z, von: addDays(d, -1), bis: addDays(d, 1), key: d}); k++; }
+  return L;
+}
+export const MOND0 = "2027-01-01"; // erstes Event: Vollmond im Januar 2027
+export const MSTUFEN = [3, 8, 13, 18, 23], MBOSS = 5;
+// Der Bereich, der in den 4 Wochen vor dem Event am wenigsten bekommen hat
+export function schwach(extra, von){ const P = punkte(extra).filter(x => x.d < von && x.d >= addDays(von, -28)), s = id => P.reduce((a, x) => a + (x.id === id ? x.p : 0), 0); return [...ATTR].sort((a, b) => s(a.id) - s(b.id))[0]; }
+// Mondlicht: 1 je Tagesquest, 2 je Training, 2 je Tat im schwächsten Bereich (höchstens 3 davon am Tag)
+export function mondlicht(ev, extra, quests){
+  const S = schwach(extra, ev.von), Z = {quest: 0, train: 0, schwach: 0}; let treffer = 0;
+  for (let d = ev.von; d <= ev.bis && d <= extra.today; d = addDays(d, 1)) {
+    const L = extra.log.filter(r => r.d === d), t = Math.min(3, L.filter(r => S.f(r)).reduce((s, r) => s + Math.min(3, r.qty || 1), 0));
+    Z.quest += quests(d); Z.train += 2 * Math.min(2, L.filter(r => r.type === "Training").length); Z.schwach += 2 * t; treffer += t;
+  }
+  const n = Z.quest + Z.train + Z.schwach; return {n, Z, S, st: MSTUFEN.filter(m => n >= m).length, treffer, tot: treffer >= MBOSS};
+}
+// Belohnungen je Stufe. nr = wievielter Vollmond (0 = Januar 2027). inv entscheidet, was noch fehlt
+const MFARBE = ["Umhang: Mondsilber", "Aura: Mondlicht", "Waffe: Mondklinge", "Umhang: Nachtblau", "Aura: Sternenstaub", "Waffe: Sternenstahl"];
+export function mondLohn(stufe, nr, inv){
+  if (stufe === 1) return {essenz: 40};
+  if (stufe === 2) { const x = naechstes(inv, "s"); return x ? {extra: x} : {essenz: 80}; }
+  if (stufe === 3) return {box: 1};
+  if (stufe === 4) { const x = naechstes(inv, nr % 2 ? "k" : "b") || naechstes(inv, nr % 2 ? "b" : "k"); return x ? {extra: x} : {essenz: 120}; }
+  if (nr === 0) return {tier: "e_geist"};
+  const f = MFARBE.find(x => !inv.skins.includes(x)); return f ? {skin: f, seelen: 1} : {seelen: 3};
+}
+export const lohnText = (l, tn = x => x) => [l.essenz ? `${l.essenz} Essenz` : "", l.extra ? `${ARTN[l.extra[0]]}: ${extraVon(l.extra).n}` : "", l.box ? `${l.box} Lootbox` : "", l.tier ? tn(l.tier) : "", l.skin || "", l.seelen ? `${l.seelen} Seelenstein${l.seelen > 1 ? "e" : ""}` : ""].filter(Boolean).join(", ");
+
+// ---------- Was die Bewohner sagen. K = Kontext aus den echten Einträgen, jede Zeile kann wegfallen ----------
+const tage = n => n === 1 ? "gestern" : `vor ${n} Tagen`;
+const S = {
+  tilda: K => [K.stolz && `Ich habe es in der Chronik notiert: „${K.stolz}“. Darauf darfst du stolz sein.`, K.naechst && `${K.naechst.n} wartet auf den Ausbau. Tipp auf den Pfeil, ich hole die Leute.`, !K.plan && K.uhr < 12 && "Der Tag hat noch keinen Plan. Drei Zeilen reichen mir.", K.plan && "Dein Plan für heute liegt schon auf meinem Pult. So arbeite ich gern.", K.mond <= 7 && K.mond > 0 && `Noch ${K.mond} ${K.mond === 1 ? "Tag" : "Tage"} bis zum Vollmond. Die Leute hängen schon Laternen auf.`, `Level ${K.level}. Ich weiß noch, wie hier nur ein Zelt stand.`, "Kleine Schritte füllen große Bücher. Ich muss es wissen, ich schreibe sie."],
+  bram: K => [K.train === 0 && "Heute schon trainiert? Man sieht es dir an. Jetzt gut essen und schlafen.", K.train > 0 && K.train < 4 && `Letztes Training ${tage(K.train)}. Dein Körper ist wieder bereit.`, K.train >= 4 && "Die Halle steht offen. Zehn Minuten zählen auch, der Anfang ist das Schwerste.", K.konsum > 3 && `${K.konsum} Tage ohne Ausgaben? Das ist auch Training.`, `Deine Kraft liegt bei ${K.kraft}. Der nächste Punkt kommt mit der nächsten Einheit.`, "Ich zähle keine Wiederholungen. Ich zähle, wie oft du wiederkommst."],
+  runa: K => [K.lernHeute > 0 && `${K.lernHeute} ${K.lernHeute === 1 ? "Lernblock" : "Lernblöcke"} heute. Die Kerzen haben sich gelohnt.`, K.lern > 2 && "Ein Buch liegt noch aufgeschlagen da. Lies nur die erste Seite, der Rest kommt oft von allein.", K.news > 3 && "Draußen ist viel passiert. Zehn Minuten Nachrichten, dann weißt du Bescheid.", "Erkläre es laut, als wäre ich neu hier. Dann merkst du, was noch fehlt.", "Leise, bitte. Die Eule denkt nach."],
+  senn: K => [K.impuls > 0 && `${K.impuls} ${K.impuls === 1 ? "Impuls" : "Impulse"} abgefangen in dieser Woche. Der Schwertarm ist ruhig, weil der Kopf ruhig ist.`, K.plan === false && K.uhr >= 12 && "Auch ein halber Tag verdient einen Plan.", "Wenn der Impuls kommt, atme dreimal. Danach entscheidest du, nicht er.", "Disziplin ist kein Kampf gegen dich. Sie ist ein Versprechen an dich.", K.serie > 2 && `${K.serie} Tage in Folge geplant. So wächst eine Gewohnheit.`],
+  elio: K => [K.vortrag >= 0 && K.vortrag < 7 && `Dein letzter Vortrag war ${K.vortrag ? tage(K.vortrag) : "heute"}. Die Bühne kennt dich inzwischen.`, (K.vortrag < 0 || K.vortrag >= 7) && "Die Bühne ist leer. Ein Satz laut gesprochen genügt für heute.", "Eine Pause vor dem wichtigsten Satz. Zähl bis zwei. Das Publikum lehnt sich vor.", "Lampenfieber? Das ist nur Energie, die noch keinen Platz gefunden hat.", K.mund > 5 && "Es Wort Mundart am Tag, und bald merkt es keiner mehr."],
+  juno: K => [K.essen && "Du hast heute schon aufgeschrieben, was es gab. Das macht mir die Planung leicht.", !K.essen && K.uhr > 17 && "Was gab es heute? Trag es kurz ein, bevor du es vergisst.", K.wt === 0 && "Sonntag ist Kochtag. Was du heute vorbereitest, rettet dir den Mittwoch.", "Am Herd gilt: Erst schnippeln, dann anmachen. Beim Leben oft auch.", "Ich habe einen Topf Suppe aufgesetzt. Für alle, die heute fleißig waren."],
+  marla: K => [K.konsum > 0 && `${K.konsum} ${K.konsum === 1 ? "Tag" : "Tage"} ohne Ausgaben. Schlecht für mein Geschäft, gut für deinen Beutel.`, K.geld && "Du hast heute in dein Haushaltsbuch geschaut. Das machen nur die Wenigsten.", !K.geld && "Schon ins Haushaltsbuch geschaut? Eine Minute, mehr braucht es nicht.", "Ein guter Händler fragt zweimal: Brauche ich es, und brauche ich es heute?", "Schlaf zwei Nächte über den Preis. Was du dann noch willst, ist es wert."],
+  koda: K => [(K.uhr >= 22 || K.uhr < 5) && "Es ist spät. Ich halte Wache, du darfst schlafen.", K.schlaf && "Du hast dein Schlafziel erreicht. Dann war meine Runde ruhig.", K.uhr >= 20 && K.uhr < 22 && "Wenn die Fackeln brennen, darf das Handy ruhen.", K.mond === 0 && "Vollmond! Heute Nacht ist im Dorf etwas los.", "Tagsüber baust du. Nachts wächst es fest. So war es schon immer.", "Morgens Licht, abends Ruhe. Mehr Geheimnis steckt nicht dahinter."]
+};
+export const saetze = (id, K) => (S[id] ? S[id](K) : []).filter(Boolean);
+// Farbfilter für Gebäude, liegt einmal in den defs des Dorfs
+export const skinFilter = () => HAUSSKIN.map(s => { const c = i => s.v.map(h => (parseInt(h.slice(1 + i * 2, 3 + i * 2), 16) / 255).toFixed(3)).join(" "); return `<filter id="hs-${s.id}" color-interpolation-filters="sRGB" x="-5%" y="-5%" width="110%" height="110%"><feColorMatrix in="SourceGraphic" type="matrix" values=".33 .55 .12 0 0 .33 .55 .12 0 0 .33 .55 .12 0 0 0 0 0 1 0" result="g"/><feComponentTransfer in="g" result="t"><feFuncR type="table" tableValues="${c(0)}"/><feFuncG type="table" tableValues="${c(1)}"/><feFuncB type="table" tableValues="${c(2)}"/></feComponentTransfer><feComposite in="t" in2="SourceGraphic" operator="arithmetic" k2="${(1 - s.m).toFixed(2)}" k3="${s.m}"/></filter>`; }).join("");

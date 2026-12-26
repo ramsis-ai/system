@@ -14,10 +14,10 @@ export function start(ctx){
   document.addEventListener("keydown", e => { if (e.key === "Escape") zu(); });
   document.addEventListener("click", e => { const t = e.target.closest("[data-alltag]"); if (!t) return; e.preventDefault(); const [k, v] = t.dataset.alltag.split(":"); (OEFFNEN[k] || (() => {}))(v); });
 }
-function zeig(html, name, farbe){ offen = name; const B = $("#dlgB"); B.style.setProperty("--dc", farbe || "#7fdcff"); B.innerHTML = html; $("#dlg").classList.add("on"); $("#dlg").scrollTop = 0; B.scrollTop = 0; const x = B.querySelector("[data-zu]"); if (x) x.focus({preventScroll: true}); }
+export function zeig(html, name, farbe){ offen = name; const B = $("#dlgB"); B.style.setProperty("--dc", farbe || "#7fdcff"); B.innerHTML = html; $("#dlg").classList.add("on"); $("#dlg").scrollTop = 0; B.scrollTop = 0; const x = B.querySelector("[data-zu]"); if (x) x.focus({preventScroll: true}); }
 export const zu = () => { offen = ""; $("#dlg").classList.remove("on"); };
 export const istOffen = () => $("#dlg").classList.contains("on");
-const kopf = (t, u) => `<div class="dlk"><h2 id="dlgT">${t}${u ? ` <small>${u}</small>` : ""}</h2><button type="button" class="dlx" data-zu aria-label="Schließen">✕</button></div>`;
+export const kopf = (t, u) => `<div class="dlk"><h2 id="dlgT">${t}${u ? ` <small>${u}</small>` : ""}</h2><button type="button" class="dlx" data-zu aria-label="Schließen">✕</button></div>`;
 
 // ---------- Attribute und Fertigkeiten ----------
 const PFEIL = {auf: ["▲", "stärker als dein Schnitt"], ab: ["▼", "schwächer als dein Schnitt"], gleich: ["●", "wie dein Schnitt"], neu: ["○", "Vergleich ab der 7. Woche"]};
@@ -230,9 +230,12 @@ export function nachAusgabe(s){ const el = $("#spTipp"); if (!el) return; const 
 // ---------- Bedienung ----------
 const OEFFNEN = {attr: zeigAttr, skill: zeigSkill, neu: zeigNeu, ueben, abend: zeigAbend, tb: zeigTagebuch, stolz: zeigStolz, woche: v => zeigRueckblick("woche", v), monat: v => zeigRueckblick("monat", v), brunnen: zeigBrunnen, bank: zeigBank};
 export const fenster = OEFFNEN;
+let mehrKlick = () => false; // weitere Fenster (dorfui.js) nutzen dasselbe Fenster
+export const erweitere = (auf, klickF) => { Object.assign(OEFFNEN, auf); mehrKlick = klickF; };
 function klick(e){
   if (e.target.id === "dlg" || e.target.closest("[data-zu]")) { zu(); return; }
   const b = e.target.closest("[data-do]"); if (!b) return; const v = b.dataset.v, D = X.D;
+  if (mehrKlick(b, v)) return;
   if (b.dataset.do === "ueben") { zu(); ueben(v); }
   else if (b.dataset.do === "tbm") zeigTagebuch(v);
   else if (b.dataset.do === "rb") zeigRueckblick(v); else if (b.dataset.do === "rbz") zeigRueckblick(rbArt, v); else if (b.dataset.do === "rbk") rbKopieren();

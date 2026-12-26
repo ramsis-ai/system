@@ -1,10 +1,11 @@
 // Basis (isometrisches Dorf). Übernommen aus dem Artefakt „System Statusfenster“ (Basis v3).
 import { ZEIT, KOMMT, JE, BILDER, abLevel, zeitVon, ansicht, abzeichen, bild, bildUrl, hoeheVon, FEUER, DORFMASS } from "./dorf.js?v=106";
-import { denkBild, DENKNAME } from "./begleiter.js?v=106";
+import { denkBild, DENKNAME, stufenBild } from "./begleiter.js?v=106";
+import { skinFilter } from "./extras.js?v=106";
 import { BUILD, FARBEN, STERNLOS, sterneAus, farbeVon, sternName, sternTeile, umlandZiel, rekord, wimpel } from "./stand.js?v=106";
 let ctx = null;
-let state, find, num, blocks, season, esc, $, deko = [], bskin = "", coc = null, kino = null, pet = "", denk = [];
-const use = c => { ctx = c; ({state, find, num, blocks, season, esc, $} = c); deko = c.deko || []; bskin = c.bskin || ""; coc = c.coc || null; kino = c.kino || null; pet = c.pet || ""; denk = c.denk || []; };
+let state, find, num, blocks, season, esc, $, deko = [], bskin = "", coc = null, kino = null, pet = "", denk = [], ex = {s: {}, k: {}, w: {}, b: []};
+const use = c => { ctx = c; ({state, find, num, blocks, season, esc, $} = c); deko = c.deko || []; bskin = c.bskin || ""; coc = c.coc || null; kino = c.kino || null; pet = c.pet || ""; denk = c.denk || []; ex = c.ex || {s: {}, k: {}, w: {}, b: []}; };
 // Namensschild und Zähler für Kino und Kriegsfestung: liegen über Bäumen und Mauern, damit sie immer lesbar sind
 function tags(x, y, name, L, cls, aria){
   const P = L.filter(p => p[0]).map(([t, col]) => ({t, col, w: 24 + [...t].length * 12})), W = P.reduce((a, p) => a + p.w + 6, -6); let cx = x - W / 2;
@@ -301,7 +302,7 @@ function cards(bs){
   $("#bcards").innerHTML = bs.filter(b => b.id !== "kino").map(b => {
     const n = STERNLOS.has(b.id) ? 0 : b.sterne, v = b.lock ? null : ansicht(b.lvl), rek = b.lock ? null : rekord(C, b.id, J), voll = b.raw > b.lvl;
     const ziel = J > 2026 ? "" : n < 15 ? ` · Stern ${n + 1} (${sternName(n + 1)}) bei Level ${(n + 1) * 2}` : "";
-    return `<div class="bc${b.lock?" lock":""}${selB===b.id?" sel":""}" data-id="${b.id}" id="bc-${b.id}"><div class="t">${v ? abzSvg(v.a, b.lvl) : ""}<b>${esc(b.name)}</b><span class="s">${b.lock ? "Bauplatz" : `Stufe ${b.lvl}` + (n ? ` · <span class="st" style="color:${FARBEN[farbeVon(n)].c}" title="${sternName(n)}">${sternSvg(n)} ${n}</span>` : "")}</span></div><div class="a">${esc(b.area)}${v ? " · " + ZEIT[v.a].n : ""}${n ? " · " + sternName(n) : ""}</div>${b.lock ? "" : `<div class="bar"><i style="width:${Math.max(3,Math.min(100,b.pct))}%${b.voll ? `;background:${FARBEN[Math.min(4, Math.floor(n / 3))].c}` : ""}"></i></div>`}<div class="h">${b.voll ? "<b class=\"mx\">Maximum erreicht, sammelt Sterne</b><br>" : ""}${esc(b.lock ? b.lock : b.next + ziel)}${voll ? `<br>Eigenes Level ${b.raw}: Das Aussehen wartet aufs Rathaus, die Sterne laufen weiter.` : ""}${rek ? `<br><span class="rek">🏅 Rekord ${rek.jahr}: Stufe ${rek.stufe}${rek.sterne ? ", " + sternName(rek.sterne) : ""}</span>` : ""}${b.lock ? "" : `<br>Ausbau durch: ${esc(b.how)}${b.tempo ? ` · Dein Normaltempo: ${b.tempo} pro Woche` : ""}`}</div>${b.id === "rathaus" ? `<div class="bkn"><button type="button" class="btn sm" data-chronik="1">📖 Chronik</button><button type="button" class="btn sm" data-ruhm="du">🏆 Ruhmeshalle</button><button type="button" class="btn sm" data-alltag="woche:">📋 Rückblick</button></div>` : b.id === "brunnen" ? `<div class="bkn"><button type="button" class="btn sm" data-alltag="brunnen:">⛲ Brunnen öffnen</button></div>` : b.id === "bank" ? `<div class="bkn"><button type="button" class="btn sm" data-alltag="bank:">🏦 Bank öffnen</button></div>` : ""}</div>`; }).join("") + extra;
+    return `<div class="bc${b.lock?" lock":""}${selB===b.id?" sel":""}" data-id="${b.id}" id="bc-${b.id}"><div class="t">${v ? abzSvg(v.a, b.lvl) : ""}<b>${esc(b.name)}</b><span class="s">${b.lock ? "Bauplatz" : `Stufe ${b.lvl}` + (n ? ` · <span class="st" style="color:${FARBEN[farbeVon(n)].c}" title="${sternName(n)}">${sternSvg(n)} ${n}</span>` : "")}</span></div><div class="a">${esc(b.area)}${v ? " · " + ZEIT[v.a].n : ""}${n ? " · " + sternName(n) : ""}</div>${b.lock ? "" : `<div class="bar"><i style="width:${Math.max(3,Math.min(100,b.pct))}%${b.voll ? `;background:${FARBEN[Math.min(4, Math.floor(n / 3))].c}` : ""}"></i></div>`}<div class="h">${b.voll ? "<b class=\"mx\">Maximum erreicht, sammelt Sterne</b><br>" : ""}${esc(b.lock ? b.lock : b.next + ziel)}${voll ? `<br>Eigenes Level ${b.raw}: Das Aussehen wartet aufs Rathaus, die Sterne laufen weiter.` : ""}${rek ? `<br><span class="rek">🏅 Rekord ${rek.jahr}: Stufe ${rek.stufe}${rek.sterne ? ", " + sternName(rek.sterne) : ""}</span>` : ""}${b.lock ? "" : `<br>Ausbau durch: ${esc(b.how)}${b.tempo ? ` · Dein Normaltempo: ${b.tempo} pro Woche` : ""}`}</div>${b.id === "rathaus" ? `<div class="bkn"><button type="button" class="btn sm" data-chronik="1">📖 Chronik</button><button type="button" class="btn sm" data-ruhm="du">🏆 Ruhmeshalle</button><button type="button" class="btn sm" data-alltag="woche:">📋 Rückblick</button><button type="button" class="btn sm" data-alltag="dorf:">🏘️ Dorf gestalten</button></div>` : b.id === "brunnen" ? `<div class="bkn"><button type="button" class="btn sm" data-alltag="brunnen:">⛲ Brunnen öffnen</button></div>` : b.id === "bank" ? `<div class="bkn"><button type="button" class="btn sm" data-alltag="bank:">🏦 Bank öffnen</button></div>` : ""}</div>`; }).join("") + extra;
   // Legende: welches Abzeichen gehört zu welchem Zeitalter
   const offen = bs.filter(b => !b.lock), el = $("#zeitL");
   if (el) el.innerHTML = ZEIT.map((z, a) => { const k = offen.filter(b => ansicht(b.lvl).a === a).length; return `<span class="${k ? "" : "leer"}">${abzSvg(a, k || "")}<b>${z.n}</b><small>${k === 1 ? "1 Gebäude" : k ? k + " Gebäude" : "ab Stufe " + abLevel(a)}</small></span>`; }).join("");
@@ -318,6 +319,7 @@ function bauBlase(x, y, t){ // rund mit Pfeil, mit Text nur beim Zeitalter-Sprun
   const w = t.length * 12 + 30;
   return `<g class="bub bau3" style="transform-origin:${x}px ${y}px"><path d="M${x-9},${y-3} h18 l-9,12 Z" fill="#7fdcff" stroke="#04163c" stroke-width="2.5"/><rect x="${x-w/2}" y="${y-38}" width="${w}" height="37" rx="18" fill="#7fdcff" stroke="#04163c" stroke-width="2.5"/><text x="${x}" y="${y-13}" text-anchor="middle" font-family="Rajdhani,sans-serif" font-weight="700" font-size="21" fill="#04163c">${t}</text></g>`;
 }
+const funkeln = (x, y, h, c) => [[-46, .25], [-20, .8], [8, .5], [34, .95], [50, .4]].map(([dx, k], i) => `<path class="flick" style="animation-delay:${(i * .37).toFixed(2)}s" d="M${x + dx},${(y - h * k - 5).toFixed(1)} l1.6,4 l4,1.6 l-4,1.6 l-1.6,4 l-1.6,-4 l-4,-1.6 l4,-1.6 Z" fill="${c}" pointer-events="none"/>`).join("");
 // ---------- Bewohner laufen durchs Dorf ----------
 // Tiefe: Alles im Dorf ist nach seiner Bodenhöhe im Bild (data-y) sortiert. Läuft jemand an einem Gebäude vorbei, wandert er in der Reihenfolge mit:
 // vor dem Gebäude ist er ganz zu sehen, dahinter wird er verdeckt. Beete (data-y -1) liegen flach am Boden.
@@ -363,7 +365,10 @@ export function renderBase(c){
     .filter(b => !b.coc || coc).sort((p, q) => (p.ij[0]+p.ij[1]) - (q.ij[0]+q.ij[1]) || p.ij[0]-q.ij[0]);
   let g = "", lbl = "", bub = "", glut = "";
   // Bewohner und Haustier: Bewegung und Tiefe übernimmt gehen(), hier entstehen nur die Figuren
-  let wg = ROUTEN.map((r, k) => `<g class="wk" data-w="${k}">${geher(a, r.f)}</g>`).join("");
+  let wg = ROUTEN.map((r, k) => { const b = ex.b[k], i = b ? k : r.f; return `<g class="wk" data-w="${k}" data-bew="${b ? b.id : ""}" style="cursor:pointer">${geher(a, i)}<ellipse cx="0" cy="-18" rx="26" ry="32" fill="#000" fill-opacity="0" pointer-events="all"/></g>`; }).join("");
+  // Schmuck und Tiere an ihren Gebäuden (Dorf-Extras, dorfui.js)
+  const schmuck = (s, x, y) => `<g data-y="${(y + 42).toFixed(1)}" pointer-events="none"><image href="img/dinge/dk_${s.id}.webp?b=1" x="${(x - s.b / 2 + 2).toFixed(1)}" y="${(y + 43 - .769 * s.b).toFixed(1)}" width="${s.b}" height="${s.b}"/></g>`;
+  const wohnt = (L, x, y) => L.slice(0, 2).map((t, n) => { const w = t.kind === "mount" ? 74 : 50, X = x + (n ? -86 : t.kind === "mount" ? 60 : 54), Y = y + (n ? 12 : 40), flug = /drohne|fledermaus|geist/.test(t.b); return `<g data-y="${Y.toFixed(1)}"><g class="dtier" data-dtier="${t.id}" role="button" tabindex="0" aria-label="${esc(t.n)}" style="cursor:pointer"><ellipse cx="${X}" cy="${Y}" rx="${(w * .32).toFixed(1)}" ry="${(w * .13).toFixed(1)}" fill="#fff3c855" stroke="#fff3c8aa" stroke-width="1"/><g${flug ? ` class="bob"` : ""}><image href="img/tiere/${stufenBild(t)}_s.webp?b=1" x="${(X - w / 2).toFixed(1)}" y="${(Y - w * .94 - (flug ? 12 : 0)).toFixed(1)}" width="${w}" height="${w}" preserveAspectRatio="xMidYMax meet"/></g><rect x="${(X - w / 2).toFixed(1)}" y="${(Y - w * .9).toFixed(1)}" width="${w}" height="${w}" fill="#000" fill-opacity="0" pointer-events="all"/></g></g>`; }).join("");
   if (/data-sitzt="1"/.test(pet)) { const [x, y] = P(1.36, .62); g += `<g data-y="${y.toFixed(1)}" pointer-events="none"><ellipse cx="${x}" cy="${y}" rx="17" ry="7" fill="#00000050"/><g transform="translate(${x} ${y}) scale(.62) translate(-50 -92)">${pet}</g></g>`; }
   else if (pet) wg += `<g class="wk" data-w="pet"><g transform="scale(.42) translate(-50 -92)">${pet}</g></g>`;
   // Denkmäler der Jahresziele: Bild je Bauabschnitt, die Lichter am Sockel sind die geschafften Zielwochen
@@ -382,9 +387,11 @@ export function renderBase(c){
     const skin = b.id === "rathaus" && /Obsidian/.test(bskin);
     g += `<g data-y="${y.toFixed(1)}"><g class="${cls} g3" data-id="${b.id}"${bau} tabindex="0" role="button" aria-label="${esc(neu ? b.name + " ausbauen auf Stufe " + (zeigt+1) : name)}" style="cursor:pointer">` +
       (b.coc && coc.hot ? `<ellipse class="gl2" cx="${x}" cy="${y-10}" rx="110" ry="62" fill="#ff5a3c33" pointer-events="none"/>` : "") + (h ? h.hinten : "") + `<ellipse class="gl" cx="${x}" cy="${y}" rx="96" ry="48" fill="#fff6c822" stroke="#ffe08a" stroke-width="3" pointer-events="none"/>` +
-      `<g class="bd${skin ? " obsidian" : ""}" style="transform-origin:${x}px ${y+20}px">${b.lock ? bild(a, "bauplatz", 1, x, y) : h.haus}</g>${h ? h.vorn : ""}${wi >= 0 ? wimpelBild(wi, x + 62, y + 16) : ""}${treffer(x, y, hoch)}</g>`;
+      `<g class="bd${skin && !ex.k[b.id] ? " obsidian" : ""}" style="transform-origin:${x}px ${y+20}px">${b.lock ? bild(a, "bauplatz", 1, x, y) : ex.k[b.id] ? `<g filter="url(#hs-${ex.k[b.id].id})">${h.haus}</g>${funkeln(x, y, h.top, ex.k[b.id].v[2])}` : h.haus}</g>${h ? h.vorn : ""}${wi >= 0 ? wimpelBild(wi, x + 62, y + 16) : ""}${treffer(x, y, hoch)}</g>`;
     if (b.lock) g += bauer(a, x-34, y+22);
     g += `</g>`;
+    if (ex.s[b.id]) g += schmuck(ex.s[b.id], x, y);
+    if (ex.w[b.id]) g += wohnt(ex.w[b.id], x, y);
     if (h) ((FEUER[ZEIT[h.v.a].id] || {})[b.id + "_" + h.v.nr] || []).forEach(([dx, dy, s], k) => { const f = (b.coc ? .92 : 1) * DORFMASS, X = (x+dx*f).toFixed(1), Y = (y+dy*f-6*s).toFixed(1); glut += `<circle class="flick" style="animation-delay:${(k*.13%.35).toFixed(2)}s" cx="${X}" cy="${Y}" r="${((dunkel ? 42 : 18)*s).toFixed(0)}" fill="url(#${(dunkel ? "schein" : "lamp") + (["", "", "", "N", "S", "", "G"][h.v.a] || "")})"/>`; if (k === 0 && h.v.a === 0 && /^(oper|radio|kino|halle|festung)$/.test(b.id)) glut += rauch(+X, +Y - 14); });
     if (b.coc) lbl += tags(x, y, "Kriegsfestung", [[coc.free ? "⚒ " + coc.free : "", "#2f8f5a"], [coc.atk ? "⚔ " + Math.min(99, coc.atk) : "", "#e84a3c"]], "cocb");
     else if (b.kino) lbl += tags(x + 60, y - 18, "Kino", kino ? [[kino.neu ? "🎬 " + kino.neu : "", "#d4a017"], [kino.lauft ? "▶ " + kino.lauft : "", "#2f8f5a"]] : [], "kinob");
@@ -404,7 +411,7 @@ export function renderBase(c){
   $("#baseInfo").textContent = (ratNeu && bs.some(b => !b.lock && b.id !== "rathaus" && Math.min(b.lvl, BILDER()) > zeigtVon(b) && offenBis(b) <= zeigtVon(b)) ? "🔒 Erst das Rathaus ausbauen · " : "") + `Umland: ${Z.n}` + (() => { const k = a + 1, da = zeiten.filter(z => z >= k).length; return !KOMMT[k] ? "" : !ZEIT[k] ? ` · ${KOMMT[k]} ist im Bau` : zieht ? ` · ${KOMMT[k]} wartet in der Dorfmitte` : ` · ${KOMMT[k]} ab ${Math.ceil(zeiten.length / 2)} Gebäuden (jetzt ${da})`; })() + ` · ${{night:"Nacht",dusk:"Abend",dawn:"Morgen",day:"Tag"}[phase]}`;
   // Nur neu zeichnen, wenn sich etwas geändert hat (sonst flackern Bilder und Bewegungen); Gelände bleibt stehen
   const svg = $("#village"), flaeche = n => `<image href="${bildUrl(a, n)}" x="0" y="0" width="1200" height="860" preserveAspectRatio="none" pointer-events="none"/>`;
-  if (svg.dataset.zeit !== Z.id || !svg.querySelector("#v3a")) { svg.dataset.zeit = Z.id; letztes = ""; svg.innerHTML = VDEFS + `<g>${flaeche("gelaende")}</g><g id="v3a"></g><g>${flaeche("vorn")}</g><g id="v3b"></g><g>${vogel}${wolke}</g><g id="v3c"></g>`; }
+  if (svg.dataset.zeit !== Z.id || !svg.querySelector("#v3a")) { svg.dataset.zeit = Z.id; letztes = ""; svg.innerHTML = VDEFS + `<defs>${skinFilter()}</defs>` + `<g>${flaeche("gelaende")}</g><g id="v3a"></g><g>${flaeche("vorn")}</g><g id="v3b"></g><g>${vogel}${wolke}</g><g id="v3c"></g>`; }
   svg.dataset.phase = phase;
   const neuS = g + wg + "§" + oben + glut + "§" + bub + lbl; if (neuS === letztes) return; letztes = neuS;
   svg.querySelector("#v3a").innerHTML = g + wg; hoefe(svg); gehen(svg); svg.querySelector("#v3b").innerHTML = oben + `<g pointer-events="none">${glut}</g>`; svg.querySelector("#v3c").innerHTML = bub + lbl;
@@ -594,6 +601,8 @@ export function initBase(q){
   initZoom(q);
   // Offener Ausbau: Antippen spielt die Animation ab (vor allen anderen Klicks)
   const bau = e => { const g = e.target.closest("[data-bau]"); if (!g || moved > 8) return false; e.preventDefault(); e.stopImmediatePropagation(); const [id, von, bis] = g.dataset.bau.split(":"); document.dispatchEvent(new CustomEvent("dorf-bau", {detail: {id, von: +von, bis: +bis}})); return true; };
+  const leute = e => { const t = e.target.closest("[data-dtier],.wk[data-bew]"); if (!t) return; e.stopImmediatePropagation(); e.preventDefault(); document.dispatchEvent(new CustomEvent("dorfleute", {detail: t.dataset.dtier ? {tier: t.dataset.dtier} : {bew: t.dataset.bew}})); };
+  q("#village").addEventListener("click", leute); q("#village").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") leute(e); });
   q("#village").addEventListener("click", bau);
   q("#village").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") bau(e); });
   q("#village").addEventListener("click", e => { const g = e.target.closest(".b"); if (g) pickB(g.dataset.id); else if (e.target.closest(".dkm")) document.dispatchEvent(new CustomEvent("denkmal")); });

@@ -14,6 +14,8 @@ import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dor
 import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord } from "./stand.js?v=106";
 import { woche, monat, bestwerte, montag } from "./ruhm.js?v=106";
 import * as alltag from "./alltag.js?v=106";
+import * as dorfui from "./dorfui.js?v=106";
+import { extraVon } from "./extras.js?v=106";
 import { REIHEN } from "./reihen.js?v=106";
 import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=106";
 
@@ -711,7 +713,7 @@ function render(){
 
   state.geb = gebaeude(state.extra, season().von); pflegeBasis(); alltag.rechne();
   renderSeason();
-  renderBase({geb: state.geb, chronik: D.ui.chronik || {}, jahr: season().on ? 2026 + season().n : JAHR0, dorf: dorfStand(), pet: petDorf(), denk: denkJetzt(), state, find, num, blocks, season, esc, $, deko: D.inv.deko, bskin: D.equip.bskin || "", coc: cocFortInfo(), kino: {neu: (D.kinoNew || []).length, lauft: kinoList().filter(x => x.kino <= todayIso).length}});
+  renderBase({geb: state.geb, chronik: D.ui.chronik || {}, jahr: season().on ? 2026 + season().n : JAHR0, dorf: dorfStand(), pet: petDorf(), denk: denkJetzt(), ex: dorfui.fuersDorf(), state, find, num, blocks, season, esc, $, deko: D.inv.deko, bskin: D.equip.bskin || "", coc: cocFortInfo(), kino: {neu: (D.kinoNew || []).length, lauft: kinoList().filter(x => x.kino <= todayIso).length}});
   renderPath();
   renderEntry();
   renderPlan();
@@ -2571,7 +2573,7 @@ function renderLoot(){
 // ---------- Inventar mit Fächern ----------
 let invTab = "pets";
 const FACH = [["pets", "🐾", "Begleiter", "tiere/drachenkind_s"], ["mounts", "🐎", "Reittiere", "tiere/echse_s"], ["ruest", "⚔️", "Rüstung", "dinge/dolche"], ["deko", "🏮", "Deko", "dinge/laterne"], ["gewinne", "🎁", "Gewinne", "dinge/geschenk"]], fachBild = k => { const f = FACH.find(x => x[0] === k), n = f[3].split("/")[1]; return (n.endsWith("_s") ? tierFertig({b: n.slice(0, -2)}) : DINGDA.has(n)) ? `<img src="img/${f[3]}.webp?b=1" alt="" decoding="async">` : f[1]; };
-const SLOTBILD = {umhang: "umhang", waffe: "klinge", aura: "aura"}, DINGDA = new Set(["aura", "banner", "beet", "brettspiel", "dk_banner", "dk_beet", "dk_kirschbaum", "dk_laterne", "dk_statue", "dolche", "essen", "essenz", "film", "geschenk", "joker", "karten", "kirschbaum", "kiste", "klinge", "krone", "laterne", "obsidian", "parfum", "schlaf", "seele", "spiel", "statue", "umhang"]); // gerenderte Gegenstände in img/dinge
+const SLOTBILD = {umhang: "umhang", waffe: "klinge", aura: "aura"}, DINGDA = new Set(["aura", "banner", "beet", "brettspiel", "dk_banner", "dk_beet", "dk_feuerschale", "dk_kirschbaum", "dk_kristalle", "dk_laterne", "dk_lichterkette", "dk_mondlampen", "dk_rosenbogen", "dk_runenstein", "dk_schneemann", "dk_statue", "dk_wegweiser", "dolche", "essen", "essenz", "feuerschale", "film", "geschenk", "joker", "karten", "kirschbaum", "kiste", "klinge", "kristalle", "krone", "laterne", "lichterkette", "mondlampen", "obsidian", "parfum", "rosenbogen", "runenstein", "schlaf", "schneemann", "seele", "spiel", "statue", "umhang", "wegweiser"]); // gerenderte Gegenstände in img/dinge
 const DINGWORT = [[/^Deko: Laterne/, "laterne"], [/^Deko: Blumenbeet/, "beet"], [/^Deko: Banner/, "banner"], [/^Deko: Kirschbaum/, "kirschbaum"], [/^Deko: .*Statue/, "statue"], [/dolch/i, "dolche"], [/Rathaus|Obsidian/, "obsidian"], [/^Titel/, "krone"], [/^Essenz/, "essenz"], [/^Seelenstein/, "seele"], [/^Joker/, "joker"], [/Lootbox/, "kiste"], [/Brettspiel/i, "brettspiel"], [/Film|Serie|Kino/i, "film"], [/Gam|Zock/i, "spiel"], [/Cardistry|Karten/i, "karten"], [/Parfum|Duft/i, "parfum"], [/essen|koch|Snack/i, "essen"], [/schlaf/i, "schlaf"]];
 function ding(n){ // Bild zu einem Gegenstand, eingefärbt nach Skin; ohne Bild ein Zeichen
   const si = skinInfo(n), w = DINGWORT.find(([r]) => r.test(n)), k = w ? w[1] : SLOTBILD[si.slot] || "geschenk", farbe = SLOTBILD[si.slot] && si.c && !/Standard/.test(n);
@@ -2757,9 +2759,9 @@ function eventList(){
   const calEv = (y, m) => {
   const ev = [], lastDay = addDays(addDays(m + "-01", 32).slice(0, 7) + "-01", -1);
   ev.push({id: "winter" + y, ic: "🎄", name: "Winterfest", from: y + "-12-24", to: y + "-12-26", area: "diszi",
-    desc: "An 2 der 3 Feiertage die Tagesquest komplett schaffen.", need: 2, have: (a, b) => { let n = 0; for (let d = a; d <= b; d = addDays(d, 1)) if (d <= todayIso && fullDay(d)) n++; return n; }, reward: {box: 1, essenz: 100}});
+    desc: "An 2 der 3 Feiertage die Tagesquest komplett schaffen.", need: 2, have: (a, b) => { let n = 0; for (let d = a; d <= b; d = addDays(d, 1)) if (d <= todayIso && fullDay(d)) n++; return n; }, reward: {box: 1, essenz: 100, extra: "s:schneemann"}});
   ev.push({id: "wende" + y, ic: "🎆", name: "Jahreswende", from: y + "-12-29", to: (+y + 1) + "-01-01", area: "diszi",
-    desc: "Jahresziele fürs neue Jahr festlegen und eintragen („Jahresziele festgelegt“).", need: 1, have: (a, b) => Math.max(countIn(/^Jahresziele festgelegt/, a, b), ((D.yg[+y + 1] || {}).goals || []).length ? 1 : 0), reward: {box: 1, title: "Visionär"}, act: "Jahresziele festgelegt"});
+    desc: "Jahresziele fürs neue Jahr festlegen und eintragen („Jahresziele festgelegt“).", need: 1, have: (a, b) => Math.max(countIn(/^Jahresziele festgelegt/, a, b), ((D.yg[+y + 1] || {}).goals || []).length ? 1 : 0), reward: {box: 1, title: "Visionär", extra: "s:lichterkette"}, act: "Jahresziele festgelegt"});
   ev.push({id: "finale" + m, ic: "💰", name: "Monatsfinale", from: addDays(lastDay, -2), to: lastDay, area: "finanz",
     desc: "Die letzten 3 Tage des Monats ohne Ausgabe.", need: 3, have: (a, b) => state.extra.days.filter(x => x.d >= a && x.d <= b && x.kons).length, reward: {essenz: 150}});
   return ev; };
@@ -2782,12 +2784,13 @@ function eventList(){
 }
 const evBoxes = () => Object.values(D.evClaim).reduce((s, c) => s + (c.box || 0), 0);
 function renderEvents(){
+  if (loaded && serverSeen && D.evClaim.winter2026 && !D.inv.extras.includes("s:schneemann")) { D.inv.extras.push("s:schneemann"); dqDirty = true; } // Winterfest 2026 wurde schon vor v106 abgeholt
   const ev = eventList(), act = ev.filter(e => e.active || (!e.claimed && e.past && e.n >= e.need)), next = ev.filter(e => e.from > todayIso).sort((a, b) => a.from < b.from ? -1 : 1)[0];
-  $("#evList").innerHTML = act.map(e => {
+  $("#evList").innerHTML = dorfui.mondKarte() + act.map(e => {
     const done = e.n >= e.need, left = Math.max(0, Math.round((new Date(e.to) - new Date(todayIso)) / 864e5));
-    const rw = [e.reward.box ? `${e.reward.box} Lootbox` : "", e.reward.essenz ? `${e.reward.essenz} ✦ Essenz` : "", e.reward.title ? `Titel „${e.reward.title}“` : ""].filter(Boolean).join(", ");
+    const rw = [e.reward.box ? `${e.reward.box} Lootbox` : "", e.reward.essenz ? `${e.reward.essenz} ✦ Essenz` : "", e.reward.title ? `Titel „${e.reward.title}“` : "", e.reward.extra ? `${extraVon(e.reward.extra).n} fürs Dorf` : ""].filter(Boolean).join(", ");
     return `<div class="evc${done ? " done" : ""}"><div class="ei">${e.ic}</div><div><b>${esc(e.name)}</b> <small>${e.active ? (left ? `noch ${left + 1} Tage` : "letzter Tag") : "beendet"} · ${esc(AREAS[e.area][0])}</small><p>${esc(e.desc)}</p><div class="bar"><i style="width:${Math.min(100, e.n / e.need * 100)}%"></i></div><small>${e.n}/${e.need} · Belohnung: ${rw}</small><div class="eb">${e.claimed ? `<small style="color:var(--ok)">Belohnung abgeholt</small>` : done ? `<button class="btn sm main" data-evclaim="${esc(e.id)}">Belohnung abholen</button>` : e.act ? `<button class="btn sm" data-evact="${esc(e.act)}">${esc(e.act)}</button>` : ""}</div></div></div>`;
-  }).join("") || `<p class="pnote">Gerade läuft kein Event.</p>`;
+  }).join("") + (act.length || dorfui.mondEvent().jetzt ? "" : `<p class="pnote">Gerade läuft kein anderes Event.</p>`);
   $("#evNext").textContent = next ? `Nächstes Event: ${next.ic} ${next.name} ab ${deOf(next.from)}` : "";
   // Interessen und Ziele
   const P = D.profile || [];
@@ -2804,6 +2807,7 @@ $("#evList").addEventListener("click", e => {
   const ev = eventList().find(x => x.id === id); if (!ev || ev.claimed || ev.n < ev.need) return;
   D.evClaim[id] = {d: todayIso, ...ev.reward};
   if (ev.reward.essenz) addEssenz(ev.reward.essenz);
+  if (ev.reward.extra && !D.inv.extras.includes(ev.reward.extra)) D.inv.extras.push(ev.reward.extra);
   if (ev.reward.title && !D.inv.titles.includes(ev.reward.title)) D.inv.titles.push(ev.reward.title);
   save(null);
   celeQ.push([ev.name, "Event geschafft: " + [ev.reward.box ? ev.reward.box + " Lootbox" : "", ev.reward.essenz ? ev.reward.essenz + " Essenz" : "", ev.reward.title ? "Titel „" + ev.reward.title + "“" : ""].filter(Boolean).join(", "), true]);
@@ -3483,6 +3487,11 @@ setInterval(checkUpdate, 5 * 60000);
 
 // ---------- Start ----------
 initBase($);
+dorfui.start({get D(){ return D; }, state, get today(){ return todayIso; }, save, toast, offerUndo, esc, uid, addEssenz, zeigeTier,
+  questsAm: d => { const as = state.extra.log.filter(x => x.d === d).map(x => x.a); return dailyFor(d, false).filter(([, f]) => as.some(f)).length; },
+  umland: () => Math.min(dorfStand().u || 0, ZEIT.length - 1), baubar: b => !b.lock && Math.min(b.lvl, BILDER()) > ((dorfStand().s || {})[b.id] || 1),
+  hausUrl: h => { const s = dorfStand().s || {}, v = ansicht(Math.max(1, s[h] || s.rathaus || 1)); return bildUrl(v.a, h + "_" + v.nr); },
+  feiere: L => { celeQ.push(...L); if (!$("#cele").classList.contains("on") && !document.documentElement.classList.contains("bauoffen")) nextCele(); }});
 alltag.start({get D(){ return D; }, state, get today(){ return todayIso; }, save, addLog, toast, offerUndo, esc, uid, hasLog, season, find, num, woWeek, woRevText, zielWoche, ygKlemmt: () => (D.yg[+todayIso.slice(0, 4)] || {goals: []}).goals.map(g => [g, ygKlemmt(g, ygCells(g, +todayIso.slice(0, 4)))]).filter(x => x[1])});
 // Jahresziele einer Woche (Montag mo) für den Rückblick
 function zielWoche(mo){ const out = []; for (const Y of [+mo.slice(0, 4), +addDays(mo, 6).slice(0, 4)]) for (const g of (D.yg[Y] || {}).goals || []) { const c = ygCells(g, Y).find(x => x.a === mo); if (c && !out.some(o => o.id === g.id)) out.push({id: g.id, ic: g.ic || "🎯", t: g.title, ok: c.done, joker: !!c.joker, text: ygConds(g).map((k, i) => `${c.cnt[i]}/${k.target || 1}`).join(" · ")}); } return out; }
