@@ -1,0 +1,14 @@
+# v106: Tier-Stufen durch passende Taten. python stufen.py (nutzt zeitalter.py)
+src=open('/home/claude/t/zeitalter.py').read();src=src[:src.index('    # 1) heute')]+r'''
+    weg=lambda g:g.add_style_tag(content="#awake,#heute{display:none!important}");ok=lambda c,*a:None if c else (_ for _ in ()).throw(AssertionError(a));tu=lambda g,s:(g.evaluate("s=>document.querySelector(s).click()",s),g.wait_for_timeout(450));breit=lambda g:g.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    x=data();x.setdefault("inv",{}).update({"seelen":0,"pets":["p_eule3","m_baer","p_ei"]});x["equip"]={**x.get("equip",{}),"pet":"p_eule3","mount":"m_baer"};x["buys"]=[{"id":"p_eule3","d":"2027-01-02","p":12,"cur":"seelen"},{"id":"m_baer","d":"2027-01-02","p":24,"cur":"seelen"},{"id":"p_ei","d":"2027-03-01","p":3,"cur":"seelen"}]
+    x["log"]+=[{"id":f"l{i}","d":"2027-01-%02d"%(i+3),"a":"Lernblock (30 Min)","n":3} for i in range(14)]+[{"id":"vor","d":"2027-01-01","a":"Lernblock (30 Min)","n":1}]+[{"id":f"k{m}{i}","d":"2027-%02d-%02d"%(m,i+3),"a":"Krafttraining","n":1} for m in(1,2) for i in range(25)];S["doc"]["data"]=json.dumps(x);S["ver"]+=1
+    g=seite("2027-03-03T10:00:00",**HAND);g.wait_for_timeout(2500);weg(g);g.evaluate("document.querySelector('#dlg').classList.remove('on')")
+    auf=lambda i,f:(tu(g,f"#invTabs [data-fach={f}]"),tu(g,f"#invGrid [data-pet={i}]"),g.inner_text("#tvB"))[2]
+    T=auf("p_eule3","pets");ok("Stufe 1 von 3" in T and "14 von 15 Tagen" in T,T);tu(g,"#tierV [data-tv=zu]");T=auf("m_baer","mounts");ok("Stufe 3 von 3" in T and "50 Tage" in T,T);g.screenshot(path=O+"t_baer.png");tu(g,"#tierV [data-tv=zu]");T=auf("p_ei","pets");ok("0 von 15" in T,T);tu(g,"#tierV [data-tv=zu]")
+    # 15. Tag: Aufstieg mit Feier, zweiter Eintrag am selben Tag zählt nicht doppelt
+    g.evaluate("(()=>{const l=[...document.querySelectorAll('#quick [data-a], [data-a]')].find(b=>/^Lernblock/.test(b.dataset.a));l.click()})()");g.wait_for_function("document.querySelector('#cele').textContent.includes('Weise Eule: Stufe 2')",timeout=20000);T=g.inner_text("#cele");print("Feier:",T.replace("\n"," | "));g.screenshot(path=O+"t_feier.png");g.wait_for_timeout(9000);T=auf("p_eule3","pets");ok("Stufe 2 von 3" in T and "15 von 50" in T,T);g.screenshot(path=O+"t_eule.png");tu(g,"#tierV [data-tv=an]");g.wait_for_timeout(1500);ok(data()["equip"]["pet"]=="");tu(g,"#invTabs [data-fach=pets]");g.evaluate("document.querySelector('#invTabs').scrollIntoView()");g.wait_for_timeout(300);g.screenshot(path=O+"t_inv.png");ok(breit(g))
+    g.evaluate("document.querySelector('#chrBox').scrollIntoView()");g.wait_for_timeout(500);g.screenshot(path=O+"t_held.png");ok(g.locator("#chrBox .h3-ring.r3").count()==1,"Ring unter dem Reittier");g.context.close()
+    print("errs",errs);assert not errs;b.close();print("STUFEN OK")
+'''+"''')\n"
+exec(src)

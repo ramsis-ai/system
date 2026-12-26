@@ -28,11 +28,32 @@ export const BESONDERE = [
 export const tierVon = id => TIERE.find(t => t.id === id) || BESONDERE.find(t => t.id === id);
 // Welche Bilder liegen schon im Ordner? Wird beim Einbau gepflegt (tools/3d/blender/app_tiere.py): g = groß und bewegt, i = bewegtes Icon
 export const DA = {"g": ["baer", "drachenkind", "echse", "eule"], "i": ["baer", "blutross", "dampfross", "drachenkind", "drohne", "echse", "eule", "fledermaus", "flug", "geist", "knochen", "knochenkatze", "koloss", "krabbe", "panther", "phoenix", "skorpion", "tiger", "welpe", "yeti"]};
+// ---------- Tier-Stufen (Ramsis 26.12.2026): Stufe 2 nach 15, Stufe 3 nach 50 passenden Taten seit du das Tier hast. Höchstens eine am Tag, nicht käuflich. ----------
+export const STUFEN = [0, 15, 50];
+const typ = (...T) => r => T.includes(r.type), an = re => r => re.test(r.a);
+const TAT = {
+  echse: ["ein Training", typ("Training")], drachenkind: ["eine Tagesplanung", typ("Planung")], baer: ["Krafttraining oder Dehnen", an(/^(Krafttraining|Dehnen)/)], eule: ["ein Lernblock", typ("Lernblock")],
+  dampfross: ["Schrittziel oder Ausdauer", an(/^(Schrittziel|Ausdauer)/)], krabbe: ["Treppe statt Lift oder Dehnen", an(/^(Treppe|Dehnen)/)], flug: ["dein Schrittziel", typ("Schritte")], drohne: ["News oder ein Podcast", an(/^(News|Podcast)/)],
+  panther: ["pünktlich ins Bett", typ("Schlaf")], welpe: ["ein Tagesabschluss", typ("Abschluss")], blutross: ["ein Training", typ("Training")], fledermaus: ["dein Schlafziel", typ("Schlafziel")],
+  knochen: ["ein geübter Vortrag oder eine vertretene Position", typ("Vortrag", "Auftreten", "Referat")], knochenkatze: ["die Abendroutine", typ("Pflege")], skorpion: ["ein abgefangener Impuls", an(/^(Impulskauf wid|Kau-Impuls|Scroll-Impuls|Tag ohne)/)], phoenix: ["pünktlich aufgestanden", typ("Aufstehen")],
+  tiger: ["ein Training", typ("Training")], yeti: ["ein Tag mit Ernährungsgewohnheit", typ("Ernaehrung")],
+  geist: ["Mundart geübt", typ("Mundart")], koloss: ["eine Tagesplanung", typ("Planung")], adler: ["ein Lernblock", typ("Lernblock")], wolf: ["ein Lernblock", typ("Lernblock")], feuerdrache: ["ein Training", typ("Training")], ross: ["Karteikarten oder ein Lernblock", an(/^(Lernblock|Probefragen)/)], fuchs: ["News oder ein Podcast", an(/^(News|Podcast)/)], eisdrache: ["dein Schrittziel", typ("Schritte")]
+};
+export const TFARBE = {echse: "#58d838", drachenkind: "#28d8b0", baer: "#38b8ff", eule: "#a878ff", dampfross: "#ffa63a", krabbe: "#ffa63a", flug: "#ff4ad0", drohne: "#ff4ad0", panther: "#7a4aff", welpe: "#7a4aff", blutross: "#ff4a4a", fledermaus: "#ff4a4a", knochen: "#3affd0", knochenkatze: "#3affd0", skorpion: "#ff8a3a", phoenix: "#ff8a3a", tiger: "#4ac8ff", yeti: "#4ac8ff", geist: "#ffc24a", koloss: "#a878ff", adler: "#4ac8ff", wolf: "#7a4aff", feuerdrache: "#ff6a3a", ross: "#7a4aff", fuchs: "#ff9a3a", eisdrache: "#4ac8ff"};
+// {s: Stufe, n: Tage mit passender Tat, ziel: nächste Schwelle oder 0, tat: Text}
+export function tierStufe(t, buys, log){
+  const k = buys.filter(b => b.id === t.id).map(b => b.d).sort()[0], [tat, f] = TAT[t.b] || ["eine Tat", () => false], n = k ? new Set(log.filter(r => r.d >= k && f(r)).map(r => r.d)).size : 0, s = n >= STUFEN[2] ? 3 : n >= STUFEN[1] ? 2 : 1;
+  return {s, n, ziel: s < 3 ? STUFEN[s] : 0, tat, seit: k || ""};
+}
+let stufeVon = () => 1; // app.js trägt hier die echte Stufe ein
+export const setzeStufe = f => { stufeVon = f; };
+// Bild der höchsten Stufe, die schon gezeichnet ist: eule, eule_s2, eule_s3
+export const stufenBild = (t, s = stufeVon(t)) => { for (let i = s; i > 1; i--) if (DA.i.includes(`${t.b}_s${i}`)) return `${t.b}_s${i}`; return t.b; };
 const B = n => `img/tiere/${n}.webp?b=1`;
 export const tierFertig = t => DA.i.includes(t.b);
-export function tierBild(t, art = "i"){ // art: gross | i (bewegt) | s (steht) | umriss
+export function tierBild(t, art = "i", stufe){ // art: gross | i (bewegt) | s (steht) | umriss
   if (!t || !tierFertig(t)) return `<span class="tfehlt" aria-hidden="true">?</span>`;
-  const n = art === "gross" && DA.g.includes(t.b) ? t.b : art === "gross" || art === "i" ? t.b + "_i" : t.b + "_s";
+  const b = art === "umriss" ? t.b : stufenBild(t, stufe), n = art === "gross" && DA.g.includes(b) ? b : art === "gross" || art === "i" ? b + "_i" : b + "_s";
   return `<img class="tb${art === "umriss" ? " umriss" : ""}" src="${B(n)}" alt="${art === "umriss" ? "Umriss" : t.n}" loading="lazy" decoding="async">`;
 }
 
@@ -48,7 +69,7 @@ export function heldSzene(z, equip){
   const k = RK[zi], U = equip.umhang && skinInfo(equip.umhang), W = equip.waffe && skinInfo(equip.waffe), Au = equip.aura && skinInfo(equip.aura), m = tierVon(equip.mount), p = tierVon(equip.pet);
   const reitet = !!m && !!HELD[k + "_" + m.b], bild = reitet ? `${k}_${m.b}` : k, ar = HELD[bild];
   const farbe = (t, c, art) => `<i class="h3-f ${art}" style="-webkit-mask-image:url(${H(bild + "_" + t)});mask-image:url(${H(bild + "_" + t)});background:${c}"></i>`;
-  return `<div class="held3d${Au ? " aura" : ""}${reitet ? " reitet" : ""}${p && tierFertig(p) ? " mitpet" : ""}${m && !reitet && tierFertig(m) ? " mittier" : ""}" style="--au:${Au ? Au.c : "#3fa9ff"}"><i class="h3-licht"></i><i class="h3-boden"></i>
+  return `<div class="held3d${Au ? " aura" : ""}${reitet ? " reitet" : ""}${p && tierFertig(p) ? " mitpet" : ""}${m && !reitet && tierFertig(m) ? " mittier" : ""}" style="--au:${Au ? Au.c : "#3fa9ff"}"><i class="h3-licht"></i><i class="h3-boden"></i>${reitet && stufeVon(m) > 1 ? `<i class="h3-ring r${stufeVon(m)}" style="--rc:${TFARBE[m.b] || "#7fdcff"}"></i>` : ""}
     ${Au ? Array.from({length: 9}, (_, i) => `<i class="h3-funke" style="left:${14 + i * 9}%;animation-delay:${(-i * .73).toFixed(2)}s"></i>`).join("") : ""}
     ${m && !reitet && tierFertig(m) ? `<div class="h3-tier">${tierBild(m, "gross")}</div>` : ""}
     <div class="h3-k ${ar < 1 ? "hoch" : "breit"}" style="aspect-ratio:${ar}"><img src="${H(bild)}" alt="Schattenjäger, ${RUEST[zi]}${reitet ? ", reitet: " + m.n : ""}" decoding="async">${U ? farbe("u", U.c, "farbe") + farbe("u", U.c, "licht") : ""}${W ? farbe("k", W.glow || W.c, "farbe") + farbe("k", W.glow || W.c, "glanz") : ""}</div>

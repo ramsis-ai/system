@@ -6,7 +6,7 @@ import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG } from "./en
 import { renderBase, initBase, jahresDorf, malHoefe, sternSvg } from "./base.js?v=106";
 import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=106";
 import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=106";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, RUEST, denkmaeler, denkBild, DENKNAME } from "./begleiter.js?v=106";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, RUEST, denkmaeler, denkBild, DENKNAME, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE } from "./begleiter.js?v=106";
 import { makeKeys, fetchSync } from "./sync.js?v=106";
 import { merge3, eq as sameData, dedupe, sterneAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=106";
 import "./aufstieg.js?v=106";
@@ -290,7 +290,7 @@ function snapFx(){
     skills: Object.fromEntries(["Körper","Geist","Auftreten","Disziplin"].map(k => [k, num(find(ch, k)[2])])),
     badges: state.extra.badges.filter(b => b.ok).map(b => b.name),
     geb: Object.fromEntries((state.geb || []).filter(b => !b.lock).map(b => [b.id, wert(b.lvl, b.sterne)])), dDone: state.dDone || 0, met: state.met || 0, ib: ibossWon().map(b => b.name), wqDone: !!(weekQuest() || {}).done,
-    habits: Object.fromEntries(HABITS.map(([n]) => [n, habitStage(n)]))
+    habits: Object.fromEntries(HABITS.map(([n]) => [n, habitStage(n)])), tiere: Object.fromEntries(D.inv.pets.filter(tierVon).map(id => [id, stufeT(tierVon(id)).s]))
   };
 }
 function fly(text, gold){
@@ -308,6 +308,7 @@ function celebrate(a, b, xp){
   b.ib.filter(n => !a.ib.includes(n)).forEach(n => celeQ.push(["Boss besiegt", `${n} ist gefallen. +1 Lootbox und Titel „Bezwinger“.`, true]));
   if (b.wqDone && !a.wqDone) celeQ.push(["Zusatzquest", "Wochen-Zusatzquest geschafft. Hol dir die Essenz ab.", false]);
   if (b.met === 4 && a.met < 4) celeQ.push(["Boss besiegt", `Bosskampf der Woche bestanden. +${D.settings.baseGold} € Gold`, true]);
+  for (const k in b.tiere) if (a.tiere[k] && b.tiere[k] > a.tiere[k]) celeQ.push([`${tierVon(k).n}: Stufe ${b.tiere[k]}`, b.tiere[k] === 3 ? "Höchste Stufe erreicht. Das hast du dir erarbeitet." : "Dein Tier ist stärker geworden, durch deine Taten.", true]);
   for (const k in b.habits) if (b.habits[k] > a.habits[k] && b.habits[k] >= 0) celeQ.push([STAGES[b.habits[k]][0], `Gewohnheit „${k}“ erreicht eine neue Stufe.`, false]);
   if (!$("#cele").classList.contains("on") && !document.documentElement.classList.contains("bauoffen")) nextCele();
 }
@@ -2450,7 +2451,17 @@ function tierZeit(){
   Object.keys(C).forEach(j => { if (+j > JAHR0 && C[j].g.rathaus) a = Math.max(a, zeitVon(C[j].g.rathaus[0])); });
   return a;
 }
-const petDorf = () => { const t = tierVon(D.equip.pet); if (t) return tierFertig(t) ? `<g data-sitzt="${/drohne|fledermaus|geist/.test(t.b) ? "" : 1}" transform="translate(100 0) scale(-1 1)"><image href="img/tiere/${t.b}_i.webp?b=1" width="100" height="100" preserveAspectRatio="xMidYMax meet"/></g>` : ""; return PETS[D.equip.pet] ? PETS[D.equip.pet].draw() : ""; };
+// Tier-Stufen: nur durch passende Taten seit dem Kauf, je Stand einmal gerechnet
+let stC = {}, stK = null;
+function stufeT(t){ const log = (state.extra || {}).log || []; if (stK !== log) { stK = log; stC = {}; } return stC[t.id] = stC[t.id] || (D.inv.pets.includes(t.id) ? tierStufe(t, D.buys, log) : {s: 1, n: 0, ziel: STUFEN[1], tat: tierStufe(t, [], []).tat, seit: ""}); }
+setzeStufe(t => D && t ? stufeT(t).s : 1);
+const stPunkte = s => `<span class="tst" aria-label="Stufe ${s} von 3">${[1, 2, 3].map(i => `<i class="${i <= s ? "an" : ""}"></i>`).join("")}</span>`;
+function stufenHtml(t){
+  const s = stufeT(t), own = D.inv.pets.includes(t.id), c = TFARBE[t.b] || "#7fdcff";
+  if (!own) return `<p class="pnote">Wächst mit dir: Ein Tag zählt durch ${esc(s.tat)}. Stufe 2 nach ${STUFEN[1]}, Stufe 3 nach ${STUFEN[2]} solchen Tagen.</p>`;
+  return `<div class="tstf" style="--rc:${c}"><div><b>Stufe ${s.s} von 3</b><span>${s.ziel ? `${s.n} von ${s.ziel} Tagen` : `${s.n} Tage, höchste Stufe`}</span></div><div class="bar"><i style="width:${s.ziel ? Math.min(100, s.n / s.ziel * 100) : 100}%"></i></div><p class="pnote">Zählt: ${esc(s.tat)}, höchstens einmal am Tag.</p></div>`;
+}
+const petDorf = () => { const t = tierVon(D.equip.pet); if (t) return tierFertig(t) ? `<g data-sitzt="${/drohne|fledermaus|geist/.test(t.b) ? "" : 1}" transform="translate(100 0) scale(-1 1)"><image href="img/tiere/${stufenBild(t)}_i.webp?b=1" width="100" height="100" preserveAspectRatio="xMidYMax meet"/></g>` : ""; return PETS[D.equip.pet] ? PETS[D.equip.pet].draw() : ""; };
 function shopOwned(it){
   if (it.skin) return D.inv.skins.includes(it.skin);
   if (it.title) return D.inv.titles.includes(it.title);
@@ -2487,6 +2498,7 @@ function zeigeTier(id){
   $("#tvB").style.setProperty("--zl", t.ev ? "#ffd166" : z.licht); $("#tvB").dataset.id = t.id;
   $("#tvB").innerHTML = `<div class="tvbild">${tierBild(t, "gross")}</div><h2 id="tvN">${esc(t.n)}</h2><p class="tva">${t.kind === "mount" ? "Reittier" : "Begleiter"} · ${t.ev ? esc(t.von) : z.n}</p>
     <p>${t.kind === "mount" ? "Dein Reittier im Charakterfenster." : "Begleitet dich im Charakterfenster und lebt in deinem Dorf. Antippen: es " + esc(t.say) + "."}</p>
+    ${stufenHtml(t)}
     ${own ? "" : t.ev ? `<p class="pnote">Gibt es nur bei diesem Event, nicht im Shop.</p>` : `<p class="pnote">Du hast ${muenze("seele", D.inv.seelen)}. ${rest >= 0 ? `Danach bleiben ${rest}.` : `Es fehlen noch ${-rest}: 1 je geschaffter Zielwoche, 3 je Monats-Etappe.`}</p>`}
     <div class="hebtn">${own ? `<button type="button" class="btn main" data-tv="an">${an ? "Ablegen" : "Anlegen"}</button>` : t.ev ? "" : `<button type="button" class="btn main" data-tv="kauf"${bl ? " disabled" : ""}>Kaufen für ${t.p} ◆</button>`}<button type="button" class="btn" data-tv="zu">Schließen</button></div>`;
   $("#tierV").classList.add("on"); $("#tvB [data-tv=zu]").focus({preventScroll: true});
@@ -2574,11 +2586,11 @@ function renderInv(){
   let h = "", note = "";
   if (invTab === "pets" || invTab === "mounts") {
     const kind = invTab === "pets" ? "pet" : "mount", z = tierZeit(), da = hat(kind), hab = new Set(D.inv.pets);
-    const eigen = da.map(it => `<button type="button" class="it tier3 epic${D.equip[it.kind] === it.id ? " eq" : ""}" data-pet="${it.id}" aria-pressed="${D.equip[it.kind] === it.id}"><span class="ic">${artOf(it)}</span><span class="nm">${esc(it.n)}</span></button>`).join("");
+    const eigen = da.map(it => `<button type="button" class="it tier3 epic${D.equip[it.kind] === it.id ? " eq" : ""}" data-pet="${it.id}" aria-label="${esc(it.n)} ansehen"><span class="ic">${artOf(it)}</span><span class="nm">${esc(it.n)}</span>${tierVon(it.id) ? stPunkte(stufeT(it).s) : ""}</button>`).join("");
     // Sammelbuch: alles, was noch fehlt, als Umriss mit dem Weg dorthin
     const fehlt = [...TIERE, ...BESONDERE].filter(t => t.kind === kind && tierFertig(t) && !hab.has(t.id)), im = t => !t.ev && t.z <= z;
     h = (eigen || `<p class="pnote leer">Noch ${kind === "pet" ? "kein Begleiter" : "kein Reittier"}. ${kind === "pet" ? "Der erste wartet" : "Das erste wartet"} unten im Shop.</p>`) + (fehlt.length ? `<h4 class="sb">Sammelbuch <small>${da.filter(x => tierVon(x.id)).length} von ${[...TIERE, ...BESONDERE].filter(t => t.kind === kind && tierFertig(t)).length}</small></h4>` + fehlt.map(t => `<div class="it tier3 zu${im(t) ? " shop" : ""}"${im(t) ? ` data-zeig="${t.id}" role="button" tabindex="0"` : ""}><span class="ic">${tierBild(t, im(t) ? "s" : "umriss")}</span><span class="nm">${im(t) ? esc(t.n) : "???"}</span><small>${im(t) ? `im Shop, ${t.p} ◆` : t.ev ? esc(t.von) : `ab Rathaus ${t.z * 3 + 1}`}</small></div>`).join("") : "");
-    note = "Antippen zum Anlegen oder Ablegen. Umrisse zeigen, was es noch gibt und wie du es bekommst.";
+    note = "Antippen zum Ansehen und Anlegen. Deine Tiere steigen durch passende Taten auf. Umrisse zeigen, was es noch gibt und wie du es bekommst.";
   } else if (invTab === "ruest") {
     const ORD = ["umhang", "waffe", "aura", "sonst"], ART = {umhang: "Umhang", waffe: "Waffe", aura: "Aura", sonst: "Dorf"}, slot = n => skinInfo(n).slot, sort = (a, b) => ORD.indexOf(slot(a)) - ORD.indexOf(slot(b)) || a.localeCompare(b, "de"), kachel = n => `<span class="ic">${ding(n)}</span><span class="nm">${esc(name(n))}</span>`;
     h = [...D.inv.skins].sort(sort).map(n => { const eq = slot(n) !== "sonst" ? D.equip[slot(n)] === n : D.equip.bskin === n; return `<button type="button" class="it tier3 ${rarityOf(n)}${eq ? " eq" : ""}" data-skin="${esc(n)}" aria-pressed="${eq}">${kachel(n)}<small>${ART[slot(n)]}</small></button>`; }).join("") || `<p class="pnote leer">Noch keine Skins. Es gibt sie im Shop, aus Lootboxen und später bei Events.</p>`;
@@ -2611,7 +2623,7 @@ $("#invGrid").addEventListener("click", e => {
     D.equip[si.slot] = D.equip[si.slot] === si.name ? "" : si.name;
     save(D.equip[si.slot] ? "Angelegt: " + si.name : "Abgelegt");
   } else if (t.dataset.pet) {
-    const it = ware(t.dataset.pet); if (!it) return;
+    const it = ware(t.dataset.pet); if (!it) return; if (tierVon(it.id) && tierFertig(it)) { zeigeTier(it.id); return; }
     D.equip[it.kind] = D.equip[it.kind] === it.id ? "" : it.id;
     save(D.equip[it.kind] ? `${it.kind === "pet" ? "Begleitet dich jetzt" : "Aufgesessen"}: ${it.n}` : "Abgelegt");
   } else if (t.dataset.redeem) {
