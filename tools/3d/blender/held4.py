@@ -12,11 +12,11 @@ else:
         if wie=='baer':import entwurf6;q=entwurf6.baer()[0];return (0,.28,2.72),56,{}
         if wie=='dampfross':import gefaehrt3;q=gefaehrt3.gefaehrt3();return q.sitz,26,dict(lenker=True)
         if wie=='flug':import entwurf5;entwurf5.flug();return (0,.42,2.46),26,dict(lenker=True)
-        if wie in('panther','tiger'):import katze3;q=katze3.katze3(.023 if fein else .03,art=wie);return q.sitz,44,{}
+        if wie in('panther','tiger'):import katze3;q=katze3.katze3(.023 if fein else .03,art=wie);return (q.sitz[0],q.sitz[1]+.12,q.sitz[2]+.10),46,{}
         if wie=='blutross':import entwurf5;entwurf5.blutross();return (0,.06,3.0),44,{}
         if wie=='knochen':import knochen3;knochen3.knochen3();return (0,.22,3.12),44,{}
         if wie=='skorpion':import entwurf6;q=entwurf6.skorpion()[0];return q.sitz,54,{}
-    s_,br_,kw=bau();f=reiter_auf(s_,.80,h_,br_,0,wer,**kw);richt=(9,-10,3.4);linse=70
+    s_,br_,kw=bau();f=reiter_auf(s_,.62 if wie=='skorpion' else .80,h_,br_,0,wer,**kw);richt=(9,-10,3.4);linse=70
 bpy.context.view_layer.update();dg=bpy.context.evaluated_depsgraph_get();P=[]
 for o in bpy.data.objects:
     if o.type not in('MESH','CURVES') or o.hide_render:continue
