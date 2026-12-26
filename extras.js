@@ -56,8 +56,9 @@ export function schwach(extra, von){ const P = punkte(extra).filter(x => x.d < v
 // Mondlicht: 1 je Tagesquest, 2 je Training, 2 je Tat im schwächsten Bereich (höchstens 3 davon am Tag)
 export function mondlicht(ev, extra, quests){
   const S = schwach(extra, ev.von), Z = {quest: 0, train: 0, schwach: 0}; let treffer = 0;
+  const E = extra.log.filter(r => r.d >= ev.von && r.d <= ev.bis);
   for (let d = ev.von; d <= ev.bis && d <= extra.today; d = addDays(d, 1)) {
-    const L = extra.log.filter(r => r.d === d), t = Math.min(3, L.filter(r => S.f(r)).reduce((s, r) => s + Math.min(3, r.qty || 1), 0));
+    const L = E.filter(r => r.d === d), t = Math.min(3, L.filter(r => S.f(r)).reduce((s, r) => s + Math.min(3, r.qty || 1), 0));
     Z.quest += quests(d); Z.train += 2 * Math.min(2, L.filter(r => r.type === "Training").length); Z.schwach += 2 * t; treffer += t;
   }
   const n = Z.quest + Z.train + Z.schwach; return {n, Z, S, st: MSTUFEN.filter(m => n >= m).length, treffer, tot: treffer >= MBOSS};

@@ -350,7 +350,10 @@ export function compute(Din, todayIso) {
 }
 
 // Punkte eines Zeitraums [von, bis) für Rathaus, Gebäude und Chronik. extra = compute(...).extra
-export function zeitraum(extra, von = "", bis = "9999") {
+// Gleiche Zeiträume werden je Berechnung mehrfach gebraucht (Saison, Gebäude, Shop), deshalb einmal rechnen und merken
+const ZC = new WeakMap();
+export function zeitraum(extra, von = "", bis = "9999") { let m = ZC.get(extra); if (!m) ZC.set(extra, m = {}); const k = von + "|" + bis; return m[k] || (m[k] = zeitraumNeu(extra, von, bis)); }
+function zeitraumNeu(extra, von, bis) {
   const inR = d => !!d && d >= von && d < bis, sums = {}, skill = {}, sub = (extra.taskSub ?? 5);
   let xp = 0; const plus = (k, x) => { xp += x; skill[k] = (skill[k] || 0) + x; };
   extra.log.forEach(r => { if (!inR(r.d)) return; sums[r.a] = (sums[r.a] || 0) + r.qty; plus(r.skill, r.xp); });

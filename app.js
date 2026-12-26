@@ -2758,7 +2758,9 @@ function areaBalance(){
 
 // ---------- Events ----------
 // Kalender-Events plus dynamische (Comeback, Momentum). Belohnung: Essenz, Lootbox, Titel.
-function fullDay(d) { const as = (state.extra ? state.extra.log : []).filter(x => x.d === d).map(x => x.a); return dailyFor(d, false).every(([, f]) => as.some(f)); }
+// Aktionen eines Tages, einmal je Berechnung nach Tagen sortiert (sonst sucht der Fleißpfad im Dezember 365-mal das ganze Log ab)
+let namenC = {}; function namenAm(d) { const L = state.extra ? state.extra.log : null; if (!L) return []; if (namenC.L !== L || namenC.n !== L.length) { const T = {}; L.forEach(x => (T[x.d] = T[x.d] || []).push(x.a)); namenC = {L, n: L.length, T}; } return namenC.T[d] || []; }
+function fullDay(d) { const as = namenAm(d); return dailyFor(d, false).every(([, f]) => as.some(f)); }
 const countIn = (re, a, b) => (state.extra ? state.extra.log : []).filter(x => x.d >= a && x.d <= b && re.test(x.a)).reduce((s, x) => s + x.qty, 0);
 function eventList(){
   const ev = [], y = todayIso.slice(0, 4), m = todayIso.slice(0, 7);
@@ -3498,7 +3500,7 @@ setInterval(checkUpdate, 5 * 60000);
 // ---------- Start ----------
 initBase($);
 dorfui.start({ding, imDorf: zeigeImDorf, ruestK: () => RK[Math.max(0, ruestAn(ratZeit(), D.equip))], zahl: x => ruZ(x, "xp"), ruhmNeu: () => { if ($("#ruhm").classList.contains("on")) zeigeRuhm(); }, get D(){ return D; }, state, get today(){ return todayIso; }, save, toast, offerUndo, esc, uid, addEssenz, zeigeTier,
-  questsAm: d => { const as = state.extra.log.filter(x => x.d === d).map(x => x.a); return dailyFor(d, false).filter(([, f]) => as.some(f)).length; },
+  questsAm: d => { const as = namenAm(d); return as.length ? dailyFor(d, false).filter(([, f]) => as.some(f)).length : 0; },
   umland: () => Math.min(dorfStand().u || 0, ZEIT.length - 1), baubar: b => !b.lock && Math.min(b.lvl, BILDER()) > ((dorfStand().s || {})[b.id] || 1),
   hausUrl: h => { const s = dorfStand().s || {}, v = ansicht(Math.max(1, s[h] || s.rathaus || 1)); return bildUrl(v.a, h + "_" + v.nr); },
   feiere: L => { celeQ.push(...L); if (!$("#cele").classList.contains("on") && !document.documentElement.classList.contains("bauoffen")) nextCele(); }});

@@ -37,9 +37,12 @@ export const RIVALEN = [ // k = Anteil je Wochentag, Montag zuerst
 ];
 const zufall = str => { let h = 2166136261; for (const c of str) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; };
 export function tagesXP(extra){ const T = {}, plus = (d, x) => { if (d) T[d] = (T[d] || 0) + x; }, sub = extra.taskSub ?? 5; extra.log.forEach(r => plus(r.d, r.xp)); extra.tasks.forEach(t => { if (t.done) plus(t.done, t.xp); (t.subDone || []).forEach(d => plus(d, sub)); }); extra.days.forEach(x => plus(x.d, x.kxp)); return T; }
+const DV = {}, davor = a => DV[a] || (DV[a] = addDays(a, -7));
+// XP der 7 Tage einer Woche, gemerkt je Tagesliste
+const WC = new WeakMap(); function wocheVon(T, a){ let m = WC.get(T); if (!m) WC.set(T, m = {}); return m[a] || (m[a] = Array.from({length: 7}, (_, i) => T[addDays(a, i)] || 0)); }
 // Tabelle einer Woche. n = volle Tage, teil = Anteil des laufenden Tages (0 bis 1)
 export function tabelle(T, mo, liga, n, teil, erster){
-  const wo = (a, m = 7, t = 0) => { let s = 0; for (let i = 0; i < m; i++) s += T[addDays(a, i)] || 0; return s + (t && m < 7 ? (T[addDays(a, m)] || 0) * t : 0); }, alt = []; for (let a = addDays(mo, -7); a >= erster && alt.length < 60; a = addDays(a, -7)) alt.push({a, xp: wo(a)});
+  const wo = (a, m = 7, t = 0) => { const W = wocheVon(T, a); let s = 0; for (let i = 0; i < m; i++) s += W[i]; return s + (t && m < 7 ? W[m] * t : 0); }, alt = []; for (let a = davor(mo); a >= erster && alt.length < 60; a = davor(a)) alt.push({a, xp: wo(a)});
   const vier = alt.slice(0, 4), B = Math.max(120, vier.length ? vier.reduce((s, x) => s + x.xp, 0) / vier.length : 0), best = alt.reduce((b, x) => !b || x.xp > b.xp ? x : b, null), r = zufall("liga" + mo), f = [.74, .92, 1.06, 1.24].map(x => [r(), x + (r() - .5) * .14]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
   const L = [{id: "du", n: "Du", xp: wo(mo, n) + (n < 7 ? T[addDays(mo, n)] || 0 : 0), du: 1}];
   if (alt[0]) L.push({id: "g1", n: "Geist der letzten Woche", t: "du, vor einer Woche", xp: wo(alt[0].a, n, teil), geist: 1}); if (best && alt.length > 1 && best.a !== alt[0].a) L.push({id: "g2", n: "Geist deiner besten Woche", t: `du, ab ${+best.a.slice(8)}.${+best.a.slice(5, 7)}.`, xp: wo(best.a, n, teil), geist: 1});

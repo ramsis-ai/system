@@ -72,6 +72,8 @@ function klick(b, v){
 }
 document.addEventListener("change", e => { const t = e.target.dataset && e.target.dataset.heim; if (!t || !X) return; X.D.dorf.w[t] = e.target.value; X.save("Umgezogen"); zeigDorf(); });
 
+// Teure Rechnungen nur einmal je Stand der Daten (state.extra ist nach jeder Änderung neu)
+const EC = new WeakMap(); function einmal(k, f){ const e = X.state.extra; let m = EC.get(e); if (!m) EC.set(e, m = {}); return k in m ? m[k] : (m[k] = f()); }
 // ---------- Belohnungen gutschreiben ----------
 export function gib(l){
   const D = X.D; if (l.essenz) X.addEssenz(l.essenz); if (l.seelen) D.inv.seelen += l.seelen;
@@ -84,7 +86,7 @@ const tn = id => (tierVon(id) || {n: id}).n;
 // ---------- Vollmond ----------
 const mondNr = ev => Math.round((Date.parse(ev.voll) - Date.parse("2027-01-22")) / 864e5 / 29.53);
 export const mondEvent = () => { const v = vollmonde(addDays(X.today, -7), 3).filter(e => e.voll >= MOND0), a = v.find(e => e.von <= X.today && X.today <= addDays(e.bis, 7) && (X.today <= e.bis || offen(e))); return {jetzt: a || null, next: v.find(e => e.von > X.today) || null}; };
-const stand = ev => mondlicht(ev, X.state.extra, X.questsAm), hatSt = (ev, i) => !!X.D.evClaim[`mond:${ev.key}:${i}`];
+const stand = ev => einmal("m" + ev.key, () => mondlicht(ev, X.state.extra, X.questsAm)), hatSt = (ev, i) => !!X.D.evClaim[`mond:${ev.key}:${i}`];
 const offen = ev => { const s = stand(ev); return MSTUFEN.some((m, i) => s.n >= m && !hatSt(ev, i + 1)) || s.tot && !hatSt(ev, "b"); };
 // Vorschau der noch offenen Stufen: Schmuck und Bewohner werden der Reihe nach vergeben
 function lohnListe(ev){ const D = X.D, inv = {...D.inv, extras: [...D.inv.extras], skins: [...D.inv.skins]}; return MSTUFEN.map((m, i) => { const c = D.evClaim[`mond:${ev.key}:${i + 1}`]; if (c) return c.l || {}; const l = mondLohn(i + 1, mondNr(ev), inv); if (l.extra) inv.extras.push(l.extra); if (l.skin) inv.skins.push(l.skin); return l; }); }
@@ -114,7 +116,7 @@ function holMond(){
 }
 
 // ---------- Große Events (Rechnung in saison.js) ----------
-const saiHat = (ev, i) => X.D.evClaim[`${ev.key}:${i}`], saiSt = ev => saisonStand(ev, X.state.extra, X.questsAm), saiOffen = ev => { const s = saiSt(ev); return ev.ab.some((a, i) => s.n >= a && !saiHat(ev, i + 1)); };
+const saiHat = (ev, i) => X.D.evClaim[`${ev.key}:${i}`], saiSt = ev => einmal(ev.key, () => saisonStand(ev, X.state.extra, X.questsAm)), saiOffen = ev => { const s = saiSt(ev); return ev.ab.some((a, i) => s.n >= a && !saiHat(ev, i + 1)); };
 // Läuft gerade, oder ist seit höchstens 14 Tagen vorbei und es liegt noch etwas bereit
 export const saisonJetzt = () => termine(X.today).find(e => e.von <= X.today && (X.today <= e.bis || X.today <= addDays(e.bis, 14) && saiOffen(e))) || null;
 const saisonNext = () => termine(X.today).find(e => e.von > X.today) || null, spanne = e => `${deOf(e.von).slice(0, 6)} bis ${deOf(e.bis).slice(0, 6)}`;
@@ -154,7 +156,7 @@ export function bossHolen(b, dmg){
 // ---------- Fleißpfad und Liga (Rechnung in fleiss.js) ----------
 const pfadKey = i => `pfad:${X.today.slice(0, 4)}:${i + 1}`, pfadHat = i => !!X.D.evClaim[pfadKey(i)], jahrDa = () => X.today >= "2027-01-01";
 const pfadOffen = f => jahrDa() ? Array.from({length: f.i}, (_, i) => i).filter(i => !pfadHat(i)) : [];
-const FL = () => fleiss(X.state.extra, X.questsAm), LG = () => liga(X.state.extra, new Date().getHours() + new Date().getMinutes() / 60), ligaKey = w => `liga:${w.mo}`, ligaOffen = l => l.V.filter(w => !X.D.evClaim[ligaKey(w)] && (w.p <= 3 && w.xp > 0 || w.erst));
+const FL = () => einmal("fl", () => fleiss(X.state.extra, X.questsAm)), LG = () => einmal("lg", () => liga(X.state.extra, new Date().getHours() + new Date().getMinutes() / 60)), ligaKey = w => `liga:${w.mo}`, ligaOffen = l => l.V.filter(w => !X.D.evClaim[ligaKey(w)] && (w.p <= 3 && w.xp > 0 || w.erst));
 // Der Pfad als Landkarte: 100 breit, je Stufe 118 hoch, Kurven zwischen den Stufen. Die Figur steht genau dort, wo die Punkte stehen
 const PH = 118, PX = i => i < 0 ? 50 : [27, 73][i % 2], PY = i => i < 0 ? 44 : 128 + i * PH, misch = (a, b, t) => a + (b - a) * t;
 const kurve = i => [[PX(i - 1), PY(i - 1)], [PX(i - 1), misch(PY(i - 1), PY(i), .55)], [PX(i), misch(PY(i - 1), PY(i), .45)], [PX(i), PY(i)]];
