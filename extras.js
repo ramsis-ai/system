@@ -74,6 +74,17 @@ export function mondLohn(stufe, nr, inv){
 }
 export const lohnText = (l, tn = x => x) => [l.essenz ? `${l.essenz} Essenz` : "", l.extra ? `${ARTN[l.extra[0]]}: ${extraVon(l.extra).n}` : "", l.box ? `${l.box} Lootbox` : "", l.tier ? tn(l.tier) : "", l.skin || "", l.seelen ? `${l.seelen} Seelenstein${l.seelen > 1 ? "e" : ""}` : ""].filter(Boolean).join(", ");
 
+// ---------- Monatsboss: zwei Vorboten ab Februar 2027, Belohnung ab Januar ----------
+// Die Lebenspunkte bleiben gleich, sie teilen sich nur auf: 20 % Kundschafter, 30 % Leibwache, der Rest gehört dem Boss.
+export function phasen(b){ if (b.month < "2027-02" || b.hp < 4 || b.kind === "gewicht") return null; const a = Math.max(1, Math.round(b.hp * .2)), c = Math.max(1, Math.round(b.hp * .3)); return [["Kundschafter", a], ["Leibwache", c], ["", b.hp - a - c]]; }
+export const VORBOTE = {essenz: 30};
+// Samurai-Set: je besiegtem Monatsboss ein Teil, danach Bewohner und Skins
+export const SET = ["Umhang: Samurai-Haori", "Waffe: Katana", "Aura: Kirschblüten"];
+export function bossLohn(inv){
+  if (!inv.pets.includes("e_boss")) return {tier: "e_boss", skin: SET.find(x => !inv.skins.includes(x)), seelen: 1};
+  const s = SET.find(x => !inv.skins.includes(x)), b = naechstes(inv, "b"), k = naechstes(inv, "k"); return {...(s ? {skin: s} : {}), ...(s ? {} : b || k ? {extra: b || k} : {}), seelen: s ? 1 : 2};
+}
+
 // ---------- Was die Bewohner sagen. K = Kontext aus den echten Einträgen, jede Zeile kann wegfallen ----------
 const tage = n => n === 1 ? "gestern" : `vor ${n} Tagen`;
 const S = {

@@ -1,7 +1,7 @@
 // Dorf gestalten, Bewohner und Vollmond-Event (v106): Fenster und Karten. Rechnung und Texte in extras.js, gemeinsames Fenster aus alltag.js.
 import { addDays, deOf } from "./engine.js?v=106";
 import { attribute } from "./werte.js?v=106";
-import { SCHMUCK, HAUSSKIN, BEWOHNER, ARTN, extraVon, hatExtra, heim, saetze, vollmonde, MOND0, MSTUFEN, MBOSS, mondlicht, mondLohn, lohnText } from "./extras.js?v=106";
+import { SCHMUCK, HAUSSKIN, BEWOHNER, ARTN, extraVon, hatExtra, heim, saetze, vollmonde, MOND0, MSTUFEN, MBOSS, mondlicht, mondLohn, lohnText, phasen, bossLohn, VORBOTE } from "./extras.js?v=106";
 import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, tierSelt } from "./begleiter.js?v=106";
 import { zeig, kopf, erweitere, zu } from "./alltag.js?v=106";
 import { bildUrl } from "./dorf.js?v=106";
@@ -98,12 +98,26 @@ export function mondKarte(){
 function zeigMond(v){
   const {jetzt, next} = mondEvent(), ev = jetzt || next; if (!ev) return; if (v === "hol" && jetzt) { holMond(ev.key); return; }
   const L = lohnListe(ev), s = stand(ev);
-  zeig(kopf("🌕 Vollmond", `${deOf(ev.von).slice(0, 6)} bis ${deOf(ev.bis).slice(0, 6)}`) + `<p>Drei Tage lang sammelst du Mondlicht mit echten Taten. Verpasst ist nichts: Der nächste Vollmond kommt in vier Wochen, und was du noch nicht hast, bleibt in der Reihe.</p><div class="mst">${L.map((l, i) => `<div class="${hatSt(ev, i + 1) ? "hat" : jetzt && s.n >= MSTUFEN[i] ? "da" : ""}"><i>${lohnBild(l)}</i><div><small>Stufe ${i + 1}, ab ${MSTUFEN[i]} Mondlicht</small><b>${X.esc(lohnText(l, tn))}</b>${lohnSelt(l) ? rarChip(lohnSelt(l)) : ""}</div></div>`).join("")}<div class="${hatSt(ev, "b") ? "hat" : jetzt && s.tot ? "da" : ""}"><i><img src="img/boss/stunde_k.webp?b=1" alt="" width="60" height="60"></i><div><small>Mondschatten besiegt (${MBOSS} Taten im schwächsten Bereich)</small><b>2 Seelensteine</b></div></div></div>
+  zeig(kopf("🌕 Vollmond", `${deOf(ev.von).slice(0, 6)} bis ${deOf(ev.bis).slice(0, 6)}`) + `<p>Drei Tage lang sammelst du Mondlicht mit echten Taten. Verpasst ist nichts: Der nächste Vollmond kommt in vier Wochen, und was du noch nicht hast, bleibt in der Reihe.</p><div class="mst">${L.map((l, i) => `<div class="${hatSt(ev, i + 1) ? "hat" : jetzt && s.n >= MSTUFEN[i] ? "da" : ""}"><i>${lohnBild(l)}</i><div><small>Stufe ${i + 1}, ab ${MSTUFEN[i]} Mondlicht</small><b>${X.esc(lohnText(l, tn))}</b>${lohnSelt(l) ? rarChip(lohnSelt(l)) : ""}</div></div>`).join("")}<div class="${hatSt(ev, "b") ? "hat" : jetzt && s.tot ? "da" : ""}"><i><img src="img/boss/stunde_k.webp?b=1" alt="" width="60" height="60"></i><div><small>Mondschatten besiegt (${MBOSS} Taten im schwächsten Bereich)</small><b>1 Seelenstein, 50 Essenz</b></div></div></div>
     <h3>So sammelst du</h3><p>1 Mondlicht je erledigter Tagesquest. 2 je Training, höchstens zwei am Tag. 2 je Tat in dem Bereich, der zuletzt am wenigsten bekommen hat, höchstens drei am Tag. Sie treffen auch den Mondschatten.</p>`, "mond", "#cfd8ff");
 }
 function holMond(){
   const {jetzt: ev} = mondEvent(); if (!ev) return; const D = X.D, s = stand(ev), snap = JSON.stringify(D), T = [];
   const nimm = (i, l) => { D.evClaim[`mond:${ev.key}:${i}`] = {d: X.today, l, ...(l.box ? {box: l.box} : {})}; gib(l); T.push(lohnText(l, tn)); };
-  MSTUFEN.forEach((m, i) => { if (s.n >= m && !hatSt(ev, i + 1)) nimm(i + 1, mondLohn(i + 1, mondNr(ev), D.inv)); }); if (s.tot && !hatSt(ev, "b")) nimm("b", {seelen: 2});
+  MSTUFEN.forEach((m, i) => { if (s.n >= m && !hatSt(ev, i + 1)) nimm(i + 1, mondLohn(i + 1, mondNr(ev), D.inv)); }); if (s.tot && !hatSt(ev, "b")) nimm("b", {seelen: 1, essenz: 50});
   if (!T.length) return; zu(); X.save(null); X.feiere([["Vollmond", T.join(", "), true]]); X.offerUndo("Belohnung abgeholt", snap);
+}
+
+// ---------- Monatsboss: Vorboten und Belohnung ----------
+const ibKey = (b, k) => `ib:${b.month}:${k}`, ibHat = (b, k) => !!X.D.evClaim[ibKey(b, k)];
+// Aktueller Abschnitt des Kampfes: {i, name, hp, dmg, P}
+export function bossAbschnitt(b, dmg){ const P = phasen(b); if (!P) return null; let r = dmg, i = 0; while (i < 2 && r >= P[i][1]) r -= P[i++][1]; return {i, name: P[i][0] ? `Der ${P[i][0]}`.replace("Der Leib", "Die Leib") : b.name, hp: P[i][1], dmg: Math.min(P[i][1], r), P}; }
+const ibOffen = (b, dmg) => { const a = bossAbschnitt(b, dmg), L = []; if (a) [1, 2].forEach(k => { if ((a.i >= k) && !ibHat(b, k)) L.push(k); }); if (b.month >= "2027-01" && dmg >= b.hp && !ibHat(b, "b")) L.push("b"); return L; };
+export function bossLeiste(b, dmg){
+  const a = bossAbschnitt(b, dmg), offen = ibOffen(b, dmg), l = b.month >= "2027-01" ? (X.D.evClaim[ibKey(b, "b")] || {}).l || bossLohn(X.D.inv) : null, teil = (n, k, t, da) => `<span class="${ibHat(b, k) ? "hat" : da ? "da" : ""}"><b>${n}</b><small>${X.esc(t)}${ibHat(b, k) ? " ✓" : ""}</small></span>`;
+  return (a || l ? `<div class="ibst">${a ? teil("Kundschafter", 1, lohnText(VORBOTE), a.i >= 1) + teil("Leibwache", 2, lohnText(VORBOTE), a.i >= 2) : ""}${l ? teil("Boss", "b", "Lootbox, " + lohnText(l, tn), dmg >= b.hp) : ""}</div>` : "") + (offen.length ? `<button class="btn main" type="button" data-ibhol="1">Belohnung abholen</button>` : "");
+}
+export function bossHolen(b, dmg){
+  const L = ibOffen(b, dmg); if (!L.length) return; const D = X.D, snap = JSON.stringify(D), T = [];
+  L.forEach(k => { const l = k === "b" ? bossLohn(D.inv) : VORBOTE; D.evClaim[ibKey(b, k)] = {d: X.today, l}; gib(l); T.push(lohnText(l, tn)); }); X.save(null); X.feiere([[L.includes("b") ? "Beute" : "Vorbote besiegt", T.join(", "), true]]); X.offerUndo("Belohnung abgeholt", snap);
 }

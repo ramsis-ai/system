@@ -16,7 +16,7 @@ import { woche, monat, bestwerte, montag } from "./ruhm.js?v=106";
 import * as alltag from "./alltag.js?v=106";
 import * as dorfui from "./dorfui.js?v=106";
 import { extraVon } from "./extras.js?v=106";
-import { RAR, RCOL, rarChip } from "./rar.js?v=106";
+import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=106";
 import { REIHEN } from "./reihen.js?v=106";
 import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=106";
 
@@ -2544,7 +2544,7 @@ function boxState(){
   const week = D.boxes.filter(b => b.d >= weekStart(todayIso)).length;
   return {avail, week, cap: WEEK_CAP, full};
 }
-function rarityOf(name){ const x = D.loot.find(l => l.name === name) || D.boxes.find(b => b.name === name); return x ? x.rarity : "common"; }
+function rarityOf(name){ if (SKINR[name]) return SKINR[name]; const x = D.loot.find(l => l.name === name) || D.boxes.find(b => b.name === name); return x ? x.rarity : "common"; }
 function renderLoot(){
   const b = boxState();
   const full5 = 5 - (b.full % 5);
@@ -2926,13 +2926,15 @@ function renderIBoss(){
   }
   const dmg = ibDamage(cur), left = Math.max(0, cur.hp - dmg), dead = left === 0;
   const hit = lastIbDmg !== null && dmg > lastIbDmg; lastIbDmg = dmg;
-  $("#ibBody").innerHTML = `<div class="ibfight"><div class="ibarena${dead ? " dead" : hit ? " hit" : ""}" style="--w:${(1 - left / cur.hp).toFixed(2)}"><i class="ibglut"></i><div class="ibmon">${bossBild(cur)}</div>${hit ? `<b class="ibtreff">Treffer!</b>` : ""}${dead ? `<b class="ibsieg">Besiegt</b>` : ""}<span class="ibzei">${cur.ic}</span></div><div><div class="ibname">${esc(cur.name)}</div><div class="hp">${Array.from({length: cur.hp}, (_, i) => `<i class="${i < left ? "" : "off"}"></i>`).join("")}</div><p class="ibnote">${dead ? `Besiegt. Titel „Bezwinger: ${esc(cur.name)}“ freigeschaltet und eine Lootbox verdient.` : cur.kind === "gewicht" ? `Noch ${left} von ${cur.hp} Lebenspunkten. Jeder Punkt sind 0,5 kg weniger im Wochenschnitt (Renpho), höchstens ein Punkt pro Woche. Schneller abnehmen bringt hier nichts extra.` : `Noch ${left} von ${cur.hp} Lebenspunkten. Jede „${esc(cur.act)}“ ist ein Treffer (+${cur.xp} XP).`}</p>${dead || cur.kind === "gewicht" ? "" : `<button class="btn main" data-ibhit="1">Treffer: ${esc(cur.act)}</button>`}${dmg === 0 ? ` <button class="btn sm" data-ibswap="1">Anderen Boss wählen</button>` : ""}</div></div>` + (() => {
+  const ph = dorfui.bossAbschnitt(cur, dmg), vor = ph && ph.i < 2 ? ph : null; // Vorboten ab Februar 2027
+  $("#ibBody").innerHTML = `<div class="ibfight"><div class="ibarena${vor ? " vor v" + (vor.i + 1) : ""}${dead ? " dead" : hit ? " hit" : ""}" style="--w:${(vor ? vor.dmg / vor.hp * .6 : 1 - left / cur.hp).toFixed(2)}"><i class="ibglut"></i><div class="ibmon">${bossBild(cur)}</div>${hit ? `<b class="ibtreff">Treffer!</b>` : ""}${dead ? `<b class="ibsieg">Besiegt</b>` : ""}<span class="ibzei">${cur.ic}</span></div><div><div class="ibname">${esc(vor ? vor.name : cur.name)}</div><div class="hp">${Array.from({length: ph ? ph.hp : cur.hp}, (_, i) => `<i class="${i < (ph ? ph.hp - ph.dmg : left) ? "" : "off"}"></i>`).join("")}</div><p class="ibnote">${dead ? `Besiegt. Titel „Bezwinger: ${esc(cur.name)}“ freigeschaltet und eine Lootbox verdient.` : cur.kind === "gewicht" ? `Noch ${left} von ${cur.hp} Lebenspunkten. Jeder Punkt sind 0,5 kg weniger im Wochenschnitt (Renpho), höchstens ein Punkt pro Woche. Schneller abnehmen bringt hier nichts extra.` : vor ? `${vor.i ? `Die Leibwache steht noch vor „${esc(cur.name)}“.` : `Vorbote von „${esc(cur.name)}“. Danach kommen die Leibwache und der Boss.`} Jede „${esc(cur.act)}“ ist ein Treffer (+${cur.xp} XP), insgesamt noch ${left}.` : `Noch ${left} von ${cur.hp} Lebenspunkten. Jede „${esc(cur.act)}“ ist ein Treffer (+${cur.xp} XP).`}</p>${dead || cur.kind === "gewicht" ? "" : `<button class="btn main" data-ibhit="1">Treffer: ${esc(cur.act)}</button>`}${dmg === 0 ? ` <button class="btn sm" data-ibswap="1">Anderen Boss wählen</button>` : ""}${dorfui.bossLeiste(cur, dmg)}</div></div>` + (() => {
     const [y, m] = month.split("-").map(Number), nx = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
     if (todayIso < addDays(nx + "-01", -5)) return "";
     return `<div class="ibsug small"><div class="tg">VORSCHAU ${MNAME(nx).toUpperCase()}</div>${ibSuggest(nx).map(x => `<div class="ibs"><div class="e">${bossBild(x.b, 1)}</div><div><b>${x.b.ic} ${esc(x.b.name)}</b><small>${esc(x.why[0] || ibPreview(x.b))}</small></div></div>`).join("")}<p class="ibnote">Am 1. wählst du aus diesen Vorschlägen (Stand der Daten von heute).</p></div>`;
   })();
 }
 $("#ibBody").addEventListener("click", e => {
+  if (e.target.closest("[data-ibhol]")) { const c = D.ibosses.find(x => x.month === todayIso.slice(0, 7)); if (c) dorfui.bossHolen(c, ibDamage(c)); return; }
   const c = e.target.closest("[data-ib]"), pl = e.target.closest("[data-ibplan]");
   if (e.target.closest("[data-ibswap]")) {
     const cur = D.ibosses.find(x => x.month === todayIso.slice(0, 7)); if (!cur || ibDamage(cur) > 0) return;
