@@ -1,0 +1,182 @@
+# Gegenstände fürs Inventar und die Deko im Dorf, freigestellt. FREI=1 python dinge.py <name,name|alle> <Proben> <Breite> [dorf]   -> dinge/<name>.png, dinge/<name>_m.png (Maske zum Einfärben), dinge/dk_<name>.png (Blick wie im Dorf)
+import sys,os,time;_a=list(sys.argv)
+from tierkit import *
+G={};DEKO=('laterne','beet','banner','kirschbaum','statue')
+def ding(f):G[f.__name__]=f;return f
+U=lambda a,b:rnd.uniform(a,b)
+def stf():# frische Materialien je Gegenstand
+    m=stoffe();m['gold']=mat('#b07a28',.95,.26,.2,10,.8,'#ffe6a8',.6,'#2a1402',.12);m['holz']=buckel(mat('#6a4224',0,.6,.6,6,.7,'#b88a58',.75,'#140803',.22),22,.35,d=.015);m['stein']=buckel(mat('#7c8088',0,.8,.6,4,.7,'#c8ccd4',.8,'#1a1a20',.2),14,.35,d=.02);m['erde']=mat('#3a2414',0,.95,.6,8,.4,'#6a4a2c',.5,'#0a0502',.2);m['weiss']=mat('#eef0f6',0,.35,.1,8,.3,'#ffffff',.3,'#8088a0',.05,coat=.3);return m
+def scheibe(m,r=1.05,h=.16):drehk([(1e-4,0),(r,0),(r*1.0,h*.6),(r*.95,h),(1e-4,h)],m,56,.02,None)
+def gras(x0,r,n,h=.22,seed=3):
+    rg=np.random.default_rng(seed);w=rg.uniform(0,6.28,n);q=r*np.sqrt(rg.random(n));P0=np.stack([x0[0]+q*np.cos(w),x0[1]+q*np.sin(w),np.full(n,x0[2])],1);d=nm(np.stack([rg.normal(0,.35,n),rg.normal(0,.35,n),np.ones(n)],1));t=np.linspace(0,1,5)[None,:,None];H=P0[:,None]+d[:,None]*t*(h*rg.uniform(.6,1.2,n))[:,None,None]+np.array((0,0,-.05))*t**2;o=straehnen(H,.009,fellmat(.5,.6),.1);a=o.data.attributes.new('farbe','FLOAT_COLOR','CURVE');c=np.array(LF('#2f6a24'))+(np.array(LF('#7ab04a'))-np.array(LF('#2f6a24')))*rg.random((n,1));a.data.foreach_set('color',np.c_[c,np.ones(n)].astype('f').ravel());return o
+
+@ding
+def umhang():# Umhang auf einer Büste, Stoff hell, Farbe kommt aus der Maske
+    m=stf();st=gewebe(mat('#8a8d98',0,.62,.25,6,.45,'#f0f2ff',.5,'#20222c',.16,sheen=.5),150,.25);fu=gewebe(mat('#4a4c56',0,.7,.2,6,.3,'#9a9cac',.5,'#101218',.1,sheen=.3),150,.2);nz,nx=60,90;P=np.zeros((nz,nx,3));w=np.linspace(-2.72,2.72,nx)
+    for i in range(nz):
+        t=i/(nz-1);r_=.30+.42*np.clip(t*3.2,0,1)**.8+.42*t**1.5;f=(.055+.10*t)*np.clip(t*2.4,0,1)*np.sin(w*8.5+.6*np.sin(t*3)+.5);z=2.62-.18*np.clip(t*3,0,1)-2.45*t;R_=r_+f;P[i]=np.stack([np.sin(w)*R_*1.05,np.cos(w)*R_*.80*1.0,np.full(nx,z)],1);P[i,:,1]*=1.
+    o=bahn(P,st);verdicken(o,.035,1,fu);o['maske']='U'
+    for j in(0,-1):rohr([tuple(p) for p in P[4::3,j]],.022,m['gold'],7,None,None,2)
+    rohr([tuple(p) for p in P[-1]],.024,m['gold'],7,None,None,1)
+    # Pelzkragen und Schließe
+    from figA import fell_
+    rg=np.random.default_rng(4);n=16000;a=rg.uniform(-2.9,2.9,n);b=rg.uniform(0,2*pi,n);N=np.stack([np.sin(a)*np.cos(b),np.cos(a)*np.cos(b)*.9,np.sin(b)],1);C=np.stack([np.sin(a)*.42,np.cos(a)*.34,2.62+.04*np.cos(a)],1);fell_(C+N*.10,nm(N),N*.6+np.array((0,0,-.5)),.20,'#3a2a1c','#b89a74',3,.0052,6,.5,.6);kf=Feld();[kf.k((sin(x)*.42,cos(x)*.34,2.62+.04*cos(x)),(sin(x+.2)*.42,cos(x+.2)*.34,2.62+.04*cos(x+.2)),.11,.11,.04,0,0) for x in np.arange(-2.9,2.75,.2)];kf.netz((-.7,-.6,2.3),(.7,.6,2.9),.03,mat('#2a1c10',0,.9))
+    for k in(-1,1):torus(.085,.025,m['gold'],None,T(k*.17,-.40,2.52,pi/2,0,0),28,8);kristall((k*.17,-.39,2.52),.06,.05,leucht('#7fdcff',1.4,'#e0f8ff'),None,(pi/2,0,0),8,.4)
+    rohr([(-.09,-.44,2.50),(0,-.47,2.46),(.09,-.44,2.50)],.018,m['gold'],7)
+    drehk([(1e-4,0),(.44,0),(.42,.07),(.12,.12),(.05,.3),(.05,2.3),(.26,2.45),(.30,2.6),(.13,2.72),(.11,2.9),(1e-4,2.95)],m['holz'],40,.0)
+@ding
+def klinge():
+    m=stf();e=leer(T(0,0,1.45,0,.62,0));bl=mat('#c8ced8',.95,.16,.05,9,.7,'#ffffff',.5,'#30343e',.06)
+    platte2d([(-.17,-.35),(-.19,.9),(-.15,1.35),(0,1.85),(.15,1.35),(.19,.9),(.17,-.35)],.10,bl,.045,e,None,3,.86)['maske']='K';platte2d([(-.045,-.30),(-.05,1.10),(0,1.42),(.05,1.10),(.045,-.30)],.115,leucht('#bfeaff',1.5,'#ffffff'),.004,e)['maske']='K'
+    platte2d([(-.62,-.30),(-.70,-.46),(-.42,-.52),(-.12,-.44),(0,-.60),(.12,-.44),(.42,-.52),(.70,-.46),(.62,-.30),(.2,-.33),(0,-.27),(-.2,-.33)],.20,m['gold'],.035,e,None,3);kristall((0,-.11,-.42),.10,.07,leucht('#7fdcff',2.,'#f0fcff'),e,(pi/2,0,0),8,.4)
+    rohr([(0,0,-.50),(0,0,-1.18)],lambda t:.085+.015*sin(t*pi),m['led'],18,e,None,1);[torus(.092+.012*sin(q*pi),.014,m['gold'],e,T(0,0,-.55-.60*q,.25,0,0),24,6) for q in np.linspace(.05,.95,7)];kugel((0,0,-1.30),.15,m['gold'],e,n=26);kristall((0,-.12,-1.30),.07,.05,leucht('#7fdcff',1.6,'#f0fcff'),e,(pi/2,0,0),8,.4)
+@ding
+def dolche():# zwei gekreuzte Dolche
+    m=stf();bl=mat('#c8ced8',.95,.16,.05,9,.7,'#ffffff',.5,'#30343e',.06)
+    for k in(-1,1):
+        e=leer(T(k*.10,-.14*k,1.0,0,k*.66,0));platte2d([(-.10,-.10),(-.17,.25),(-.10,.70),(.02,1.20),(.13,.72),(.12,.25),(.10,-.10)],.075,bl,.03,e,None,3,.85)['maske']='K';platte2d([(-.028,-.05),(-.045,.45),(.01,.86),(.045,.45),(.028,-.05)],.09,leucht('#e0c8ff',1.4,'#ffffff'),.004,e)['maske']='K'
+        platte2d([(-.34,-.02),(-.40,.12),(-.24,-.02),(0,-.14),(.24,-.02),(.40,.12),(.34,-.06),(.10,-.24),(-.10,-.24)],.15,m['gold'],.028,e,None,3);rohr([(0,0,-.20),(0,0,-.72)],lambda t:.065+.012*sin(t*pi),m['led'],16,e,None,1);[torus(.070+.010*sin(q*pi),.012,m['gold'],e,T(0,0,-.24-.44*q,.25,0,0),20,6) for q in np.linspace(.1,.9,5)];kristall((0,0,-.86),.10,.11,leucht('#c084ff',1.6,'#f4e8ff'),e,(0,0,0),6,.4)
+@ding
+def aura():# Flamme in einem Ring
+    m=stf();f1,f2,f3=leucht('#a8b0c0',.9,'#e8ecf4'),leucht('#d0d6e2',1.7,'#ffffff'),leucht('#ffffff',3.2,'#ffffff')
+    def flamme_(x,y,z,h,r_,mm,k=1,dr=0):
+        P=[(0,0,0),(.06*k,0,h*.25),(-.10*k,0,h*.55),(.12*k,0,h*.82),(.02*k,0,h)];o=rohr([(x+p[0],y+p[1],z+p[2]) for p in P],lambda t:r_*(sin(min(1,t*1.9+.22)*pi*.5)*(1-t)**.75*1.35+.004),mm,22,None,None,10);o['maske']='U';return nur(o)
+    flamme_(0,0,.50,2.1,.50,f1);[flamme_(.46*k,.06,.52,1.25,.26,f1,k) for k in(-1,1)];flamme_(0,-.30,.52,1.45,.30,f2,-1);[flamme_(.30*k,-.26,.52,.80,.15,f2,-k) for k in(-1,1)];flamme_(0,-.52,.56,.80,.15,f3)
+    drehk([(1e-4,.0),(.62,.0),(.70,.08),(.66,.18),(.92,.38),(1.0,.52),(.90,.56),(.76,.46),(1e-4,.44)],m['dunkel'],56,.0);torus(.96,.045,m['gold'],None,T(0,0,.54),64,9);torus(.68,.035,m['gold'],None,T(0,0,.10),50,8)
+    [kristall((.99*cos(w),.99*sin(w),.40),.07,.07,m['gold'],None,(0,pi/2,w),6,.5) for w in np.arange(8)*pi/4+.2];punktlicht((0,-.5,1.0),30,'#ffffff',.3)
+@ding
+def laterne():
+    m=stf();scheibe(m['stein'],.60,.18);gl=leucht('#ffb040',5.5,'#fff4cc');rohr([(0,0,.1),(.03,0,1.2),(-.02,0,2.3)],lambda t:.085-.015*t,m['holz'],14,None,None,6);rohr([(0,0,2.18),(.25,-.05,2.40),(.52,-.10,2.34),(.60,-.12,2.16)],.045,m['holz'],10,None,None,7);rohr([(0,0,1.85),(.18,-.03,2.05),(.34,-.06,2.34)],.032,m['holz'],9,None,None,5);kugel((0,0,2.34),.11,m['gold'],n=20)
+    L_=T(.60,-.12,1.72);torus(.05,.013,m['stahl'],None,T(.60,-.12,2.13,pi/2,0,0),18,6);drehk([(.02,-.34),(.24,-.30),(.27,-.24),(.27,-.20)],m['dunkel'],8,.008,None,L_,flach=True);drehk([(.27,.20),(.29,.24),(.12,.38),(.04,.44),(.015,.45)],m['dunkel'],8,.008,None,L_,flach=True);[rohr([tuple(L_@V((.245*cos(a),.245*sin(a),-.24))),tuple(L_@V((.245*cos(a),.245*sin(a),.22)))],.016,m['gold'],7,None,None,1) for a in np.arange(8)*pi/4+pi/8];nur(kugel(tuple(L_@V((0,0,-.03))),.115,gl,None,(1,1,1.5),18));drehk([(.20,-.22),(.20,.20)],mat('#fff0c8',0,.05,0,5,0,None,0,var=0,trans=.9,ior=1.1),16,0,None,L_)
+    punktlicht((.60,-.45,1.72),26,'#ffb050',.12);gras((0,0,.05),.72,900,.16)
+@ding
+def beet():
+    m=stf();S(12);drehk([(1e-4,0),(1.12,0),(1.12,.16),(1e-4,.22)],m['erde'],40,.0);[Netz().box((0,0,0),(.34*q,.24,.24*q),T(1.16*cos(w),1.16*sin(w),.10,0,0,w+pi/2)).ob(m['stein'],.06,3) for w in np.arange(0,6.2,.36) for q in[U(.85,1.15)]];gras((0,0,.18),1.0,4200,.24);rg=np.random.default_rng(7)
+    F=[('#ff5a7a','#ffd84a'),('#ffd23f','#c86a14'),('#ffffff','#ffc83a'),('#a070ff','#ffe08a'),('#ff8a3a','#6a2408')]
+    for i in range(24):
+        w=rg.uniform(0,6.28);q=.92*math.sqrt(rg.random());x,y=q*cos(w),q*sin(w);h=rg.uniform(.34,.66)+.18*(1-q);c,k=F[i%5];rohr([(x,y,.15),(x+rg.uniform(-.05,.05),y,.15+h*.5),(x+rg.uniform(-.06,.06),y-.03,.15+h)],.016,mat('#3f7a2a',0,.7),6);e=leer(T(x,y-.03,.15+h,.55+rg.uniform(-.3,.3),rg.uniform(-.3,.3),0));pm=mat(c,0,.5,.15,8,.3,'#ffffff',.3,'#400010',.08,sub=.12);n=6 if i%2 else 8
+        for j in range(n):a=j*2*pi/n;kugel((.115*cos(a),.115*sin(a),.0),.085,pm,e,(1.15,.8,.32),10)
+        kugel((0,0,.03),.062,mat(k,0,.6,.5,30,.3,'#ffffff',.4),e,(1,1,.7),12)
+@ding
+def banner():
+    m=stf();scheibe(m['stein'],.55,.16);rohr([(0,0,.1),(0,0,2.9)],.055,m['holz'],14,None,None,1);kugel((0,0,2.98),.10,m['gold'],n=20);kristall((0,0,3.08),.07,.24,m['gold'],None,(0,0,0),6,.35);rohr([(-.62,-.06,2.66),(.62,-.06,2.66)],.040,m['holz'],12,None,None,1);[kugel((k*.64,-.06,2.66),.065,m['gold'],n=16) for k in(-1,1)]
+    st=gewebe(mat('#1f4fae',0,.8,.3,6,.35,'#7aa8ff',.5,'#050c24',.16,sheen=.3),140,.3);nz,nx=40,26;P=np.zeros((nz,nx,3));u=np.linspace(-1,1,nx)
+    for i in range(nz):t=i/(nz-1);sp=np.where(t>.82,(t-.82)/.18*(1-np.abs(u))*0,0);P[i]=np.stack([u*.52,-.12-.05*np.sin(t*5+u*1.6)-.05*t*np.sin(u*5+t*3),np.full(nx,2.62-1.72*t)-.30*(1-np.abs(u))*np.clip((t-.72)/.28,0,1)],1)
+    verdicken(bahn(P,st),.03);[rohr([tuple(p) for p in L_],.020,m['gold'],7,None,None,2) for L_ in(P[:,0],P[:,-1],P[-1])]
+    e=leer(T(0,-.24,1.90,0,0,0));platte2d([(.40*sin(w)*(1 if i%2==0 else .42),.40*cos(w)*(1 if i%2==0 else .42)) for i,w in enumerate(np.arange(10)*pi/5)],.05,m['gold'],.012,e);torus(.46,.022,m['gold'],e,T(0,.0,0,pi/2,0,0),48,7);gras((0,0,.05),.66,700,.16)
+@ding
+def kirschbaum():
+    m=stf();S(21);gm=mat('#4f8a34',0,.9,.5,6,.4,'#a0d070',.5,'#0c2008',.2);drehk([(1e-4,0),(1.0,0),(.95,.10),(1e-4,.16)],gm,44,.0);gras((0,0,.12),.92,3200,.15);ri=buckel(mat('#4a2c20',0,.8,.8,5,.8,'#9a7058',.8,'#0c0402',.24),16,.5,d=.03)
+    rohr([(0,0,.0),(.07,0,.5),(-.06,.02,1.0),(.02,0,1.5)],lambda t:.21*(1-t)**.8+.09,ri,16,None,None,8);AE=[(-.75,-.1,2.05),(.72,-.15,2.12),(.1,.55,2.25),(-.25,-.55,2.35),(.35,-.40,2.65),(-.35,.15,2.75),(.0,.0,2.95)];[rohr([(0,0,1.25),(x*.45,y*.45,1.55+.1*(z-2)),(x,y,z)],lambda t:.085*(1-t)+.025,ri,9,None,None,6) for x,y,z in AE]
+    B=[mat(c,0,.6,.2,8,.3,'#ffffff',.3,'#a03058',.08,sub=.15) for c in('#ff9cc0','#ffc0d6','#ff7eac')]
+    for i,(x,y,z) in enumerate(AE):
+        for j in range(3):
+            N=Netz();q=.42-.03*j
+            for _ in range(95):a,b=U(0,6.28),U(-1.1,1.5);r_=q*U(.72,1.12);N.box((0,0,0),(.13,.11,.02),T(x+r_*cos(a)*cos(b)*1.15,y+r_*sin(a)*cos(b)*1.1,z+.05+r_*sin(b)*.82,U(-1,1),U(-1,1),U(0,3)),(U(.85,1.15),)*3,.02,.4)
+            N.ob(B[(i+j)%3],.012,1,True)
+        kugel((x,y,z+.05),.30,B[2],None,(1.1,1.05,.8),14)
+    N=Netz();[N.box((0,0,0),(.09,.07,.012),T(U(-.95,.95),U(-.85,.6),.17+U(0,.03),U(-.2,.2),U(-.2,.2),U(0,3))) for _ in range(46)];N.ob(B[1],.008,1,True)
+@ding
+def statue():# Jäger-Statue
+    m=stf();s_=buckel(mat('#8a9098',0,.7,.5,4,.8,'#dfe4ec',.85,'#20242c',.2),16,.25,d=.015);[Netz().box((0,0,z),(a,a,h)).ob(m['stein'],.04,3) for a,h,z in((1.3,.18,.09),(1.05,.40,.38),(1.15,.12,.64))];e=leer(T(0,0,.70,s=1.05))
+    for k in(-1,1):rohr([(k*.13,0,.0),(k*.12,-.02,.42),(k*.10,0,.80)],lambda t:.10-.0*t,s_,14,e,None,5);kugel((k*.13,-.07,.05),.10,s_,e,(1,1.6,.7),16)
+    drehk([(.17,.72),(.24,.95),(.29,1.22),(.24,1.42),(.10,1.50)],s_,28,.0,e,T(0,0,0)@Matrix.Diagonal((1.15,.8,1,1)));kugel((0,-.01,1.66),.155,s_,e,(1,1.05,1.15),24);[kugel((k*.31,0,1.38),.13,s_,e,(1,1,.85),16) for k in(-1,1)]
+    drehk([(.21,1.50),(.25,1.62),(.22,1.80),(.10,1.92),(1e-4,1.95)],s_,24,.0,e,T(0,.05,0));nz,nx=20,20;P=np.zeros((nz,nx,3));u=np.linspace(-1,1,nx)
+    for i in range(nz):t=i/(nz-1);P[i]=np.stack([u*(.30+.20*t),.20+.16*t+.05*np.sin(u*9)*t,np.full(nx,1.44-1.35*t)],1)
+    verdicken(bahn(P,s_),.05);bpy.context.scene.collection.objects[-1].parent=e
+    rohr([(-.33,0,1.36),(-.40,-.16,1.10),(-.16,-.34,1.02)],.075,s_,12,e,None,5);rohr([(.33,0,1.36),(.40,-.16,1.10),(.16,-.34,1.02)],.075,s_,12,e,None,5);kl=leucht('#7fdcff',2.4,'#f0fcff');platte2d([(-.07,.05),(-.075,.78),(0,1.0),(.075,.78),(.07,.05)],.05,kl,.012,e,T(0,-.36,1.02,pi,0,0));platte2d([(-.24,-.04),(-.24,.04),(.24,.04),(.24,-.04)],.07,m['gold'],.012,e,T(0,-.36,1.02));rohr([(0,-.36,1.04),(0,-.36,1.26)],.035,m['gold'],10,e,None,1);punktlicht((0,-.8,1.2),14,'#7fdcff',.2);gras((0,0,.0),.95,900,.16)
+@ding
+def obsidian():
+    m=stf();S(5);ob_=mat('#140c20',.1,.10,.3,4,.8,'#8a6ac8',.6,'#000000',.1,coat=1.);gl=leucht('#8a2cff',2.4,'#e8ccff');drehk([(1e-4,0),(1.0,0),(.9,.22),(1e-4,.3)],m['stein'],9,.05,flach=True)
+    for x,y,h,r_,rx,ry in((0,0,2.1,.34,0,0),(-.48,-.12,1.35,.25,0,-.30),(.50,-.10,1.5,.27,0,.30),(.12,-.50,.95,.21,.35,.06),(-.20,.42,1.4,.24,-.25,-.1),(.72,-.40,.65,.15,.3,.45),(-.74,-.42,.6,.15,.3,-.45)):kristall((x,y,.15),r_,h,ob_,None,(rx,ry,x*2),6,.35,.02)
+    [kristall((x,y,.18),.08,h,gl,None,(rx,ry,0),6,.4) for x,y,h,rx,ry in((-.24,-.50,.55,.3,-.25),(.40,-.55,.45,.35,.3),(.0,-.72,.35,.45,0))];punktlicht((0,-.7,.7),26,'#8a2cff',.2)
+@ding
+def film():# Popcorn und Klappe
+    m=stf();S(8);ro,we=mat('#c8202c',0,.45,.1,8,.3,'#ff8a8a',.3,'#300004',.06),m['weiss'];n=16
+    for i in range(n):a0,a1=i*2*pi/n,(i+1)*2*pi/n;Netz().add([(.46*cos(a0),.46*sin(a0),0),(.46*cos(a1),.46*sin(a1),0),(.66*cos(a1),.66*sin(a1),1.25),(.66*cos(a0),.66*sin(a0),1.25)],[(0,1,2,3)]).ob(ro if i%2 else we,0,1,False,None,T(-.42,.1,0)).modifiers.new('d','SOLIDIFY').thickness=.03
+    pm=[mat(c,0,.7,.4,14,.4,'#ffffff',.5,'#b87a1c',.12,sub=.1) for c in('#fff2cc','#ffe08a','#fffaf0')]
+    for i in range(120):w=U(0,6.28);q=.60*math.sqrt(U(0,1));z=1.22+.42*(1-(q/.62)**2)+U(-.05,.06);x,y=-.42+q*cos(w),.1+q*sin(w);[kugel((x+U(-.06,.06),y+U(-.06,.06),z+U(-.05,.05)),U(.055,.085),pm[i%3],None,(1,1,1),8) for _ in range(3)]
+    sw=mat('#15161c',0,.4,.2,10,.4,'#6a6c78',.5,'#000000',.08);e=leer(T(.62,-.52,.52,-.16,0,-.28));Netz().box((0,0,0),(1.05,.09,.78)).ob(sw,.02,2,True,e);[Netz().box((-.42+.28*i,-.055,.30),(.12,.02,.13),T(0,0,0)).ob(we,.004,1,True,e) for i in range(4)];h=leer(T(-.52,0,.42,0,-.32,0),e);Netz().box((.52,0,.07),(1.05,.09,.13)).ob(sw,.015,2,True,h);[platte2d([(-.05,-.06),(.03,.06),(.13,.06),(.05,-.06)],.105,we,.002,h,T(.12+.25*i,0,.07)) for i in range(4)];platte2d([(.13*cos(w),.13*sin(w)) for w in(pi/2-pi/2,pi/2+pi/6,pi*7/6+pi/12)],.03,m['gold'],.01,e,T(0,-.06,-.12))
+@ding
+def spiel():# Controller
+    m=stf();f=Feld();f.b((0,0,0),(1.5,.42,.72),(0,0,0),.20,.05,0,0);f.k((.62,-.05,-.10),(.86,-.18,-.78),.36,.25,.2);f.e((.60,0,.10),(.42,.27,.36),k=.15);ko=mat('#20222c',0,.38,.08,10,.4,'#8a90b0',.4,'#000000',.06,coat=.35);e=leer(T(0,0,1.15,-.42,.10,.18));f.netz((-1.5,-.7,-1.3),(1.5,.7,.8),.028,ko,None,None,e);cy=leucht('#30c8ff',3.,'#e0faff')
+    for k in(-1,1):drehk([(1e-4,.0),(.15,.0),(.17,.05),(.19,.10),(.16,.13),(1e-4,.10)],mat('#0c0d12',0,.6,.3,20,.3,'#4a4c58',.5),30,.008,e,T(k*.34,-.24,-.20,pi/2,0,0));torus(.21,.02,cy,e,T(k*.34,-.245,-.20,pi/2,0,0),36,7);rohr([(k*.42,-.02,.40),(k*.68,-.02,.42),(k*.90,.0,.32)],.085,mat('#0c0d12',0,.5),12,e,None,5)
+    [kugel((.66+.13*cos(a),-.30,.16+.13*sin(a)),.062,leucht(c,1.8,'#ffffff'),e,(1,.6,1),16) for a,c in zip(np.arange(4)*pi/2,('#ff4a5a','#ffd23f','#3f8aff','#4ae08a'))];[Netz().box((-.66,-.30,.16),d).ob(mat('#0c0d12',0,.5),.02,2,True,e) for d in((.30,.07,.10),(.10,.07,.30))];Netz().box((0,-.235,.14),(.34,.05,.16)).ob(cy,.03,2,True,e)
+@ding
+def geschenk():
+    m=stf();ro=mat('#a81830',0,.4,.15,8,.3,'#ff8a9a',.4,'#200006',.08,coat=.2);go=mat('#d89a2c',.6,.3,.1,8,.4,'#fff0b0',.4,'#4a2400',.06);Netz().box((0,0,.55),(1.3,1.3,1.1)).ob(ro,.04,3);Netz().box((0,0,1.18),(1.44,1.44,.24)).ob(ro,.05,3);[Netz().box((0,0,z),d).ob(go,.02,2) for z,d in((.55,(1.34,.26,1.12)),(.55,(.26,1.34,1.12)),(1.18,(1.48,.27,.26)),(1.18,(.27,1.48,.26)))]
+    for k in(-1,1):rohr([(0,0,1.30),(k*.28,-.05,1.62),(k*.62,-.08,1.66),(k*.66,-.10,1.42),(k*.30,-.05,1.32),(0,0,1.30)],.10,go,12,None,None,8,True,.35);rohr([(0,-.05,1.32),(k*.24,-.40,1.34),(k*.40,-.72,1.20)],.075,go,10,None,None,7,True,.3)
+    kugel((0,-.02,1.36),.14,go,None,(1,1,.8),18)
+@ding
+def joker():# Spielkarte mit Narrenkappe
+    m=stf();e=leer(T(0,0,1.45,-.10,.16,.28));we=m['weiss'];Netz().box((0,0,0),(1.5,.06,2.2)).ob(we,.03,3,True,e);[rohr([(-.62,-.045,-.97),(-.62,-.045,.97),(.62,-.045,.97),(.62,-.045,-.97),(-.62,-.045,-.97)],.018,m['gold'],6,e,None,1)]
+    A_,B_=mat('#8a2ad0',0,.45,.1,8,.3,'#e0b0ff',.4),mat('#e0a020',0,.45,.1,8,.3,'#fff0b0',.4);[rohr(P,lambda t:.21*(1-t)**.7+.05,c,14,e,None,8,True,.6) for P,c in(([(0,-.08,.05),(-.22,-.10,.50),(-.52,-.12,.46),(-.52,-.12,.16)],A_),([(0,-.08,.05),(.22,-.10,.50),(.52,-.12,.46),(.52,-.12,.16)],B_),([(0,-.10,.05),(.04,-.13,.45),(-.02,-.14,.80)],A_))];[kugel(p,.08,m['gold'],e,n=16) for p in((-.52,-.13,.10),(.52,-.13,.10),(-.02,-.15,.84))]
+    kugel((0,-.09,-.20),.27,mat('#f2d2b0',0,.5,sub=.1),e,(1,.5,1.1),26);[kugel((k*.09,-.22,-.16),.028,mat('#15101c',0,.3),e,n=10) for k in(-1,1)];rohr([(-.12,-.215,-.29),(0,-.23,-.35),(.12,-.215,-.29)],.016,mat('#a02030',0,.4),7,e);[platte2d([(0,-.12),(.09,0),(0,.12),(-.09,0)],.02,c,.004,e,T(x,-.04,z)) for x,z,c in((-.52,.80,A_),(.52,-.80,B_))];rohr([(-.28,-.06,-.52),(0,-.10,-.62),(.28,-.06,-.52)],.09,B_,10,e,None,6,True,.5)
+@ding
+def kiste():# Lootbox: offene Truhe
+    m=stf();ho=m['holz'];go=m['gold'];gl=leucht('#ffc83a',4.,'#fff8d0');Netz().box((0,0,.45),(1.9,1.2,.9)).ob(ho,.03,3);[Netz().box((x,0,.45),(.16,1.26,.94)).ob(go,.02,2) for x in(-.82,0,.82)];[Netz().box((0,y,z),(1.96,.08,.10)).ob(go,.015,2) for y in(-.60,.60) for z in(.08,.86)];d=leer(T(0,.60,.92,-.95,0,0));n=12
+    for x0,x1,mm,R_ in((-.95,.95,ho,.60),(-.90,-.74,go,.635),(-.08,.08,go,.635),(.74,.90,go,.635)):P=[(-R_*cos(w)-.60,R_*sin(w)) for w in np.linspace(0,pi,n+1)];Netz().add([(x,p,q) for x in(x0,x1) for p,q in P],[(i,i+1,n+2+i,n+1+i) for i in range(n)]+[tuple(range(n,-1,-1)),tuple(range(n+1,2*n+2))]).ob(mm,.015,2,True,d)
+    nur(Netz().box((0,-.02,.88),(1.72,1.02,.06)).ob(gl,.01));rg=np.random.default_rng(3);[drehk([(1e-4,0),(.13,0),(.13,.035),(1e-4,.035)],go,20,.008,None,T(rg.uniform(-.75,.75),rg.uniform(-.42,.38),.92+rg.uniform(0,.12),rg.uniform(-.5,.5),rg.uniform(-.5,.5),0)) for _ in range(46)];[kristall((x,y,.98),.11,.26,leucht(c,1.4,'#ffffff'),None,(rx,.3,0),6,.4) for x,y,c,rx in((-.45,-.2,'#7fdcff',.3),(.35,-.1,'#c084ff',-.2),(.0,.2,'#ff5a8a',.1))]
+    platte2d([(-.16,-.20),(-.18,.10),(0,.20),(.18,.10),(.16,-.20)],.10,go,.02,None,T(0,-.66,.70));kugel((0,-.72,.70),.05,m['dunkel'],n=12);punktlicht((0,-.3,1.5),30,'#ffc84a',.3)
+@ding
+def krone():
+    m=stf();go=m['gold'];n=96;sp=8;v=[];f=[]
+    for i in range(n):w=i*2*pi/n;zz=(.55+.62*abs(cos(w*sp/2))**2.2);[v.append((r_*cos(w)*1.0,r_*sin(w)*.92,z)) for r_,z in((.86,0),(.98,zz))]
+    Netz().add(v,[(2*i,2*((i+1)%n),2*((i+1)%n)+1,2*i+1) for i in range(n)]).ob(go,0,2,True,None,T(0,0,.55)).modifiers.new('d','SOLIDIFY').thickness=.07
+    [torus(R_,.055,go,None,T(0,0,z)@Matrix.Diagonal((1,.92,1,1)),72,9) for R_,z in((.87,.58),(.90,.86))];[(kugel((.99*cos(w),.91*sin(w),1.80),.085,go,n=16),kristall((.93*cos(w+pi/sp),.86*sin(w+pi/sp),.72),.085,.07,leucht(c,1.3,'#ffffff'),None,(0,pi/2,w+pi/sp),8,.4)) for w,c in zip(np.arange(sp)*2*pi/sp,('#ff3a5a','#3f9aff')*4)];kf=Feld();kf.e((0,0,.95),(.74,.68,.55),k=.1,mir=0);kf.netz((-1,-1,.3),(1,1,1.7),.04,mat('#7a1430',0,.8,.3,6,.4,'#e06a8a',.5,'#1a0008',.14,sheen=.5))
+@ding
+def essenz():# Essenz: schwebende Sternkristalle
+    m=stf();cm=mat('#3fa9ff',.0,.08,.2,6,.7,'#ffffff',.2,'#0a3a80',.1,coat=1.,emi='#3fa9ff',es=.9)
+    def stern_(M,s):
+        e=leer(M);[kristall((0,0,0),.16*s,.95*s,cm,e,(0,w,0),4,.86,.01) for w in(0,pi/2,pi,3*pi/2)];[kristall((0,0,0),.09*s,.45*s,cm,e,(0,w,0),4,.8,.01) for w in np.arange(4)*pi/2+pi/4];nur(kugel((0,0,0),.15*s,leucht('#e0f8ff',4.),e,n=18))
+    stern_(T(0,0,1.35,.0,.12,0),1.15);stern_(T(.86,-.2,2.10,0,-.15,0),.42);stern_(T(-.80,-.2,.60,0,.2,0),.48);torus(.52,.022,m['gold'],None,T(0,0,1.35,pi/2-.35,.25,0),60,7);punktlicht((0,-.7,1.35),16,'#7fdcff',.2)
+@ding
+def seele():# Seelenstein
+    m=stf();vm=mat('#8a2cff',.0,.06,.2,5,.8,'#f0d8ff',.2,'#24044a',.1,coat=1.,emi='#8a30ff',es=.8);P=[(1e-4,.35),(.62,1.30),(.66,1.46),(.42,1.86),(1e-4,1.92)];drehk(P,vm,8,.018,flach=True);nur(kugel((0,-.2,1.35),.18,leucht('#f0d0ff',3.5),n=16))
+    for w in np.arange(4)*pi/2+pi/4:rohr([(.20*cos(w),.20*sin(w),.16),(.55*cos(w),.55*sin(w),.62),(.76*cos(w),.76*sin(w),1.25),(.66*cos(w),.66*sin(w),1.62)],lambda t:.055*(1-.5*t),m['gold'],10,None,None,8)
+    drehk([(1e-4,0),(.42,0),(.44,.06),(.30,.14),(.16,.20),(1e-4,.22)],m['gold'],40,.01);torus(.70,.032,m['gold'],None,T(0,0,1.36),60,8);punktlicht((0,-1.0,1.4),16,'#a050ff',.2)
+@ding
+def brettspiel():
+    m=stf();S(4);br=m['holz'];Netz().box((0,0,.08),(2.0,2.0,.16)).ob(br,.03,3);F=[mat(c,0,.6,.3,8,.3,'#ffffff',.3,'#101010',.1) for c in('#4f8a3a','#d8a83a','#3a7ab8','#a8a8b0','#b85a34')]
+    for i in range(7):q=0 if i==0 else .56;w=i*pi/3;Netz().prisma(ngon(6,.30,pi/6,q*cos(w),q*sin(w)),.15,.24,.96).ob(F[i%5],.015,2)
+    def meeple(x,y,c,s=1,r_=0):platte2d([(-.30,0),(-.10,0),(0,.14),(.10,0),(.30,0),(.20,.30),(.36,.40),(.32,.52),(.13,.52),(.13,.66),(.08,.76),(-.08,.76),(-.13,.66),(-.13,.52),(-.32,.52),(-.36,.40),(-.20,.30)],.18,c,.035,None,T(x,y,.24,0,0,r_,s),3)
+    meeple(-.38,-.55,mat('#c8202c',0,.4,.1,8,.3,'#ff9a9a',.3,coat=.3),1.15,.2);meeple(.45,.15,mat('#1f5fd0',0,.4,.1,8,.3,'#9ac0ff',.3,coat=.3),1.05,-.15);e=leer(T(.52,-.68,.48,.30,.2,.6));Netz().box((0,0,0),(.46,.46,.46)).ob(m['weiss'],.06,4,True,e);[kugel(p,.045,mat('#101018',0,.4),e,(.4 if abs(p[0])>.2 else 1,.4 if abs(p[1])>.2 else 1,.4 if abs(p[2])>.2 else 1),10) for p in((0,-.232,0),(-.12,-.232,.12),(.12,-.232,-.12),(.232,-.10,.10),(.232,.10,-.10),(0,0,.232),(-.12,-.12,.232),(.12,.12,.232),(-.12,.12,.232),(.12,-.12,.232))]
+@ding
+def karten():# Kartenfächer
+    m=stf();we=m['weiss'];rt,sw=mat('#c01828',0,.4),mat('#14141c',0,.4)
+    for i in range(5):
+        w=-.62+.31*i;e=leer(T(0,-.02*i,.35,-.12,w,0));Netz().box((0,0,1.25),(1.0,.030,1.45)).ob(we,.018,3,True,e);c=rt if i%2 else sw;P=[(0,-.20),(.20,.04),(.17,.16),(.08,.19),(0,.11),(-.08,.19),(-.17,.16),(-.20,.04)] if i%2 else [(0,.24),(.18,.0),(.12,-.12),(.03,-.06),(.07,-.22),(-.07,-.22),(-.03,-.06),(-.12,-.12),(-.18,.0)];platte2d(P,.02,c,.004,e,T(0,-.018,1.25));platte2d([(p*.42,q*.42) for p,q in P],.02,c,.002,e,T(-.36,-.018,1.80));rohr([(-.44,-.02,.58),(-.44,-.02,1.92),(.44,-.02,1.92),(.44,-.02,.58),(-.44,-.02,.58)],.007,m['gold'],5,e,None,1)
+@ding
+def parfum():
+    m=stf();gls=mat('#ffd8a0',0,.03,0,5,0,None,0,var=0,trans=.92,ior=1.35);fl=mat('#d07a2a',0,.05,0,5,0,None,0,var=0,trans=.6,ior=1.33,coat=1.);Netz().box((0,0,.72),(1.25,.62,1.35)).ob(gls,.12,5);Netz().box((0,0,.60),(1.06,.44,1.02)).ob(fl,.08,4);drehk([(.15,1.38),(.15,1.54),(.24,1.56),(.24,1.66)],m['gold'],32,.01);Netz().box((0,0,1.92),(.52,.46,.50)).ob(mat('#15121a',.1,.12,.1,6,.5,'#8a80a0',.4,'#000000',.05,coat=1.),.05,4);torus(.18,.03,m['gold'],None,T(0,0,1.68),36,8);Netz().box((0,-.325,.66),(.72,.02,.50)).ob(m['gold'],.01,2);Netz().box((0,-.338,.66),(.62,.02,.40)).ob(mat('#1c1408',0,.4),.006,1);rohr([(-.2,-.352,.66),(-.08,-.352,.74),(.08,-.352,.58),(.2,-.352,.66)],.012,m['gold'],6)
+@ding
+def essen():# dampfende Schüssel
+    m=stf();S(6);sc=mat('#1f4a7a',0,.25,.15,7,.4,'#a8d0ff',.4,'#04101e',.08,coat=.6);drehk([(1e-4,.10),(.34,.10),(.36,0),(.42,0),(.42,.12),(.80,.42),(1.05,.82),(1.08,.92),(1.02,.93),(.98,.84),(.74,.52),(1e-4,.40)],sc,64,.0);torus(1.05,.03,m['gold'],None,T(0,0,.93),72,8);br=mat('#c8641c',0,.25,.3,8,.3,'#ffb85a',.4,'#401004',.14,coat=.5);drehk([(1e-4,.80),(.98,.80)],br,48,0);nu=mat('#ffe0a0',0,.4,.1,8,.2,'#ffffff',.3,'#a06a1c',.08,sub=.1)
+    for i in range(26):w=U(0,6.28);q=U(.1,.6);rohr([(q*cos(w),q*sin(w),.82),(q*cos(w+.6)*1.1,q*sin(w+.6)*1.1,.90+U(0,.06)),(q*cos(w+1.3),q*sin(w+1.3),.86+U(0,.08)),(q*cos(w+2.),q*sin(w+2.),.82)],.035,nu,8,None,None,6)
+    for k,x in((1,.36),(-1,-.12)):kugel((x,-.42,.92),.24,mat('#fff8ea',0,.35,sub=.1),None,(1,1,.55),22);kugel((x+.01,-.44,1.00),.13,mat('#ff9a1c',0,.2,coat=.6),None,(1,1,.55),18)
+    [kugel((U(-.7,.7),U(-.3,.6),.92),.045,mat('#3f9a3a',0,.6),None,(1,1,.5),8) for _ in range(26)];[rohr([(.30+.10*k,.2,.85),(1.05+.12*k,.62,1.72)],lambda t:.035-.012*(1-t),m['holz'],9,None,None,1) for k in(0,1)]
+@ding
+def schlaf():# Mond auf Kissen
+    m=stf();ks=gewebe(mat('#3a4a9a',0,.8,.2,6,.3,'#a8b8ff',.5,'#080c24',.12,sheen=.4),150,.2);f=Feld();f.b((0,0,.38),(1.7,1.15,.26),(0,0,0),.12,.35,0,0);f.netz((-1.4,-1.1,-.1),(1.4,1.1,1.0),.03,ks);[rohr([(sx*.82,sy*.55,.38),(sx*.97,sy*.66,.33)],.06,m['gold'],9,None,None,1) for sx in(-1,1) for sy in(-1,1)];mo=mat('#ffd75a',.1,.35,.2,6,.3,'#fff8d0',.4,'#a06a10',.08,emi='#ffc83a',es=.35);A1=[(.82*cos(w),.82*sin(w)) for w in np.linspace(-2.15,2.15,34)];A2=[(-.35+.693*cos(w),.693*sin(w)) for w in np.linspace(1.69,-1.69,30)];platte2d([(-p,q) for p,q in A1]+[(-p,q) for p,q in A2],.34,mo,.07,None,T(-.05,-.05,1.36,0,.25,0),4);st=leucht('#fff0b0',2.2);[platte2d([(r_*(1 if i%2==0 else .42)*sin(i*pi/5),r_*(1 if i%2==0 else .42)*cos(i*pi/5)) for i in range(10)],.06,st,.012,None,T(x,-.2,z,0,.2,0)) for x,z,r_ in((.42,1.62,.19),(.80,1.95,.12),(.72,1.22,.10))]
+if __name__=='__main__':
+    os.makedirs('dinge',exist_ok=True);NM=list(G) if _a[1]=='alle' else _a[1].split(',');PR,W=int(_a[2]),int(_a[3])
+    for nm_ in NM:
+        for dorf in((0,1) if 'dorf' in _a and nm_ in DEKO else (0,)):
+            t0=time.time();[bpy.data.objects.remove(o) for o in list(bpy.data.objects)];S(1);G[nm_]();bpy.context.view_layer.update();dg=bpy.context.evaluated_depsgraph_get();P=[]
+            for o in bpy.data.objects:
+                if o.type not in('MESH','CURVES'):continue
+                M=np.array(o.matrix_world)
+                if o.type=='CURVES':n=len(o.data.points);c=np.empty(n*3,'f');o.data.attributes['position'].data.foreach_get('vector',c)
+                else:me=o.evaluated_get(dg).to_mesh();n=len(me.vertices);c=np.empty(n*3,'f');me.vertices.foreach_get('co',c)
+                if n:P.append(c.reshape(-1,3)[::max(1,n//200)]@M[:3,:3].T+M[:3,3])
+            P=np.vstack(P)
+            if dorf:
+                o=Netz().add([(-9,-9,0),(9,-9,0),(9,9,0),(-9,9,0)],[(0,1,2,3)]).ob(mat('#5f8a44',0,.95),0);o.is_shadow_catcher=True;szene((0,0,1.35),4.2,W,W,PR,aus=f'dinge/dk_{nm_}.png',richt=(10,-10,9.3),trans=True,schein=.7,sonne=3.6,himmel=.5,rand=1.4);print('dorf',nm_,round(time.time()-t0),flush=True);continue
+            Z,B,_=rahmen(P,(3.4,-10,3.6),70,.07,1,1);bod=buehne('#8ab0ff',gross=.62,k=1.5,z=(0,0,1.3),kalt='#a0b4e0',warm='#ffeedd');foto(f'dinge/{nm_}.png',Z,B,PR,W,richt=(3.4,-10,3.6))
+            if any('maske' in o for o in bpy.data.objects):
+                def em(c):q=bpy.data.materials.new('em');q.use_nodes=True;N=q.node_tree.nodes;N.clear();o=N.new('ShaderNodeOutputMaterial');e=N.new('ShaderNodeEmission');e.inputs[0].default_value=(*c,1);q.node_tree.links.new(e.outputs[0],o.inputs[0]);return q
+                hell,dun=em((1,1,1)),em((0,0,0));bpy.data.objects.remove(bod)
+                for o in list(bpy.data.objects):
+                    if o.type in('MESH','CURVES'):o.data.materials.clear();o.data.materials.append(hell if 'maske' in o else dun);[setattr(md,'material_offset',0) for md in o.modifiers if md.type=='SOLIDIFY']
+                s=bpy.context.scene;s.cycles.samples=16;s.cycles.use_denoising=False;v=s.view_settings;v.view_transform='Standard';v.exposure=0;s.render.film_transparent=True;s.render.filepath=os.path.abspath(f'dinge/{nm_}_m.png');s.world.use_nodes=False;s.world.color=(0,0,0);bpy.ops.render.render(write_still=True)
+            print(nm_,round(time.time()-t0),'s',flush=True)

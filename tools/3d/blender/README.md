@@ -104,3 +104,13 @@ Neuer Stil: echter Körperbau, Fell und Haare als Strähnen, Federn, Schuppen, S
 - `gegner3.py` (Oger) braucht die Dateien in `mh/targets`, die im Repo fehlen.
 - Zweite Runde: `entwurf6.py <skorpion|baer|krabbe|yeti> <Proben> <Breite>`. Rabe, Uhrwerk-Vogel und Schnee-Eule sind Reserve (zu viele Vögel).
 - Denkmäler: `denkmal.py redner 1,4,8,12 14 380 t` ist die neue Fassung für „Auftreten“ (Redner, 4 Zuhörer je Etappe), Vergleich in `entwuerfe/Denkmaeler.jpg`.
+
+## Für die App gerendert (Nacht auf den 26.12.2026)
+Alles freigestellt mit `FREI=1`: durchsichtiger Hintergrund, der Boden fängt nur Schatten. Arbeitsordner wie oben, zwei Kerne ohne Grafikkarte.
+- `regung4.py <tier> <Bilder> <Proben> <Breite> [Einzelbilder]`: bewegte Tiere ohne Reiter, Ergebnis `bewegt/<tier>_NNN.png`. Icons 36 Bilder, 14 Proben, 420 px; groß 36 Bilder, 16 Proben, 1000 px. Tiere: echse drachenkind baer eule dampfross krabbe flug drohne panther welpe blutross fledermaus knochen knochenkatze skorpion phoenix tiger yeti, für Events wolf ross adler feuerdrache eisdrache fuchs geist koloss.
+- `app_tiere.py <tier> <repo>`: macht daraus `img/tiere/<tier>.webp` (groß), `_i.webp` (Icon 360 px), `_s.webp` (Standbild).
+- `held4.py <rüstung> <stand|echse> <Proben> <lange Seite>`: Schattenjäger mit Masken für Umhang (rot) und Klinge (grün). Rüstungen: wild koenig masch neon schatten blut geist lava eis. Danach `app_held.py <repo>`.
+- `denkmal.py`, `dhd.sh`: Denkmäler gipfel, baum, redner in Stufe 0 bis 12, danach `app_denk.py <repo>`.
+- `dinge.py <namen|alle> <Proben> <Breite> [dorf]`: Gegenstände fürs Inventar, `_m` ist die Farbmaske, `dk_` die Ansicht fürs Dorf. Danach `app_dinge.py <repo>`.
+- `denkplatz.py <zeit> <0|1> <Proben> <Breite>`: räumt die drei Plätze vorn im Dorf frei, danach `denkplatz.py ein <repo> <repo mit den alten Bildern>`.
+- `app_liste.py <repo>`: trägt ein, welche Bilder da sind (DA, HELD, DINGDA).
