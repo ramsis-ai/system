@@ -3,6 +3,6 @@
 # Während des Laufs kein Rendern nebenher (pkill -STOP -f "bl/bin/python", danach -CONT), sonst laufen einzelne Tests in die Zeitgrenze. Dauer etwa 45 Minuten.
 R=/home/claude/system; mkdir -p /home/claude/t; cp $R/tools/test/*.py /home/claude/t/; cd /home/claude/t; : > ergebnis.txt
 lauf(){ n=$1; shift; timeout ${Z:-1200} python3 "$@" > "log_$n.txt" 2>&1; echo "$n -> $? $(tail -1 "log_$n.txt" | cut -c1-160)" >> ergebnis.txt; }
-for t in verlust zeitalter ruhm schlaf trank ck weg watch boss alltag stufen dorfextras vorboten fleiss saison boss2 etappe fahrplan schnell schalter loot paare tiefe inv e2e; do lauf $t $t.py; done
+for t in verlust zeitalter ruhm schlaf trank ck weg watch boss alltag stufen dorfextras vorboten fleiss saison boss2 etappe fahrplan schnell schalter reitwolf loot paare tiefe inv e2e; do lauf $t $t.py; done
 lauf klick klick.py $R; lauf year year.py $R; lauf hoch3 hoch.py 3; lauf hoch8 hoch.py 8; Z=3000 lauf komplett komplett.py
 node $R/tools/test/unit.mjs > log_unit.txt 2>&1; echo "unit -> $? $(tail -1 log_unit.txt)" >> ergebnis.txt; echo FERTIG >> ergebnis.txt; cat ergebnis.txt
