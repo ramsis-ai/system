@@ -370,7 +370,7 @@ export function renderBase(c){
   // Bewohner und Haustier: Bewegung und Tiefe übernimmt gehen(), hier entstehen nur die Figuren
   let wg = ROUTEN.map((r, k) => { const b = ex.b[k], i = b ? b.f : r.f; return `<g class="wk" data-w="${k}" data-bew="${b ? b.id : ""}" style="cursor:pointer">${b ? leuteRing(b.s) : ""}${geher(a, i)}<ellipse cx="0" cy="-18" rx="26" ry="32" fill="#000" fill-opacity="0" pointer-events="all"/></g>`; }).join("");
   // Schmuck und Tiere an ihren Gebäuden (Dorf-Extras, dorfui.js)
-  const schmuck = (s, x, y) => `<g data-y="${(y + 42).toFixed(1)}" pointer-events="none"><image href="img/dinge/dk_${s.id}.webp?b=1" x="${(x - s.b / 2 + 2).toFixed(1)}" y="${(y + 43 - .769 * s.b).toFixed(1)}" width="${s.b}" height="${s.b}"/></g>`;
+  const schmuck = (s, x, y) => `<g data-y="${(y + 42).toFixed(1)}" data-schm="${s.id}" pointer-events="none"><image href="img/dinge/dk_${s.id}.webp?b=1" x="${(x - s.b / 2 + 2).toFixed(1)}" y="${(y + 43 - .769 * s.b).toFixed(1)}" width="${s.b}" height="${s.b}"/></g>`;
   const wohnt = (L, x, y) => L.slice(0, 2).map((t, n) => { const w = t.kind === "mount" ? 74 : 50, X = x + (n ? -86 : t.kind === "mount" ? 60 : 54), Y = y + (n ? 12 : 40), flug = /drohne|fledermaus|geist/.test(t.b); return `<g data-y="${Y.toFixed(1)}"><g class="dtier" data-dtier="${t.id}" role="button" tabindex="0" aria-label="${esc(t.n)}" style="cursor:pointer"><ellipse cx="${X}" cy="${Y}" rx="${(w * .32).toFixed(1)}" ry="${(w * .13).toFixed(1)}" fill="#fff3c855" stroke="#fff3c8aa" stroke-width="1"/><g${flug ? ` class="bob"` : ""}><image href="img/tiere/${stufenBild(t)}_s.webp?b=1" x="${(X - w / 2).toFixed(1)}" y="${(Y - w * .94 - (flug ? 12 : 0)).toFixed(1)}" width="${w}" height="${w}" preserveAspectRatio="xMidYMax meet"/></g><rect x="${(X - w / 2).toFixed(1)}" y="${(Y - w * .9).toFixed(1)}" width="${w}" height="${w}" fill="#000" fill-opacity="0" pointer-events="all"/></g></g>`; }).join("");
   if (/data-sitzt="1"/.test(pet)) { const [x, y] = P(1.36, .62); g += `<g data-y="${y.toFixed(1)}" pointer-events="none"><ellipse cx="${x}" cy="${y}" rx="17" ry="7" fill="#00000050"/><g transform="translate(${x} ${y}) scale(.62) translate(-50 -92)">${pet}</g></g>`; }
   else if (pet) wg += `<g class="wk" data-w="pet"><g transform="scale(.42) translate(-50 -92)">${pet}</g></g>`;
@@ -383,7 +383,7 @@ export function renderBase(c){
   });
   items.forEach(b => {
     const [x, y] = P(b.ij[0], b.ij[1]);
-    if (b.dk){ g += `<g class="dk" data-y="${/beet/i.test(b.dk) ? -1 : y.toFixed(1)}"><title>${esc(b.dk.replace(/^Deko:\s*/, ""))}</title>${dekoBild(b.dk, x, y)}</g>`; return; }
+    if (b.dk){ g += `<g class="dk" data-dk="${esc(b.dk)}" data-y="${/beet/i.test(b.dk) ? -1 : y.toFixed(1)}"><title>${esc(b.dk.replace(/^Deko:\s*/, ""))}</title>${dekoBild(b.dk, x, y)}</g>`; return; }
     const zeigt = b.lock ? 1 : zeigtVon(b), neu = !b.lock && offenBis(b) > zeigt, wartet = !b.lock && !neu && Math.min(b.lvl, BILDER()) > zeigt, n = b.lock || STERNLOS.has(b.id) ? 0 : b.sterne;
     const h = b.lock ? null : gebaeudeBild(b.id, zeigt, n, x, y), bau = neu ? ` data-bau="${b.id}:${zeigt}:${zeigt+1}"` : "", hoch = b.lock ? 40 : h.top, wi = n >= 0 && !b.lock && !b.coc && !b.kino ? wimpel(ctx.chronik, b.id, ctx.jahr, n) : -1;
     const cls = b.coc ? "cocb" : b.kino ? "kinob" : "b" + (selB === b.id ? " sel" : ""), name = b.coc ? "Kriegsfestung: Clash-Zentrale öffnen" : b.kino ? "Kino: neue Filme ansehen" : b.name + (b.lock ? "" : `, Stufe ${b.lvl}, ${ZEIT[h.v.a].n}` + (n ? `, Meisterstern ${sternName(n)}` : ""));
@@ -435,6 +435,15 @@ export function jahresDorf(s, dm = []){
   return `<svg class="jd" viewBox="90 60 1020 740" role="img" aria-label="Dorf am Jahresende">${VDEFS}${fl("gelaende")}${g}${fl("vorn")}${l}</svg>`;
 }
 export const malHoefe = hoefe;
+// Etwas im Dorf zeigen: hinscrollen, Ringe und Pfeil für ein paar Sekunden (Wunsch Ramsis 26.12.2026)
+let findT = null;
+export function zeigeImDorf(sel){
+  const svg = $("#village"), L = svg ? [...svg.querySelectorAll(sel)] : [], lay = svg && svg.querySelector("#v3c"); if (!L.length || !lay) return false;
+  if (svgEl && svg.classList.contains("zoomed")) { V = {...V0}; applyV(); }
+  clearTimeout(findT); svg.querySelectorAll(".finde").forEach(x => x.remove());
+  const h = L.map(e => { const b = e.getBBox(), x = b.x + b.width / 2, y = b.y + b.height * .78, o = b.y + Math.min(b.height * .1, 14); return `<g class="finde"><ellipse class="fr" cx="${x}" cy="${y}" rx="${Math.max(34, b.width * .5)}" ry="${Math.max(17, b.width * .25)}" fill="none" stroke="#ffd166" stroke-width="5"/><ellipse cx="${x}" cy="${y}" rx="${Math.max(30, b.width * .44)}" ry="${Math.max(15, b.width * .22)}" fill="#ffd16633" stroke="#fff3c8" stroke-width="2.5"/><path class="fp" d="M${x},${o} l-17,-22 h10 v-24 h14 v24 h10 Z" fill="#ffd166" stroke="#3a1d04" stroke-width="3" stroke-linejoin="round"/></g>`; }).join("");
+  lay.insertAdjacentHTML("beforeend", h); svg.scrollIntoView({behavior: "smooth", block: "center"}); findT = setTimeout(() => svg.querySelectorAll(".finde").forEach(x => x.remove()), 6500); return true;
+}
 
 function renderAlt(){
   const bs = baseData(), town = cards(bs.filter(b => b.id !== "kino")), t = tierOf(town);

@@ -150,7 +150,7 @@ export function normalize(D) {
     inv: { essenz: 0, seelen: 0, titles: [], skins: [], deko: [], rewards: [], pets: [], extras: [], ...(D.inv || {}) },
     dorf: { s: {}, k: {}, w: {}, ...(D.dorf || {}) },
     activeTitle: D.activeTitle || "",
-    equip: { umhang: "", waffe: "", aura: "", pet: "", mount: "", ...(D.equip || {}) },
+    equip: { umhang: "", waffe: "", aura: "", pet: "", mount: "", ruest: "", ...(D.equip || {}) },
     buys: D.buys || [],
     recov: D.recov || [],
     woop: D.woop || [],

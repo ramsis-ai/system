@@ -23,6 +23,9 @@ const KNOWN = {
   // aus Vollmond-Events und von Monatsbossen (v106)
   "Umhang: Mondsilber": {slot: "umhang", c: "#c3cbe4", d: "#6a7398", trim: "#ffffff"}, "Umhang: Nachtblau": {slot: "umhang", c: "#1f2f86", d: "#0c1340", trim: "#cfd8ff"}, "Umhang: Samurai-Haori": {slot: "umhang", c: "#a01428", d: "#40060f", trim: "#e0b03a"},
   "Waffe: Mondklinge": {slot: "waffe", kind: "long", c: "#fff6d0", glow: "#fff0b0"}, "Waffe: Sternenstahl": {slot: "waffe", kind: "long", c: "#d8c8ff", glow: "#b8a0ff"}, "Waffe: Katana": {slot: "waffe", kind: "long", c: "#f4f7ff", glow: "#ff6a78"},
+  "Umhang: Moosgrün": {slot: "umhang", c: "#3c7a38", d: "#17361a"}, "Umhang: Phönixfeder": {slot: "umhang", c: "#e0601a", d: "#6a1c06", trim: "#ffd166"}, "Umhang: Sternenmantel": {slot: "umhang", c: "#2e1f6e", d: "#0d0830", trim: "#ffe99a"},
+  "Waffe: Donnerklinge": {slot: "waffe", kind: "long", c: "#ffe680", glow: "#ffd23f"}, "Waffe: Drachenzahn": {slot: "waffe", kind: "long", c: "#fff0dc", glow: "#ff5a2a"},
+  "Aura: Smaragd": {slot: "aura", c: "#3fe08a"}, "Aura: Blutmond": {slot: "aura", c: "#ff3a4a"}, "Aura: Göttlicher Glanz": {slot: "aura", c: "#ffe99a"},
   "Aura: Mondlicht": {slot: "aura", c: "#e4e9ff"}, "Aura: Sternenstaub": {slot: "aura", c: "#b8a0ff"}, "Aura: Kirschblüten": {slot: "aura", c: "#ff9ec4"}
 };
 const hashCol = s => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return `hsl(${h % 360} 70% 55%)`; };

@@ -72,7 +72,7 @@ export function mondLohn(stufe, nr, inv){
   if (nr === 0) return {tier: "e_geist"};
   const f = MFARBE.find(x => !inv.skins.includes(x)); return f ? {skin: f, seelen: 1} : {seelen: 3};
 }
-export const lohnText = (l, tn = x => x) => [l.essenz ? `${l.essenz} Essenz` : "", l.extra ? `${ARTN[l.extra[0]]}: ${extraVon(l.extra).n}` : "", l.box ? `${l.box} Lootbox` : "", l.tier ? tn(l.tier) : "", l.skin || "", l.seelen ? `${l.seelen} Seelenstein${l.seelen > 1 ? "e" : ""}` : ""].filter(Boolean).join(", ");
+export const lohnText = (l, tn = x => x) => [l.essenz ? `${l.essenz} Essenz` : "", l.extra ? `${ARTN[l.extra[0]]}: ${extraVon(l.extra).n}` : "", l.box ? `${l.box} Lootbox` : "", l.tier ? tn(l.tier) : "", l.skin || "", l.titel ? `Titel „${l.titel}“` : "", l.seelen ? `${l.seelen} Seelenstein${l.seelen > 1 ? "e" : ""}` : ""].filter(Boolean).join(", ");
 
 // ---------- Monatsboss: zwei Vorboten ab Februar 2027, Belohnung ab Januar ----------
 // Die Lebenspunkte bleiben gleich, sie teilen sich nur auf: 20 % Kundschafter, 30 % Leibwache, der Rest gehört dem Boss.

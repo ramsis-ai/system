@@ -2,16 +2,17 @@
 import { addDays, deOf } from "./engine.js?v=106";
 import { attribute } from "./werte.js?v=106";
 import { SCHMUCK, HAUSSKIN, BEWOHNER, ARTN, extraVon, hatExtra, heim, saetze, vollmonde, MOND0, MSTUFEN, MBOSS, mondlicht, mondLohn, lohnText, phasen, bossLohn, VORBOTE } from "./extras.js?v=106";
+import { PFAD, fleiss, liga, ligaLohn, LIGEN, AUF, LSTART } from "./fleiss.js?v=106";
 import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, tierSelt } from "./begleiter.js?v=106";
 import { zeig, kopf, erweitere, zu } from "./alltag.js?v=106";
 import { bildUrl } from "./dorf.js?v=106";
-import { rarChip } from "./rar.js?v=106";
+import { RAR, SKINR, rarChip } from "./rar.js?v=106";
 
 let X; const $ = s => document.querySelector(s);
 const HAUS = [["rathaus", "Rathaus"], ["bib", "Bibliothek"], ["radio", "Radio"], ["oper", "Oper"], ["halle", "Trainingshalle"], ["arena", "Arena"], ["dojo", "Dojo"], ["schatz", "Schatzkammer"], ["farm", "Farm"], ["brunnen", "Brunnen"], ["bank", "Bank"], ["kino", "Kino"], ["festung", "Kriegsfestung"]];
 const hname = id => (HAUS.find(h => h[0] === id) || [0, ""])[1];
 export function start(ctx){
-  X = ctx; erweitere({dorf: zeigDorf, bew: sprich, wohin: zeigWohin, mond: zeigMond}, klick);
+  X = ctx; erweitere({dorf: zeigDorf, bew: sprich, wohin: zeigWohin, mond: zeigMond, liga: holLiga, pfad: holPfad}, klick);
   document.addEventListener("dorfleute", e => { const d = e.detail; if (d.tier) X.zeigeTier(d.tier); else sprich(d.bew, true); });
 }
 // Was das Dorf zum Zeichnen braucht (base.js): Schmuck, Skins, Tiere an ihren Gebäuden, Namen der Bewohner
@@ -59,11 +60,11 @@ function zeigDorf(){
 }
 function zeigWohin(key){
   const e = extraVon(key), D = X.D, obj = D.dorf[e.art];
-  zeig(kopf(e.n, ARTN[e.art]) + `<div class="dxv sr-${e.selt}">${e.art === "s" ? schmuckBild(e) : hausBild("rathaus", e.id)}</div><p>An welches Gebäude? ${e.art === "s" ? "Jedes Gebäude hat Platz für ein Schmuckstück." : "Ein Skin passt an genau ein Gebäude."} ${rarChip(e.selt)}</p><div class="dxh">${HAUS.filter(([h]) => e.art === "s" || h !== "festung").map(([h, n]) => `<button type="button" class="${obj[h] === e.id ? "steht" : ""}" data-do="dxort" data-v="${key}:${h}">${n}${obj[h] && obj[h] !== e.id ? `<small>jetzt ${extraVon(e.art + ":" + obj[h]).n}</small>` : ""}</button>`).join("")}</div><div class="dlb"><button type="button" class="btn" data-do="dxort" data-v="${key}:">Einpacken</button><button type="button" class="btn" data-do="dxzur">Zurück</button></div>`, "dorf", "#7dffb0");
+  zeig(kopf(e.n, ARTN[e.art]) + `<div class="dxv sr-${e.selt}">${e.art === "s" ? schmuckBild(e) : hausBild("rathaus", e.id)}</div><p>An welches Gebäude? ${e.art === "s" ? "Jedes Gebäude hat Platz für ein Schmuckstück." : "Ein Skin passt an genau ein Gebäude."} ${rarChip(e.selt)}</p><div class="dxh">${HAUS.filter(([h]) => e.art === "s" || h !== "festung").map(([h, n]) => `<button type="button" class="${obj[h] === e.id ? "steht" : ""}" data-do="dxort" data-v="${key}:${h}">${n}${obj[h] && obj[h] !== e.id ? `<small>jetzt ${extraVon(e.art + ":" + obj[h]).n}</small>` : ""}</button>`).join("")}</div><div class="dlb">${ort(obj, e.id) ? `<button type="button" class="btn main" data-do="dxzeig" data-v="${key}">Im Dorf zeigen</button>` : ""}<button type="button" class="btn" data-do="dxort" data-v="${key}:">Einpacken</button><button type="button" class="btn" data-do="dxzur">Zurück</button></div>`, "dorf", "#7dffb0");
 }
 function klick(b, v){
   const D = X.D;
-  if (b.dataset.do === "dxbew") sprich(v); else if (b.dataset.do === "dxwahl") zeigWohin(v); else if (b.dataset.do === "dxzur") zeigDorf();
+  if (b.dataset.do === "dxbew") sprich(v); else if (b.dataset.do === "dxwahl") zeigWohin(v); else if (b.dataset.do === "dxzur") zeigDorf(); else if (b.dataset.do === "dxzeig") { const [art, id] = v.split(":"); zu(); X.imDorf(art === "s" ? `[data-schm="${id}"]` : `.g3[data-id="${Object.keys(D.dorf.k).find(h => D.dorf.k[h] === id)}"]`); }
   else if (b.dataset.do === "dxort") { const [art, id, h] = v.split(":"), snap = JSON.stringify(D), o = D.dorf[art]; Object.keys(o).forEach(k => { if (o[k] === id) o[k] = ""; }); if (h) o[h] = id; X.save(null); X.offerUndo(h ? `${extraVon(art + ":" + id).n}: ${hname(h)}` : "Eingepackt", snap); zeigDorf(); }
   else if (b.dataset.do === "mondhol") holMond(v);
   else return false; return true;
@@ -74,6 +75,7 @@ document.addEventListener("change", e => { const t = e.target.dataset && e.targe
 export function gib(l){
   const D = X.D; if (l.essenz) X.addEssenz(l.essenz); if (l.seelen) D.inv.seelen += l.seelen;
   if (l.extra && !D.inv.extras.includes(l.extra)) D.inv.extras.push(l.extra); if (l.skin && !D.inv.skins.includes(l.skin)) D.inv.skins.push(l.skin);
+  if (l.titel && !D.inv.titles.includes(l.titel)) D.inv.titles.push(l.titel);
   if (l.tier && !D.inv.pets.includes(l.tier)) { D.inv.pets.push(l.tier); D.buys.push({id: l.tier, d: X.today, p: 0, cur: "seelen"}); const t = tierVon(l.tier); if (t && !D.equip[t.kind]) D.equip[t.kind] = l.tier; }
 }
 const tn = id => (tierVon(id) || {n: id}).n;
@@ -85,8 +87,8 @@ const stand = ev => mondlicht(ev, X.state.extra, X.questsAm), hatSt = (ev, i) =>
 const offen = ev => { const s = stand(ev); return MSTUFEN.some((m, i) => s.n >= m && !hatSt(ev, i + 1)) || s.tot && !hatSt(ev, "b"); };
 // Vorschau der noch offenen Stufen: Schmuck und Bewohner werden der Reihe nach vergeben
 function lohnListe(ev){ const D = X.D, inv = {...D.inv, extras: [...D.inv.extras], skins: [...D.inv.skins]}; return MSTUFEN.map((m, i) => { const c = D.evClaim[`mond:${ev.key}:${i + 1}`]; if (c) return c.l || {}; const l = mondLohn(i + 1, mondNr(ev), inv); if (l.extra) inv.extras.push(l.extra); if (l.skin) inv.skins.push(l.skin); return l; }); }
-const lohnSelt = l => l.extra ? extraVon(l.extra).selt : l.tier ? tierSelt(tierVon(l.tier)) : "";
-const lohnBild = l => l.extra ? l.extra[0] === "s" ? `<img src="img/dinge/${l.extra.slice(2)}.webp?b=1" alt="" width="60" height="60">` : l.extra[0] === "b" ? portrait(BEWOHNER.find(b => "b:" + b.id === l.extra)) : "🏠" : l.tier ? tierBild(tierVon(l.tier), "s") : l.box ? `<img src="img/dinge/kiste.webp?b=1" alt="" width="60" height="60">` : l.skin ? "🧥" : `<img src="img/dinge/essenz.webp?b=1" alt="" width="60" height="60">`;
+const lohnSelt = l => l.extra ? extraVon(l.extra).selt : l.tier ? tierSelt(tierVon(l.tier)) : l.skin ? SKINR[l.skin] || "" : "";
+const lohnBild = l => l.extra ? l.extra[0] === "s" ? `<img src="img/dinge/${l.extra.slice(2)}.webp?b=1" alt="" width="60" height="60">` : l.extra[0] === "b" ? portrait(BEWOHNER.find(b => "b:" + b.id === l.extra)) : "🏠" : l.tier ? tierBild(tierVon(l.tier), "s") : l.box ? `<img src="img/dinge/kiste.webp?b=1" alt="" width="60" height="60">` : l.skin ? X.ding(l.skin) : l.seelen ? `<img src="img/dinge/seele.webp?b=1" alt="" width="60" height="60">` : `<img src="img/dinge/essenz.webp?b=1" alt="" width="60" height="60">`;
 export function mondKarte(){
   const {jetzt: ev, next} = mondEvent(); if (!ev) return next ? `<button type="button" class="mvor" data-alltag="mond:"><i class="mm"></i><span><b>Nächster Vollmond: ${deOf(next.voll).slice(0, 6)}</b><small>Event vom ${deOf(next.von).slice(0, 6)} bis ${deOf(next.bis).slice(0, 6)}, 5 Stufen</small></span></button>` : "";
   const s = stand(ev), L = lohnListe(ev), rest = Math.round((Date.parse(ev.bis) - Date.parse(X.today)) / 864e5), vor = MSTUFEN.find(m => s.n < m), hol = offen(ev);
@@ -123,3 +125,27 @@ export function bossHolen(b, dmg){
   const L = ibOffen(b, dmg); if (!L.length) return; const D = X.D, snap = JSON.stringify(D), T = [];
   L.forEach(k => { const l = k === "b" ? bossLohn(D.inv) : VORBOTE; D.evClaim[ibKey(b, k)] = {d: X.today, l}; gib(l); T.push(lohnText(l, tn)); }); X.save(null); X.feiere([[L.includes("b") ? "Beute" : "Vorbote besiegt", T.join(", "), true]]); X.offerUndo("Belohnung abgeholt", snap);
 }
+
+// ---------- Fleißpfad und Liga (Rechnung in fleiss.js) ----------
+const pfadKey = i => `pfad:${X.today.slice(0, 4)}:${i + 1}`, pfadHat = i => !!X.D.evClaim[pfadKey(i)], jahrDa = () => X.today >= "2027-01-01";
+const pfadOffen = f => jahrDa() ? PFAD.map((x, i) => i).filter(i => f.p >= PFAD[i].ab && !pfadHat(i)) : [];
+const FL = () => fleiss(X.state.extra, X.questsAm), LG = () => liga(X.state.extra, new Date().getHours() + new Date().getMinutes() / 60), ligaKey = w => `liga:${w.mo}`, ligaOffen = l => l.V.filter(w => !X.D.evClaim[ligaKey(w)] && (w.p <= 3 && w.xp > 0 || w.erst));
+export function pfadHtml(){
+  const f = FL(), da = jahrDa(), inv = {...X.D.inv, extras: [...X.D.inv.extras], skins: [...X.D.inv.skins]}, off = pfadOffen(f);
+  return `<div class="lgk sr-${(f.next || PFAD[PFAD.length - 1]).r}"><span class="lgw">${da ? f.p : 0}</span><div><h3>Fleißpfad ${da ? X.today.slice(0, 4) : 2027}</h3><p>${da ? `${f.aktiv} aktive Tage, davon ${f.voll} volle` : "Beginnt am 1. Januar"}</p></div></div>
+    <p class="pnote">1 Punkt für einen Tag mit mindestens 3 Tagesquests, 2 Punkte, wenn du alle 5 schaffst. Kein Glück, kein Kauf: Je länger du dranbleibst, desto seltener wird die Belohnung.</p>${off.length ? `<div class="dlb"><button type="button" class="btn main" data-alltag="pfad:hol">Belohnung abholen</button></div>` : ""}
+    <div class="pf">${PFAD.map((x, i) => { const c = X.D.evClaim[pfadKey(i)], l = c && c.l || x.l(inv), da_ = f.p >= x.ab && da, nx = da ? f.next === x : !i; if (!c) { if (l.extra) inv.extras.push(l.extra); if (l.skin) inv.skins.push(l.skin); } const vor = i ? PFAD[i - 1].ab : 0; return `<div class="sr-${x.r}${c ? " hat" : da_ ? " da" : nx ? " naechst" : ""}"><i>${lohnBild(l)}</i><div><small>ab ${x.ab} Punkten</small><b>${X.esc(lohnText(l, tn))}</b>${nx && da ? `<div class="bar"><i style="width:${(f.p - vor) / (x.ab - vor) * 100}%"></i></div>` : ""}</div>${c ? "✓" : rarChip(x.r)}</div>`; }).join("")}</div>`;
+}
+export function ligaHtml(){
+  const l = LG(), L = LIGEN[l.liga], du = l.L.find(x => x.du), off = ligaOffen(l), vor = du.p > 1 ? l.L[du.p - 2] : null, zp = X.zahl, letzte = l.V.slice(-5).reverse();
+  const bild = x => x.riv ? `<img src="img/held/${x.bild}_t.webp?b=2" alt="">` : `<img src="img/held/${X.ruestK()}_t.webp?b=2" alt="">`;
+  return `<div class="lgk sr-${L.r}"><span class="lgw">${du.p}</span><div><h3>${L.n}</h3><p>${l.probe ? `Probewoche. Die erste Wertung beginnt am Montag, ${deOf(LSTART).slice(0, 6)}` : `Noch ${l.rest} ${l.rest === 1 ? "Tag" : "Tage"}. ${vor ? `${zp(vor.xp - du.xp + 1)} XP bis Platz ${du.p - 1}` : "Du führst"}`}</p></div></div>
+    <div class="lgs">${LIGEN.map((x, i) => `<span class="sr-${x.r}${i === l.liga ? " hier" : ""}">${x.n}</span>`).join("")}</div>${off.length ? `<div class="dlb"><button type="button" class="btn main" data-alltag="liga:hol">Belohnung abholen</button></div>` : ""}
+    <ol class="lgtab sr-${L.r}">${l.L.map(x => `<li class="${x.du ? "du" : x.geist ? "geist" : ""}${x.p <= AUF && l.liga < LIGEN.length - 1 ? " hoch" : x.p === l.L.length && l.liga ? " runter" : ""}"><b>${x.p}</b><span class="p">${bild(x)}</span><span><b>${x.n}</b>${x.t ? `<small>${x.t}</small>` : ""}</span><span class="x">${zp(x.xp)}<small>XP</small></span></li>`).join("")}</ol>
+    <p class="pnote">Die ersten zwei steigen am Sonntagabend auf${l.liga ? ", der letzte Platz steigt ab" : ""}. Platz 1 bis 3 bringen 60, 40 und 25 Essenz, jede neue Liga eine eigene Belohnung. Die Geister sind deine echten früheren Wochen zur gleichen Uhrzeit. Kael, Nyra, Torvin und Mirell sind erfunden und so stark wie dein Schnitt der letzten vier Wochen, in höheren Ligen etwas stärker.</p>
+    ${letzte.length ? `<h3>Letzte Wochen</h3><div class="rug">${letzte.map(w => `<div><span class="i">${w.p <= 3 ? ["🥇", "🥈", "🥉"][w.p - 1] : "⚔️"}</span><b>Platz ${w.p} von ${w.von}</b><small>Woche ab ${deOf(w.mo).slice(0, 6)}, ${LIGEN[w.liga].n}${w.auf ? ", Aufstieg" : w.ab ? ", Abstieg" : ""}</small><span class="v">${zp(w.xp)} XP</span></div>`).join("")}</div>` : ""}`;
+}
+export function fleissKarte(){ if (!X || !X.state.extra) return ""; const f = FL(), l = LG(), du = l.L.find(x => x.du), po = pfadOffen(f).length, lo = ligaOffen(l).length; return `<div class="flk"><button type="button" class="sr-${(f.next || PFAD[11]).r}${po ? " hol" : ""}" data-ruhm="pfad"><span class="lgw">${jahrDa() ? f.p : 0}</span><span><b>Fleißpfad</b><small>${po ? "Belohnung wartet" : !jahrDa() ? "beginnt am 1. Januar" : f.next ? `noch ${f.next.ab - f.p} bis ${RAR[f.next.r]}` : "ganz geschafft"}</small></span></button><button type="button" class="sr-${LIGEN[l.liga].r}${lo ? " hol" : ""}" data-ruhm="liga"><span class="lgw">${du.p}</span><span><b>${LIGEN[l.liga].n}</b><small>${lo ? "Belohnung wartet" : `Platz ${du.p} von ${l.L.length}${l.probe ? ", Probewoche" : ""}`}</small></span></button></div>`; }
+function buchen(L, titel){ const D = X.D, snap = JSON.stringify(D), T = []; L.forEach(([k, f]) => { const l = f(D.inv); D.evClaim[k] = {d: X.today, l, ...(l.box ? {box: l.box} : {})}; gib(l); T.push(lohnText(l, tn)); }); if (!T.length) return; X.save(null); X.ruhmNeu(); X.feiere([[titel, T.filter(Boolean).join(", "), true]]); X.offerUndo("Belohnung abgeholt", snap); }
+function holPfad(){ buchen(pfadOffen(FL()).map(i => [pfadKey(i), PFAD[i].l]), "Fleißpfad"); }
+function holLiga(){ buchen(ligaOffen(LG()).map(w => [ligaKey(w), inv => ligaLohn(w, inv)]), "Liga"); }

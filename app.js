@@ -3,10 +3,10 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRe
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG } from "./engine.js?v=106";
-import { renderBase, initBase, jahresDorf, malHoefe, sternSvg } from "./base.js?v=106";
+import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=106";
 import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=106";
 import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=106";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, RUEST, denkmaeler, denkBild, DENKNAME, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=106";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, RUEST, denkmaeler, denkBild, DENKNAME, ruestAn, RK, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=106";
 import { makeKeys, fetchSync } from "./sync.js?v=106";
 import { merge3, eq as sameData, dedupe, sterneAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=106";
 import "./aufstieg.js?v=106";
@@ -16,6 +16,7 @@ import { woche, monat, bestwerte, montag } from "./ruhm.js?v=106";
 import * as alltag from "./alltag.js?v=106";
 import * as dorfui from "./dorfui.js?v=106";
 import { extraVon } from "./extras.js?v=106";
+import { boxFleiss } from "./fleiss.js?v=106";
 import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=106";
 import { REIHEN } from "./reihen.js?v=106";
 import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=106";
@@ -408,7 +409,7 @@ function ruSiege(){
 }
 function zeigeRuhm(){
   if (!state.extra) return;
-  $("#ruB").innerHTML = `<div class="chrj" role="group" aria-label="Bereich">${[["du", "Du gegen dich"], ["siege", "Siege"]].map(([k, n]) => `<button type="button" class="btn sm${ruTab === k ? " on" : ""}" aria-pressed="${ruTab === k}" data-ruhm="${k}">${n}</button>`).join("")}</div>${ruTab === "du" ? ruDu() : ruSiege()}`;
+  $("#ruB").innerHTML = `<div class="chrj" role="group" aria-label="Bereich">${[["du", "Du gegen dich"], ["liga", "Liga"], ["pfad", "Fleißpfad"], ["siege", "Siege"]].map(([k, n]) => `<button type="button" class="btn sm${ruTab === k ? " on" : ""}" aria-pressed="${ruTab === k}" data-ruhm="${k}">${n}</button>`).join("")}</div>${ruTab === "du" ? ruDu() : ruTab === "liga" ? dorfui.ligaHtml() : ruTab === "pfad" ? dorfui.pfadHtml() : ruSiege()}`;
 }
 document.addEventListener("click", e => {
   const R = $("#ruhm"), t = e.target.closest("[data-ruhm],[data-ruhmz],#ruX"); if (!t) { if (e.target === R) R.classList.remove("on"); return; }
@@ -2507,12 +2508,13 @@ function zeigeTier(id){
     <p>${t.kind === "mount" ? "Dein Reittier im Charakterfenster." : "Begleitet dich im Charakterfenster und lebt in deinem Dorf. Antippen: es " + esc(t.say) + "."}</p>
     ${stufenHtml(t)}
     ${own ? "" : t.ev ? `<p class="pnote">Gibt es nur bei diesem Event, nicht im Shop.</p>` : `<p class="pnote">Du hast ${muenze("seele", D.inv.seelen)}. ${rest >= 0 ? `Danach bleiben ${rest}.` : `Es fehlen noch ${-rest}: 1 je geschaffter Zielwoche, 3 je Monats-Etappe.`}</p>`}
-    <div class="hebtn">${own ? `<button type="button" class="btn main" data-tv="an">${an ? "Ablegen" : "Anlegen"}</button>` : t.ev ? "" : `<button type="button" class="btn main" data-tv="kauf"${bl ? " disabled" : ""}>Kaufen für ${t.p} ◆</button>`}<button type="button" class="btn" data-tv="zu">Schließen</button></div>`;
+    <div class="hebtn">${own ? `<button type="button" class="btn main" data-tv="an">${an ? "Ablegen" : "Anlegen"}</button>${document.querySelector(`#village [data-dtier="${t.id}"]`) ? `<button type="button" class="btn" data-tv="dorf">Im Dorf zeigen</button>` : ""}` : t.ev ? "" : `<button type="button" class="btn main" data-tv="kauf"${bl ? " disabled" : ""}>Kaufen für ${t.p} ◆</button>`}<button type="button" class="btn" data-tv="zu">Schließen</button></div>`;
   $("#tierV").classList.add("on"); $("#tvB [data-tv=zu]").focus({preventScroll: true});
 }
 $("#tierV").addEventListener("click", e => {
   const b = e.target.closest("[data-tv]"), zu = () => $("#tierV").classList.remove("on"); if (!b) { if (e.target.id === "tierV") zu(); return; }
   const t = tierVon($("#tvB").dataset.id), was = b.dataset.tv; zu(); if (was === "kauf" && !shopBlock(t)) kaufe(t);
+  if (was === "dorf") zeigeImDorf(`[data-dtier="${t.id}"]`);
   if (was === "an") { D.equip[t.kind] = D.equip[t.kind] === t.id ? "" : t.id; save(D.equip[t.kind] ? `${t.kind === "pet" ? "Begleitet dich jetzt" : "Aufgesessen"}: ${t.n}` : "Abgelegt"); }
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape") $("#tierV").classList.remove("on"); });
@@ -2552,21 +2554,21 @@ function rarityOf(name){ if (SKINR[name]) return SKINR[name]; const x = D.loot.f
 function renderLoot(){
   const b = boxState();
   const full5 = 5 - (b.full % 5);
-  $("#boxInfo").innerHTML = `${DINGDA.has("kiste") ? `<img class="kst" src="img/dinge/kiste.webp?b=1" alt="" decoding="async">` : ""}<b>${b.avail}</b> Lootboxen · diese Woche ${b.week}/${b.cap}<br><span>Neue: Level-Up, Abzeichen, Boss, je 5 volle Tagesquests (noch ${full5})</span>`;
+  $("#boxInfo").innerHTML = `${DINGDA.has("kiste") ? `<img class="kst" src="img/dinge/kiste.webp?b=1" alt="" decoding="async">` : ""}<b>${b.avail}</b> Lootboxen · diese Woche ${b.week}/${b.cap}<br><span>Neue: Level-Up, Abzeichen, Boss, je 5 volle Tagesquests (noch ${full5})</span>${(f => `<br><span class="flb">Fleiß: ${f.n} volle ${f.n === 1 ? "Tag" : "Tage"} in 14 Tagen${f.min ? `, mindestens eine Karte ${rarChip(f.min)}` : ""}${f.next ? `, ab ${f.next[0]} ${rarChip(f.next[1])}` : ""}</span>`)(boxFleiss(todayIso, fullDay))}`;
   $("#boxBtn").disabled = b.avail <= 0 || b.week >= b.cap;
   $("#boxBtn").textContent = b.week >= b.cap ? "Wochenlimit erreicht" : b.avail <= 0 ? "Keine Box" : "Lootbox öffnen";
   // Charakter: 3D-Bild je Zeitalter, sonst (ohne Netz oder mit altem Reittier) die Zeichnung
   const ex = state.extra, L = ex ? ex.level : 1, z = ratZeit(), altesTier = !!MOUNTS[D.equip.mount], held = altesTier ? "" : heldSzene(z, D.equip);
   for (const [k] of SLOTS) if (D.equip[k] && !D.inv.skins.includes(D.equip[k])) D.equip[k] = "";
   const altPet = PETS[D.equip.pet] ? `<button type="button" class="pet${PETS[D.equip.pet].fly ? " fly" : ""}" aria-label="${PETS[D.equip.pet].n} streicheln">${petSvg(D.equip.pet)}</button>` : "", bild = (held || drawChar(L, D.equip)) + altPet, box = $("#chrBox");
-  if (box.dataset.b !== bild) { box.dataset.b = bild; box.innerHTML = bild; box.style.setProperty("--zl", ZEIT[Math.max(0, ruestDa(z))].licht); box.classList.toggle("d3", !!held); }
+  if (box.dataset.b !== bild) { box.dataset.b = bild; box.innerHTML = bild; box.style.setProperty("--zl", ZEIT[Math.max(0, ruestAn(z, D.equip))].licht); box.classList.toggle("d3", !!held); }
   const hb = $("#chrBox .h3-k img"); if (hb) hb.onerror = () => { box.classList.remove("d3"); box.innerHTML = drawChar(L, {...D.equip, mount: ""}) + altPet; };
   const rank = RANKS[Math.min(5, Math.floor(L / 10))], name = n => n.replace(/^[^:]*:\s*/, "");
   $("#chrName").innerHTML = `<div class="nm">Ramsis</div><div class="tl">${esc(D.activeTitle || find(state.ch, "Gesamtlevel")[2] || "")}</div><div class="rk">Jäger Rang ${rank} · Level ${L}${alltag.klasse() ? ` · <b class="kl">${alltag.klasse()}</b>` : ""}</div>${alltag.attrHtml()}`; $("#skills").innerHTML = alltag.skillHtml();
-  $("#chrInfo").textContent = held ? RUEST[ruestDa(z)] : armorOf(L).n;
+  $("#chrInfo").textContent = held ? RUEST[ruestAn(z, D.equip)] : armorOf(L).n;
   // Ausrüstungsplätze: antippen öffnet das passende Fach im Inventar
   const platz = (k, l, v, ic, tab) => `<button type="button" class="gslot${v ? " on" : ""}" data-fach="${tab}"><span class="gi">${ic}</span><span class="k">${l}</span><span class="v">${esc(v || "leer")}</span></button>`, tier = k => { const it = ware(D.equip[k]); return it ? [it.n, artOf(it)] : ["", fachBild(k === "pet" ? "pets" : "mounts")]; };
-  $("#gear").innerHTML = SLOTS.map(([k, l]) => platz(k, l, D.equip[k] ? name(D.equip[k]) : "", ding(D.equip[k] || {umhang: "Umhang: Standard", waffe: "Waffe: Standard", aura: "Aura: Standard"}[k]), "ruest")).join("") + [["pet", "Begleiter", "pets"], ["mount", "Reittier", "mounts"]].map(([k, l, tab]) => { const [n, ic] = tier(k); return platz(k, l, n, ic, tab); }).join("") + ruestkammer(z);
+  $("#gear").innerHTML = SLOTS.map(([k, l]) => platz(k, l, D.equip[k] ? name(D.equip[k]) : "", ding(D.equip[k] || {umhang: "Umhang: Standard", waffe: "Waffe: Standard", aura: "Aura: Standard"}[k]), "ruest")).join("") + [["pet", "Begleiter", "pets"], ["mount", "Reittier", "mounts"]].map(([k, l, tab]) => { const [n, ic] = tier(k); return platz(k, l, n, ic, tab); }).join("") + ruestkammer(z, D.equip);
   renderInv();
   renderShop();
   const used = D.inv.rewards.filter(r => r.used).length; $("#vaultInfo").innerHTML = `${muenze("essenz", D.inv.essenz)} <small>Essenz</small> ${muenze("seele", D.inv.seelen)} <small>Seelensteine</small>`; $("#boxInfo").title = `${D.boxes.length} Boxen geöffnet${used ? `, ${used} Belohnungen eingelöst` : ""}`;
@@ -2605,8 +2607,8 @@ function renderInv(){
     if (kauf.length + box.length) h += `<h4 class="sb">Noch zu holen</h4>` + kauf.sort((x, y) => sort(x.skin, y.skin)).map(x => `<div class="it tier3 zu shop" data-zeig="${x.id}" role="button" tabindex="0">${kachel(x.skin)}<small>im Shop, ${x.p} ◆</small></div>`).join("") + box.sort(sort).map(n => `<div class="it tier3 zu">${kachel(n)}<small>aus der Lootbox</small></div>`).join("");
     note = "Skins färben Umhang und Klinge deiner Rüstung, Auren leuchten um die Figur. Die Rüstung selbst kommt mit dem Zeitalter deines Rathauses.";
   } else if (invTab === "deko") {
-    h = Object.entries(dk).map(([n, c]) => `<button type="button" class="it common" data-deko="1"><span class="ic">${ding(n)}</span><span class="nm">${esc(name(n))}</span>${c > 1 ? `<span class="ct">${c}</span>` : ""}</button>`).join("") || `<p class="pnote leer">Noch keine Deko. Sie kostet Essenz und steht danach an den Wegen in deinem Dorf.</p>`;
-    note = "Deko steht automatisch im Dorf. Antippen springt dorthin.";
+    h = Object.entries(dk).map(([n, c]) => `<button type="button" class="it ${rarityOf(n)}" data-deko="${esc(n)}"><span class="ic">${ding(n)}</span><span class="nm">${esc(name(n))}</span>${c > 1 ? `<span class="ct">${c}</span>` : ""}</button>`).join("") || `<p class="pnote leer">Noch keine Deko. Sie kostet Essenz und steht danach an den Wegen in deinem Dorf.</p>`;
+    note = "Deko steht automatisch im Dorf. Antippen springt hin und zeigt dir, wo.";
   } else {
     const alt = D.inv.rewards.filter(r => r.used).slice(-6).reverse();
     h = offen.map(r => `<button type="button" class="it ${rarityOf(r.name)}" data-redeem="${esc(r.id)}"><span class="ic">${ding(r.name)}</span><span class="nm">${esc(r.name)}</span></button>`).join("") || `<p class="pnote leer">Gerade keine offenen Gewinne. Sie kommen aus Lootboxen.</p>`;
@@ -2615,6 +2617,7 @@ function renderInv(){
   }
   const el = $("#invGrid"); if (el.dataset.b !== h) { el.dataset.b = h; el.innerHTML = h; } $("#invNote").textContent = note;
 }
+document.addEventListener("click", e => { const t = e.target.closest("[data-ruest]"); if (!t || t.disabled) return; D.equip.ruest = t.dataset.ruest; save(t.dataset.ruest === "" ? "Rüstung: immer die neueste" : "Angelegt: " + RUEST[+t.dataset.ruest]); });
 document.addEventListener("click", e => { const t = e.target.closest("[data-fach]"); if (!t) return; invTab = t.dataset.fach; renderInv(); if (t.classList.contains("gslot")) $("#invTabs").scrollIntoView({behavior: "smooth", block: "start"}); else $(`#invTabs [data-fach="${invTab}"]`).focus({preventScroll: true}); });
 $("#invGrid").addEventListener("click", e => {
   const t = e.target.closest(".it"); if (!t) return;
@@ -2635,7 +2638,7 @@ $("#invGrid").addEventListener("click", e => {
   } else if (t.dataset.redeem) {
     const r = D.inv.rewards.find(x => x.id === t.dataset.redeem);
     if (r && confirm(`„${r.name}“ jetzt einlösen?`)) { r.used = true; r.usedOn = todayIso; save("Eingelöst: " + r.name); }
-  } else if (t.dataset.deko) { toast("Steht in deinem Dorf an den Wegen."); $("#village").scrollIntoView({behavior: "smooth", block: "center"}); }
+  } else if (t.dataset.deko) { if (!zeigeImDorf(`[data-dk="${CSS.escape(t.dataset.deko)}"]`)) toast("Im Dorf ist gerade kein Platz mehr frei dafür."); }
 });
 $("#lootRows").addEventListener("change", e => {
   const row = e.target.closest(".lrow"), f = e.target.dataset.f; if (!row || !f) return;
@@ -2659,7 +2662,8 @@ function pickFrom(rar, used){
 }
 function drawCards(){
   let since = 0; for (let i = D.boxes.length - 1; i >= 0 && !["epic","legendary"].includes(D.boxes[i].rarity); i--) since++;
-  const rs = [rollRarity(), rollRarity(), rollRarity()];
+  const rs = [rollRarity(), rollRarity(), rollRarity()], fl = boxFleiss(todayIso, fullDay).min; // Fleiß sichert eine Mindest-Seltenheit
+  if (fl && !rs.some(r => RORD.indexOf(r) <= RORD.indexOf(fl))) rs[Math.floor(Math.random() * 3)] = fl;
   const pity = since >= 9 && !rs.some(r => r === "epic" || r === "legendary");
   if (pity) rs[Math.floor(Math.random() * 3)] = Math.random() < 0.2 ? "legendary" : "epic";
   const used = new Set();
@@ -2754,7 +2758,7 @@ function areaBalance(){
 
 // ---------- Events ----------
 // Kalender-Events plus dynamische (Comeback, Momentum). Belohnung: Essenz, Lootbox, Titel.
-const fullDay = d => { const as = (state.extra ? state.extra.log : []).filter(x => x.d === d).map(x => x.a); return dailyFor(d, false).every(([, f]) => as.some(f)); };
+function fullDay(d) { const as = (state.extra ? state.extra.log : []).filter(x => x.d === d).map(x => x.a); return dailyFor(d, false).every(([, f]) => as.some(f)); }
 const countIn = (re, a, b) => (state.extra ? state.extra.log : []).filter(x => x.d >= a && x.d <= b && re.test(x.a)).reduce((s, x) => s + x.qty, 0);
 function eventList(){
   const ev = [], y = todayIso.slice(0, 4), m = todayIso.slice(0, 7);
@@ -2794,6 +2798,7 @@ function renderEvents(){
     const rw = [e.reward.box ? `${e.reward.box} Lootbox` : "", e.reward.essenz ? `${e.reward.essenz} ✦ Essenz` : "", e.reward.title ? `Titel „${e.reward.title}“` : "", e.reward.extra ? `${extraVon(e.reward.extra).n} fürs Dorf` : ""].filter(Boolean).join(", ");
     return `<div class="evc${done ? " done" : ""}"><div class="ei">${e.ic}</div><div><b>${esc(e.name)}</b> <small>${e.active ? (left ? `noch ${left + 1} Tage` : "letzter Tag") : "beendet"} · ${esc(AREAS[e.area][0])}</small><p>${esc(e.desc)}</p><div class="bar"><i style="width:${Math.min(100, e.n / e.need * 100)}%"></i></div><small>${e.n}/${e.need} · Belohnung: ${rw}</small><div class="eb">${e.claimed ? `<small style="color:var(--ok)">Belohnung abgeholt</small>` : done ? `<button class="btn sm main" data-evclaim="${esc(e.id)}">Belohnung abholen</button>` : e.act ? `<button class="btn sm" data-evact="${esc(e.act)}">${esc(e.act)}</button>` : ""}</div></div></div>`;
   }).join("") + (act.length || dorfui.mondEvent().jetzt ? "" : `<p class="pnote">Gerade läuft kein anderes Event.</p>`);
+  $("#fleissK").innerHTML = dorfui.fleissKarte();
   $("#evNext").textContent = next ? `Nächstes Event: ${next.ic} ${next.name} ab ${deOf(next.from)}` : "";
   // Interessen und Ziele
   const P = D.profile || [];
@@ -3492,7 +3497,7 @@ setInterval(checkUpdate, 5 * 60000);
 
 // ---------- Start ----------
 initBase($);
-dorfui.start({get D(){ return D; }, state, get today(){ return todayIso; }, save, toast, offerUndo, esc, uid, addEssenz, zeigeTier,
+dorfui.start({ding, imDorf: zeigeImDorf, ruestK: () => RK[Math.max(0, ruestAn(ratZeit(), D.equip))], zahl: x => ruZ(x, "xp"), ruhmNeu: () => { if ($("#ruhm").classList.contains("on")) zeigeRuhm(); }, get D(){ return D; }, state, get today(){ return todayIso; }, save, toast, offerUndo, esc, uid, addEssenz, zeigeTier,
   questsAm: d => { const as = state.extra.log.filter(x => x.d === d).map(x => x.a); return dailyFor(d, false).filter(([, f]) => as.some(f)).length; },
   umland: () => Math.min(dorfStand().u || 0, ZEIT.length - 1), baubar: b => !b.lock && Math.min(b.lvl, BILDER()) > ((dorfStand().s || {})[b.id] || 1),
   hausUrl: h => { const s = dorfStand().s || {}, v = ansicht(Math.max(1, s[h] || s.rathaus || 1)); return bildUrl(v.a, h + "_" + v.nr); },
