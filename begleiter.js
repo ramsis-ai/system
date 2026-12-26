@@ -26,7 +26,7 @@ export const BESONDERE = [
 ];
 export const tierVon = id => TIERE.find(t => t.id === id) || BESONDERE.find(t => t.id === id);
 // Welche Bilder liegen schon im Ordner? Wird beim Einbau gepflegt (tools/3d/blender/app_tiere.py): g = groß und bewegt, i = bewegtes Icon
-export const DA = {"g": ["drachenkind", "echse"], "i": ["baer", "dampfross", "drachenkind", "drohne", "echse", "eule", "fledermaus", "flug", "geist", "knochen", "knochenkatze", "koloss", "krabbe", "panther", "phoenix", "welpe"]};
+export const DA = {"g": ["drachenkind", "echse"], "i": ["baer", "dampfross", "drachenkind", "drohne", "echse", "eule", "fledermaus", "flug", "geist", "knochen", "knochenkatze", "koloss", "krabbe", "panther", "phoenix", "welpe", "yeti"]};
 const B = n => `img/tiere/${n}.webp?b=1`;
 export const tierFertig = t => DA.i.includes(t.b);
 export function tierBild(t, art = "i"){ // art: gross | i (bewegt) | s (steht) | umriss
@@ -38,7 +38,7 @@ export function tierBild(t, art = "i"){ // art: gross | i (bewegt) | s (steht) |
 // ---------- Der Schattenjäger: eine Rüstung je Zeitalter ----------
 export const RUEST = ["Rüstung der Wildnis", "Ritterplatte", "Dampfpanzer", "Neonanzug", "Schattenpanzer", "Blutmond-Gewand", "Geisterpanzer", "Lavaplatte", "Eisharnisch"];
 export const RK = ["wild", "koenig", "masch", "neon", "schatten", "blut", "geist", "lava", "eis"];
-export const HELD = {"blut": 0.596, "eis": 0.798, "geist": 0.588, "koenig": 0.754, "koenig_baer": 0.738, "lava": 0.688, "masch": 0.614, "masch_dampfross": 0.973, "neon": 0.742, "neon_flug": 0.807, "schatten": 0.884, "wild": 0.805, "wild_echse": 1.351}; // vorhandene Bilder mit Seitenverhältnis (Breite durch Höhe): "wild" = stehend, "wild_echse" = im Sattel
+export const HELD = {"blut": 0.596, "blut_blutross": 0.625, "eis": 0.798, "eis_tiger": 0.984, "geist": 0.588, "geist_knochen": 1.141, "koenig": 0.754, "koenig_baer": 0.738, "koenig_echse": 1.389, "lava": 0.688, "lava_skorpion": 1.267, "masch": 0.614, "masch_baer": 0.68, "masch_dampfross": 0.973, "masch_echse": 1.273, "neon": 0.742, "neon_baer": 0.707, "neon_dampfross": 0.973, "neon_echse": 1.332, "neon_flug": 0.807, "schatten": 0.884, "schatten_panther": 0.991, "wild": 0.805, "wild_echse": 1.351}; // vorhandene Bilder mit Seitenverhältnis (Breite durch Höhe): "wild" = stehend, "wild_echse" = im Sattel
 const H = n => `img/held/${n}.webp?b=2`;
 export const ruestDa = z => { for (let i = Math.min(z, RK.length - 1); i >= 0; i--) if (HELD[RK[i]]) return i; return -1; }; // neueste fertige Rüstung bis zu diesem Zeitalter
 // Umhang und Klinge haben je eine Maske und lassen sich in der Farbe des Skins einfärben, die Aura leuchtet um den ganzen Umriss.
