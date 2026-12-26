@@ -3,16 +3,26 @@ import { addDays } from "./engine.js?v=106";
 import { naechstes } from "./extras.js?v=106";
 import { montag } from "./ruhm.js?v=106";
 
-// ---------- Fleißpfad: 1 Punkt je aktivem Tag (mindestens 3 Tagesquests), 2 bei allen fünf. Beginnt am 01.01. jedes Jahres neu ----------
-const S = (inv, name, sonst) => inv.skins.includes(name) ? sonst : {skin: name}, E = (inv, art, sonst) => { const x = naechstes(inv, art); return x ? {extra: x} : sonst; };
+// ---------- Fleißpfad: 1 Punkt je aktivem Tag (mindestens 3 Tagesquests), 2 bei allen fünf, dazu Wochen- und Rückkehr-Bonus. Beginnt am 01.01. jedes Jahres neu ----------
+const S = (inv, name, sonst = null) => inv.skins.includes(name) ? sonst : {skin: name}, E = (inv, art, sonst = null) => { const x = naechstes(inv, art); return x ? {extra: x} : sonst; };
 export const PFAD = [
-  {ab: 10, r: "common", l: () => ({essenz: 60})}, {ab: 25, r: "common", l: inv => E(inv, "s", {essenz: 80})}, {ab: 45, r: "rare", l: inv => S(inv, "Umhang: Moosgrün", {essenz: 80})}, {ab: 70, r: "rare", l: inv => E(inv, "b", {essenz: 100})},
-  {ab: 100, r: "epic", l: inv => ({...S(inv, "Aura: Smaragd", {essenz: 100}), titel: "Der Beharrliche"})}, {ab: 140, r: "epic", l: inv => E(inv, "k", {essenz: 120})}, {ab: 185, r: "legendary", l: inv => S(inv, "Waffe: Donnerklinge", {seelen: 2})}, {ab: 240, r: "legendary", l: inv => S(inv, "Umhang: Phönixfeder", {seelen: 3})},
-  {ab: 300, r: "legendary", l: inv => E(inv, "s", {seelen: 3})}, {ab: 370, r: "mythic", l: inv => ({...S(inv, "Aura: Blutmond", {seelen: 3}), titel: "Unaufhaltsam"})}, {ab: 450, r: "mythic", l: inv => S(inv, "Waffe: Drachenzahn", {seelen: 4})}, {ab: 550, r: "divine", l: inv => ({...S(inv, "Umhang: Sternenmantel", {seelen: 6}), titel: "Legende des Fleißes"})}
+  {ab: 10, r: "common", l: () => ({essenz: 60})}, {ab: 25, r: "common", l: inv => E(inv, "s", {essenz: 80})}, {ab: 45, r: "rare", w: inv => [S(inv, "Umhang: Moosgrün"), E(inv, "s"), {seelen: 2}]}, {ab: 70, r: "rare", l: inv => E(inv, "b", {essenz: 100})},
+  {ab: 100, r: "epic", l: inv => ({...S(inv, "Aura: Smaragd", {essenz: 100}), titel: "Der Beharrliche"})}, {ab: 140, r: "epic", w: inv => [E(inv, "k"), E(inv, "b"), {seelen: 3}]}, {ab: 185, r: "legendary", l: inv => S(inv, "Waffe: Donnerklinge", {seelen: 2})}, {ab: 240, r: "legendary", l: inv => S(inv, "Umhang: Phönixfeder", {seelen: 3})},
+  {ab: 300, r: "legendary", w: inv => [E(inv, "s"), E(inv, "k"), {seelen: 5}]}, {ab: 370, r: "mythic", l: inv => ({...S(inv, "Aura: Blutmond", {seelen: 3}), titel: "Unaufhaltsam"})}, {ab: 450, r: "mythic", l: inv => S(inv, "Waffe: Drachenzahn", {seelen: 4})}, {ab: 550, r: "divine", l: inv => ({...S(inv, "Umhang: Sternenmantel", {seelen: 6}), titel: "Legende des Fleißes"})}
 ];
+// w = drei Belohnungen zur Wahl (was es nicht mehr gibt, fällt weg). Nach der letzten Stufe geht es alle 50 Punkte weiter
+export const wahl = (x, inv) => x.w ? x.w(inv).filter(Boolean) : null;
+export const stufe = i => i < PFAD.length ? PFAD[i] : {ab: PFAD[PFAD.length - 1].ab + 50 * (i - PFAD.length + 1), r: "divine", l: () => ({seelen: 3})};
+// Dazu: 5 aktive Tage in einer Woche (Montag bis Sonntag) geben 2 Extrapunkte, der erste aktive Tag nach mindestens 3 Tagen Pause 1 Extrapunkt
+export const WOCHE = {tage: 5, p: 2}, RUECK = {pause: 3, p: 1};
 export function fleiss(extra, quests, jahr = extra.today.slice(0, 4)){
-  let p = 0, aktiv = 0, voll = 0; for (let d = jahr + "-01-01"; d <= extra.today && d.startsWith(jahr); d = addDays(d, 1)) { const q = quests(d); if (q >= 5) { p += 2; voll++; aktiv++; } else if (q >= 3) { p++; aktiv++; } }
-  return {p, aktiv, voll, next: PFAD.find(x => x.ab > p) || null, i: PFAD.filter(x => x.ab <= p).length};
+  let p = 0, aktiv = 0, voll = 0, wochen = 0, rueck = 0, pause = 0, wo = 0, i = 0;
+  for (let d = jahr + "-01-01"; d <= extra.today && d.startsWith(jahr); d = addDays(d, 1)) {
+    if (d === montag(d)) wo = 0; const q = quests(d); if (q < 3) { if (d < extra.today) pause++; continue; }
+    aktiv++; p += q >= 5 ? 2 : 1; if (q >= 5) voll++; if (pause >= RUECK.pause && aktiv > 1) { p += RUECK.p; rueck++; } pause = 0; if (++wo === WOCHE.tage) { p += WOCHE.p; wochen++; }
+  }
+  while (stufe(i).ab <= p) i++;
+  return {p, aktiv, voll, wochen, rueck, wo, pause, next: stufe(i), i};
 }
 // Lootbox: volle Tage der letzten 14 Tage (ohne heute) sichern eine Mindest-Seltenheit für eine der drei Karten
 export const FBONUS = [[4, "rare"], [8, "epic"], [12, "legendary"]];

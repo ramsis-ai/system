@@ -377,7 +377,7 @@ document.addEventListener("click", e => { const t = e.target.closest("[data-chro
 document.addEventListener("keydown", e => { if (e.key === "Escape") $("#chronik").classList.remove("on"); });
 // ---------- Ruhmeshalle: „Du gegen dich“ und Siege. Nur Ansicht, speichert nichts. Rechnung in ruhm.js ----------
 let ruTab = "du", ruZeit = "woche";
-const EVNAME = [["winter", "🎄", "Winterfest"], ["wende", "🎆", "Jahreswende"], ["finale", "💰", "Monatsfinale"], ["comeback", "⚔️", "Rückkehr des Kriegers"], ["momentum", "🔥", "Momentum"]];
+const EVNAME = [["mond:", "🌕", "Vollmond"], ["sai:", "🗓️", "Großes Event"], ["winter", "🎄", "Winterfest"], ["wende", "🎆", "Jahreswende"], ["finale", "💰", "Monatsfinale"], ["comeback", "⚔️", "Rückkehr des Kriegers"], ["momentum", "🔥", "Momentum"]];
 const ruZ = (x, id) => id === "xp" ? String(Math.round(x)).replace(/\B(?=(\d{3})+$)/g, ".") : String(Math.round(x * 10) / 10).replace(".", ",");
 const ruMon = iso => new Date(iso.slice(0, 7) + "-15T12:00:00").toLocaleDateString("de-DE", {month: "long"});
 function ruDu(){
@@ -397,7 +397,7 @@ function ruSiege(){
   const ym = todayIso.slice(0, 7), ib = D.ibosses.map(b => ({...b, dmg: ibDamage(b)})).sort((a, b) => a.month < b.month ? 1 : -1), sieg = ib.filter(b => b.dmg >= b.hp), lauf = ib.find(b => b.month === ym && b.dmg < b.hp), rev = ib.filter(b => b.month < ym && b.dmg < b.hp);
   const karte = (ic, n, t, v, aus) => `<div class="${aus ? "aus" : ""}"><span class="i">${ic}</span><b>${esc(n)}</b><small>${esc(t)}</small><span class="v">${v}</span></div>`, mj = b => `${MNAME(b.month)} ${b.month.slice(0, 4)}`;
   const wb = state.extra.weeks.filter(w => w.boss === "✅").reverse(), wAlle = state.extra.weeks.filter(w => w.boss !== "⏳").length;
-  const ev = EVNAME.map(([k, ic, n]) => { const L = Object.entries(D.evClaim).filter(([id]) => id.startsWith(k)).map(([, c]) => c.d || "").sort(); return {ic, n, z: L.length, d: L[L.length - 1]}; }).filter(e => e.z);
+  const ev = EVNAME.map(([k, ic, n]) => { const L = [...new Map(Object.entries(D.evClaim).filter(([id]) => id.startsWith(k)).map(([id, c]) => [k.endsWith(":") ? id.replace(/:[^:]*$/, "") : id, c.d || ""])).values()].sort(); return {ic, n, z: L.length, d: L[L.length - 1]}; }).filter(e => e.z);
   const et = Object.keys(D.yg || {}).sort().reverse().flatMap(y => ((D.yg[y] || {}).goals || []).map(g => ({y, g, d: (g.ms || []).filter(m => m.t && m.d).length, n: (g.ms || []).filter(m => m.t).length}))).filter(x => x.n);
   const C = D.ui.chronik || {}, sa = Object.keys(C).map(Number).filter(j => j < now.getFullYear()).sort((a, b) => b - a);
   const teil = (t, k, inhalt, leer) => `<h3>${t}${k ? ` <small>${k}</small>` : ""}</h3>${inhalt ? `<div class="rug">${inhalt}</div>` : `<p class="pnote">${leer}</p>`}`;
@@ -505,7 +505,7 @@ function fensterBeimOeffnen(){ // ab 20 Uhr der Tagesabschluss, sonst die Aufgab
 function heuteFenster(){
   if (!loaded || !serverSeen || state.preview || !state.extra || heuteArt() === "aus" || document.querySelector("#awake.on,#heute.on,#cele.on,#loot.on,#bau:not([hidden])")) return;
   if (heuteArt() === "tag") { try { if (localStorage.getItem("sys_heute") === todayIso) return; } catch (e) {} }
-  const L = state.extra.tasks.filter(t => !t.done && t.due && t.due <= todayIso); if (!L.length && !dorfui.mondZeile()) return;
+  const L = state.extra.tasks.filter(t => !t.done && t.due && t.due <= todayIso); if (!L.length && !dorfui.mondZeile() && !dorfui.saisonZeile()) return;
   try { localStorage.setItem("sys_heute", todayIso); } catch (e) {}
   zeigeHeute(); $("#heute").classList.add("on"); $("#heuteX").focus({preventScroll: true});
 }
@@ -514,7 +514,7 @@ function zeigeHeute(){
   const zeile = (t, cls) => `<li class="${cls}"><button type="button" class="hk" data-hd="${esc(t.id)}" aria-label="Erledigt: ${esc(t.t)}"></button><span>${t.frog ? "🐸 " : ""}${esc(t.t)}${cls === "od" ? `<small>seit ${deOf(t.due).slice(0, 6)}</small>` : t.rep ? `<small>🔁 ${esc(repLabel(t.rep))}</small>` : ""}</span></li>`;
   const ev = ((D.cal || {}).ev || []).filter(x => x.d === todayIso && !x.canceled && !x.all).sort((a, b) => (a.s || "").localeCompare(b.s || "")).slice(0, 4);
   $("#heT").textContent = new Date(todayIso + "T12:00:00").toLocaleDateString("de-DE", {weekday: "long", day: "numeric", month: "long"});
-  $("#heB").innerHTML = dorfui.mondZeile() + (heute.length ? `<h3>Heute dran <small>${heute.length}</small></h3><ul>${heute.map(t => zeile(t, "hd")).join("")}</ul>` : `<p class="heok">Für heute ist alles abgehakt. 🎉</p>`)
+  $("#heB").innerHTML = dorfui.saisonZeile() + dorfui.mondZeile() + (heute.length ? `<h3>Heute dran <small>${heute.length}</small></h3><ul>${heute.map(t => zeile(t, "hd")).join("")}</ul>` : `<p class="heok">Für heute ist alles abgehakt. 🎉</p>`)
     + (ev.length ? `<h3>Termine</h3><ul class="hev">${ev.map(x => `<li><b>${esc(x.s)}</b><span>${esc(x.t)}</span></li>`).join("")}</ul>` : "")
     + (alt.length ? `<details${heute.length ? "" : " open"}><summary>Überfällig <small>${alt.length}</small></summary><ul>${alt.slice(0, 8).map(t => zeile(t, "od")).join("")}</ul>${alt.length > 8 ? `<p class="pnote">und ${alt.length - 8} weitere in der Aufgabenliste</p>` : ""}</details>` : "")
     + `<label class="hesel">Zeigen <select class="in" id="heArt"><option value="tag">beim ersten Öffnen am Tag</option><option value="immer">bei jedem Öffnen</option><option value="aus">nie</option></select></label>`;
@@ -2793,11 +2793,11 @@ const evBoxes = () => Object.values(D.evClaim).reduce((s, c) => s + (c.box || 0)
 function renderEvents(){
   if (loaded && serverSeen && D.evClaim.winter2026 && !D.inv.extras.includes("s:schneemann")) { D.inv.extras.push("s:schneemann"); dqDirty = true; } // Winterfest 2026 wurde schon vor v106 abgeholt
   const ev = eventList(), act = ev.filter(e => e.active || (!e.claimed && e.past && e.n >= e.need)), next = ev.filter(e => e.from > todayIso).sort((a, b) => a.from < b.from ? -1 : 1)[0];
-  $("#evList").innerHTML = dorfui.mondKarte() + act.map(e => {
+  $("#evList").innerHTML = dorfui.saisonKarte() + dorfui.mondKarte() + act.map(e => {
     const done = e.n >= e.need, left = Math.max(0, Math.round((new Date(e.to) - new Date(todayIso)) / 864e5));
     const rw = [e.reward.box ? `${e.reward.box} Lootbox` : "", e.reward.essenz ? `${e.reward.essenz} ✦ Essenz` : "", e.reward.title ? `Titel „${e.reward.title}“` : "", e.reward.extra ? `${extraVon(e.reward.extra).n} fürs Dorf` : ""].filter(Boolean).join(", ");
     return `<div class="evc${done ? " done" : ""}"><div class="ei">${e.ic}</div><div><b>${esc(e.name)}</b> <small>${e.active ? (left ? `noch ${left + 1} Tage` : "letzter Tag") : "beendet"} · ${esc(AREAS[e.area][0])}</small><p>${esc(e.desc)}</p><div class="bar"><i style="width:${Math.min(100, e.n / e.need * 100)}%"></i></div><small>${e.n}/${e.need} · Belohnung: ${rw}</small><div class="eb">${e.claimed ? `<small style="color:var(--ok)">Belohnung abgeholt</small>` : done ? `<button class="btn sm main" data-evclaim="${esc(e.id)}">Belohnung abholen</button>` : e.act ? `<button class="btn sm" data-evact="${esc(e.act)}">${esc(e.act)}</button>` : ""}</div></div></div>`;
-  }).join("") + (act.length || dorfui.mondEvent().jetzt ? "" : `<p class="pnote">Gerade läuft kein anderes Event.</p>`);
+  }).join("") + (act.length || dorfui.mondEvent().jetzt || dorfui.saisonJetzt() ? "" : `<p class="pnote">Gerade läuft kein anderes Event.</p>`);
   $("#fleissK").innerHTML = dorfui.fleissKarte();
   $("#evNext").textContent = next ? `Nächstes Event: ${next.ic} ${next.name} ab ${deOf(next.from)}` : "";
   // Interessen und Ziele

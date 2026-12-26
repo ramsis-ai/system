@@ -23,7 +23,7 @@ export const BESONDERE = [
   E("e_geist", "pet", "Laternengeist", "geist", "Erster Vollmond", "leuchtet auf"), E("e_boss", "pet", "Boss-Figur", "koloss", "Erster besiegter Monatsboss", "grollt leise"),
   E("e_adler", "mount", "Sturmadler", "adler", "Semesterstart im Frühling", "breitet die Flügel aus"), E("e_wolf", "mount", "Schattenwolf", "wolf", "Prüfungsphase", "heult"),
   E("e_feuer", "mount", "Feuerdrache", "feuerdrache", "Sommer", "schnaubt Glut"), E("e_ross", "mount", "Schattenross", "ross", "Semesterstart im Herbst", "wiehert"),
-  E("e_fuchs", "pet", "Fuchs", "fuchs", "Herbst", "spitzt die Ohren"), E("e_eis", "mount", "Eisdrache", "eisdrache", "Winterfest", "haucht Frost")
+  E("e_fuchs", "pet", "Fuchs", "fuchs", "Herbst", "spitzt die Ohren"), E("e_eis", "mount", "Eisdrache", "eisdrache", "Winterzauber im Dezember", "haucht Frost")
 ];
 // Seltenheit: bei Shop-Tieren nach Zeitalter, bei Event-Tieren einzeln
 const ZSELT = ["common", "rare", "rare", "epic", "epic", "legendary", "legendary", "mythic", "mythic"], ESELT = {e_fuchs: "rare", e_geist: "epic", e_boss: "epic", e_wolf: "legendary", e_adler: "legendary", e_ross: "mythic", e_feuer: "divine", e_eis: "divine"};
