@@ -326,12 +326,42 @@ def setzen(tau):
         else:q.data.vertices.foreach_set('co',Y.astype('f').ravel());q.data.update()
     return K
 RAND=np.vstack([np.vstack(punkte(t,4000)[0]) for t in np.arange(0,1,1/8)]);RAND=RAND[RAND[:,2]>-.2];RAND=np.vstack([RAND]+[np.array([q])+np.array((0,r0*2,r0*6.5)) for q,r0 in D.get('dampf',[])])
+# ---------- Stufen (STUFE=2|3): Runenkreis, schwebende Kristalle, goldenes Metall, bei Stufe 3 dazu Stern im Kreis, mehr Kristalle und Funken ----------
+AKZ=dict(drachenkind='#28d8b0',echse='#58d838',baer='#38b8ff',eule='#a878ff')
+def kraeftig(c):import colorsys as cs;h,s,v=cs.rgb_to_hsv(*(int(c[i:i+2],16)/255 for i in(1,3,5)));return '#%02x%02x%02x'%tuple(round(q*255) for q in cs.hsv_to_rgb(h,.78,1))
+ST=int(os.environ.get('STUFE','1'));AUS=tier+(f'_s{ST}' if ST>1 else '');ZUS=[]
+if ST>1:
+    hh=RAND[:,2].max();U_=RAND[RAND[:,2]<hh*.45];cx,cy=(np.percentile(U_[:,0],2)+np.percentile(U_[:,0],98))/2,(np.percentile(U_[:,1],2)+np.percentile(U_[:,1],98))/2;R_=max(.55*hh,min(1.15*hh,1.06*np.percentile(np.hypot(U_[:,0]-cx,U_[:,1]-cy),96)));akz=AKZ.get(tier) or kraeftig(D['licht'][0]);go=mat('#c8902c',.95,.20,.15,9,.8,'#fff0b8',.6,'#3a1c02',.10);lg=leucht(akz,1.9 if ST>2 else 1.5);lg2=leucht('#ffb020',1.9)
+    alt_=[T_.m[k] for k in('stahl','rost')+(('dunkel',) if ST>2 else ()) if hasattr(T_,'m') and k in T_.m]
+    for q,*_ in TE:
+        for i,s_ in enumerate(q.data.materials):
+            if s_ in alt_:q.data.materials[i]=go
+    vorh=set(bpy.data.objects);w0=leer(T(cx,cy,.03));nur(torus(R_,.030*hh/2.4+.012,lg,w0,None,120,8));nur(torus(R_*.86,.012*hh/2.4+.006,lg2 if ST>2 else lg,w0,None,110,6))
+    N_=8 if ST==2 else 7;rn=leer(None,w0)
+    for i in range(N_):
+        w=i*2*pi/N_;[nur(platte2d(q_,.02,lg2 if ST>2 else lg,.004,rn,T(R_*.93*cos(w),R_*.93*sin(w),.02,pi/2,0,0)@Matrix.Rotation(w+pi/2,4,'Y'))) for q_ in([(-.055*R_,0),(0,.085*R_/1.4),(.055*R_,0),(0,-.085*R_/1.4)],)]
+        if ST>2:w2=(i+3)%N_*2*pi/N_;nur(rohr([(R_*.86*cos(w),R_*.86*sin(w),.012),(R_*.86*cos(w2),R_*.86*sin(w2),.012)],.010*hh/2.4+.005,lg,6,rn,None,1))
+    bpy.context.view_layer.update()
+    ZUS.append((rn,lambda tau,K:Matrix.Translation((cx,cy,.03))@Matrix.Rotation(2*pi*tau/N_,4,'Z')))
+    NK_=4 if ST==2 else 7;gk=hh*(.050 if ST==2 else .056);KR=mat(akz,0,.06,.1,6,.6,'#ffffff',.2,'#101018',.05,coat=1.,emi=akz,es=.55 if ST==2 else .8)
+    for i in range(NK_):
+        o=leer();nur(kristall((0,0,0),gk,gk*3.0,KR,o,(0,0,.3),6,.35,.006));hz=hh*(.34+.16*(i%2)+(.18*((i*3)%7)/7 if ST>2 else 0));ZUS.append((o,lambda tau,K,i=i,hz=hz:T(cx+R_*1.0*cos(2*pi*(tau/NK_+i/NK_)),cy+R_*1.0*sin(2*pi*(tau/NK_+i/NK_)),hz+.05*hh*sin(2*pi*(tau+i/NK_)),.18*sin(2*pi*(tau+i*.3)),.15,2*pi*tau)))
+    if ST>2:
+        for i in range(16):
+            o=leer();nur(kugel((0,0,0),hh*(.008+.007*(i%3)/2),lg2 if i%2 else lg,o,n=8));wq,rq,ph=i*2.4,R_*(.55+.45*((i*5)%8)/8),(i*7%16)/16;ZUS.append((o,lambda tau,K,wq=wq,rq=rq,ph=ph:T(cx+rq*cos(wq+.6*((tau+ph)%1)),cy+rq*sin(wq+.6*((tau+ph)%1)),hh*.95*((tau+ph)%1),0,0,0,max(.02,sin(pi*((tau+ph)%1))))))
+    w=np.linspace(0,2*pi,24);RAND=np.vstack([RAND,np.stack([cx+R_*1.06*np.cos(w),cy+R_*1.06*np.sin(w),0*w+hh*.02],1),np.stack([cx+R_*1.04*np.cos(w),cy+R_*1.04*np.sin(w),0*w+hh*(.62 if ST==2 else .78)],1)])
+def saum(f):# zarter Grundschleier weg, Schatten läuft zum Rand hin aus
+    import cv2
+    a=cv2.imread(f,-1).astype(np.float32);H,W_=a.shape[:2];y,x=np.mgrid[0:H,0:W_];rd=np.minimum(np.minimum(x,W_-1-x),np.minimum(y,H-1-y))/(.10*W_);g=float(np.median(np.concatenate([a[:,:3,3].ravel(),a[:,-3:,3].ravel(),a[-3:,:,3].ravel()])))+3
+    al=np.clip((a[...,3]-g)*255/(255-g),0,255);dunkel=a[...,:3].max(2)<60;a[...,3]=np.where(dunkel|(al<60),al*np.clip(rd,0,1),al);cv2.imwrite(f,a.astype(np.uint8))
+def zusatz(tau,K):
+    for o,f_ in ZUS:o.matrix_world=f_(tau,K)
 ZIEL,BREITE,VH=rahmen(RAND,D["richt"],70,float(os.environ.get("LUFT",.07)),**(dict(lo=1,hi=1) if 'nebel' in D else {}));BW,BH=(W,round(W*VH/2)*2) if VH<1 else (round(W/VH/2)*2,W);print('gebaut',round(time.time()-T0),'Teile',len(TE),'Ausschnitt',[round(x,2) for x in ZIEL],round(BREITE,2),BW,BH,flush=True)
 if __name__=='__main__':
     buehne(D['licht'][0],**D['licht'][1])
     if 'nebel' in D:os.environ['TIEFE']='1';import feuer as FE
     for i in(NUR or range(NF)):
-        f=f'bewegt/{tier}_{i:03d}.png'
+        f=f'bewegt/{AUS}_{i:03d}.png'
         if os.path.exists(f) and not NUR:continue
-        tau=i/NF;K=setzen(tau);vor=set(bpy.data.objects);foto(f+'.t.png',ZIEL,BREITE,PR,BW,BH,richt=D['richt'],grund=(.2,.2,.2));D['nebel'](f+'.t.png',ZIEL,BREITE,tau,K) if 'nebel' in D else 0;dampfwolken(f+'.t.png',ZIEL,BREITE,D['richt'],70,D['dampf'],tau) if 'dampf' in D else 0
-        [bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o not in vor];os.remove(f+'.t.png.npy') if os.path.exists(f+'.t.png.npy') else 0;os.replace(f+'.t.png',f);print(f,round(time.time()-T0),'s',flush=True)
+        tau=i/NF;K=setzen(tau);zusatz(tau,K);vor=set(bpy.data.objects);foto(f+'.t.png',ZIEL,BREITE,PR,BW,BH,richt=D['richt'],grund=(.2,.2,.2));D['nebel'](f+'.t.png',ZIEL,BREITE,tau,K) if 'nebel' in D else 0;dampfwolken(f+'.t.png',ZIEL,BREITE,D['richt'],70,D['dampf'],tau) if 'dampf' in D else 0
+        [bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o not in vor];os.remove(f+'.t.png.npy') if os.path.exists(f+'.t.png.npy') else 0;saum(f+'.t.png') if ST>1 else 0;os.replace(f+'.t.png',f);print(f,round(time.time()-T0),'s',flush=True)

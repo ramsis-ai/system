@@ -10,5 +10,5 @@ def gr(a,lang):# verkleinern mit vormultiplizierter Deckkraft
     if k>=1:b=a
     else:p=a.copy();p[...,:3]*=p[...,3:]/255;p=cv2.resize(p,(round(w*k),round(h*k)),interpolation=cv2.INTER_AREA);p[...,:3]/=np.maximum(p[...,3:]/255,1e-3);b=p
     return Image.fromarray(cv2.cvtColor(np.clip(b,0,255).astype(np.uint8),cv2.COLOR_BGRA2RGBA))
-def film(aus,lang,q):I=[gr(b,lang) for b in B];I[0].save(aus,save_all=True,append_images=I[1:],duration=ms,loop=0,quality=q,alpha_quality=84 if t in('dampfross','krabbe','geist','eisdrache','ross','knochen','knochenkatze','blutross','welpe','phoenix','feuerdrache') else 72,method=4,minimize_size=False,kmin=9,kmax=36);return os.path.getsize(aus)//1024
+def film(aus,lang,q):I=[gr(b,lang) for b in B];I[0].save(aus,save_all=True,append_images=I[1:],duration=ms,loop=0,quality=q,alpha_quality=84 if t.split('_s')[0] in('dampfross','krabbe','geist','eisdrache','ross','knochen','knochenkatze','blutross','welpe','phoenix','feuerdrache') else 72,method=4,minimize_size=False,kmin=9,kmax=36);return os.path.getsize(aus)//1024
 g=max(B[0].shape[:2]);print(t,len(F),'Bilder','groß',film(Z+t+'.webp',min(g,820),72) if g>500 else '-','KB, Icon',film(Z+t+'_i.webp',360,74),'KB');gr(B[0],360).save(Z+t+'_s.webp',quality=82,method=6)
