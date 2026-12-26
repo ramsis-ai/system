@@ -152,7 +152,7 @@ export function normalize(D) {
     boxes: D.boxes || [],
     inv: { essenz: 0, seelen: 0, titles: [], skins: [], deko: [], rewards: [], pets: [], extras: [], ...(D.inv || {}) },
     dorf: { s: {}, k: {}, w: {}, ...(D.dorf || {}) },
-    termine: { pruef: [], ab: "", ...(D.termine || {}) },
+    termine: { pruef: [], ab: "", ...(D.termine || {}) }, ideen: Array.isArray(D.ideen) ? D.ideen : [],
     activeTitle: D.activeTitle || "",
     equip: { umhang: "", waffe: "", aura: "", pet: "", mount: "", ruest: "", zpet: "", zmount: "", ...(D.equip || {}) },
     buys: D.buys || [],

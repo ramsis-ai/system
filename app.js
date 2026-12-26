@@ -2802,6 +2802,7 @@ function renderEvents(){
     return `<div class="evc${done ? " done" : ""}"><div class="ei">${e.ic}</div><div><b>${esc(e.name)}</b> <small>${e.active ? (left ? `noch ${left + 1} Tage` : "letzter Tag") : "beendet"} · ${esc(AREAS[e.area][0])}</small><p>${esc(e.desc)}</p><div class="bar"><i style="width:${Math.min(100, e.n / e.need * 100)}%"></i></div><small>${e.n}/${e.need} · Belohnung: ${rw}</small><div class="eb">${e.claimed ? `<small style="color:var(--ok)">Belohnung abgeholt</small>` : done ? `<button class="btn sm main" data-evclaim="${esc(e.id)}">Belohnung abholen</button>` : e.act ? `<button class="btn sm" data-evact="${esc(e.act)}">${esc(e.act)}</button>` : ""}</div></div></div>`;
   }).join("") + (act.length || dorfui.mondEvent().jetzt || dorfui.saisonJetzt() ? "" : `<p class="pnote">Gerade läuft kein anderes Event.</p>`);
   $("#fleissK").innerHTML = dorfui.fleissKarte();
+  if (!$("#road").contains(document.activeElement)) { $("#road").innerHTML = dorfui.fahrplanHtml(); $("#roadInfo").textContent = new Date(todayIso + "T12:00:00").toLocaleDateString("de-DE", {month: "long", year: "numeric"}); }
   $("#evNext").textContent = next ? `Nächstes Event: ${next.ic} ${next.name} ab ${deOf(next.from)}` : "";
   // Interessen und Ziele
   const P = D.profile || [];

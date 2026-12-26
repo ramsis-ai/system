@@ -4,10 +4,11 @@ import { attribute } from "./werte.js?v=106";
 import { SCHMUCK, HAUSSKIN, BEWOHNER, ARTN, extraVon, hatExtra, heim, saetze, vollmonde, MOND0, MSTUFEN, MBOSS, mondlicht, mondLohn, lohnText, phasen, bossLohn, VORBOTE } from "./extras.js?v=106";
 import { PFAD, stufe, wahl, WOCHE, RUECK, fleiss, liga, ligaLohn, LIGEN, AUF, LSTART } from "./fleiss.js?v=106";
 import { etappe, level, AM_TAG } from "./etappe.js?v=106";
+import { fahrplan, bilanz, systemFuer, monatName, FRAGEN, checkText } from "./fahrplan.js?v=106";
 import { regeln, kampf, plan, lebenNeu, TAGMAX } from "./boss.js?v=106";
 import { termine, saisonStand, saisonLohn } from "./saison.js?v=106";
 import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, tierSelt, heldSzene } from "./begleiter.js?v=106";
-import { zeig, kopf, erweitere, zu } from "./alltag.js?v=106";
+import { zeig, kopf, erweitere, zu, kopiere } from "./alltag.js?v=106";
 import { bildUrl } from "./dorf.js?v=106";
 import { RAR, SKINR, rarChip } from "./rar.js?v=106";
 
@@ -15,7 +16,7 @@ let X; const $ = s => document.querySelector(s);
 const HAUS = [["rathaus", "Rathaus"], ["bib", "Bibliothek"], ["radio", "Radio"], ["oper", "Oper"], ["halle", "Trainingshalle"], ["arena", "Arena"], ["dojo", "Dojo"], ["schatz", "Schatzkammer"], ["farm", "Farm"], ["brunnen", "Brunnen"], ["bank", "Bank"], ["kino", "Kino"], ["festung", "Kriegsfestung"]];
 const hname = id => (HAUS.find(h => h[0] === id) || [0, ""])[1];
 export function start(ctx){
-  X = ctx; erweitere({dorf: zeigDorf, bew: sprich, wohin: zeigWohin, mond: zeigMond, sai: holSaison, pruef: zeigPruef, liga: holLiga, pfad: holPfad, etp: etpKlick}, klick);
+  X = ctx; erweitere({dorf: zeigDorf, bew: sprich, wohin: zeigWohin, mond: zeigMond, sai: holSaison, pruef: zeigPruef, liga: holLiga, pfad: holPfad, etp: etpKlick, check: zeigCheck}, klick);
   document.addEventListener("dorfleute", e => { const d = e.detail; if (d.tier) X.zeigeTier(d.tier); else sprich(d.bew, true); });
 }
 // Was das Dorf zum Zeichnen braucht (base.js): Schmuck, Skins, Tiere an ihren Gebäuden, Namen der Bewohner
@@ -70,6 +71,10 @@ function klick(b, v){
   if (b.dataset.do === "dxbew") sprich(v); else if (b.dataset.do === "dxwahl") zeigWohin(v); else if (b.dataset.do === "dxzur") zeigDorf(); else if (b.dataset.do === "dxzeig") { const [art, id] = v.split(":"); zu(); X.imDorf(art === "s" ? `[data-schm="${id}"]` : `.g3[data-id="${Object.keys(D.dorf.k).find(h => D.dorf.k[h] === id)}"]`); }
   else if (b.dataset.do === "dxort") { const [art, id, h] = v.split(":"), snap = JSON.stringify(D), o = D.dorf[art]; Object.keys(o).forEach(k => { if (o[k] === id) o[k] = ""; }); if (h) o[h] = id; X.save(null); X.offerUndo(h ? `${extraVon(art + ":" + id).n}: ${hname(h)}` : "Eingepackt", snap); zeigDorf(); }
   else if (b.dataset.do === "mondhol") holMond(v);
+  else if (b.dataset.do === "scS" || b.dataset.do === "scK") { const m = v, alt = D.rb["S" + m] || {}, neu = {...Object.fromEntries(FRAGEN.map(([k]) => [k, $("#sc_" + k).value.trim()])), h: +(document.querySelector("input[name=sc_h]:checked") || {}).value || 0, s: +(document.querySelector("input[name=sc_s]:checked") || {}).value || 0};
+    if (b.dataset.do === "scK") { kopiere(checkText(bilanz(m, X.state.extra, D, X.questsAm, LG().V), neu, D.ideen), "App-Chat"); return true; }
+    const snap = JSON.stringify(D); D.rb["S" + m] = {...alt, ...neu, at: new Date().toISOString()}; zu(); X.save(null); X.offerUndo("System-Check gespeichert", snap); }
+  else if (b.dataset.do === "idweg") { const snap = JSON.stringify(D); D.ideen = D.ideen.filter(i => i.id !== v); X.save(null); X.offerUndo("Idee gelöscht", snap); if ($("#dlg").classList.contains("on")) zeigCheck($("#scM") ? $("#scM").value : ""); }
   else if (b.dataset.do === "prneu") { const d = $("#prD").value, n = $("#prN").value.trim(); if (!/^20\d\d-\d\d-\d\d$/.test(d)) { $("#prD").focus(); return true; } D.termine.pruef.push({id: "p" + Date.now().toString(36), d, n}); X.save(null); zeigPruef(); }
   else if (b.dataset.do === "prweg") { const snap = JSON.stringify(D); D.termine.pruef = D.termine.pruef.filter(p => p.id !== v); X.save(null); X.offerUndo("Prüfung gelöscht", snap); zeigPruef(); }
   else return false; return true;
@@ -272,3 +277,29 @@ export function bossErklaert(b){
     ${k.L.length ? `<details class="ibl"><summary>Deine Treffer (${k.L.length})</summary><ul>${k.L.slice(0, 14).map(x => `<li><small>${deOf(x.d).slice(0, 6)}</small> ${X.esc(x.n)} <b>−${x.s}</b></li>`).join("")}</ul></details>` : ""}`;
 }
 export const bossVorschau = b => { const hp = lebenNeu(b), R = regeln(b); return `<span class="ibv">${R.map(x => `<span><b>−${x.s}</b> ${X.esc(x.n)}</span>`).join("")}<span><b>−1</b> jeder aktive Tag</span></span><small>${hp} Leben. Alles zählt von selbst aus dem Log.</small>`; };
+
+// ---------- Fahrplan des Monats, Ideen-Speicher und System-Check (Rechnung in fahrplan.js) ----------
+const checkMonat = () => +X.today.slice(8) <= 10 ? addDays(X.today.slice(0, 8) + "01", -1).slice(0, 7) : X.today.slice(0, 7);
+const tagKurz = (a, b) => a === b ? deOf(a).slice(0, 6) : `${deOf(a).slice(0, 6)} bis ${deOf(b).slice(0, 6)}`;
+export function fahrplanHtml(){
+  if (!X || !X.state.extra) return ""; const D = X.D, F = fahrplan(X.today, D), S = systemFuer(F.m), cm = checkMonat(), offen = cm < F.m && !D.rb["S" + cm];
+  return `${offen ? `<button type="button" class="mvor sai" style="--rc:#ffb86a" data-alltag="check:${cm}"><span class="saim">🧭</span><span><b>System-Check für ${monatName(cm)} ist offen</b><small>10 Minuten: Was hat geholfen, was nervt, was kommt als Nächstes?</small></span></button>` : ""}
+    <ol class="fpl">${F.T.map(e => `<li class="${e.wann}"><small>${tagKurz(e.von < F.m + "-01" ? F.m + "-01" : e.von, e.bis.slice(0, 7) > F.m ? addDays(addDays(F.m + "-01", 32).slice(0, 7) + "-01", -1) : e.bis)}</small><span>${e.ic}</span><div><b>${X.esc(e.n)}</b><small>${X.esc(e.t)}</small></div></li>`).join("")}</ol>
+    <div class="fpn"><div><h3>Neu im System</h3><ul>${S.neu.map(x => `<li>${x}</li>`).join("")}</ul></div><div><h3>Als Nächstes geplant</h3><ul>${S.kommt.map(x => `<li>${x}</li>`).join("")}</ul></div></div>
+    <h3>Ideen-Speicher <small class="dimm">${D.ideen.length ? D.ideen.length + " notiert" : ""}</small></h3><p class="pnote">Eine Idee fürs System? Hier parken und weitermachen. Umgebaut wird einmal im Monat, nach dem System-Check.</p>
+    <div class="fpi"><input class="in" id="fpIdee" maxlength="200" placeholder="Idee in einem Satz" aria-label="Idee fürs System" autocomplete="off"><button type="button" class="btn" id="fpMerk">Merken</button></div>${D.ideen.length ? `<ul class="fpid">${D.ideen.slice(-3).reverse().map(i => `<li>${X.esc(i.t)} <small>${deOf(i.d).slice(0, 6)}</small></li>`).join("")}</ul>` : ""}
+    <div class="dlb"><button type="button" class="btn" data-alltag="check:">System-Check öffnen</button><button type="button" class="btn" data-alltag="monat:">Monatsrückblick</button></div>`;
+}
+document.addEventListener("click", e => { if (e.target.id !== "fpMerk" || !X) return; const f = $("#fpIdee"), t = f.value.trim(); if (!t) { f.focus(); return; } const snap = JSON.stringify(X.D); X.D.ideen.push({id: X.uid(), d: X.today, t}); f.value = ""; if (document.activeElement) document.activeElement.blur(); X.save(null); X.offerUndo("Idee geparkt. Zurück zum Tag.", snap); });
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "fpIdee") { e.preventDefault(); $("#fpMerk").click(); } });
+function zeigCheck(v){
+  const D = X.D, m = /^20\d\d-\d\d$/.test(v || "") ? v : checkMonat(), B = bilanz(m, X.state.extra, D, X.questsAm, LG().V), a = D.rb["S" + m] || {}, K = (n, t) => `<div><b>${n}</b><small>${t}</small></div>`;
+  const skala = (k, frage) => `<fieldset class="scr"><legend>${frage}</legend>${[1, 2, 3, 4, 5].map(n => `<label><input type="radio" name="sc_${k}" value="${n}"${a[k] === n ? " checked" : ""}><span>${n}</span></label>`).join("")}<small>1 = gar nicht, 5 = sehr</small></fieldset>`;
+  zeig(kopf("🧭 System-Check", monatName(m)) + `<input type="hidden" id="scM" value="${m}"><p class="pnote">Einmal im Monat schaust du auf das System selbst. Was du hier schreibst, bringst du in den App-Chat, und dort wird umgebaut. Dazwischen bleibt das System, wie es ist.</p>
+    <h3>So lief der Monat im System</h3><div class="scz">${K(`${B.aktiv} / ${B.tage}`, "aktive Tage") + K(B.voll, "volle Tage") + K(B.eintraege, "Einträge") + K(B.boxen, "Lootboxen") + K(B.kaeufe, "Käufe") + K(B.level, "Mini-Level") + K(B.essenz, "Essenz jetzt") + K(B.seelen, "Seelensteine jetzt")}</div>
+    <p class="pnote">Am häufigsten: ${B.top.map(([n, z]) => `${X.esc(n)} (${z})`).join(", ") || "noch nichts"}.${B.liga.length ? ` Liga-Plätze: ${B.liga.join(", ")}.` : ""}${B.boss ? ` Monatsboss: ${X.esc(B.boss)}.` : ""}</p>
+    ${skala("h", "Hilft dir das System beim Handeln?") + skala("s", "Macht es Spaß?")}
+    ${FRAGEN.map(([k, q]) => `<label class="dll">${q}<textarea class="in" id="sc_${k}" rows="2" maxlength="600">${X.esc(a[k] || "")}</textarea></label>`).join("")}
+    <h3>Ideen aus dem Monat <small class="dimm">${D.ideen.length}</small></h3>${D.ideen.length ? `<ul class="fpid lang">${D.ideen.map(i => `<li>${X.esc(i.t)} <small>${deOf(i.d).slice(0, 6)}</small><button type="button" class="x" data-do="idweg" data-v="${i.id}" aria-label="Idee löschen">✕</button></li>`).join("")}</ul>` : `<p class="pnote">Noch keine. Du kannst sie unten auf der Seite im Fahrplan parken.</p>`}
+    <div class="dlb"><button type="button" class="btn main" data-do="scS" data-v="${m}">${a.at ? "Speichern" : "System-Check abschließen"}</button><button type="button" class="btn" data-do="scK" data-v="${m}">Für den App-Chat kopieren</button></div>`, "check", "#ffb86a");
+}

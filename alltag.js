@@ -134,7 +134,7 @@ function zeigRueckblick(art, zeit){
     ${woo && woo.top.length ? `<p class="pnote">Häufigstes Hindernis in deinen Sessions: ${X.esc(woo.top[0][0])}${woo.came ? `, der Plan half ${woo.helped} von ${woo.came} Mal` : ""}.</p>` : ""}
     ${r.z.stolz.length ? `<h3>Darauf warst du stolz</h3><ul class="tbl kl">${r.z.stolz.slice(-6).map(([d, t]) => `<li><span class="tbd"><small>${deOf(d).slice(0, 6)}</small></span><div><p>✨ ${X.esc(t)}</p></div></li>`).join("")}</ul>` : ""}
     <form id="rbF">${FRAGE[rbArt].map(([k, q]) => `<label class="dll">${q}<textarea class="in" id="rb_${k}" rows="2" maxlength="600">${X.esc(a[k] || "")}</textarea></label>`).join("")}
-    <div class="dlb"><button class="btn main" type="submit">${a.at ? "Speichern" : "Rückblick abschließen"}</button><button type="button" class="btn" data-do="rbk">Für den Planungs-Chat kopieren</button></div></form>`, "rb");
+    <div class="dlb"><button class="btn main" type="submit">${a.at ? "Speichern" : "Rückblick abschließen"}</button><button type="button" class="btn" data-do="rbk">Für den Planungs-Chat kopieren</button>${r.W ? "" : `<button type="button" class="btn" data-alltag="check:${rbZeit}">Weiter zum System-Check</button>`}</div></form>`, "rb");
 }
 function rbText(){
   const r = rbDaten(), g = k => ($("#rb_" + k) || {}).value || "", ziele = r.W ? X.zielWoche(r.von) : [];
