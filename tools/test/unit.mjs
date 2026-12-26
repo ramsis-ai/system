@@ -41,4 +41,8 @@ for(const f of[.5,1,1.5]){const G=zeile(jahr(f)),r=G.find(b=>b.id==="rathaus");c
 const n1=zeile(jahr(1)).find(b=>b.id==="halle").sterne,n5=zeile(jahr(.5)).find(b=>b.id==="halle").sterne,n15=zeile(jahr(1.5)).find(b=>b.id==="halle").sterne;assert(n5<n1&&n1<n15&&n1>=10);
 // Unter dem Rathaus gibt es keine Sterne: nur Lernen, dann bleibt die Halle bei 0
 const nur=E.compute(normalize({log:[...Array(200)].map((_,i)=>({id:"z"+i,d:"2027-01-"+String(1+i%28).padStart(2,"0"),a:"Lernblock (30 Min)",n:1}))}),"2027-02-01").extra,GN=S.gebaeude(nur,"2027-01-01");assert.equal(GN.find(b=>b.id==="halle").sterne,0);assert.equal(GN.find(b=>b.id==="halle").lvl,1);assert(GN.find(b=>b.id==="bib").lvl<=GN.find(b=>b.id==="rathaus").lvl);
+// v106: neue Felder dürfen zwischen zwei Geräten nichts verlieren (Prüfungstermine, Ideen, Schalter, abgeholte Belohnungen)
+{const N=x=>normalize(x),b1=N({}),l1=N({termine:{pruef:[{id:"a",d:"2027-01-25",n:"A"}],ab:"2027-01-14"},ideen:[{id:"i1",d:"2027-01-02",t:"eins"}],equip:{zmount:"n"},evClaim:{"lv:2027:1":{d:"2027-01-02",t:"x"}}}),r1=N({termine:{pruef:[{id:"b",d:"2027-02-03",n:""}],ab:""},ideen:[{id:"i2",d:"2027-01-03",t:"zwei"}],equip:{zpet:"0"},evClaim:{"pfad:2027:1":{d:"2027-01-03",l:{essenz:60}}}}),m1=m2.merge3(b1,l1,r1);
+assert.deepEqual(m1.termine.pruef.map(p=>p.id).sort(),["a","b"]);assert.equal(m1.termine.ab,"2027-01-14");assert.deepEqual(m1.ideen.map(i=>i.t).sort(),["eins","zwei"]);assert.equal(m1.equip.zmount,"n");assert.equal(m1.equip.zpet,"0");assert.deepEqual(Object.keys(m1.evClaim).sort(),["lv:2027:1","pfad:2027:1"]);
+const alt=N({equip:{pet:"p_ei"}});assert.equal(alt.equip.zpet,"");assert.deepEqual(alt.termine,{pruef:[],ab:""});assert.deepEqual(alt.ideen,[]);}
 console.log("unit ok");
