@@ -30,7 +30,7 @@ const ZSELT = ["common", "rare", "rare", "epic", "epic", "legendary", "legendary
 export const tierSelt = t => t.ev ? ESELT[t.id] : ZSELT[t.z];
 export const tierVon = id => TIERE.find(t => t.id === id) || BESONDERE.find(t => t.id === id);
 // Welche Bilder liegen schon im Ordner? Wird beim Einbau gepflegt (tools/3d/blender/app_tiere.py): g = groß und bewegt, i = bewegtes Icon
-export const DA = {"g": ["baer", "drachenkind", "echse", "eule"], "i": ["baer", "blutross", "dampfross", "drachenkind", "drohne", "echse", "eisdrache", "eule", "feuerdrache", "fledermaus", "flug", "fuchs", "geist", "knochen", "knochenkatze", "koloss", "krabbe", "panther", "phoenix", "skorpion", "tiger", "welpe", "wolf", "yeti"]};
+export const DA = {"g": ["baer", "drachenkind", "echse", "eule"], "i": ["adler", "baer", "blutross", "dampfross", "drachenkind", "drohne", "echse", "eisdrache", "eule", "feuerdrache", "fledermaus", "flug", "fuchs", "geist", "knochen", "knochenkatze", "koloss", "krabbe", "panther", "phoenix", "ross", "skorpion", "tiger", "welpe", "wolf", "yeti"]};
 // ---------- Tier-Stufen (Ramsis 26.12.2026): Stufe 2 nach 15, Stufe 3 nach 50 passenden Taten seit du das Tier hast. Höchstens eine am Tag, nicht käuflich. ----------
 export const STUFEN = [0, 15, 50];
 const typ = (...T) => r => T.includes(r.type), an = re => r => re.test(r.a);
