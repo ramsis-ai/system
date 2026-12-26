@@ -24,8 +24,8 @@ export const SAISON = [
 ];
 const START = "2027-01-01";
 // Prüfungen mit höchstens 45 Tagen Abstand gehören zu einer Phase. Sie beginnt am eingetragenen Tag (Ende der Vorlesungen), sonst 14 Tage vor der ersten Prüfung
-export function pruefPhasen(t){
-  const d = [...new Set(((t || {}).pruef || []).map(x => x.d).filter(Boolean))].sort(), G = []; d.forEach(x => { const g = G[G.length - 1]; if (g && x <= addDays(g[g.length - 1], 45)) g.push(x); else G.push([x]); });
+export function pruefPhasen(t0){
+  const t = t0 || {}, d = [...new Set((t.pruef || []).map(x => x.d).filter(Boolean))].sort(), G = []; d.forEach(x => { const g = G[G.length - 1]; if (g && x <= addDays(g[g.length - 1], 45)) g.push(x); else G.push([x]); });
   return G.map(g => { const ab = t.ab && t.ab < g[0] && t.ab >= addDays(g[0], -60) ? t.ab : addDays(g[0], -14), bis = g[g.length - 1], tage = Math.round((Date.parse(bis) - Date.parse(ab)) / 864e5) + 1; return {von: ab, bis, d: g, key: `sai:pruef:${bis.slice(0, 4)}-${+bis.slice(5, 7) < 5 ? 1 : +bis.slice(5, 7) < 9 ? 2 : 3}`, ab: [.3, .6, .95].map(f => Math.max(1, Math.round(tage * f)))}; });
 }
 // Alle Termine des Jahres und des Folgejahrs, nach Beginn sortiert

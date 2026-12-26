@@ -147,21 +147,20 @@ function holMond(){
 // ---------- Große Events (Rechnung in saison.js) ----------
 const saiHat = (ev, i) => X.D.evClaim[`${ev.key}:${i}`], saiSt = ev => einmal(ev.key, () => saisonStand(ev, X.state.extra, X.questsAm)), saiOffen = ev => { const s = saiSt(ev); return ev.ab.some((a, i) => s.n >= a && !saiHat(ev, i + 1)); };
 // Läuft gerade, oder ist seit höchstens 14 Tagen vorbei und es liegt noch etwas bereit
-export const saisonJetzt = () => termine(X.today, X.D.termine).find(e => e.von <= X.today && (X.today <= e.bis || X.today <= addDays(e.bis, 14) && saiOffen(e))) || null;
+export const saisonAlle = () => termine(X.today, X.D.termine).filter(e => e.von <= X.today && (X.today <= e.bis || X.today <= addDays(e.bis, 14) && saiOffen(e))), saisonJetzt = () => saisonAlle()[0] || null;
 const saisonNext = () => termine(X.today, X.D.termine).find(e => e.von > X.today) || null, spanne = e => `${deOf(e.von).slice(0, 6)} bis ${deOf(e.bis).slice(0, 6)}`;
 const saiTier = (ev, gross) => { const t = tierVon(ev.tier); return `<button type="button" class="saib${tierFertig(t) ? "" : " leer"}" data-lohn="${X.esc(JSON.stringify({tier: ev.tier}))}" aria-label="${X.esc(t.n)} ansehen">${tierFertig(t) ? tierBild(t, gross ? "i" : "s", 1) : ev.ic}</button>`; };
 const kurz = s => s.replace(/(Schmuck|Gebäude-Skin|Bewohner|Umhang|Waffe|Aura): /g, "");
 // Wie weit der Balken ist, wenn die Stufen gleich weit auseinander liegen
 const saiPos = (ev, n) => { const A = ev.ab, i = A.filter(a => n >= a).length; if (i >= A.length) return 100; const u = i ? A[i - 1] : 0, f = (n - u) / (A[i] - u); return (i ? i - .5 + f : f * .5) / A.length * 100; }; // die Stufen stehen in der Mitte gleich breiter Spalten
 export function saisonKarte(){
-  const ev = saisonJetzt(), nx = saisonNext(), vor = nx ? `<button type="button" class="mvor sai" style="--rc:${nx.c}" data-alltag="sai:vor"><span class="saim">${nx.ic}</span><span><b>Nächstes großes Event: ${nx.n}</b><small>${spanne(nx)}, am Ende wartet: ${X.esc(tn(nx.tier))}</small></span></button>` : ""; if (!ev) return vor;
-  const s = saiSt(ev), z = ev.ab.find(a => s.n < a), rest = Math.round((Date.parse(ev.bis) - Date.parse(X.today)) / 864e5), t = tierVon(ev.tier);
-  return `<div class="saik" style="--rc:${ev.c}"><div class="saio">${saiTier(ev, true)}<div><small>Großes Event · ${rest < 0 ? "beendet" : rest ? `noch ${rest + 1} Tage` : "letzter Tag"}</small><h3>${ev.n}</h3><p>${ev.text}</p></div></div>
+  const A = saisonAlle(), nx = saisonNext(), vor = nx ? `<button type="button" class="mvor sai" style="--rc:${nx.c}" data-alltag="sai:vor"><span class="saim">${nx.ic}</span><span><b>Nächstes großes Event: ${nx.n}</b><small>${spanne(nx)}, am Ende wartet: ${X.esc(tn(nx.tier))}</small></span></button>` : ""; if (!A.length) return vor;
+  return A.map(ev => { const s = saiSt(ev), z = ev.ab.find(a => s.n < a), rest = Math.round((Date.parse(ev.bis) - Date.parse(X.today)) / 864e5), t = tierVon(ev.tier); return `<div class="saik" style="--rc:${ev.c}"><div class="saio">${saiTier(ev, true)}<div><small>Großes Event · ${rest < 0 ? "beendet" : rest ? `noch ${rest + 1} Tage` : "letzter Tag"}</small><h3>${ev.n}</h3><p>${ev.text}</p></div></div>
     <div class="sail" style="--n:${ev.ab.length}"><i><b style="width:${saiPos(ev, s.n)}%"></b></i>${ev.ab.map((a, i) => { const c = saiHat(ev, i + 1), l = c ? c.l : saisonLohn(ev, i + 1, X.D.inv); return `<span class="${c ? "hat" : s.n >= a ? "da" : ""}"><i class="lz">${lohnKnopf(l)}</i><b>${c ? "✓" : a}</b><small>${X.esc(kurz(lohnText(l, tn)))}</small></span>`; }).join("")}</div>
     <p class="saiz"><b>${s.n} Punkte</b>${z ? `, noch ${z - s.n} bis zur nächsten Stufe` : ", alles geschafft"}. Je Tag und Zeile zählt es einmal:</p><ul>${ev.je.map(([n, , w], i) => `<li>${n}${w ? `, ${w} Punkte` : ""} <small>${s.Z[i]} ${s.Z[i] === 1 ? "Tag" : "Tage"}</small></li>`).join("")}</ul>
-    ${ev.eigen ? pruefListe(ev) : ""}${saiOffen(ev) || ev.eigen ? `<div class="dlb">${saiOffen(ev) ? `<button type="button" class="btn main" data-alltag="sai:hol">Belohnung abholen</button>` : ""}${ev.eigen ? `<button type="button" class="btn" data-alltag="pruef:">Termine ändern</button>` : ""}</div>` : ""}</div>`;
+    ${ev.eigen ? pruefListe(ev) : ""}${saiOffen(ev) || ev.eigen ? `<div class="dlb">${saiOffen(ev) ? `<button type="button" class="btn main" data-alltag="sai:hol">Belohnung abholen</button>` : ""}${ev.eigen ? `<button type="button" class="btn" data-alltag="pruef:">Termine ändern</button>` : ""}</div>` : ""}</div>`; }).join("");
 }
-export function saisonZeile(){ if (!X || !X.state.extra) return ""; const ev = saisonJetzt(); if (!ev) return ""; const s = saiSt(ev), z = ev.ab.find(a => s.n < a), h = X.state.extra.log.filter(r => r.d === X.today), q = X.questsAm(X.today), off = ev.je.filter(([, f]) => !f(h, q)).map(([n]) => n); return `<button type="button" class="mvor sai" style="--rc:${ev.c}" data-alltag="sai:${saiOffen(ev) ? "hol" : "vor"}"><span class="saim">${ev.ic}</span><span><b>${ev.n}: ${s.n} Punkte</b><small>${saiOffen(ev) ? "Eine Belohnung wartet auf dich" : X.today > ev.bis ? "beendet" : off.length ? `Heute noch offen: ${off.join(", ")}` : z ? `Für heute alles geholt, noch ${z - s.n} bis zur nächsten Stufe` : "alle Stufen geschafft"}</small></span></button>`; }
+export function saisonZeile(){ if (!X || !X.state.extra) return ""; const A = saisonAlle(), ev = A.find(saiOffen) || A[0]; if (!ev) return ""; const s = saiSt(ev), z = ev.ab.find(a => s.n < a), h = X.state.extra.log.filter(r => r.d === X.today), q = X.questsAm(X.today), off = ev.je.filter(([, f]) => !f(h, q)).map(([n]) => n); return `<button type="button" class="mvor sai" style="--rc:${ev.c}" data-alltag="sai:${saiOffen(ev) ? "hol" : "vor"}"><span class="saim">${ev.ic}</span><span><b>${ev.n}: ${s.n} Punkte</b><small>${saiOffen(ev) ? "Eine Belohnung wartet auf dich" : X.today > ev.bis ? "beendet" : off.length ? `Heute noch offen: ${off.join(", ")}` : z ? `Für heute alles geholt, noch ${z - s.n} bis zur nächsten Stufe` : "alle Stufen geschafft"}</small></span></button>`; }
 // Prüfungstermine stehen nur in den eigenen Daten, nie im Code
 const inTagen = d => { const n = Math.round((Date.parse(d) - Date.parse(X.today)) / 864e5); return n < 0 ? "vorbei" : n === 0 ? "heute" : n === 1 ? "morgen" : `in ${n} Tagen`; };
 const pruefungen = () => [...X.D.termine.pruef].sort((a, b) => a.d < b.d ? -1 : 1);
@@ -176,8 +175,8 @@ function zeigPruef(){
 }
 document.addEventListener("change", e => { if (e.target.id !== "prAb" || !X) return; X.D.termine.ab = e.target.value; X.save(null); zeigPruef(); });
 function holSaison(v){
-  const ev = saisonJetzt(); if (v !== "hol" || !ev) { zeigSaison(); return; } const s = saiSt(ev); zu();
-  buchen(ev.ab.map((a, i) => [a, i + 1]).filter(([a, i]) => s.n >= a && !saiHat(ev, i)).map(([, i]) => [`${ev.key}:${i}`, inv => saisonLohn(ev, i, inv)]), ev.n);
+  const A = saisonAlle().filter(saiOffen); if (v !== "hol" || !A.length) { zeigSaison(); return; } zu();
+  buchen(A.flatMap(ev => { const s = saiSt(ev); return ev.ab.map((a, i) => [a, i + 1]).filter(([a, i]) => s.n >= a && !saiHat(ev, i)).map(([, i]) => [`${ev.key}:${i}`, inv => saisonLohn(ev, i, inv)]); }), A[0].n);
 }
 function zeigSaison(){
   const A = termine(X.today, X.D.termine).filter(e => e.bis >= X.today && e.von < addDays(X.today, 372)), L = A.filter((e, i) => A.findIndex(x => x.id === e.id) === i), wann = e => A.filter(x => x.id === e.id).map(spanne).join(" und ");
