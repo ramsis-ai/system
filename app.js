@@ -1393,10 +1393,10 @@ let woForm = false, woDeb = null, woN = null, woRev = null, woTask = null, woTas
 function woWeek(mon){
   const end = addDays(mon, 6), L = D.woop.filter(w => w.d >= mon && w.d <= end && w.res);
   const done = L.filter(w => w.res !== "ab"), per = {};
-  done.forEach(w => { per[w.k] = per[w.k] || {s: 0, n: 0}; per[w.k].s++; per[w.k].n += w.n || 1; });
+  done.forEach(w => { if (w.kurz && !w.n) return; per[w.k] = per[w.k] || {s: 0, n: 0}; per[w.k].s++; per[w.k].n += w.n || 1; });
   const obc = {}; L.forEach(w => { if (w.ob) obc[w.ob] = (obc[w.ob] || 0) + 1; });
   const came = done.filter(w => w.res === "half" || w.res === "nicht");
-  return {mon, end, all: L.length, done: done.length, ab: L.length - done.length, per, min: done.reduce((a, w) => a + (w.n || 1) * 30, 0),
+  return {mon, end, all: L.length, done: done.length, ab: L.length - done.length, per, min: done.reduce((a, w) => a + (w.kurz && !w.n ? 0 : w.n || 1) * 30, 0),
     top: Object.entries(obc).sort((a, b) => b[1] - a[1]).slice(0, 2), came: came.length, helped: came.filter(w => w.res === "half").length,
     noOb: done.filter(w => w.res === "nein").length};
 }
@@ -1422,6 +1422,7 @@ function woTick(){
   const act = D.woop.find(w => !w.res && w.d === todayIso); if (!act || !act.ts) { el.textContent = ""; return; }
   const m = Math.floor((Date.now() - act.ts) / 60000), blk = m % 30, done = Math.floor(m / 30);
   el.innerHTML = `<span>⏱ ${m} Min${done ? ` · ${done} × 30 Min geschafft` : ""}</span><i style="width:${(blk / 30 * 100).toFixed(0)}%"></i>`;
+  if (act.kurz && m >= 5 && m < 30 && !act.f5) { act.f5 = 1; toast("5 Minuten geschafft. Weiter oder fertig? Beides zählt."); try { navigator.vibrate && navigator.vibrate(200); } catch(e) {} }
   if (done > (act.rung || 0)) { act.rung = done; toast(done === 1 ? "30 Minuten geschafft! Pause oder weiter?" : `${done * 30} Minuten am Stück. Stark!`); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch(e) {} }
 }
 setInterval(woTick, 20000);
@@ -1439,12 +1440,12 @@ function renderWoop(){
       <div class="wotime" id="woTime"></div>
       <div class="worow"><b>Ziel</b><span>${esc(act.w)}</span></div>
       ${act.o ? `<div class="worow"><b>Davon hast du</b><span>${esc(act.o)}</span></div>` : ""}
-      <div class="worow"><b>Hindernis</b><span>${esc(act.ob)}</span></div>
-      <div class="worow plan"><b>Plan</b><span>Wenn ${esc(act.ob.toLowerCase().startsWith("weiß") ? "ich nicht weiß, wo ich anfangen soll" : act.ob)} kommt, dann ${esc(act.p)}.</span></div>`;
-    const mins = act.ts ? Math.round((Date.now() - act.ts) / 60000) : 30, units = WOOP_KIND[act.k] && WOOP_KIND[act.k][1] ? Math.min(6, Math.max(1, Math.round(mins / 30))) : 0;
+      ${act.kurz ? `<div class="worow art"><b>Woran</b><span class="trch">${Object.entries(WOOP_KIND).map(([k, v]) => `<button class="btn sm${act.k === k ? " main" : ""}" data-woart="${k}">${v[0]}</button>`).join("")}</span></div>` : `<div class="worow"><b>Hindernis</b><span>${esc(act.ob)}</span></div>
+      <div class="worow plan"><b>Plan</b><span>Wenn ${esc(act.ob.toLowerCase().startsWith("weiß") ? "ich nicht weiß, wo ich anfangen soll" : act.ob)} kommt, dann ${esc(act.p)}.</span></div>`}`;
+    const mins = act.ts ? Math.round((Date.now() - act.ts) / 60000) : 30, kannKurz = !!act.kurz, units = WOOP_KIND[act.k] && WOOP_KIND[act.k][1] ? Math.min(6, Math.max(kannKurz && mins < 20 ? 0 : 1, Math.round(mins / 30))) : 0;
     if (woDeb && woN === null) woN = units;
-    h += woDeb ? `<div class="woq">${units ? `<span>Wie lange warst du dran?</span><div class="trch">${[1,2,3,4].map(n => `<button class="btn sm${woN === n ? " main" : ""}" data-won="${n}">${n * 30} Min</button>`).join("")}</div>` : ""}${act.task && D.tasks.some(t => t.id === act.task && !t.done) ? `<label class="wok"><input type="checkbox" id="woTD"${woTaskDone ? " checked" : ""}> Aufgabe „${esc(D.tasks.find(t => t.id === act.task).t)}“ ist damit erledigt</label>` : ""}<span>Kam das Hindernis?</span><div class="trch"><button class="btn sm" data-wores="nein">Nein</button><button class="btn sm main" data-wores="half">Ja, Plan half</button><button class="btn sm" data-wores="nicht">Ja, Plan half nicht</button><button class="x" data-wox="1" aria-label="Zurück">✕</button></div></div>`
-      : `<div class="trb"><button class="btn sm main" data-wodone="1">✓ Geschafft${WOOP_KIND[act.k] && WOOP_KIND[act.k][1] ? " (trägt " + esc(WOOP_KIND[act.k][0].slice(2)) + " ein)" : ""}</button><button class="btn sm" data-wodrop="1">Abgebrochen</button></div>`;
+    h += woDeb ? `<div class="woq">${units || kannKurz && WOOP_KIND[act.k] && WOOP_KIND[act.k][1] ? `<span>Wie lange warst du dran?</span><div class="trch">${[...(kannKurz ? [0] : []), 1,2,3,4].map(n => `<button class="btn sm${woN === n ? " main" : ""}" data-won="${n}">${n ? n * 30 + " Min" : "unter 20 Min"}</button>`).join("")}</div>` : ""}${act.task && D.tasks.some(t => t.id === act.task && !t.done) ? `<label class="wok"><input type="checkbox" id="woTD"${woTaskDone ? " checked" : ""}> Aufgabe „${esc(D.tasks.find(t => t.id === act.task).t)}“ ist damit erledigt</label>` : ""}${act.kurz ? `<div class="trch"><button class="btn sm main" data-wores="kurz">Eintragen</button><button class="x" data-wox="1" aria-label="Zurück">✕</button></div></div>` : `<span>Kam das Hindernis?</span><div class="trch"><button class="btn sm" data-wores="nein">Nein</button><button class="btn sm main" data-wores="half">Ja, Plan half</button><button class="btn sm" data-wores="nicht">Ja, Plan half nicht</button><button class="x" data-wox="1" aria-label="Zurück">✕</button></div></div>`}`
+      : `<div class="trb"><button class="btn sm main" data-wodone="1">✓ ${act.kurz ? "Fertig" : "Geschafft"}${WOOP_KIND[act.k] && WOOP_KIND[act.k][1] && !act.kurz ? " (trägt " + esc(WOOP_KIND[act.k][0].slice(2)) + " ein)" : ""}</button><button class="btn sm" data-wodrop="1">Abgebrochen</button></div>`;
     h += `</div>`;
   } else if (woForm) {
     const frog = (D.tasks.find(t => !t.done && t.frog) || {}).t || "";
@@ -1458,7 +1459,7 @@ function renderWoop(){
       ${woTask && D.tasks.some(t => t.id === woTask && !t.done) ? `<small class="pnote">Verknüpft mit Aufgabe: ${esc(D.tasks.find(t => t.id === woTask).t)}</small>` : ""}
       <div class="trb"><button class="btn sm main" data-wosave="1">Session starten +5 XP</button><button class="btn sm" data-wox="1">Abbrechen</button></div></div>`;
   } else {
-    h = `<p class="pnote">Bevor du loslegst, 1 Minute: Wofür ist die Session, was willst du schaffen, was könnte dich aufhalten, was machst du dann? Am Ende trägt die App die Session automatisch ein.</p><div class="trb">${Object.entries(WOOP_KIND).map(([k, v]) => `<button class="btn sm${k === "lern" ? " main" : ""}" data-wonew="${k}">${v[0]}</button>`).join("")}</div>`;
+    h = `<div class="wofix"><button class="btn main" data-woschnell="1">⚡ Nur 5 Minuten</button><small>Ohne Formular: Du fängst an, die Uhr läuft. Nach 5 Minuten entscheidest du, ob du weitermachst. Beides zählt.</small></div><p class="pnote">Oder mit Plan: Bevor du loslegst, 1 Minute: Wofür ist die Session, was willst du schaffen, was könnte dich aufhalten, was machst du dann? Am Ende trägt die App die Session automatisch ein.</p><div class="trb">${Object.entries(WOOP_KIND).map(([k, v]) => `<button class="btn sm${k === "lern" ? " main" : ""}" data-wonew="${k}">${v[0]}</button>`).join("")}</div>`;
   }
   const mon = addDays(todayIso, -((new Date(todayIso).getDay() + 6) % 7)), lastMon = addDays(mon, -7);
   if (woRev === null && new Date(todayIso).getDay() === 1 && D.woop.some(w => w.d >= lastMon && w.d < mon)) woRev = "last";
@@ -1493,7 +1494,13 @@ $("#woBody").addEventListener("click", e => {
     D.log.push({id: uid(), d: todayIso, a: "WOOP-Briefing gemacht", n: 1, note: w});
     woForm = false; woTask = null; save(null, 5); offerUndo("Session gestartet. +5 XP", snap); return;
   }
+  if (b.dataset.woschnell) { // Schnellstart ohne Briefing (Vorschlag 26.12.2026): Anfangen ist die Hürde, also ein einziger Tipp
+    if (D.woop.some(w => !w.res && w.d === todayIso)) return; const snap = JSON.stringify(D), now = new Date(), letzte = [...D.woop].reverse().find(w => WOOP_KIND[w.k]);
+    D.woop.push({id: uid(), task: "", ts: now.getTime(), d: todayIso, t: String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0"), k: letzte ? letzte.k : "lern", w: "Nur 5 Minuten anfangen", o: "", ob: "", p: "", res: "", kurz: 1});
+    save(null); offerUndo("Die Uhr läuft. Nur 5 Minuten.", snap); return;
+  }
   const act = D.woop.find(w => !w.res && w.d === todayIso); if (!act) return;
+  if (b.dataset.woart) { act.k = b.dataset.woart; save(null); return; }
   if (b.dataset.wodone) { woDeb = act.id; woN = null; renderWoop(); return; }
   if (b.dataset.won) { const c = document.getElementById("woTD"); if (c) woTaskDone = c.checked; woN = Number(b.dataset.won); renderWoop(); return; }
   if (b.dataset.wodrop) { const snap = JSON.stringify(D); act.res = "ab"; save(null); offerUndo("Session geschlossen. Nächstes Mal klappt's.", snap); return; }
@@ -1501,11 +1508,12 @@ $("#woBody").addEventListener("click", e => {
     const snap = JSON.stringify(D), kind = WOOP_KIND[act.k], a = kind && kind[1];
     act.res = b.dataset.wores; woDeb = null;
     let xp = 0;
-    const n = woN || 1; act.n = n; woN = null;
+    const n = act.kurz && woN === 0 ? 0 : woN || 1; act.n = n; woN = null;
     const tk = act.task && document.getElementById("woTD") && document.getElementById("woTD").checked ? D.tasks.find(t => t.id === act.task && !t.done) : null;
     if (tk) { tk.done = todayIso; nextOf(tk); act.taskDone = true; }
-    if (a) { const ac = D.actions.find(x => x.name === a); xp = (ac ? ac.xp : 0) * n; D.log.push({id: uid(), d: todayIso, a, n, note: "Session: " + act.w}); }
-    save(null, xp); offerUndo((a ? (n > 1 ? n + " × " : "") + a + " eingetragen" : "Session abgeschlossen") + (tk ? " · Aufgabe erledigt" : ""), snap);
+    if (a && n) { const ac = D.actions.find(x => x.name === a); xp = (ac ? ac.xp : 0) * n; D.log.push({id: uid(), d: todayIso, a, n, note: "Session: " + act.w}); }
+    else if (act.kurz) { xp = 5; D.log.push({id: uid(), d: todayIso, a: "Einfach angefangen", n: 1, note: WOOP_KIND[act.k] ? WOOP_KIND[act.k][0].replace(/^\S+\s/, "") : ""}); }
+    save(null, xp); offerUndo((a && n ? (n > 1 ? n + " × " : "") + a + " eingetragen" : act.kurz ? "Angefangen zählt. +5 XP" : "Session abgeschlossen") + (tk ? " · Aufgabe erledigt" : ""), snap);
   }
 });
 // ---------- Jahresziele (max. 3; 52 Wochen-Kästchen aus dem Log, 12 Monats-Etappen) ----------

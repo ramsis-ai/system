@@ -1,0 +1,16 @@
+# v106: Schnellstart der Session („Nur 5 Minuten“). python schnell.py (nutzt zeitalter.py)
+src=open('/home/claude/t/zeitalter.py').read();src=src[:src.index('    # 1) heute')]+r'''
+    import datetime as dt
+    weg=lambda g:(g.add_style_tag(content="#awake,#heute,#cele{display:none!important}"),g.evaluate("document.querySelector('#dlg').classList.remove('on')"));ok=lambda c,*a:None if c else (_ for _ in ()).throw(AssertionError(a));tu=lambda g,s:(g.evaluate("s=>document.querySelector(s).click()",s),g.wait_for_timeout(900));breit=lambda g:g.evaluate("document.documentElement.scrollWidth<=innerWidth");setz=lambda f:(lambda x:(f(x),S["doc"].update(data=json.dumps(x)),S.update(ver=S["ver"]+1)))(data())
+    def a(x):x["woop"]=[]
+    setz(a);g=seite("2027-01-05T10:00:00",**HAND);g.wait_for_timeout(2500);weg(g);n0=len(data()["log"]);g.evaluate("document.querySelector('#woop').scrollIntoView()");g.wait_for_timeout(400);g.screenshot(path=O+"q_start.png");tu(g,"[data-woschnell]");d=data();w=d["woop"][-1];ok(w["kurz"]==1 and w["k"]=="lern" and w["res"]=="" and len(d["log"])==n0,w);T=g.inner_text("#woBody");ok("Nur 5 Minuten anfangen" in T and "Hindernis" not in T and g.locator("[data-woart]").count()==4,T);tu(g,"[data-woart=vort]");ok(data()["woop"][-1]["k"]=="vort");g.evaluate("document.querySelector('#woop').scrollIntoView()");g.wait_for_timeout(400);g.screenshot(path=O+"q_laeuft.png")
+    tu(g,"[data-wodone]");ok(g.locator("[data-won='0'].main").count()==1,"unter 20 Min vorgewählt");g.screenshot(path=O+"q_ende.png");tu(g,"[data-wores=kurz]");d=data();ok(d["woop"][-1]["res"]=="kurz" and d["woop"][-1]["n"]==0 and d["log"][-1]["a"]=="Einfach angefangen" and len(d["log"])==n0+1,d["log"][-1],d["woop"][-1]);ok(g.locator("[data-woschnell]").count()==1 and breit(g));g.context.close()
+    # 45 Minuten später: wird zu Lernblöcken
+    ts=int(dt.datetime(2027,1,5,9,15,tzinfo=dt.timezone(dt.timedelta(hours=1))).timestamp()*1000)
+    def b_(x):x["woop"]=[{"id":"w1","task":"","ts":ts,"d":"2027-01-05","t":"09:15","k":"lern","w":"Nur 5 Minuten anfangen","o":"","ob":"","p":"","res":"","kurz":1}]
+    setz(b_);g=seite("2027-01-05T10:00:00",**HAND);g.wait_for_timeout(2500);weg(g);ok("45 Min" in g.inner_text("#woTime"),g.inner_text("#woTime"));n0=len(data()["log"]);tu(g,"[data-wodone]");ok(g.locator("[data-won='2'].main").count()==1,"60 Min vorgewählt");tu(g,"[data-won='1']");tu(g,"[data-wores=kurz]");d=data();ok(d["log"][-1]["a"]=="Lernblock (30 Min)" and d["log"][-1]["n"]==1 and d["woop"][-1]["n"]==1 and len(d["log"])==n0+1,d["log"][-1]);g.context.close()
+    # die Session mit Plan geht wie bisher
+    setz(a);g=seite("2027-01-05T10:00:00",**HAND);g.wait_for_timeout(2500);weg(g);tu(g,"[data-wonew=lern]");g.fill("#woW","Kapitel 3");tu(g,"[data-woob='Handy']");tu(g,"[data-wosave]");d=data();ok(d["woop"][-1]["w"]=="Kapitel 3" and not d["woop"][-1].get("kurz") and d["log"][-1]["a"]=="WOOP-Briefing gemacht");T=g.inner_text("#woBody");ok("Hindernis" in T and "Plan" in T and g.locator("[data-woart]").count()==0,T);tu(g,"[data-wodone]");ok(g.locator("[data-won='0']").count()==0 and g.locator("[data-wores=half]").count()==1);g.context.close()
+    print("errs",errs);assert not errs;b.close();print("SCHNELL OK")
+'''+"''')\n"
+exec(src)
