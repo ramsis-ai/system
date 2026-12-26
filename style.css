@@ -1023,7 +1023,7 @@ button.gslot .gi .tier,button.gslot .gi img{width:42px;height:42px;object-fit:co
 #invGrid .it.eq{box-shadow:0 0 0 1px var(--ok),0 0 14px #5dffc233}#invGrid .it.eq::after{content:"✓";font:700 15px/22px Rajdhani,sans-serif;width:22px;height:22px;text-align:center;border-radius:50%;padding:0;left:auto;right:5px;top:5px}
 #invGrid .sb{grid-column:1/-1;margin:8px 0 0;font:600 15px Rajdhani,sans-serif;color:var(--ice);letter-spacing:.04em}#invGrid .sb small{color:var(--dim)}#invGrid .leer{grid-column:1/-1;margin:4px 0}
 .mz{width:22px;height:22px;object-fit:contain;vertical-align:-5px;margin:0 2px 0 6px}.kst{float:left;width:58px;height:58px;object-fit:contain;margin:-4px 10px 0 0}#vaultInfo small{color:var(--dim)}
-.card .ic:has(.dg){width:min(92px,80%);aspect-ratio:1;font-size:0}
+.card .ic:has(.dg){width:min(88px,74%);aspect-ratio:1;font-size:0}@media(max-width:520px){.card:has(.dg),.card:has(.dg) .ci{min-height:236px}.card:has(.dg) .n{font-size:15px;line-height:1.15;hyphens:auto;overflow-wrap:anywhere}}
 /* Tiere im Shop */
 .zt{border-left:3px solid var(--zl);padding-left:10px;margin-bottom:12px}#shop .zt h4{color:var(--zl);font-size:18px}#shop .zt h4 small{font-size:13px;color:var(--dim);font-weight:500}
 .tkr{display:grid;grid-template-columns:repeat(2,minmax(0,230px));gap:10px}
