@@ -1,9 +1,10 @@
 // Basis (isometrisches Dorf). Übernommen aus dem Artefakt „System Statusfenster“ (Basis v3).
-import { ZEIT, KOMMT, JE, BILDER, abLevel, zeitVon, ansicht, abzeichen, bild, bildUrl, hoeheVon, FEUER, DORFMASS } from "./dorf.js?v=104";
-import { BUILD, FARBEN, STERNLOS, sterneAus, farbeVon, sternName, sternTeile, umlandZiel, rekord, wimpel } from "./stand.js?v=104";
+import { ZEIT, KOMMT, JE, BILDER, abLevel, zeitVon, ansicht, abzeichen, bild, bildUrl, hoeheVon, FEUER, DORFMASS } from "./dorf.js?v=105";
+import { denkBild, DENKNAME } from "./begleiter.js?v=105";
+import { BUILD, FARBEN, STERNLOS, sterneAus, farbeVon, sternName, sternTeile, umlandZiel, rekord, wimpel } from "./stand.js?v=105";
 let ctx = null;
-let state, find, num, blocks, season, esc, $, deko = [], bskin = "", coc = null, kino = null, pet = "";
-const use = c => { ctx = c; ({state, find, num, blocks, season, esc, $} = c); deko = c.deko || []; bskin = c.bskin || ""; coc = c.coc || null; kino = c.kino || null; pet = c.pet || ""; };
+let state, find, num, blocks, season, esc, $, deko = [], bskin = "", coc = null, kino = null, pet = "", denk = [];
+const use = c => { ctx = c; ({state, find, num, blocks, season, esc, $} = c); deko = c.deko || []; bskin = c.bskin || ""; coc = c.coc || null; kino = c.kino || null; pet = c.pet || ""; denk = c.denk || []; };
 // Namensschild und Zähler für Kino und Kriegsfestung: liegen über Bäumen und Mauern, damit sie immer lesbar sind
 function tags(x, y, name, L, cls, aria){
   const P = L.filter(p => p[0]).map(([t, col]) => ({t, col, w: 24 + [...t].length * 12})), W = P.reduce((a, p) => a + p.w + 6, -6); let cx = x - W / 2;
@@ -49,6 +50,10 @@ function dekoSprite(n, x, y){
   if (/Statue/.test(n)) return sh(14,6) + `<rect x="${x-12}" y="${y-10}" width="24" height="12" fill="#8b949e"/><rect x="${x-12}" y="${y-12}" width="24" height="3" fill="#b9c1ca"/><g class="gl2"><path d="M${x-5},${y-12} l-2,-20 l3,-8 h8 l3,8 l-2,20 Z" fill="#1d2a3a"/><circle cx="${x}" cy="${y-45}" r="5" fill="#1d2a3a"/><path d="M${x+6},${y-38} l10,-14" stroke="#7fdcff" stroke-width="2.5"/><circle cx="${x}" cy="${y-30}" r="18" fill="#7fdcff22"/></g>`;
   return sh(6,3) + `<circle cx="${x}" cy="${y-8}" r="7" fill="#e0b03a"/>`;
 }
+
+// Deko in 3D (img/dinge/dk_*.webp): Bild 4,2 Einheiten breit, Bodenmitte bei 76,9 % der Höhe
+const DKB = [[/Laterne/, "laterne", 76], [/Blumenbeet/, "beet", 66], [/Banner/, "banner", 82], [/Kirschbaum/, "kirschbaum", 92], [/Statue/, "statue", 82]];
+const dekoBild = (n, x, y) => { const d = DKB.find(([r]) => r.test(n)); return d ? `<image href="img/dinge/dk_${d[1]}.webp?b=1" x="${(x - d[2] / 2).toFixed(1)}" y="${(y - .769 * d[2]).toFixed(1)}" width="${d[2]}" height="${d[2]}"/>` : dekoSprite(n, x, y); };
 
 const TW = 272.5, TH = 136.25, OX = 600, OY = 265.6; // 6,7 Baueinheiten Abstand (vorher 5,9)
 const P = (i, j) => [(i - j) * TW / 2 + OX, (i + j) * TH / 2 + OY];
@@ -359,10 +364,18 @@ export function renderBase(c){
   let g = "", lbl = "", bub = "", glut = "";
   // Bewohner und Haustier: Bewegung und Tiefe übernimmt gehen(), hier entstehen nur die Figuren
   let wg = ROUTEN.map((r, k) => `<g class="wk" data-w="${k}">${geher(a, r.f)}</g>`).join("");
-  if (pet) wg += `<g class="wk" data-w="pet"><g transform="scale(.42) translate(-50 -92)">${pet}</g></g>`;
+  if (/data-sitzt="1"/.test(pet)) { const [x, y] = P(1.36, .62); g += `<g data-y="${y.toFixed(1)}" pointer-events="none"><ellipse cx="${x}" cy="${y}" rx="17" ry="7" fill="#00000050"/><g transform="translate(${x} ${y}) scale(.62) translate(-50 -92)">${pet}</g></g>`; }
+  else if (pet) wg += `<g class="wk" data-w="pet"><g transform="scale(.42) translate(-50 -92)">${pet}</g></g>`;
+  // Denkmäler der Jahresziele: Bild je Bauabschnitt, die Lichter am Sockel sind die geschafften Zielwochen
+  denk.forEach(d => {
+    const [x, y] = P(...d.ij), neu = d.n > d.zeigt, bau = ` data-bau="denk-${d.gid}:${d.zeigt}:${d.zeigt + 1}"`;
+    g += `<g data-y="${y.toFixed(1)}">${denkmalBild(d, d.zeigt, x, y, `class="dkm g3" tabindex="0" role="button" aria-label="${esc(`${DENKNAME[d.art]}: ${d.titel}, ${d.n} von 12 Etappen, ${d.wo} von ${d.von} Wochen. ${neu ? "Ausbauen" : "Jahresziel öffnen"}`)}"${neu ? bau : ""} style="cursor:pointer"`)}</g>`;
+    lbl += `<g class="dkm plate" style="cursor:pointer" aria-hidden="true" transform="translate(${x} ${y + 55})"><rect x="-33" y="-12" width="66" height="24" rx="12" fill="#0d1a2ee6" stroke="#ffd166" stroke-width="1.8"/><text y="5" text-anchor="middle" class="pl">${esc(d.ic)} ${d.n}/12</text></g>`;
+    if (neu) bub += `<g${bau} style="cursor:pointer">${bauBlase(x, y - 62 - d.zeigt * 5)}</g>`;
+  });
   items.forEach(b => {
     const [x, y] = P(b.ij[0], b.ij[1]);
-    if (b.dk){ g += `<g class="dk" data-y="${/beet/i.test(b.dk) ? -1 : y.toFixed(1)}"><title>${esc(b.dk.replace(/^Deko:\s*/, ""))}</title>${dekoSprite(b.dk, x, y)}</g>`; return; }
+    if (b.dk){ g += `<g class="dk" data-y="${/beet/i.test(b.dk) ? -1 : y.toFixed(1)}"><title>${esc(b.dk.replace(/^Deko:\s*/, ""))}</title>${dekoBild(b.dk, x, y)}</g>`; return; }
     const zeigt = b.lock ? 1 : zeigtVon(b), neu = !b.lock && offenBis(b) > zeigt, wartet = !b.lock && !neu && Math.min(b.lvl, BILDER()) > zeigt, n = b.lock || STERNLOS.has(b.id) ? 0 : b.sterne;
     const h = b.lock ? null : gebaeudeBild(b.id, zeigt, n, x, y), bau = neu ? ` data-bau="${b.id}:${zeigt}:${zeigt+1}"` : "", hoch = b.lock ? 40 : h.top, wi = n >= 0 && !b.lock && !b.coc && !b.kino ? wimpel(ctx.chronik, b.id, ctx.jahr, n) : -1;
     const cls = b.coc ? "cocb" : b.kino ? "kinob" : "b" + (selB === b.id ? " sel" : ""), name = b.coc ? "Kriegsfestung: Clash-Zentrale öffnen" : b.kino ? "Kino: neue Filme ansehen" : b.name + (b.lock ? "" : `, Stufe ${b.lvl}, ${ZEIT[h.v.a].n}` + (n ? `, Meisterstern ${sternName(n)}` : ""));
@@ -397,11 +410,17 @@ export function renderBase(c){
   svg.querySelector("#v3a").innerHTML = g + wg; hoefe(svg); gehen(svg); svg.querySelector("#v3b").innerHTML = oben + `<g pointer-events="none">${glut}</g>`; svg.querySelector("#v3c").innerHTML = bub + lbl;
 }
 
+// Denkmal: Bild wie ein Gebäude (7,7 Baueinheiten), davor ein Kranz aus Lichtern, eins je Woche
+function denkmalBild(d, n, x, y, extra = ""){
+  const s = 7.7 * 28.76 * .88, dy = 1.95 * .866 * 28.76 * .88, L = Array.from({length: d.von || 52}, (_, i) => { const w = Math.PI * (1.03 + .94 * i / ((d.von || 52) - 1)), an = i < d.wo; return `<circle cx="${(x - Math.cos(w) * 57).toFixed(1)}" cy="${(y - Math.sin(w) * 30.5 + 1).toFixed(1)}" r="${an ? 1.9 : 1.1}" fill="${an ? "#ffe08a" : "#0b1322"}"${an ? "" : ` opacity=".55"`}/>`; }).join("");
+  return `<g ${extra}><ellipse class="gl" cx="${x}" cy="${y}" rx="72" ry="37" fill="#fff6c822" stroke="#ffe08a" stroke-width="3" pointer-events="none"/><image href="${denkBild(d.art, n)}" x="${(x - s / 2).toFixed(1)}" y="${(y - dy - s / 2).toFixed(1)}" width="${s.toFixed(1)}" height="${s.toFixed(1)}" pointer-events="none"/><g pointer-events="none">${L}</g><path d="M${x - 58},${y} L${x - 40},${y - 70 - n * 5} L${x + 40},${y - 70 - n * 5} L${x + 58},${y} L${x},${y + 31} Z" fill="#000" fill-opacity="0" pointer-events="all"/></g>`;
+}
 // Dorf eines abgeschlossenen Jahres als stehendes Bild für die Chronik (s = Seite aus stand.js)
-export function jahresDorf(s){
+export function jahresDorf(s, dm = []){
   const G = s.g, L = id => Math.min(G[id] ? G[id][0] : 1, s.mb || BILDER()), rat = L("rathaus"), a = Math.min(umlandZiel(Object.keys(G).map(id => zeitVon(L(id)))), ZEIT.length - 1);
   const fl = n => `<image href="${bildUrl(a, n)}" x="0" y="0" width="1200" height="860" preserveAspectRatio="none"/>`, B = [...BUILD.filter(b => b.id !== "kino"), {id: "kino", ij: [2,0]}, {id: "festung", ij: [3,2]}].sort((p, q) => (p.ij[0]+p.ij[1]) - (q.ij[0]+q.ij[1]) || p.ij[0]-q.ij[0]); let g = "", l = "";
-  B.forEach(b => { const [x, y] = P(...b.ij), da = G[b.id], frei = b.id === "kino" || b.id === "festung"; if (!da && !frei) { g += bild(a, "bauplatz", 1, x, y); return; }
+  B.push(...dm.map(d => ({dm: d, ij: d.ij}))); B.sort((p, q) => (p.ij[0]+p.ij[1]) - (q.ij[0]+q.ij[1]) || p.ij[0]-q.ij[0]);
+  B.forEach(b => { const [x, y] = P(...b.ij), da = G[b.id]; if (b.dm) { g += denkmalBild(b.dm, b.dm.n, x, y); return; } const frei = b.id === "kino" || b.id === "festung"; if (!da && !frei) { g += bild(a, "bauplatz", 1, x, y); return; }
     const lv = frei ? rat : L(b.id), n = frei ? 0 : sterneAus(da), h = gebaeudeBild(b.id, lv, n, x, y); g += h.hinten + h.haus + h.vorn; l += h.oben + (frei ? "" : plate(x, y + 44, "", da[0], false, false, h.v.a)); });
   return `<svg class="jd" viewBox="90 60 1020 740" role="img" aria-label="Dorf am Jahresende">${VDEFS}${fl("gelaende")}${g}${fl("vorn")}${l}</svg>`;
 }
@@ -577,7 +596,8 @@ export function initBase(q){
   const bau = e => { const g = e.target.closest("[data-bau]"); if (!g || moved > 8) return false; e.preventDefault(); e.stopImmediatePropagation(); const [id, von, bis] = g.dataset.bau.split(":"); document.dispatchEvent(new CustomEvent("dorf-bau", {detail: {id, von: +von, bis: +bis}})); return true; };
   q("#village").addEventListener("click", bau);
   q("#village").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") bau(e); });
-  q("#village").addEventListener("click", e => { const g = e.target.closest(".b"); if (g) pickB(g.dataset.id); });
+  q("#village").addEventListener("click", e => { const g = e.target.closest(".b"); if (g) pickB(g.dataset.id); else if (e.target.closest(".dkm")) document.dispatchEvent(new CustomEvent("denkmal")); });
+  q("#village").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest(".dkm")) { e.preventDefault(); document.dispatchEvent(new CustomEvent("denkmal")); } });
   q("#village").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest(".b")) { e.preventDefault(); pickB(e.target.closest(".b").dataset.id); } });
   q("#bcards").addEventListener("click", e => { const c = e.target.closest(".bc"); if (c && !e.target.closest("[data-chronik],[data-ruhm],.kinob,.cocb")) { selB = c.dataset.id; renderBase(); } });
 }

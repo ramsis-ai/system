@@ -1,0 +1,68 @@
+// Begleiter und Reittiere in 3D, dazu der Schattenjäger im Charakterfenster. Bilder: tools/3d/blender (regung4.py, held4.py, app_tiere.py).
+// Regel (Ramsis 25. und 26.12.2026): Je Zeitalter ein Reittier und ein Begleiter. Sie erscheinen im Shop, sobald das Rathaus das Zeitalter erreicht, und bleiben danach kaufbar.
+// Besondere Tiere gibt es nur über Events und Bosse. Bilder: img/tiere/<b>.webp groß und bewegt, <b>_i.webp bewegtes Icon, <b>_s.webp Standbild (auch für den Umriss).
+import { skinInfo } from "./char.js?v=105";
+
+export const PREIS = {pet: 6, mount: 12}; // Seelensteine, Vorschlag; Ökonomie wird noch besprochen
+const T = (id, z, kind, n, b, say) => ({id, z, kind, n, b, say, p: PREIS[kind], cur: "seelen"});
+export const TIERE = [
+  T("m_echse", 0, "mount", "Kriegsechse", "echse", "stellt die Halskrause auf"), T("p_ei", 0, "pet", "Drachenkind", "drachenkind", "flattert vor Freude"),
+  T("m_baer", 1, "mount", "Panzerbär", "baer", "brummt"), T("p_eule3", 1, "pet", "Weise Eule", "eule", "nickt weise"),
+  T("m_dampf", 2, "mount", "Dampfross", "dampfross", "pfeift Dampf"), T("p_krabbe", 2, "pet", "Dampfkrabbe", "krabbe", "klappert mit den Scheren"),
+  T("m_bike", 3, "mount", "Schwebe-Bike", "flug", "summt"), T("p_drohne", 3, "pet", "Neon-Drohne", "drohne", "piept fröhlich"),
+  T("m_panther", 4, "mount", "Schattenpanther", "panther", "schnurrt tief"), T("p_welpe", 4, "pet", "Schattenwelpe", "welpe", "wedelt"),
+  T("m_blutross", 5, "mount", "Blutross", "blutross", "scharrt mit dem Huf"), T("p_fleder", 5, "pet", "Fledermaus", "fledermaus", "flattert"),
+  T("m_knochen", 6, "mount", "Knochendrache", "knochen", "klappert"), T("p_knochen", 6, "pet", "Knochenkatze", "knochenkatze", "rasselt mit dem Schwanz"),
+  T("m_skorpion", 7, "mount", "Magma-Skorpion", "skorpion", "glüht auf"), T("p_phoenix", 7, "pet", "Phönixküken", "phoenix", "plustert sich auf"),
+  T("m_tiger", 8, "mount", "Säbelzahntiger", "tiger", "faucht"), T("p_yeti", 8, "pet", "Baby-Yeti", "yeti", "wirft einen Schneeball")
+];
+// Nur über Events und Bosse, nie im Shop
+const E = (id, kind, n, b, von, say) => ({id, kind, n, b, von, say, ev: true});
+export const BESONDERE = [
+  E("e_geist", "pet", "Laternengeist", "geist", "Erster Vollmond", "leuchtet auf"), E("e_boss", "pet", "Boss-Figur", "koloss", "Erster besiegter Monatsboss", "grollt leise"),
+  E("e_adler", "mount", "Sturmadler", "adler", "Semesterstart im Frühling", "breitet die Flügel aus"), E("e_wolf", "mount", "Schattenwolf", "wolf", "Prüfungsphase", "heult"),
+  E("e_feuer", "mount", "Feuerdrache", "feuerdrache", "Sommer", "schnaubt Glut"), E("e_ross", "mount", "Schattenross", "ross", "Semesterstart im Herbst", "wiehert"),
+  E("e_fuchs", "pet", "Fuchs", "fuchs", "Herbst", "spitzt die Ohren"), E("e_eis", "mount", "Eisdrache", "eisdrache", "Winterfest", "haucht Frost")
+];
+export const tierVon = id => TIERE.find(t => t.id === id) || BESONDERE.find(t => t.id === id);
+// Welche Bilder liegen schon im Ordner? Wird beim Einbau gepflegt (tools/3d/blender/app_tiere.py): g = groß und bewegt, i = bewegtes Icon
+export const DA = {"g": [], "i": ["baer", "dampfross", "drachenkind", "drohne", "echse", "flug", "krabbe"]};
+const B = n => `img/tiere/${n}.webp?b=1`;
+export const tierFertig = t => DA.i.includes(t.b);
+export function tierBild(t, art = "i"){ // art: gross | i (bewegt) | s (steht) | umriss
+  if (!t || !tierFertig(t)) return `<span class="tfehlt" aria-hidden="true">?</span>`;
+  const n = art === "gross" && DA.g.includes(t.b) ? t.b : art === "gross" || art === "i" ? t.b + "_i" : t.b + "_s";
+  return `<img class="tb${art === "umriss" ? " umriss" : ""}" src="${B(n)}" alt="${art === "umriss" ? "Umriss" : t.n}" loading="lazy" decoding="async">`;
+}
+
+// ---------- Der Schattenjäger: eine Rüstung je Zeitalter ----------
+export const RUEST = ["Rüstung der Wildnis", "Ritterplatte", "Dampfpanzer", "Neonanzug", "Schattenpanzer", "Blutmond-Gewand", "Geisterpanzer", "Lavaplatte", "Eisharnisch"];
+export const RK = ["wild", "koenig", "masch", "neon", "schatten", "blut", "geist", "lava", "eis"];
+export const HELD = {"wild": 0.806, "wild_echse": 1.351}; // vorhandene Bilder mit Seitenverhältnis (Breite durch Höhe): "wild" = stehend, "wild_echse" = im Sattel
+const H = n => `img/held/${n}.webp?b=2`;
+export const ruestDa = z => { for (let i = Math.min(z, RK.length - 1); i >= 0; i--) if (HELD[RK[i]]) return i; return -1; }; // neueste fertige Rüstung bis zu diesem Zeitalter
+// Umhang und Klinge haben je eine Maske und lassen sich in der Farbe des Skins einfärben, die Aura leuchtet um den ganzen Umriss.
+export function heldSzene(z, equip){
+  const zi = ruestDa(z); if (zi < 0) return "";
+  const k = RK[zi], U = equip.umhang && skinInfo(equip.umhang), W = equip.waffe && skinInfo(equip.waffe), Au = equip.aura && skinInfo(equip.aura), m = tierVon(equip.mount), p = tierVon(equip.pet);
+  const reitet = !!m && !!HELD[k + "_" + m.b], bild = reitet ? `${k}_${m.b}` : k, ar = HELD[bild];
+  const farbe = (t, c, art) => `<i class="h3-f ${art}" style="-webkit-mask-image:url(${H(bild + "_" + t)});mask-image:url(${H(bild + "_" + t)});background:${c}"></i>`;
+  return `<div class="held3d${Au ? " aura" : ""}${reitet ? " reitet" : ""}${p && tierFertig(p) ? " mitpet" : ""}${m && !reitet && tierFertig(m) ? " mittier" : ""}" style="--au:${Au ? Au.c : "#3fa9ff"}"><i class="h3-licht"></i><i class="h3-boden"></i>
+    ${Au ? Array.from({length: 9}, (_, i) => `<i class="h3-funke" style="left:${14 + i * 9}%;animation-delay:${(-i * .73).toFixed(2)}s"></i>`).join("") : ""}
+    ${m && !reitet && tierFertig(m) ? `<div class="h3-tier">${tierBild(m, "gross")}</div>` : ""}
+    <div class="h3-k ${ar < 1 ? "hoch" : "breit"}" style="aspect-ratio:${ar}"><img src="${H(bild)}" alt="Schattenjäger, ${RUEST[zi]}${reitet ? ", reitet: " + m.n : ""}" decoding="async">${U ? farbe("u", U.c, "farbe") + farbe("u", U.c, "licht") : ""}${W ? farbe("k", W.glow || W.c, "farbe") + farbe("k", W.glow || W.c, "glanz") : ""}</div>
+    ${p && tierFertig(p) ? `<button type="button" class="pet pet3" aria-label="${p.n} streicheln">${tierBild(p, "gross")}</button>` : ""}</div>`;
+}
+// Rüstkammer: alle Rüstungen klein nebeneinander, die späteren als dunkler Umriss
+export const ruestkammer = z => { const da = RK.map((k, i) => [k, i]).filter(([k]) => HELD[k]); return da.length < 2 ? "" : `<div class="rkammer" aria-label="Rüstungen">${da.map(([k, i]) => `<span class="${i === ruestDa(z) ? "jetzt" : i > z ? "zu" : ""}" title="${RUEST[i]}"><img src="${H(k + "_t")}" width="96" height="120" alt="" loading="lazy"><small>${i > z ? "ab " + (i * 3 + 1) : RUEST[i].replace(/^Rüstung der /, "")}</small></span>`).join("")}</div>`; };
+
+// ---------- Denkmäler für die Jahresziele: 3 Plätze vorn im Dorf, 1 geschaffte Monats-Etappe = 1 Bauabschnitt ----------
+export const DENKPLATZ = [[1, 3], [2, 3], [3, 3]];
+const DART = {koerper: "gipfel", finanz: "baum", auftritt: "redner"};
+export const DENKNAME = {gipfel: "Berg", baum: "Goldbaum", redner: "Rednerbühne"};
+export function denkmaeler(ziele, wochen){ // ziele = D.yg[Jahr].goals, wochen(g) = Anzahl geschaffter Wochen und alle Wochen
+  const frei = ["gipfel", "baum", "redner"], art = new Map(); ziele.slice(0, 3).forEach(g => { const a = DART[g.area]; if (a && frei.includes(a)) { art.set(g, a); frei.splice(frei.indexOf(a), 1); } });
+  return ziele.slice(0, 3).map(g => { if (!art.has(g)) art.set(g, frei.shift()); const w = wochen(g); return {gid: g.id, art: art.get(g), n: Math.min(12, (g.ms || []).filter(m => m.t && m.d).length), titel: g.title, ic: g.ic || "🎯", wo: w.da, von: w.alle}; })
+    .sort((a, b) => Object.keys(DENKNAME).indexOf(a.art) - Object.keys(DENKNAME).indexOf(b.art)).map((x, i) => ({...x, ij: DENKPLATZ[i]}));
+}
+export const denkBild = (art, n, gross) => `img/denk/${gross ? "hd/" : ""}${art}_${n}.webp?b=1`;

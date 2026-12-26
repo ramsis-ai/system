@@ -69,9 +69,9 @@ export const DEFAULT_LOOT = [
   ["Filmabend mit Snacks", "rare", "echt", 1], ["1 Stunde extra Gaming", "rare", "echt", 1], ["Neues Brettspiel ausprobieren", "rare", "echt", 1],
   ["Cardistry-Session ohne Zeitlimit", "rare", "echt", 1], ["Parfum-Recherche-Abend", "rare", "echt", 1], ["Lieblingsessen kochen", "rare", "echt", 1],
   ["Ausschlafen ohne Wecker", "rare", "echt", 1], ["Serien-Marathon (3 Folgen)", "rare", "echt", 1], ["Essenz ×120", "rare", "essenz", 120],
-  ["Seelensteine ×3", "epic", "seelen", 3], ["+5 € Gold", "epic", "gold", 5], ["Titel: Schattenläufer", "epic", "titel", 1],
+  ["Seelensteine ×3", "epic", "seelen", 3], ["Titel: Schattenläufer", "epic", "titel", 1],
   ["Titel: Jäger der Gewohnheit", "epic", "titel", 1], ["Gebäude-Skin: Obsidian-Rathaus", "epic", "skin", 1],
-  ["+15 € Gold für die Wunschliste", "legendary", "gold", 15], ["Titel: Monarch der Schatten", "legendary", "titel", 1],
+  ["Titel: Monarch der Schatten", "legendary", "titel", 1],
   ["Charakter-Skin: Schattenmantel", "legendary", "skin", 1], ["Seelensteine ×10", "legendary", "seelen", 10],
   ["Umhang: Purpurnacht", "rare", "skin", 1], ["Waffe: Schattendolche", "epic", "skin", 1], ["Aura: Eisblau", "rare", "skin", 1],
   ["Aura: Höllenfeuer", "epic", "skin", 1], ["Waffe: Kristallklinge", "rare", "skin", 1], ["Umhang: Königsrot", "epic", "skin", 1]
@@ -137,9 +137,10 @@ export function normalize(D) {
     identity: D.identity || "… dranbleibt, sich bewegt und bewusst konsumiert.",
     srbai: D.srbai || 0,
     srbaiLog: D.srbaiLog || [],
+    // Fassung 2: Skins ergänzt. Fassung 3 (Ramsis 26.12.): keine Gold-Beträge mehr, sie arbeiten gegen das Sparziel
     loot: !(D.loot && D.loot.length) ? DEFAULT_LOOT.map((x, i) => ({id: "d" + i, ...x}))
-      : (D.lootV || 1) < 2 ? [...D.loot, ...DEFAULT_LOOT.filter(x => x.kind === "skin" && !D.loot.some(y => y.name === x.name)).map((x, i) => ({id: "v2" + i, ...x}))] : D.loot,
-    lootV: 2,
+      : ((D.lootV || 1) < 2 ? [...D.loot, ...DEFAULT_LOOT.filter(x => x.kind === "skin" && !D.loot.some(y => y.name === x.name)).map((x, i) => ({id: "v2" + i, ...x}))] : D.loot).filter(x => (D.lootV || 1) >= 3 || x.kind !== "gold"),
+    lootV: 3,
     boxes: D.boxes || [],
     inv: { essenz: 0, seelen: 0, titles: [], skins: [], deko: [], rewards: [], pets: [], ...(D.inv || {}) },
     activeTitle: D.activeTitle || "",
