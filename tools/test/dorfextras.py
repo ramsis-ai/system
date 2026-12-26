@@ -5,7 +5,7 @@ src=open('/home/claude/t/zeitalter.py').read();src=src[:src.index('    # 1) heut
     # 1) Dezember: Winterfest bringt den Schneemann (auch wenn schon abgeholt), Vorschau auf den Vollmond
     def a(x):x["evClaim"]={"winter2026":{"d":"2026-12-25","box":1,"essenz":100}};x["inv"].update({"pets":["p_eule3","m_baer","p_yeti"],"extras":["s:mondlampen","k:gold","k:frost"]});x["equip"]={**x.get("equip",{}),"pet":"","mount":"m_baer"};x["tb"]={"2026-12-22":{"m":4,"s":["Früh aufgestanden"]}}
     setz(a);g=seite("2026-12-27T10:00:00",**HAND);g.wait_for_timeout(2500);weg(g);ok("s:schneemann" in data()["inv"]["extras"],data()["inv"]);T=g.inner_text("#evList");ok("Nächster Vollmond: 22.01." in T and "21.01. bis 23.01." in T,T)
-    tu(g,"#bcards [data-alltag='dorf:']");g.screenshot(path=O+"d_fenster.png");T=g.inner_text("#dlgB");rein(g,"#dlgB");ok("2 von 8" in T and "Tilda" in T and "Schneemann" in T and "Mondlampen" in T,T);ok(breit(g))
+    tu(g,"#bcards [data-alltag='dorf:']");g.screenshot(path=O+"d_fenster.png");T=g.inner_text("#dlgB");rein(g,"#dlgB");ok("2 von 12" in T and "Tilda" in T and "Schneemann" in T and "Mondlampen" in T,T);ok(breit(g))
     def stell(k,h):tu(g,f"#dlg [data-v='{k}']");tu(g,f"#dlg [data-do=dxort][data-v='{k}:{h}']");g.wait_for_timeout(700)
     stell("s:schneemann","rathaus");stell("s:mondlampen","bib");stell("k:gold","rathaus");tu(g,"#dlg [data-v='k:frost']");g.screenshot(path=O+"d_wohin.png");tu(g,"#dlg [data-do=dxort][data-v='k:frost:halle']");g.wait_for_timeout(900);d=data()["dorf"];ok(d["s"]=={"rathaus":"schneemann","bib":"mondlampen"} and d["k"]=={"rathaus":"gold","halle":"frost"},d)
     # Schmuck zieht um: steht nur an einem Gebäude

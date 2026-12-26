@@ -4,7 +4,8 @@ import { addDays } from "./engine.js?v=106";
 import { ATTR, punkte } from "./werte.js?v=106";
 
 export const SCHMUCK = [ // Reihenfolge = Reihenfolge beim Vollmond; b = Breite im Dorf
-  {id: "mondlampen", n: "Mondlampen", b: 126}, {id: "kristalle", n: "Kristallgarten", b: 92}, {id: "runenstein", n: "Runenstein", b: 96}, {id: "rosenbogen", n: "Rosenbogen", b: 108},
+  {id: "mondlampen", n: "Mondlampen", b: 126}, {id: "kristalle", n: "Kristallgarten", b: 92}, {id: "drachenstatue", n: "Drachenstatue", b: 112}, {id: "duftbrunnen", n: "Duftbrunnen", b: 100},
+  {id: "spieltisch", n: "Spieltisch", b: 104}, {id: "wasserfall", n: "Kleiner Wasserfall", b: 104}, {id: "runenstein", n: "Runenstein", b: 96}, {id: "rosenbogen", n: "Rosenbogen", b: 108},
   {id: "feuerschale", n: "Feuerschale", b: 92}, {id: "wegweiser", n: "Wegweiser", b: 92}, {id: "lichterkette", n: "Lichterkette", b: 134, von: "Jahreswende"}, {id: "schneemann", n: "Schneemann", b: 92, von: "Winterfest"}
 ];
 // Farbverlauf je Skin: dunkel, mittel, hell. m = wie viel vom Original bleibt
