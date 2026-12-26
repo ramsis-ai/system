@@ -2,7 +2,7 @@
 src=open('/home/claude/t/zeitalter.py').read();src=src[:src.index('    # 1) heute')]+r'''
     weg=lambda g:(g.add_style_tag(content="#awake,#heute,#cele{display:none!important}"),g.evaluate("document.querySelector('#dlg').classList.remove('on')"));ok=lambda c,*a:None if c else (_ for _ in ()).throw(AssertionError(a));tu=lambda g,s:(g.evaluate("s=>document.querySelector(s).click()",s),g.wait_for_timeout(900));breit=lambda g:g.evaluate("document.documentElement.scrollWidth<=innerWidth");setz=lambda f:(lambda x:(f(x),S["doc"].update(data=json.dumps(x)),S.update(ver=S["ver"]+1)))(data())
     def leer(x):x["inv"].update({"pets":["m_echse"],"extras":[]});x["evClaim"]={}
-    setz(leer);g=seite("2027-01-05T10:00:00",**HAND);g.wait_for_timeout(2500);weg(g);T=g.inner_text("#evList");ok("Nächstes großes Event: Semesterstart" in T,T);tu(g,"[data-alltag='sai:vor']");T=g.inner_text("#dlgB");ok("Wann sind deine Prüfungen?" in T and all(k in T for k in ["Sturmadler","Feuerdrache","Schattenross","Fuchs","22.02. bis 07.03.","20.09. bis 03.10."]) and "Schattenwolf" not in T,T)
+    setz(leer);g=seite("2027-01-05T10:00:00",**HAND);g.wait_for_timeout(2500);weg(g);T=g.inner_text("#evList");ok("Nächstes großes Event: Semesterstart" in T and "Wann sind deine Prüfungen?" in T,T);tu(g,"[data-alltag='sai:vor']");T=g.inner_text("#dlgB");ok("Wann sind deine Prüfungen?" in T and all(k in T for k in ["Sturmadler","Feuerdrache","Schattenross","Fuchs","22.02. bis 07.03.","20.09. bis 03.10."]) and "Schattenwolf" not in T,T)
     # Prüfungen selbst eintragen (erfundene Termine)
     tu(g,"#dlgB [data-alltag='pruef:']")
     for d,n in (("2027-01-25","Fach A"),("2027-02-02",""),("2027-02-11","Fach C")):g.fill("#prD",d);g.fill("#prN",n);tu(g,"[data-do=prneu]")
