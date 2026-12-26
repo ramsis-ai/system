@@ -55,7 +55,8 @@ export const DEFAULT_ACTIONS = [
   ["Neue Strategie ausprobiert", "Geist", "Strategie", 15, 0, "Neue Lern-, Vortrags- oder Gewohnheitsstrategie getestet"],
   ["Podcast gehört", "Geist", "Podcast", 10, 0, "Pro Folge. Baut das Radio aus"],
   ["News-Update (10 Min)", "Geist", "News", 10, 0, "Nachrichten bewusst gelesen, gehört oder geschaut. Zählt für die Fertigkeit News"],
-  ["active365-Einheit", "Körper", "Active", 5, 0, "Eine Einheit in der active365-App. Baut den Brunnen aus"]
+  ["active365-Einheit", "Körper", "Active", 5, 0, "Eine Einheit in der active365-App. Baut den Brunnen aus"],
+  ["Ausgaben eingetragen", "Disziplin", "Finanzen", 5, 0, "Einmal am Tag hingeschaut, auch wenn du nichts ausgegeben hast. Baut die Bank aus"]
 ].map(([name, skill, type, xp, gold, hint]) => ({ name, skill, type, xp, gold, hint }));
 
 export const DEFAULT_CHESTS = [
@@ -79,6 +80,8 @@ export const DEFAULT_LOOT = [
   ["Aura: Höllenfeuer", "epic", "skin", 1], ["Waffe: Kristallklinge", "rare", "skin", 1], ["Umhang: Königsrot", "epic", "skin", 1]
 ].map(([name, rarity, kind, amount]) => ({ name, rarity, kind, amount }));
 
+// Alltag: eigenes Monatsbudget in der Bank, kostet kein Gold und bricht keine konsumfreien Tage
+export const ALLTAG = ["Essen (Einkauf)", "Mittagessen unterwegs", "Haushalt & Drogerie", "Mobilität", "Gesundheit", "Studium"];
 export const DEFAULT_FACTORS = { "Energy & Getränke": 1, "Auswärts essen": 1, "Brettspiele": 1, "Kleidung": 1, "Parfum": 1, "Technik & Zubehör": 1, "In-App-Kauf": 1.5, "Sonstiges": 1 };
 
 // Abzeichen wie im Tab "Erfolge": [Name, Bedingung, Messgröße, Ziel]
@@ -135,7 +138,7 @@ export function normalize(D) {
     actions: mergeActions(D.actions),
     log: (D.log || []).map(r => RENAMED[r.a] ? { ...r, a: RENAMED[r.a] } : r), tasks: D.tasks || [], spend: D.spend || [], jokers: D.jokers || [],
     chests: D.chests || [], chestList: D.chestList && D.chestList.length ? D.chestList : DEFAULT_CHESTS,
-    spendFactors: { ...DEFAULT_FACTORS, ...(D.spendFactors || {}) },
+    spendFactors: { ...DEFAULT_FACTORS, ...(D.spendFactors || {}), ...Object.fromEntries(ALLTAG.map(k => [k, 0])) }, bank: { kurs: 0, fix: [], ein: [], bud: {}, ...(D.bank || {}) },
     identity: D.identity || "… dranbleibt, sich bewegt und bewusst konsumiert.",
     srbai: D.srbai || 0,
     srbaiLog: D.srbaiLog || [],
@@ -151,7 +154,7 @@ export function normalize(D) {
     recov: D.recov || [],
     woop: D.woop || [],
     yg: D.yg || {},
-    skills: Array.isArray(D.skills) && D.skills.length ? D.skills : null, tb: D.tb || {}, rb: D.rb || {}, css: { stand: [], nach: {}, w: {}, ...(D.css || {}) },
+    skills: Array.isArray(D.skills) && D.skills.length ? D.skills : null, tb: D.tb || {}, rb: D.rb || {}, css: { stand: [], nach: {}, e: [], ...(D.css || {}) },
     rev: D.rev || 0,
     wid: D.wid || "", wids: D.wids || [], weg: Array.isArray(D.weg) ? D.weg : [],
     ui: { col: {}, order: [], ...(D.ui || {}) },
@@ -203,7 +206,7 @@ export function compute(Din, todayIso) {
   // Ausgaben
   const spend = D.spend.map(s => ({ ...s, cost: (Number(s.amt) || 0) * (D.spendFactors[s.cat] ?? 1) }));
   const spentOn = {};
-  spend.forEach(s => { spentOn[s.d] = (spentOn[s.d] || 0) + (Number(s.amt) || 0); });
+  spend.forEach(s => { if (!ALLTAG.includes(s.cat)) spentOn[s.d] = (spentOn[s.d] || 0) + (Number(s.amt) || 0); });
 
   // Tage (ab Startdatum bis heute)
   const jok = new Set(D.jokers);

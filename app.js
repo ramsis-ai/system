@@ -2,7 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, zeitraum, normalize, isoOf, deOf, addDays } from "./engine.js?v=106";
+import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG } from "./engine.js?v=106";
 import { renderBase, initBase, jahresDorf, malHoefe, sternSvg } from "./base.js?v=106";
 import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=106";
 import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=106";
@@ -2086,17 +2086,19 @@ function renderSpend(){
   const ym = todayIso.slice(0, 7), cats = Object.keys(D.spendFactors);
   const rows = D.spend.slice().sort((a, b) => (b.d || "").localeCompare(a.d || ""));
   const list = spAll ? rows : rows.filter(x => (x.d || "").slice(0, 7) === ym);
-  const sum = rows.filter(x => (x.d || "").slice(0, 7) === ym && !x.konto).reduce((a, x) => a + (Number(x.amt) || 0), 0);
+  const allt = rows.filter(x => (x.d || "").slice(0, 7) === ym && ALLTAG.includes(x.cat)).reduce((a, x) => a + (Number(x.amt) || 0), 0), sum = rows.filter(x => (x.d || "").slice(0, 7) === ym && !x.konto && !ALLTAG.includes(x.cat)).reduce((a, x) => a + (Number(x.amt) || 0), 0), bet = x => x.chf != null ? `${Number(x.chf).toLocaleString("de-DE", {minimumFractionDigits: 2, maximumFractionDigits: 2})} CHF` : eur2(Number(x.amt) || 0);
   const byCat = {}; rows.filter(x => (x.d || "").slice(0, 7) === ym && !x.konto).forEach(x => byCat[x.cat || "Sonstiges"] = (byCat[x.cat || "Sonstiges"] || 0) + (Number(x.amt) || 0));
-  $("#spSum").textContent = `${eur2(sum)} bezahlt (ohne Gold-Konto)`;
+  $("#spSum").textContent = `${eur2(sum)} Konsum${allt ? `, ${eur2(allt)} Alltag` : ""}`;
   $("#spCats").innerHTML = Object.entries(byCat).sort((a, b) => b[1] - a[1]).map(([c, v]) => `<span class="chip">${esc(c)} <b>${eur2(v)}</b></span>`).join("");
   $("#spList").innerHTML = list.map(x => x.id === spEdit
-    ? `<li class="ed"><input class="in" type="date" data-sd value="${esc(x.d)}" aria-label="Datum"><input class="in" data-sw value="${esc(x.what || "")}" aria-label="Was"><select class="in" data-sc aria-label="Kategorie">${[...new Set([...cats, x.cat || "Sonstiges"])].map(c => `<option${c === x.cat ? " selected" : ""}>${esc(c)}</option>`).join("")}</select><input class="in" type="number" step="0.01" min="0" data-sa value="${x.amt}" aria-label="Betrag"><button class="btn sm" data-ssave="${esc(x.id)}">Speichern</button><button class="x" data-scancel="1" aria-label="Abbrechen">✕</button></li>`
-    : `<li><span>${esc(x.what || "–")} <small>· ${deOf(x.d)} · ${esc(x.cat || "")}${x.konto ? " · vom Gold-Konto" : ""}</small></span><b>${eur2(Number(x.amt) || 0)}</b><span class="lacts">${x.wid ? "" : `<button class="x" data-sedit="${esc(x.id)}" aria-label="Bearbeiten" title="Bearbeiten">✏️</button>`}<button class="x" data-sdel="${esc(x.id)}" aria-label="Löschen" title="Löschen">✕</button></span></li>`).join("")
+    ? `<li class="ed"><input class="in" type="date" data-sd value="${esc(x.d)}" aria-label="Datum"><input class="in" data-sw value="${esc(x.what || "")}" aria-label="Was"><select class="in" data-sc aria-label="Kategorie">${[...new Set([...cats, x.cat || "Sonstiges"])].map(c => `<option${c === x.cat ? " selected" : ""}>${esc(c)}</option>`).join("")}</select><input class="in" type="number" step="0.01" min="0" data-sa value="${x.chf != null ? x.chf : x.amt}" aria-label="Betrag in ${x.chf != null ? "CHF" : "Euro"}"><button class="btn sm" data-ssave="${esc(x.id)}">Speichern</button><button class="x" data-scancel="1" aria-label="Abbrechen">✕</button></li>`
+    : `<li><span>${esc(x.what || "–")} <small>· ${deOf(x.d)} · ${esc(x.cat || "")}${x.konto ? " · vom Gold-Konto" : ""}</small></span><b>${bet(x)}</b><span class="lacts">${x.wid ? "" : `<button class="x" data-sedit="${esc(x.id)}" aria-label="Bearbeiten" title="Bearbeiten">✏️</button>`}<button class="x" data-sdel="${esc(x.id)}" aria-label="Löschen" title="Löschen">✕</button></span></li>`).join("")
     || `<li><span><small>${spAll ? "Noch keine Ausgaben." : "Diesen Monat noch keine Ausgaben."}</small></span></li>`;
+  $("#spNix").hidden = alltag.geldHeute();
   $("#spMore").hidden = rows.length === list.length && !spAll;
   $("#spMore").textContent = spAll ? "Nur diesen Monat" : `Ältere anzeigen (${rows.length - list.length})`;
 }
+$("#spNix").onclick = () => alltag.nichts();
 $("#spMore").onclick = () => { spAll = !spAll; renderSpend(); };
 $("#spList").addEventListener("click", e => {
   const t = e.target;
@@ -2107,7 +2109,7 @@ $("#spList").addEventListener("click", e => {
     const amt = parseFloat(li.querySelector("[data-sa]").value), d = li.querySelector("[data-sd]").value;
     if (!(amt >= 0) || !d) { toast("Bitte Datum und Betrag angeben."); return; }
     const snap = JSON.stringify(D);
-    x.d = d; x.what = li.querySelector("[data-sw]").value.trim(); x.cat = li.querySelector("[data-sc]").value; x.amt = amt; spEdit = null;
+    x.d = d; x.what = li.querySelector("[data-sw]").value.trim(); x.cat = li.querySelector("[data-sc]").value; if (x.chf != null) { x.amt = x.chf ? x.amt * amt / x.chf : D.bank.kurs ? Math.round(amt / D.bank.kurs * 100) / 100 : amt; x.chf = amt; } else x.amt = amt; spEdit = null;
     save(null); offerUndo("Ausgabe geändert", snap); return;
   }
   if (t.dataset.sdel) {
@@ -2386,8 +2388,8 @@ $("#dpBody").addEventListener("click", e => {
 // ---------- Gold und Truhen ----------
 function renderForms(){
   const cats = Object.keys(D.spendFactors);
-  if (!$("#sDate").value) $("#sDate").value = todayIso;
-  if ($("#sCat").options.length !== cats.length + 1) $("#sCat").innerHTML = cats.map(c => `<option>${esc(c)}</option>`).join("") + `<option value="__neu">+ Neue Kategorie …</option>`;
+  if (!$("#sDate").value) { $("#sDate").value = todayIso; try { $("#sCur").value = localStorage.getItem("sys_cur") || "EUR"; } catch(e) {} }
+  if ($("#sCat").options.length !== cats.length + 1) $("#sCat").innerHTML = `<optgroup label="Alltag (kostet kein Gold)">${ALLTAG.map(c => `<option>${esc(c)}</option>`).join("")}</optgroup><optgroup label="Konsum (kostet Gold)">${cats.filter(c => !ALLTAG.includes(c)).map(c => `<option${c === "Sonstiges" ? " selected" : ""}>${esc(c)}</option>`).join("")}</optgroup>` + `<option value="__neu">+ Neue Kategorie …</option>`;
 }
 $("#sCat").addEventListener("change", e => {
   if (e.target.value !== "__neu") return;
@@ -2401,10 +2403,16 @@ $("#spendForm").addEventListener("submit", e => {
   const snap = JSON.stringify(D);
   const d = $("#sDate").value || todayIso;
   if (d > todayIso && !confirm("Das Datum liegt in der Zukunft. Trotzdem speichern?")) return;
-  D.spend.push({id: uid(), d, what: $("#sWhat").value.trim(), cat: $("#sCat").value, amt});
+  const cur = $("#sCur").value, s = {id: uid(), d, what: $("#sWhat").value.trim(), cat: $("#sCat").value, amt};
+  if (cur === "CHF") {
+    if (!D.bank.kurs) { const k = parseFloat(String(prompt("Einmalig: Wie viel CHF ist 1 Euro gerade wert? Du findest den Kurs in deiner Banking-App. Ändern geht in der Bank.") || "").replace(",", ".")); if (!(k > .3 && k < 3)) { toast("Ohne Kurs kann ich CHF nicht umrechnen."); return; } D.bank.kurs = k; }
+    s.chf = amt; s.amt = Math.round(amt / D.bank.kurs * 100) / 100;
+  }
+  try { localStorage.setItem("sys_cur", cur); } catch(e) {}
+  D.spend.push(s); const gx = alltag.geldLog("");
   $("#sDate").value = todayIso;
   $("#sWhat").value = ""; $("#sAmt").value = "";
-  save(null); offerUndo("Ausgabe gespeichert", snap);
+  save(null, gx); offerUndo("Ausgabe gespeichert", snap); alltag.nachAusgabe(s);
 });
 // ---------- Shop: Essenz und Seelensteine ausgeben ----------
 // Echte Belohnungen (Filmabend, Gaming) sind bewusst nicht kaufbar: die bleiben Lootbox-Glück.
