@@ -6,7 +6,7 @@ import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG } from "./en
 import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=106";
 import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=106";
 import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=106";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, RUEST, denkmaeler, denkBild, DENKNAME, ruestAn, RK, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=106";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, ruestAn, RK, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=106";
 import { makeKeys, fetchSync } from "./sync.js?v=106";
 import { merge3, eq as sameData, dedupe, sterneAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=106";
 import "./aufstieg.js?v=106";
@@ -2560,7 +2560,7 @@ function renderLoot(){
   // Charakter: 3D-Bild je Zeitalter, sonst (ohne Netz oder mit altem Reittier) die Zeichnung
   const ex = state.extra, L = ex ? ex.level : 1, z = ratZeit(), altesTier = !!MOUNTS[D.equip.mount], held = altesTier ? "" : heldSzene(z, D.equip);
   for (const [k] of SLOTS) if (D.equip[k] && !D.inv.skins.includes(D.equip[k])) D.equip[k] = "";
-  const altPet = PETS[D.equip.pet] ? `<button type="button" class="pet${PETS[D.equip.pet].fly ? " fly" : ""}" aria-label="${PETS[D.equip.pet].n} streicheln">${petSvg(D.equip.pet)}</button>` : "", bild = (held || drawChar(L, D.equip)) + altPet, box = $("#chrBox");
+  const altPet = PETS[D.equip.pet] && D.equip.zpet !== "0" ? `<button type="button" class="pet${PETS[D.equip.pet].fly ? " fly" : ""}" aria-label="${PETS[D.equip.pet].n} streicheln">${petSvg(D.equip.pet)}</button>` : "", bild = (held || drawChar(L, D.equip)) + altPet, box = $("#chrBox");
   if (box.dataset.b !== bild) { box.dataset.b = bild; box.innerHTML = bild; box.style.setProperty("--zl", ZEIT[Math.max(0, ruestAn(z, D.equip))].licht); box.classList.toggle("d3", !!held); }
   const hb = $("#chrBox .h3-k img"); if (hb) hb.onerror = () => { box.classList.remove("d3"); box.innerHTML = drawChar(L, {...D.equip, mount: ""}) + altPet; };
   const rank = RANKS[Math.min(5, Math.floor(L / 10))], name = n => n.replace(/^[^:]*:\s*/, "");
@@ -2568,7 +2568,7 @@ function renderLoot(){
   $("#chrInfo").textContent = held ? RUEST[ruestAn(z, D.equip)] : armorOf(L).n;
   // Ausrüstungsplätze: antippen öffnet das passende Fach im Inventar
   const platz = (k, l, v, ic, tab) => `<button type="button" class="gslot${v ? " on" : ""}" data-fach="${tab}"><span class="gi">${ic}</span><span class="k">${l}</span><span class="v">${esc(v || "leer")}</span></button>`, tier = k => { const it = ware(D.equip[k]); return it ? [it.n, artOf(it)] : ["", fachBild(k === "pet" ? "pets" : "mounts")]; };
-  $("#gear").innerHTML = SLOTS.map(([k, l]) => platz(k, l, D.equip[k] ? name(D.equip[k]) : "", ding(D.equip[k] || {umhang: "Umhang: Standard", waffe: "Waffe: Standard", aura: "Aura: Standard"}[k]), "ruest")).join("") + [["pet", "Begleiter", "pets"], ["mount", "Reittier", "mounts"]].map(([k, l, tab]) => { const [n, ic] = tier(k); return platz(k, l, n, ic, tab); }).join("") + ruestkammer(z, D.equip);
+  $("#gear").innerHTML = SLOTS.map(([k, l]) => platz(k, l, D.equip[k] ? name(D.equip[k]) : "", ding(D.equip[k] || {umhang: "Umhang: Standard", waffe: "Waffe: Standard", aura: "Aura: Standard"}[k]), "ruest")).join("") + [["pet", "Begleiter", "pets"], ["mount", "Reittier", "mounts"]].map(([k, l, tab]) => { const [n, ic] = tier(k); return platz(k, l, n, ic, tab); }).join("") + zeigSchalter(z, D.equip) + ruestkammer(z, D.equip);
   renderInv();
   renderShop();
   const used = D.inv.rewards.filter(r => r.used).length; $("#vaultInfo").innerHTML = `${muenze("essenz", D.inv.essenz)} <small>Essenz</small> ${muenze("seele", D.inv.seelen)} <small>Seelensteine</small>`; $("#boxInfo").title = `${D.boxes.length} Boxen geöffnet${used ? `, ${used} Belohnungen eingelöst` : ""}`;
@@ -2617,6 +2617,7 @@ function renderInv(){
   }
   const el = $("#invGrid"); if (el.dataset.b !== h) { el.dataset.b = h; el.innerHTML = h; } $("#invNote").textContent = note;
 }
+document.addEventListener("click", e => { const t = e.target.closest("[data-zeig]"); if (!t) return; const [k, v] = t.dataset.zeig.split(":"); D.equip[k] = v; save(null); });
 document.addEventListener("click", e => { const t = e.target.closest("[data-ruest]"); if (!t || t.disabled) return; D.equip.ruest = t.dataset.ruest; save(t.dataset.ruest === "" ? "Rüstung: immer die neueste" : "Angelegt: " + RUEST[+t.dataset.ruest]); });
 document.addEventListener("click", e => { const t = e.target.closest("[data-fach]"); if (!t) return; invTab = t.dataset.fach; renderInv(); if (t.classList.contains("gslot")) $("#invTabs").scrollIntoView({behavior: "smooth", block: "start"}); else $(`#invTabs [data-fach="${invTab}"]`).focus({preventScroll: true}); });
 $("#invGrid").addEventListener("click", e => {
@@ -2880,7 +2881,7 @@ function weightDamage(b){
   const weeks = Math.ceil((Math.min(new Date(endD), new Date(endD)) - new Date(m0)) / 864e5 / 7) || 1;
   return Math.max(0, Math.min(weeks, Math.floor((start - end) / 0.5 + 1e-9)));
 }
-const ibDamage = b => b.kind === "gewicht" ? weightDamage(b) : (state.extra ? state.extra.log : []).filter(x => x.d.slice(0, 7) === b.month && x.type === b.type).reduce((s, x) => s + x.qty, 0);
+const ibDamage = b => b.kind === "gewicht" ? weightDamage(b) : b.v === 2 ? (state.extra ? dorfui.bossKampf(b).dmg : 0) : (state.extra ? state.extra.log : []).filter(x => x.d.slice(0, 7) === b.month && x.type === b.type).reduce((s, x) => s + x.qty, 0);
 const ibossWon = () => D.ibosses.filter(b => ibDamage(b) >= b.hp);
 // Vorschläge: 3 Bosse mit Begründung, aus Zielbalance, letzter Aktivität, Profil-Priorität und bisherigen Kämpfen
 const MNAME = ym => new Date(ym + "-15").toLocaleDateString("de-DE", {month: "long"});
@@ -2909,9 +2910,7 @@ function ibSuggest(ym){
     return {b, i, sc, why: why.slice(0, 3)};
   }).sort((x, y) => y.sc - x.sc).slice(0, 3);
 }
-const ibPreview = b => b.kind === "gewicht"
-  ? `Zählt: 0,5 kg weniger im Wochenschnitt (Renpho), max. 1 Treffer pro Woche · ${b.hp} Lebenspunkte · Belohnung: Lootbox + Titel „Bezwinger“`
-  : `Zählt: „${b.act || b.type}“ (+${b.xp} XP je Treffer) · ${b.hp} Lebenspunkte, also etwa ${Math.ceil(b.hp / 4)}× pro Woche · Belohnung: Lootbox + Titel „Bezwinger“`;
+const ibPreview = b => b.kind === "gewicht" ? `<small>0,5 kg weniger im Wochenschnitt (Renpho) ist ein Treffer, höchstens einer pro Woche. ${b.hp} Leben.</small>` : dorfui.bossVorschau(b);
 // Monatsboss als 3D-Bild: Die Figur richtet sich nach dem Thema, sonst nach dem Lebensbereich (tools/3d/blender/bosse.py), das Symbol des Bosses bleibt als Zeichen daran
 const BOSSBILD = {koerper: "koloss", studium: "wyrm", auftritt: "maske", diszi: "stunde", finanz: "schlund", frei: "gaukler"};
 const BOSSTYP = [[/parfum|duft/i, "flakon"], [/\bki\b|claude|architekt/i, "kern"], [/marvel|multivers/i, "waechter"], [/cardistry|karten|brett|spiel/i, "gaukler"], [/mentalis|mental/i, "maske"], [/gewicht/i, "koloss"]];
@@ -2928,20 +2927,20 @@ function renderIBoss(){
   if (!cur) {
     lastIbDmg = null;
     const plan = D.sync.plan && D.sync.plan.month === month && D.sync.plan.boss ? D.sync.plan : null;
-    const rec = plan ? `<div class="ibrec"><div class="tg">EMPFEHLUNG DES SYSTEMS</div><div class="ibname" style="color:var(--gold)">${esc(plan.boss.ic || "")} ${esc(plan.boss.name)}</div><ul>${(plan.why || []).map(w => `<li>${esc(w)}</li>`).join("")}</ul><button class="btn main" data-ibplan="1">Herausfordern (${plan.boss.hp} Lebenspunkte)</button></div>` : "";
+    const rec = plan ? `<div class="ibrec"><div class="tg">EMPFEHLUNG DES SYSTEMS</div><div class="ibname" style="color:var(--gold)">${esc(plan.boss.ic || "")} ${esc(plan.boss.name)}</div><ul>${(plan.why || []).map(w => `<li>${esc(w)}</li>`).join("")}</ul><button class="btn main" data-ibplan="1">Herausfordern</button></div>` : "";
     const sug = ibSuggest(month), pool = bossPool(), pk = ibPick !== null ? pool[ibPick] : null;
-    $("#ibBody").innerHTML = rec + `<div class="ibsug"><div class="tg">3 VORSCHLÄGE FÜR ${MNAME(month).toUpperCase()}</div>${sug.map(x => `<div class="ibs"><div class="e">${bossBild(x.b, 1)}</div><div><b>${x.b.ic} ${esc(x.b.name)}</b><small>${esc(ibPreview(x.b))}</small><ul>${x.why.map(w => `<li>${esc(w)}</li>`).join("")}</ul><button class="btn sm main" data-ib="${x.i}" data-go="1">${esc(x.b.name)} wählen</button></div></div>`).join("")}</div>
-      <details class="iball"${pk ? " open" : ""}><summary>Alle Bosse ansehen</summary><div class="ibgrid">${pool.map((b, i) => `<div class="ibc${i === ibPick ? " on" : ""}" data-ib="${i}" role="button" tabindex="0"><div class="e">${bossBild(b, 1)}</div><b>${b.ic} ${esc(b.name)}</b><small>${esc(b.type)} · ${b.hp} Lebenspunkte</small></div>`).join("")}</div>
-      ${pk ? `<div class="ibprev"><b>${pk.ic} ${esc(pk.name)}</b><small>${esc(ibPreview(pk))}</small><button class="btn sm main" data-ib="${ibPick}" data-go="1">Herausfordern</button></div>` : `<p class="ibnote">Antippen für eine Vorschau.</p>`}</details>`;
+    $("#ibBody").innerHTML = rec + `<p class="ibnote">Wähle einen Gegner für den Monat. Du kämpfst nicht mit Knöpfen, sondern mit dem, was du tust: Jeder passende Eintrag im Log ist ein Treffer.</p><div class="ibsug"><div class="tg">3 VORSCHLÄGE FÜR ${MNAME(month).toUpperCase()}</div>${sug.map(x => `<div class="ibs"><div class="e">${bossBild(x.b, 1)}</div><div><b>${x.b.ic} ${esc(x.b.name)}</b>${ibPreview(x.b)}<ul>${x.why.map(w => `<li>${esc(w)}</li>`).join("")}</ul><button class="btn sm main" data-ib="${x.i}" data-go="1">${esc(x.b.name)} wählen</button></div></div>`).join("")}</div>
+      <details class="iball"${pk ? " open" : ""}><summary>Alle Bosse ansehen</summary><div class="ibgrid">${pool.map((b, i) => `<div class="ibc${i === ibPick ? " on" : ""}" data-ib="${i}" role="button" tabindex="0"><div class="e">${bossBild(b, 1)}</div><b>${b.ic} ${esc(b.name)}</b><small>${esc(b.type)}</small></div>`).join("")}</div>
+      ${pk ? `<div class="ibprev"><b>${pk.ic} ${esc(pk.name)}</b>${ibPreview(pk)}<button class="btn sm main" data-ib="${ibPick}" data-go="1">Herausfordern</button></div>` : `<p class="ibnote">Antippen für eine Vorschau.</p>`}</details>`;
     return;
   }
   const dmg = ibDamage(cur), left = Math.max(0, cur.hp - dmg), dead = left === 0;
   const hit = lastIbDmg !== null && dmg > lastIbDmg; lastIbDmg = dmg;
-  const ph = dorfui.bossAbschnitt(cur, dmg), vor = ph && ph.i < 2 ? ph : null; // Vorboten ab Februar 2027
-  $("#ibBody").innerHTML = `<div class="ibfight"><div class="ibarena${vor ? " vor v" + (vor.i + 1) : ""}${dead ? " dead" : hit ? " hit" : ""}" style="--w:${(vor ? vor.dmg / vor.hp * .6 : 1 - left / cur.hp).toFixed(2)}"><i class="ibglut"></i><div class="ibmon">${bossBild(cur)}</div>${hit ? `<b class="ibtreff">Treffer!</b>` : ""}${dead ? `<b class="ibsieg">Besiegt</b>` : ""}<span class="ibzei">${cur.ic}</span></div><div><div class="ibname">${esc(vor ? vor.name : cur.name)}</div><div class="hp">${Array.from({length: ph ? ph.hp : cur.hp}, (_, i) => `<i class="${i < (ph ? ph.hp - ph.dmg : left) ? "" : "off"}"></i>`).join("")}</div><p class="ibnote">${dead ? `Besiegt. Titel „Bezwinger: ${esc(cur.name)}“ freigeschaltet und eine Lootbox verdient.` : cur.kind === "gewicht" ? `Noch ${left} von ${cur.hp} Lebenspunkten. Jeder Punkt sind 0,5 kg weniger im Wochenschnitt (Renpho), höchstens ein Punkt pro Woche. Schneller abnehmen bringt hier nichts extra.` : vor ? `${vor.i ? `Die Leibwache steht noch vor „${esc(cur.name)}“.` : `Vorbote von „${esc(cur.name)}“. Danach kommen die Leibwache und der Boss.`} Jede „${esc(cur.act)}“ ist ein Treffer (+${cur.xp} XP), insgesamt noch ${left}.` : `Noch ${left} von ${cur.hp} Lebenspunkten. Jede „${esc(cur.act)}“ ist ein Treffer (+${cur.xp} XP).`}</p>${dead || cur.kind === "gewicht" ? "" : `<button class="btn main" data-ibhit="1">Treffer: ${esc(cur.act)}</button>`}${dmg === 0 ? ` <button class="btn sm" data-ibswap="1">Anderen Boss wählen</button>` : ""}${dorfui.bossLeiste(cur, dmg)}</div></div>` + (() => {
+  const ph = dorfui.bossAbschnitt(cur, dmg), vor = ph && ph.i < 2 ? ph : null, neu = cur.v === 2, H = ph ? ph.hp : cur.hp, G = Math.min(H, ph ? ph.dmg : dmg); // Vorboten ab Februar 2027
+  $("#ibBody").innerHTML = `<div class="ibfight"><div class="ibarena${vor ? " vor v" + (vor.i + 1) : ""}${dead ? " dead" : hit ? " hit" : ""}" style="--w:${(vor ? vor.dmg / vor.hp * .6 : 1 - left / cur.hp).toFixed(2)}"><i class="ibglut"></i><div class="ibmon">${bossBild(cur)}</div>${hit ? `<b class="ibtreff">Treffer!</b>` : ""}${dead ? `<b class="ibsieg">Besiegt</b>` : ""}<span class="ibzei">${cur.ic}</span></div><div><div class="ibname">${esc(vor ? vor.name : cur.name)}</div>${neu ? `<div class="hpb" role="img" aria-label="${H - G} von ${H} Leben"><i style="width:${(H - G) / H * 100}%"></i><b>${H - G} / ${H} Leben</b></div>` : `<div class="hp">${Array.from({length: H}, (_, i) => `<i class="${i < H - G ? "" : "off"}"></i>`).join("")}</div>`}<p class="ibnote">${dead ? `Besiegt. Titel „Bezwinger: ${esc(cur.name)}“ freigeschaltet und eine Lootbox verdient.` : cur.kind === "gewicht" ? `Noch ${left} von ${cur.hp} Leben. Jeder Punkt sind 0,5 kg weniger im Wochenschnitt (Renpho), höchstens ein Punkt pro Woche. Das zählt von selbst. Schneller abnehmen bringt hier nichts extra.` : `${vor ? vor.i ? `Die Leibwache steht noch vor „${esc(cur.name)}“. ` : `Vorbote von „${esc(cur.name)}“. Danach kommen die Leibwache und der Boss. ` : ""}${neu ? "" : `Noch ${left} von ${cur.hp} Leben. Jeder Eintrag „${esc(cur.act)}“ ist von selbst ein Treffer.`}`}</p>${dead || cur.kind === "gewicht" || neu ? "" : `<button class="btn main" data-ibhit="1">Eintragen: ${esc(cur.act)}</button>`}</div></div>${neu ? dorfui.bossErklaert(cur) : ""}${dmg === 0 ? `<button class="btn sm" data-ibswap="1">Anderen Boss wählen</button>` : ""}${dorfui.bossLeiste(cur, dmg)}` + (() => {
     const [y, m] = month.split("-").map(Number), nx = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
     if (todayIso < addDays(nx + "-01", -5)) return "";
-    return `<div class="ibsug small"><div class="tg">VORSCHAU ${MNAME(nx).toUpperCase()}</div>${ibSuggest(nx).map(x => `<div class="ibs"><div class="e">${bossBild(x.b, 1)}</div><div><b>${x.b.ic} ${esc(x.b.name)}</b><small>${esc(x.why[0] || ibPreview(x.b))}</small></div></div>`).join("")}<p class="ibnote">Am 1. wählst du aus diesen Vorschlägen (Stand der Daten von heute).</p></div>`;
+    return `<div class="ibsug small"><div class="tg">VORSCHAU ${MNAME(nx).toUpperCase()}</div>${ibSuggest(nx).map(x => `<div class="ibs"><div class="e">${bossBild(x.b, 1)}</div><div><b>${x.b.ic} ${esc(x.b.name)}</b><small>${esc(x.why[0] || "")}</small></div></div>`).join("")}<p class="ibnote">Am 1. wählst du aus diesen Vorschlägen (Stand der Daten von heute).</p></div>`;
   })();
 }
 $("#ibBody").addEventListener("click", e => {
@@ -2956,11 +2955,12 @@ $("#ibBody").addEventListener("click", e => {
   if (c || pl) {
     const b = pl ? {kind: "log", ic: "⚔️", skill: "Geist", xp: 15, ...D.sync.plan.boss} : bossPool()[+c.dataset.ib];
     if (!confirm(`${b.name} als Boss für diesen Monat herausfordern?`)) return;
-    D.ibosses.push({id: uid(), month: todayIso.slice(0, 7), name: b.name, ic: b.ic, type: b.type, act: b.act, hp: b.hp, xp: b.xp, kind: b.kind || "log", area: b.area || typeArea()[b.type] || BOSS_AREA[b.type] || "frei"});
+    D.ibosses.push({id: uid(), month: todayIso.slice(0, 7), name: b.name, ic: b.ic, type: b.type, act: b.act, hp: b.hp, xp: b.xp, kind: b.kind || "log", ...(b.kind === "gewicht" ? {} : dorfui.bossNeu(b)), area: b.area || typeArea()[b.type] || BOSS_AREA[b.type] || "frei"});
     if (b.kind !== "gewicht" && b.act && !D.actions.some(a => a.name === b.act)) D.actions.push({name: b.act, skill: b.skill, type: b.type, xp: b.xp, gold: 0, hint: "Interessen-Boss " + b.name, custom: true});
     ibPick = null; save("Boss herausgefordert: " + b.name);
     return;
   }
+  const ak = e.target.closest("[data-ibact]"); if (ak) { addLog(ak.dataset.ibact, todayIso, 1, ""); return; }
   if (e.target.dataset.ibhit) { const cur = D.ibosses.find(x => x.month === todayIso.slice(0, 7)); if (cur) addLog(cur.act, todayIso, 1, ""); }
 });
 
@@ -3499,7 +3499,7 @@ setInterval(checkUpdate, 5 * 60000);
 
 // ---------- Start ----------
 initBase($);
-dorfui.start({ding, imDorf: zeigeImDorf, ruestK: () => RK[Math.max(0, ruestAn(ratZeit(), D.equip))], zahl: x => ruZ(x, "xp"), ruhmNeu: () => { if ($("#ruhm").classList.contains("on")) zeigeRuhm(); }, get D(){ return D; }, state, get today(){ return todayIso; }, save, toast, offerUndo, esc, uid, addEssenz, zeigeTier,
+dorfui.start({ding, imDorf: zeigeImDorf, ratZeit, ruestK: () => RK[Math.max(0, ruestAn(ratZeit(), D.equip))], zahl: x => ruZ(x, "xp"), ruhmNeu: () => { if ($("#ruhm").classList.contains("on")) zeigeRuhm(); }, get D(){ return D; }, state, get today(){ return todayIso; }, save, toast, offerUndo, esc, uid, addEssenz, zeigeTier,
   questsAm: d => { const as = namenAm(d); return as.length ? dailyFor(d, false).filter(([, f]) => as.some(f)).length : 0; },
   umland: () => Math.min(dorfStand().u || 0, ZEIT.length - 1), baubar: b => !b.lock && Math.min(b.lvl, BILDER()) > ((dorfStand().s || {})[b.id] || 1),
   hausUrl: h => { const s = dorfStand().s || {}, v = ansicht(Math.max(1, s[h] || s.rathaus || 1)); return bildUrl(v.a, h + "_" + v.nr); },

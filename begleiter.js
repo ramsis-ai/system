@@ -71,14 +71,19 @@ export const ruestAn = (z, equip) => { const n = ruestDa(z), w = parseInt(equip.
 // Umhang und Klinge haben je eine Maske und lassen sich in der Farbe des Skins einfärben, die Aura leuchtet um den ganzen Umriss.
 export function heldSzene(z, equip){
   const zi = ruestAn(z, equip); if (zi < 0) return "";
-  const k = RK[zi], U = equip.umhang && skinInfo(equip.umhang), W = equip.waffe && skinInfo(equip.waffe), Au = equip.aura && skinInfo(equip.aura), m = tierVon(equip.mount), p = tierVon(equip.pet);
-  const reitet = !!m && !!HELD[k + "_" + m.b], bild = reitet ? `${k}_${m.b}` : k, ar = HELD[bild];
+  const k = RK[zi], U = equip.umhang && skinInfo(equip.umhang), W = equip.waffe && skinInfo(equip.waffe), Au = equip.aura && skinInfo(equip.aura), m = equip.zmount === "0" ? null : tierVon(equip.mount), p = equip.zpet === "0" ? null : tierVon(equip.pet);
+  const reitet = !!m && equip.zmount !== "n" && !!HELD[k + "_" + m.b], bild = reitet ? `${k}_${m.b}` : k, ar = HELD[bild];
   const farbe = (t, c, art) => `<i class="h3-f ${art}" style="-webkit-mask-image:url(${H(bild + "_" + t)});mask-image:url(${H(bild + "_" + t)});background:${c}"></i>`;
   return `<div class="held3d${Au ? " aura" : ""}${Au && /Kirschbl/.test(equip.aura) ? " bluete" : Au && /Stern|Mondlicht|Göttlich/.test(equip.aura) ? " stern" : ""}${reitet ? " reitet" : ""}${p && tierFertig(p) ? " mitpet" : ""}${m && !reitet && tierFertig(m) ? " mittier" : ""}" style="--au:${Au ? Au.c : "#3fa9ff"}"><i class="h3-licht"></i><i class="h3-boden"></i>${reitet && stufeVon(m) > 1 ? `<i class="h3-ring r${stufeVon(m)}" style="--rc:${TFARBE[m.b] || "#7fdcff"}"></i>` : ""}
     ${Au ? Array.from({length: 9}, (_, i) => `<i class="h3-funke" style="left:${14 + i * 9}%;animation-delay:${(-i * .73).toFixed(2)}s"></i>`).join("") : ""}
     ${m && !reitet && tierFertig(m) ? `<div class="h3-tier">${tierBild(m, "gross")}</div>` : ""}
     <div class="h3-k ${ar < 1 ? "hoch" : "breit"}" style="aspect-ratio:${ar}"><img src="${H(bild)}" alt="Schattenjäger, ${RUEST[zi]}${reitet ? ", reitet: " + m.n : ""}" decoding="async">${U ? farbe("u", U.c, "farbe") + farbe("u", U.c, "licht") : ""}${W ? farbe("k", W.glow || W.c, "farbe") + farbe("k", W.glow || W.c, "glanz") : ""}</div>
     ${p && tierFertig(p) ? `<button type="button" class="pet pet3" aria-label="${p.n} streicheln">${tierBild(p, "i")}</button>` : ""}</div>`;
+}
+// Schalter im Charakterfenster (Wunsch Ramsis 26.12.2026, 17:36): zmount "" = im Sattel, "n" = daneben, "0" = aus; zpet "" = zeigen, "0" = aus
+export function zeigSchalter(z, equip){
+  const m = tierVon(equip.mount), p = tierVon(equip.pet), zi = ruestAn(z, equip), geht = m && zi >= 0 && !!HELD[RK[zi] + "_" + m.b], zm = equip.zmount || "", zp = equip.zpet || "", g = (k, n, W, v) => `<div class="zsch" role="group" aria-label="${n}"><b>${n}</b>${W.map(([w, l]) => `<button type="button" class="${v === w ? "jetzt" : ""}" data-zeig="${k}:${w}" aria-pressed="${v === w}">${l}</button>`).join("")}</div>`;
+  return (m ? g("zmount", "Reittier", geht ? [["", "Aufsitzen"], ["n", "Daneben"], ["0", "Aus"]] : [["n", "Daneben"], ["0", "Aus"]], geht || zm === "0" ? zm : "n") + (geht ? "" : `<small class="zhin">Im Sattel gibt es ${m.n} mit dieser Rüstung noch nicht.</small>`) : "") + (p ? g("zpet", "Begleiter", [["", "Zeigen"], ["0", "Aus"]], zp) : "");
 }
 // Rüstkammer: alle Rüstungen klein nebeneinander, die späteren als dunkler Umriss
 export const ruestkammer = (z, equip = {}) => { const da = RK.map((k, i) => [k, i]).filter(([k]) => HELD[k]), an = ruestAn(z, equip), auto = !(parseInt(equip.ruest) >= 0); return da.length < 2 ? "" : `<div class="rkammer" role="group" aria-label="Rüstungen">${ruestDa(z) > 0 ? `<button type="button" class="auto${auto ? " jetzt" : ""}" data-ruest="" aria-pressed="${auto}"><b>Auto</b><small>immer die neueste</small></button>` : ""}${da.map(([k, i]) => `<button type="button" class="${i === an ? "jetzt" : i > z ? "zu" : ""}" data-ruest="${i}" aria-pressed="${i === an}"${i > z ? " disabled" : ""} title="${RUEST[i]}"><img src="${H(k + "_t")}" width="96" height="120" alt="" loading="lazy"><small>${i > z ? "ab " + (i * 3 + 1) : RUEST[i].replace(/^Rüstung der /, "")}</small></button>`).join("")}</div>`; };
