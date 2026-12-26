@@ -2748,10 +2748,13 @@ const BOSS_AREA = {Parfum: "frei", Cardistry: "frei", KI: "frei", Marvel: "frei"
 const AREA_OF = {"Körper": "koerper", "Studium": "studium", "Auftreten": "auftritt", "Disziplin": "diszi", "Finanzen": "finanz", "Freizeit": "frei"};
 const profActive = () => (D.profile || []).filter(p => p.thema && !/geparkt/i.test(p.status || ""));
 const typeArea = () => Object.fromEntries(profActive().filter(p => p.type).map(p => [p.type, AREA_OF[p.bereich] || "frei"]));
+// Serien und Filme sind Gewinne aus der Lootbox, keine Gegner (Entscheidung Ramsis 26.12.2026): Schauen soll Belohnung bleiben und nicht zur Aufgabe werden
+const istGewinn = b => !!b && (/^(Marvel|Mentalist|Anime|Film|Filme|Serie|Serien|Kino)$/i.test(b.type || "") || /(Film|Folge|Serie|Staffel)[^,.]*(geschaut|gesehen)/i.test(b.act || ""));
 function bossPool(){
-  const pr = profActive().filter(p => p.boss).map(p => ({name: p.boss, ic: p.ic || "⚔️", type: p.type || p.thema, act: p.act || "", skill: p.skill || "Geist", xp: Number(p.xp) || 10, hp: p.type === "Gewicht" ? 4 : (Number(p.prio) === 1 ? 6 : Number(p.prio) === 3 ? 4 : 5), kind: p.type === "Gewicht" ? "gewicht" : "log", area: AREA_OF[p.bereich] || "frei"}));
-  return pr.length ? pr : IB_POOL;
+  const pr = profActive().filter(p => p.boss).map(p => ({name: p.boss, ic: p.ic || "⚔️", type: p.type || p.thema, act: p.act || "", skill: p.skill || "Geist", xp: Number(p.xp) || 10, hp: p.type === "Gewicht" ? 4 : (Number(p.prio) === 1 ? 6 : Number(p.prio) === 3 ? 4 : 5), kind: p.type === "Gewicht" ? "gewicht" : "log", area: AREA_OF[p.bereich] || "frei"})).filter(b => !istGewinn(b));
+  return pr.length ? pr : IB_POOL.filter(b => !istGewinn(b));
 }
+const gewinnBosse = () => [...new Set([...profActive().filter(p => p.boss).map(p => ({type: p.type || p.thema, act: p.act || "", thema: p.thema})), ...IB_POOL].filter(istGewinn).map(b => b.thema || b.type))];
 function curBoss(){ const b = D.ibosses.find(x => x.month === todayIso.slice(0, 7)); return b ? {...b, area: b.area || typeArea()[b.type] || BOSS_AREA[b.type] || "frei"} : null; }
 function areaBalance(){
   const from = addDays(todayIso, -13), out = {};
@@ -2935,10 +2938,10 @@ function renderIBoss(){
   $("#ibInfo").textContent = mName + (ibossWon().length ? ` · ${ibossWon().length} besiegt` : "");
   if (!cur) {
     lastIbDmg = null;
-    const plan = D.sync.plan && D.sync.plan.month === month && D.sync.plan.boss ? D.sync.plan : null;
+    const plan = D.sync.plan && D.sync.plan.month === month && D.sync.plan.boss && !istGewinn(D.sync.plan.boss) ? D.sync.plan : null, gw = gewinnBosse();
     const rec = plan ? `<div class="ibrec"><div class="tg">EMPFEHLUNG DES SYSTEMS</div><div class="ibname" style="color:var(--gold)">${esc(plan.boss.ic || "")} ${esc(plan.boss.name)}</div><ul>${(plan.why || []).map(w => `<li>${esc(w)}</li>`).join("")}</ul><button class="btn main" data-ibplan="1">Herausfordern</button></div>` : "";
     const sug = ibSuggest(month), pool = bossPool(), pk = ibPick !== null ? pool[ibPick] : null;
-    $("#ibBody").innerHTML = rec + `<p class="ibnote">Wähle einen Gegner für den Monat. Du kämpfst nicht mit Knöpfen, sondern mit dem, was du tust: Jeder passende Eintrag im Log ist ein Treffer.</p><div class="ibsug"><div class="tg">3 VORSCHLÄGE FÜR ${MNAME(month).toUpperCase()}</div>${sug.map(x => `<div class="ibs"><div class="e">${bossBild(x.b, 1)}</div><div><b>${x.b.ic} ${esc(x.b.name)}</b>${ibPreview(x.b)}<ul>${x.why.map(w => `<li>${esc(w)}</li>`).join("")}</ul><button class="btn sm main" data-ib="${x.i}" data-go="1">${esc(x.b.name)} wählen</button></div></div>`).join("")}</div>
+    $("#ibBody").innerHTML = rec + `<p class="ibnote">Wähle einen Gegner für den Monat. Du kämpfst nicht mit Knöpfen, sondern mit dem, was du tust: Jeder passende Eintrag im Log ist ein Treffer.</p>${gw.length ? `<p class="ibnote ibgw">🎁 ${esc(gw.join(" und "))}: Schauen ist jetzt ein Gewinn aus der Lootbox und kein Gegner mehr.</p>` : ""}<div class="ibsug"><div class="tg">3 VORSCHLÄGE FÜR ${MNAME(month).toUpperCase()}</div>${sug.map(x => `<div class="ibs"><div class="e">${bossBild(x.b, 1)}</div><div><b>${x.b.ic} ${esc(x.b.name)}</b>${ibPreview(x.b)}<ul>${x.why.map(w => `<li>${esc(w)}</li>`).join("")}</ul><button class="btn sm main" data-ib="${x.i}" data-go="1">${esc(x.b.name)} wählen</button></div></div>`).join("")}</div>
       <details class="iball"${pk ? " open" : ""}><summary>Alle Bosse ansehen</summary><div class="ibgrid">${pool.map((b, i) => `<div class="ibc${i === ibPick ? " on" : ""}" data-ib="${i}" role="button" tabindex="0"><div class="e">${bossBild(b, 1)}</div><b>${b.ic} ${esc(b.name)}</b><small>${esc(b.type)}</small></div>`).join("")}</div>
       ${pk ? `<div class="ibprev"><b>${pk.ic} ${esc(pk.name)}</b>${ibPreview(pk)}<button class="btn sm main" data-ib="${ibPick}" data-go="1">Herausfordern</button></div>` : `<p class="ibnote">Antippen für eine Vorschau.</p>`}</details>`;
     return;
@@ -2962,7 +2965,7 @@ $("#ibBody").addEventListener("click", e => {
   }
   if (c && !c.dataset.go) { ibPick = ibPick === +c.dataset.ib ? null : +c.dataset.ib; renderIBoss(); return; }
   if (c || pl) {
-    const b = pl ? {kind: "log", ic: "⚔️", skill: "Geist", xp: 15, ...D.sync.plan.boss} : bossPool()[+c.dataset.ib];
+    const b = pl ? {kind: "log", ic: "⚔️", skill: "Geist", xp: 15, ...D.sync.plan.boss} : bossPool()[+c.dataset.ib]; if (!b || istGewinn(b)) return;
     if (!confirm(`${b.name} als Boss für diesen Monat herausfordern?`)) return;
     D.ibosses.push({id: uid(), month: todayIso.slice(0, 7), name: b.name, ic: b.ic, type: b.type, act: b.act, hp: b.hp, xp: b.xp, kind: b.kind || "log", ...(b.kind === "gewicht" ? {} : dorfui.bossNeu(b)), area: b.area || typeArea()[b.type] || BOSS_AREA[b.type] || "frei"});
     if (b.kind !== "gewicht" && b.act && !D.actions.some(a => a.name === b.act)) D.actions.push({name: b.act, skill: b.skill, type: b.type, xp: b.xp, gold: 0, hint: "Interessen-Boss " + b.name, custom: true});

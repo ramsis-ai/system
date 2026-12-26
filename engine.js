@@ -81,8 +81,10 @@ export const DEFAULT_LOOT = [
   ["Titel: Monarch der Schatten", "legendary", "titel", 1],
   ["Charakter-Skin: Schattenmantel", "legendary", "skin", 1], ["Seelensteine ×10", "legendary", "seelen", 10],
   ["Umhang: Purpurnacht", "rare", "skin", 1], ["Waffe: Schattendolche", "epic", "skin", 1], ["Aura: Eisblau", "rare", "skin", 1],
-  ["Aura: Höllenfeuer", "epic", "skin", 1], ["Waffe: Kristallklinge", "rare", "skin", 1], ["Umhang: Königsrot", "epic", "skin", 1]
+  ["Aura: Höllenfeuer", "epic", "skin", 1], ["Waffe: Kristallklinge", "rare", "skin", 1], ["Umhang: Königsrot", "epic", "skin", 1],
+  ["Marvel-Abend: ein Film oder zwei Folgen", "rare", "echt", 1], ["Mentalist-Abend: zwei Folgen", "rare", "echt", 1] // neue Einträge immer ans Ende, die Nummern davor bleiben
 ].map(([name, rarity, kind, amount]) => ({ name, rarity, kind, amount }));
+const LOOT4 = ["Marvel-Abend: ein Film oder zwei Folgen", "Mentalist-Abend: zwei Folgen"]; // Stand 4: Serien und Filme sind Gewinne statt Bosse
 
 // Alltag: eigenes Monatsbudget in der Bank, kostet kein Gold und bricht keine konsumfreien Tage
 export const ALLTAG = ["Essen (Einkauf)", "Mittagessen unterwegs", "Haushalt & Drogerie", "Mobilität", "Gesundheit", "Studium"];
@@ -147,9 +149,9 @@ export function normalize(D) {
     srbai: D.srbai || 0,
     srbaiLog: D.srbaiLog || [],
     // Fassung 2: Skins ergänzt. Fassung 3 (Ramsis 26.12.): keine Gold-Beträge mehr, sie arbeiten gegen das Sparziel
-    loot: !(D.loot && D.loot.length) ? DEFAULT_LOOT.map((x, i) => ({id: "d" + i, ...x}))
-      : ((D.lootV || 1) < 2 ? [...D.loot, ...DEFAULT_LOOT.filter(x => x.kind === "skin" && !D.loot.some(y => y.name === x.name)).map((x, i) => ({id: "v2" + i, ...x}))] : D.loot).filter(x => (D.lootV || 1) >= 3 || x.kind !== "gold"),
-    lootV: 3,
+    loot: (L => (D.loot && D.loot.length && (D.lootV || 1) < 4) ? [...L, ...DEFAULT_LOOT.filter(x => LOOT4.includes(x.name) && !L.some(y => y.name === x.name)).map((x, i) => ({id: "v4" + i, ...x}))] : L)(!(D.loot && D.loot.length) ? DEFAULT_LOOT.map((x, i) => ({id: "d" + i, ...x}))
+      : ((D.lootV || 1) < 2 ? [...D.loot, ...DEFAULT_LOOT.filter(x => x.kind === "skin" && !D.loot.some(y => y.name === x.name)).map((x, i) => ({id: "v2" + i, ...x}))] : D.loot).filter(x => (D.lootV || 1) >= 3 || x.kind !== "gold")),
+    lootV: 4,
     boxes: D.boxes || [],
     inv: { essenz: 0, seelen: 0, titles: [], skins: [], deko: [], rewards: [], pets: [], extras: [], ...(D.inv || {}) },
     dorf: { s: {}, k: {}, w: {}, ...(D.dorf || {}) },
