@@ -26,7 +26,7 @@ export const BESONDERE = [
 ];
 export const tierVon = id => TIERE.find(t => t.id === id) || BESONDERE.find(t => t.id === id);
 // Welche Bilder liegen schon im Ordner? Wird beim Einbau gepflegt (tools/3d/blender/app_tiere.py): g = groß und bewegt, i = bewegtes Icon
-export const DA = {"g": ["drachenkind", "echse"], "i": ["baer", "blutross", "dampfross", "drachenkind", "drohne", "echse", "eule", "fledermaus", "flug", "geist", "knochen", "knochenkatze", "koloss", "krabbe", "panther", "phoenix", "skorpion", "tiger", "welpe", "yeti"]};
+export const DA = {"g": ["baer", "drachenkind", "echse"], "i": ["baer", "blutross", "dampfross", "drachenkind", "drohne", "echse", "eule", "fledermaus", "flug", "geist", "knochen", "knochenkatze", "koloss", "krabbe", "panther", "phoenix", "skorpion", "tiger", "welpe", "yeti"]};
 const B = n => `img/tiere/${n}.webp?b=1`;
 export const tierFertig = t => DA.i.includes(t.b);
 export function tierBild(t, art = "i"){ // art: gross | i (bewegt) | s (steht) | umriss
