@@ -16,8 +16,9 @@ src=open('/home/claude/t/zeitalter.py').read();i=src.index('    # 1) heute');src
     sh=g.evaluate("[...document.querySelectorAll('#shop .tk:not(.zu) b')].map(e=>e.textContent)");print("Shop",sh);assert sh==["Kriegsechse","Drachenkind"];assert "Schattenkater" not in g.inner_text("#shop") and "Greif" not in g.inner_text("#shop")
     g.evaluate("document.querySelector('#hq').scrollIntoView()");g.wait_for_timeout(900);g.screenshot(path=O+"i_held_handy.png");assert breit(g)
     # kaufen: Begleiter geht (6), Reittier noch nicht (12)
-    assert g.locator("#shop [data-buy=m_echse]").is_disabled();g.evaluate("document.querySelector('#shop [data-buy=p_ei]').click()");g.wait_for_timeout(1000);d=data();assert d["inv"]["seelen"]==1 and d["equip"]["pet"]=="p_ei" and "p_ei" in d["inv"]["pets"]
-    setz(lambda x:x["inv"].update(seelen=20));g.wait_for_timeout(500);g.evaluate("document.querySelector('#shop [data-buy=m_echse]').click()");g.wait_for_timeout(1000);d=data();assert d["equip"]["mount"]=="m_echse" and g.locator("#chrBox .held3d.reitet").count()==1
+    TV=lambda i:(g.evaluate("i=>document.querySelector('#shop [data-tier='+i+']').click()",i),g.wait_for_timeout(400))
+    TV("m_echse");assert g.locator("#tierV [data-tv=kauf]").is_disabled();g.screenshot(path=O+"i_vorschau0.png");g.evaluate("document.querySelector('#tierV [data-tv=zu]').click()");TV("p_ei");g.screenshot(path=O+"i_vorschau.png");g.evaluate("document.querySelector('#tierV [data-tv=kauf]').click()");g.wait_for_timeout(1000);d=data();assert d["inv"]["seelen"]==1 and d["equip"]["pet"]=="p_ei" and "p_ei" in d["inv"]["pets"]
+    setz(lambda x:x["inv"].update(seelen=20));g.wait_for_timeout(500);TV("m_echse");g.evaluate("document.querySelector('#tierV [data-tv=kauf]').click()");g.wait_for_timeout(1000);d=data();assert d["equip"]["mount"]=="m_echse" and g.locator("#chrBox .held3d.reitet").count()==1
     g.evaluate("document.querySelector('#chrBox').scrollIntoView({block:'start'})");g.wait_for_timeout(700);g.screenshot(path=O+"i_reiten.png")
     for k in ("pets","mounts","ruest","deko","gewinne"):
         g.evaluate(f"document.querySelector('#invTabs [data-fach={k}]').click();document.querySelector('#invTabs').scrollIntoView()");g.wait_for_timeout(500);g.screenshot(path=O+f"i_fach_{k}.png");assert breit(g),k

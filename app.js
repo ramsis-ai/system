@@ -2480,7 +2480,7 @@ function shopBlock(it){
 const shopKarte = it => { const bl = shopBlock(it), own = bl === "hast du"; return `<button type="button" class="si${own ? " own" : ""}" data-buy="${it.id}"${bl ? " disabled" : ""}><span class="ic">${artOf(it)}</span><b>${esc(it.n)}</b><small>${own ? "✓ hast du" : `<span class="pr">${it.p} ${CUR[it.cur]}</span>${bl ? " · " + esc(bl) : it.d ? " · " + esc(it.d) : ""}`}</small></button>`; };
 // Tiere nach Zeitaltern: das aktuelle groß, frühere darunter, vom nächsten nur die Umrisse
 function shopTiere(){
-  const z = tierZeit(), karte = t => { const bl = shopBlock(t), own = bl === "hast du", zu = t.z > z; return `<button type="button" class="tk${own ? " own" : ""}${zu ? " zu" : ""}" data-buy="${t.id}"${bl ? " disabled" : ""}><span class="tr">${t.kind === "mount" ? "Reittier" : "Begleiter"}</span>${tierBild(t, zu ? "umriss" : "i")}<b>${zu ? "???" : esc(t.n)}</b><small>${own ? "✓ hast du" : zu ? `ab Rathaus ${t.z * 3 + 1}` : `<span class="pr">${t.p} ◆</span>${bl ? " · " + esc(bl) : ""}`}</small></button>`; };
+  const z = tierZeit(), karte = t => { const bl = shopBlock(t), own = bl === "hast du", zu = t.z > z; return `<button type="button" class="tk${own ? " own" : ""}${zu ? " zu" : ""}" data-tier="${t.id}"${zu ? " disabled" : ""}><span class="tr">${t.kind === "mount" ? "Reittier" : "Begleiter"}</span>${tierBild(t, zu ? "umriss" : "i")}<b>${zu ? "???" : esc(t.n)}</b><small>${own ? "✓ hast du" : zu ? `ab Rathaus ${t.z * 3 + 1}` : `<span class="pr">${t.p} ◆</span>${bl ? " · " + esc(bl) : ""}`}</small></button>`; };
   const da = TIERE.filter(tierFertig), reihe = a => da.filter(t => t.z === a), jetzt = [...Array(z + 1)].map((_, i) => z - i).filter(a => reihe(a).length), kommt = reihe(z + 1);
   return jetzt.map((a, i) => `<div class="sgrp zt" style="--zl:${ZEIT[a].licht}"><h4>${ZEIT[a].n}${i ? "" : " <small>dein Zeitalter</small>"}</h4><div class="tkr">${reihe(a).map(karte).join("")}</div></div>`).join("")
     + (kommt.length ? `<div class="sgrp zt kommt" style="--zl:${ZEIT[z + 1].licht}"><h4>Als Nächstes: ${ZEIT[z + 1].n}</h4><div class="tkr">${kommt.map(karte).join("")}</div></div>` : "");
@@ -2492,10 +2492,24 @@ function renderShop(){
     + grps.map(g => `<div class="sgrp"><h4>${g}</h4><div class="sgrid">${SHOP.filter(x => x.grp === g).map(shopKarte).join("")}</div></div>`).join("")
     + `<p class="pnote">Echte Belohnungen (Filmabend, Gaming) gibt es nur aus Lootboxen, damit Essenz kein echtes Geld wird. Deko erscheint im Dorf.</p>`;
 }
-$("#shop").addEventListener("click", e => {
-  const b = e.target.closest("[data-buy]"); if (!b || b.disabled) return;
-  const it = ware(b.dataset.buy); if (!it || shopBlock(it)) return;
-  if (!confirm(`${it.n} für ${it.p} ${CUR[it.cur]} kaufen?`)) return;
+// Große Vorschau eines Tieres, hier wird gekauft und angelegt
+function zeigeTier(id){
+  const t = tierVon(id); if (!t || !tierFertig(t)) return;
+  const own = D.inv.pets.includes(t.id), an = D.equip[t.kind] === t.id, bl = own || t.ev ? "" : shopBlock(t), rest = D.inv.seelen - t.p, z = ZEIT[t.z ?? 0];
+  $("#tvB").style.setProperty("--zl", t.ev ? "#ffd166" : z.licht); $("#tvB").dataset.id = t.id;
+  $("#tvB").innerHTML = `<div class="tvbild">${tierBild(t, "gross")}</div><h2 id="tvN">${esc(t.n)}</h2><p class="tva">${t.kind === "mount" ? "Reittier" : "Begleiter"} · ${t.ev ? esc(t.von) : z.n}</p>
+    <p>${t.kind === "mount" ? "Dein Reittier im Charakterfenster." : "Begleitet dich im Charakterfenster und lebt in deinem Dorf. Antippen: es " + esc(t.say) + "."}</p>
+    ${own ? "" : t.ev ? `<p class="pnote">Gibt es nur bei diesem Event, nicht im Shop.</p>` : `<p class="pnote">Du hast ${muenze("seele", D.inv.seelen)}. ${rest >= 0 ? `Danach bleiben ${rest}.` : `Es fehlen noch ${-rest}: 1 je geschaffter Zielwoche, 3 je Monats-Etappe.`}</p>`}
+    <div class="hebtn">${own ? `<button type="button" class="btn main" data-tv="an">${an ? "Ablegen" : "Anlegen"}</button>` : t.ev ? "" : `<button type="button" class="btn main" data-tv="kauf"${bl ? " disabled" : ""}>Kaufen für ${t.p} ◆</button>`}<button type="button" class="btn" data-tv="zu">Schließen</button></div>`;
+  $("#tierV").classList.add("on"); $("#tvB [data-tv=zu]").focus({preventScroll: true});
+}
+$("#tierV").addEventListener("click", e => {
+  const b = e.target.closest("[data-tv]"), zu = () => $("#tierV").classList.remove("on"); if (!b) { if (e.target.id === "tierV") zu(); return; }
+  const t = tierVon($("#tvB").dataset.id), was = b.dataset.tv; zu(); if (was === "kauf" && !shopBlock(t)) kaufe(t);
+  if (was === "an") { D.equip[t.kind] = D.equip[t.kind] === t.id ? "" : t.id; save(D.equip[t.kind] ? `${t.kind === "pet" ? "Begleitet dich jetzt" : "Aufgesessen"}: ${t.n}` : "Abgelegt"); }
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("#tierV").classList.remove("on"); });
+function kaufe(it){
   const snap = JSON.stringify(D);
   D.inv[it.cur] -= it.p;
   D.buys.push({id: it.id, d: todayIso, p: it.p, cur: it.cur});
@@ -2504,6 +2518,12 @@ $("#shop").addEventListener("click", e => {
   if (it.title) D.inv.titles.push(it.title);
   if (it.kind) { D.inv.pets.push(it.id); if (!D.equip[it.kind]) D.equip[it.kind] = it.id; }
   save(null); offerUndo(`Gekauft: ${it.n}`, snap);
+}
+$("#shop").addEventListener("click", e => {
+  const tk = e.target.closest("[data-tier]"); if (tk) { if (!tk.disabled) zeigeTier(tk.dataset.tier); return; }
+  const b = e.target.closest("[data-buy]"); if (!b || b.disabled) return;
+  const it = ware(b.dataset.buy); if (!it || shopBlock(it)) return;
+  if (confirm(`${it.n} für ${it.p} ${CUR[it.cur]} kaufen?`)) kaufe(it);
 });
 
 // ---------- Lootbox ----------
@@ -2592,7 +2612,7 @@ function renderInv(){
 document.addEventListener("click", e => { const t = e.target.closest("[data-fach]"); if (!t) return; invTab = t.dataset.fach; renderInv(); if (t.classList.contains("gslot")) $("#invTabs").scrollIntoView({behavior: "smooth", block: "start"}); else $(`#invTabs [data-fach="${invTab}"]`).focus({preventScroll: true}); });
 $("#invGrid").addEventListener("click", e => {
   const t = e.target.closest(".it"); if (!t) return;
-  if (t.dataset.zeig) { const k = $(`#shop [data-buy="${t.dataset.zeig}"]`); if (k) { k.scrollIntoView({behavior: "smooth", block: "center"}); k.classList.add("ziel"); setTimeout(() => k.classList.remove("ziel"), 1600); } return; }
+  if (t.dataset.zeig) { if (tierVon(t.dataset.zeig)) { zeigeTier(t.dataset.zeig); return; } const k = $(`#shop [data-buy="${t.dataset.zeig}"]`); if (k) { k.scrollIntoView({behavior: "smooth", block: "center"}); k.classList.add("ziel"); setTimeout(() => k.classList.remove("ziel"), 1600); } return; }
   if (t.dataset.skin) {
     const si = skinInfo(t.dataset.skin);
     if (si.slot === "sonst") {

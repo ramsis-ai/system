@@ -26,7 +26,7 @@ export const BESONDERE = [
 ];
 export const tierVon = id => TIERE.find(t => t.id === id) || BESONDERE.find(t => t.id === id);
 // Welche Bilder liegen schon im Ordner? Wird beim Einbau gepflegt (tools/3d/blender/app_tiere.py): g = groß und bewegt, i = bewegtes Icon
-export const DA = {"g": [], "i": ["baer", "dampfross", "drachenkind", "drohne", "echse", "flug", "krabbe"]};
+export const DA = {"g": ["drachenkind"], "i": ["baer", "dampfross", "drachenkind", "drohne", "echse", "flug", "krabbe"]};
 const B = n => `img/tiere/${n}.webp?b=1`;
 export const tierFertig = t => DA.i.includes(t.b);
 export function tierBild(t, art = "i"){ // art: gross | i (bewegt) | s (steht) | umriss
@@ -51,7 +51,7 @@ export function heldSzene(z, equip){
     ${Au ? Array.from({length: 9}, (_, i) => `<i class="h3-funke" style="left:${14 + i * 9}%;animation-delay:${(-i * .73).toFixed(2)}s"></i>`).join("") : ""}
     ${m && !reitet && tierFertig(m) ? `<div class="h3-tier">${tierBild(m, "gross")}</div>` : ""}
     <div class="h3-k ${ar < 1 ? "hoch" : "breit"}" style="aspect-ratio:${ar}"><img src="${H(bild)}" alt="Schattenjäger, ${RUEST[zi]}${reitet ? ", reitet: " + m.n : ""}" decoding="async">${U ? farbe("u", U.c, "farbe") + farbe("u", U.c, "licht") : ""}${W ? farbe("k", W.glow || W.c, "farbe") + farbe("k", W.glow || W.c, "glanz") : ""}</div>
-    ${p && tierFertig(p) ? `<button type="button" class="pet pet3" aria-label="${p.n} streicheln">${tierBild(p, "gross")}</button>` : ""}</div>`;
+    ${p && tierFertig(p) ? `<button type="button" class="pet pet3" aria-label="${p.n} streicheln">${tierBild(p, "i")}</button>` : ""}</div>`;
 }
 // Rüstkammer: alle Rüstungen klein nebeneinander, die späteren als dunkler Umriss
 export const ruestkammer = z => { const da = RK.map((k, i) => [k, i]).filter(([k]) => HELD[k]); return da.length < 2 ? "" : `<div class="rkammer" aria-label="Rüstungen">${da.map(([k, i]) => `<span class="${i === ruestDa(z) ? "jetzt" : i > z ? "zu" : ""}" title="${RUEST[i]}"><img src="${H(k + "_t")}" width="96" height="120" alt="" loading="lazy"><small>${i > z ? "ab " + (i * 3 + 1) : RUEST[i].replace(/^Rüstung der /, "")}</small></span>`).join("")}</div>`; };

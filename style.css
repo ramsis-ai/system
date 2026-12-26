@@ -1037,6 +1037,9 @@ button.gslot .gi .tier,button.gslot .gi img{width:42px;height:42px;object-fit:co
 .ygw.jk{background:linear-gradient(135deg,#d99a1e,#ffe08a);border-color:#ffe08a;box-shadow:0 0 6px #ffd16688}.ygjk{display:flex;align-items:center;gap:6px;margin-top:4px}.ygjk .ygw{width:12px;height:12px;flex:none;cursor:default}.ygkl{display:block;color:var(--gold)!important}
 /* Denkmäler im Dorf */
 .dkm .gl{opacity:0;transition:opacity .2s}.dkm:hover .gl,.dkm:focus-visible .gl{opacity:1}.dkm:focus{outline:none}
+/* Große Vorschau eines Tieres */
+#tierV{position:fixed;inset:0;background:#02050cd9;display:none;place-items:center;z-index:47;padding:14px}#tierV.on{display:grid}#tierV .box{width:min(100%,440px);max-height:92vh;overflow:auto;padding:14px 18px 18px;text-align:center;border-color:color-mix(in srgb,var(--zl) 70%,#12233f);animation:rise .3s ease-out}
+.tvbild{aspect-ratio:1;border-radius:12px;padding:6px;background:radial-gradient(70% 58% at 50% 55%,color-mix(in srgb,var(--zl) 38%,#0a1528),#060d1a 82%)}#tierV h2{font-size:30px;margin:12px 0 0;display:block}#tierV .tva{color:var(--zl);font-weight:600;margin:0 0 6px}#tierV p{margin:4px 0}#tierV .mz{margin-left:0}#tierV .btn:disabled{opacity:.45;cursor:default;box-shadow:none}#tierV .btn{white-space:nowrap;padding-inline:8px}#tierV .hebtn{display:grid;grid-template-columns:1.25fr 1fr;gap:8px;margin-top:12px}#tierV .hebtn .btn{min-height:46px;font-size:17px}#tierV .hebtn .btn:only-child{grid-column:1/-1}
 /* Heute dran */
 #heute{position:fixed;inset:0;background:#02050cd9;display:none;place-items:center;z-index:48;padding:14px}#heute.on{display:grid}
 #heute .box{width:min(100%,460px);max-height:88vh;overflow:auto;padding:20px;animation:rise .35s ease-out}
