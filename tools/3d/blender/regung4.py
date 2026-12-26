@@ -325,8 +325,8 @@ def setzen(tau):
         if q.type=='CURVES':q.data.attributes['position'].data.foreach_set('vector',Y.astype('f').ravel());q.data.update_tag()
         else:q.data.vertices.foreach_set('co',Y.astype('f').ravel());q.data.update()
     return K
-RAND=np.vstack([np.vstack(punkte(t,60)[0]) for t in np.arange(0,1,1/6)]);RAND=RAND[RAND[:,2]>-.2];RAND=np.vstack([RAND]+[np.array([q])+np.array((0,r0*2,r0*6.5)) for q,r0 in D.get('dampf',[])])
-ZIEL,BREITE,VH=rahmen(RAND,D['richt'],70,.06,**(dict(lo=1,hi=1) if 'nebel' in D else {}));BW,BH=(W,round(W*VH/2)*2) if VH<1 else (round(W/VH/2)*2,W);print('gebaut',round(time.time()-T0),'Teile',len(TE),'Ausschnitt',[round(x,2) for x in ZIEL],round(BREITE,2),BW,BH,flush=True)
+RAND=np.vstack([np.vstack(punkte(t,4000)[0]) for t in np.arange(0,1,1/8)]);RAND=RAND[RAND[:,2]>-.2];RAND=np.vstack([RAND]+[np.array([q])+np.array((0,r0*2,r0*6.5)) for q,r0 in D.get('dampf',[])])
+ZIEL,BREITE,VH=rahmen(RAND,D["richt"],70,float(os.environ.get("LUFT",.07)),**(dict(lo=1,hi=1) if 'nebel' in D else {}));BW,BH=(W,round(W*VH/2)*2) if VH<1 else (round(W/VH/2)*2,W);print('gebaut',round(time.time()-T0),'Teile',len(TE),'Ausschnitt',[round(x,2) for x in ZIEL],round(BREITE,2),BW,BH,flush=True)
 if __name__=='__main__':
     buehne(D['licht'][0],**D['licht'][1])
     if 'nebel' in D:os.environ['TIEFE']='1';import feuer as FE
