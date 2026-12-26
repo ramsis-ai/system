@@ -3,8 +3,9 @@
 // Besondere Tiere gibt es nur über Events und Bosse. Bilder: img/tiere/<b>.webp groß und bewegt, <b>_i.webp bewegtes Icon, <b>_s.webp Standbild (auch für den Umriss).
 import { skinInfo } from "./char.js?v=105";
 
-export const PREIS = {pet: 6, mount: 12}; // Seelensteine, Vorschlag; Ökonomie wird noch besprochen
-const T = (id, z, kind, n, b, say) => ({id, z, kind, n, b, say, p: PREIS[kind], cur: "seelen"});
+export const PREIS = {pet: 6, mount: 12}; // Seelensteine
+// Startrabatt (Ramsis 26.12.2026): Die beiden Tiere der Wildnis kosten die Hälfte, damit der erste Kauf schnell klappt. alt = regulärer Preis
+const T = (id, z, kind, n, b, say) => ({id, z, kind, n, b, say, p: z ? PREIS[kind] : PREIS[kind] / 2, alt: z ? 0 : PREIS[kind], cur: "seelen"});
 export const TIERE = [
   T("m_echse", 0, "mount", "Kriegsechse", "echse", "stellt die Halskrause auf"), T("p_ei", 0, "pet", "Drachenkind", "drachenkind", "flattert vor Freude"),
   T("m_baer", 1, "mount", "Panzerbär", "baer", "brummt"), T("p_eule3", 1, "pet", "Weise Eule", "eule", "nickt weise"),
