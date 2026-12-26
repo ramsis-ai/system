@@ -697,7 +697,7 @@ function render(){
     const n = num(v), ok = n >= g;
     return `<li class="${ok?"done":""}"><span class="c">${ok?"✓":""}</span><span class="t">${esc(t)}</span><span class="n">${esc(String(v??0))}/${g}</span><div class="mini bar"><i style="width:${Math.min(100,n/g*100)}%"></i></div></li>`;
   }).join("");
-  $("#bkNote").innerHTML = `${met} von 4 Zielen erreicht. Belohnung: bis zu <b>${D.settings.baseGold} € Gold</b>, eine Lootbox und 50 XP für den Rückblick.` + (cw && cw.dyn ? `<br><small>Ziele passen sich an deine letzten 4 Wochen an (Schnitt + 10 %).</small>` : `<br><small>Ab 21.12. passen sich die Ziele an deine letzten 4 Wochen an.</small>`);
+  $("#bkNote").innerHTML = `${met} von 4 Zielen erreicht. Die Balken füllen sich von selbst mit deinen Einträgen, du musst hier nichts antippen. Besiegt ist der Boss, wenn alle 4 stehen. Belohnung beim Wochenrückblick: bis zu <b>${D.settings.baseGold} € Gold</b>, eine Lootbox und 50 XP.` + (cw && cw.dyn ? `<br><small>Ziele passen sich an deine letzten 4 Wochen an (Schnitt + 10 %).</small>` : `<br><small>Ab 21.12. passen sich die Ziele an deine letzten 4 Wochen an.</small>`);
   renderWeekly(); renderIBoss(); renderEvents();
 
   // Inventar
