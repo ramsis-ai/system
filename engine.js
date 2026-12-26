@@ -56,6 +56,7 @@ export const DEFAULT_ACTIONS = [
   ["Handyfrei vor dem Schlafen (30 Min)", "Disziplin", "Handy", 10, 0, "Letzte 30 Min vor dem Schlafen ohne Handy"],
   ["Neue Strategie ausprobiert", "Geist", "Strategie", 15, 0, "Neue Lern-, Vortrags- oder Gewohnheitsstrategie getestet"],
   ["Podcast gehört", "Geist", "Podcast", 10, 0, "Pro Folge. Baut das Radio aus"],
+  ["Mini-Challenge", "Disziplin", "Mini", 5, 0, "Eine kleine Aufgabe von 1 bis 5 Minuten aus dem Fleißpfad, höchstens 2 am Tag"],
   ["News-Update (10 Min)", "Geist", "News", 10, 0, "Nachrichten bewusst gelesen, gehört oder geschaut. Zählt für die Fertigkeit News"],
   ["active365-Einheit", "Körper", "Active", 5, 0, "Eine Einheit in der active365-App. Baut den Brunnen aus"],
   ["Ausgaben eingetragen", "Disziplin", "Finanzen", 5, 0, "Einmal am Tag hingeschaut, auch wenn du nichts ausgegeben hast. Baut die Bank aus"]

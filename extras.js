@@ -20,7 +20,8 @@ export const SCHMUCK = [ // Reihenfolge = Reihenfolge beim Vollmond, hinten wird
 // Farbverlauf je Skin: dunkel, mittel, hell. m = wie viel vom Original bleibt
 export const HAUSSKIN = [
   {id: "kirsche", n: "Kirschblüte", v: ["#3a0c24", "#e87aa0", "#fff2f6"], m: .36, r: "rare"}, {id: "jade", n: "Jadeglanz", v: ["#04201a", "#2aa878", "#dcffe8"], m: .32, r: "rare"}, {id: "frost", n: "Frostkleid", v: ["#0a1a3a", "#5aa8e0", "#f4fcff"], m: .32, r: "epic"},
-  {id: "schatten", n: "Schattengewand", v: ["#08040f", "#4a2c8a", "#c8b0ff"], m: .28, r: "legendary"}, {id: "glut", n: "Glutmantel", v: ["#180402", "#c8401a", "#ffd890"], m: .28, r: "mythic"}, {id: "gold", n: "Goldglanz", v: ["#2a1402", "#c8892a", "#fff2b8"], m: .30, r: "divine"}
+  {id: "schatten", n: "Schattengewand", v: ["#08040f", "#4a2c8a", "#c8b0ff"], m: .28, r: "legendary"}, {id: "glut", n: "Glutmantel", v: ["#180402", "#c8401a", "#ffd890"], m: .28, r: "mythic"}, {id: "gold", n: "Goldglanz", v: ["#2a1402", "#c8892a", "#fff2b8"], m: .30, r: "divine"},
+  {id: "sonne", n: "Sonnenglut", v: ["#3a1402", "#ff8a2a", "#fff0b0"], m: .34, r: "legendary", von: "Sommer-Event"}, {id: "laub", n: "Herbstlaub", v: ["#2a0e02", "#c8641a", "#ffd9a0"], m: .36, r: "epic", von: "Herbst-Event"}
 ];
 export const BEWOHNER = [ // f = Figur (geher_0 bis 3)
   {id: "tilda", n: "Tilda", r: "Schreiberin im Rathaus", start: 1, s: "common", f: 0}, {id: "bram", n: "Bram", r: "Trainer der Trainingshalle", start: 1, s: "common", f: 2}, {id: "runa", n: "Runa", r: "Hüterin der Bibliothek", s: "rare", f: 1}, {id: "senn", n: "Senn", r: "Meister im Dojo", s: "rare", f: 3},

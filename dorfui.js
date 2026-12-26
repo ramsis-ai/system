@@ -3,6 +3,7 @@ import { addDays, deOf } from "./engine.js?v=106";
 import { attribute } from "./werte.js?v=106";
 import { SCHMUCK, HAUSSKIN, BEWOHNER, ARTN, extraVon, hatExtra, heim, saetze, vollmonde, MOND0, MSTUFEN, MBOSS, mondlicht, mondLohn, lohnText, phasen, bossLohn, VORBOTE } from "./extras.js?v=106";
 import { PFAD, stufe, wahl, WOCHE, RUECK, fleiss, liga, ligaLohn, LIGEN, AUF, LSTART } from "./fleiss.js?v=106";
+import { etappe, level, AM_TAG } from "./etappe.js?v=106";
 import { regeln, kampf, plan, lebenNeu, TAGMAX } from "./boss.js?v=106";
 import { termine, saisonStand, saisonLohn } from "./saison.js?v=106";
 import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, tierSelt, heldSzene } from "./begleiter.js?v=106";
@@ -14,7 +15,7 @@ let X; const $ = s => document.querySelector(s);
 const HAUS = [["rathaus", "Rathaus"], ["bib", "Bibliothek"], ["radio", "Radio"], ["oper", "Oper"], ["halle", "Trainingshalle"], ["arena", "Arena"], ["dojo", "Dojo"], ["schatz", "Schatzkammer"], ["farm", "Farm"], ["brunnen", "Brunnen"], ["bank", "Bank"], ["kino", "Kino"], ["festung", "Kriegsfestung"]];
 const hname = id => (HAUS.find(h => h[0] === id) || [0, ""])[1];
 export function start(ctx){
-  X = ctx; erweitere({dorf: zeigDorf, bew: sprich, wohin: zeigWohin, mond: zeigMond, sai: holSaison, pruef: zeigPruef, liga: holLiga, pfad: holPfad}, klick);
+  X = ctx; erweitere({dorf: zeigDorf, bew: sprich, wohin: zeigWohin, mond: zeigMond, sai: holSaison, pruef: zeigPruef, liga: holLiga, pfad: holPfad, etp: etpKlick}, klick);
   document.addEventListener("dorfleute", e => { const d = e.detail; if (d.tier) X.zeigeTier(d.tier); else sprich(d.bew, true); });
 }
 // Was das Dorf zum Zeichnen braucht (base.js): Schmuck, Skins, Tiere an ihren Gebäuden, Namen der Bewohner
@@ -144,13 +145,14 @@ const saiHat = (ev, i) => X.D.evClaim[`${ev.key}:${i}`], saiSt = ev => einmal(ev
 export const saisonJetzt = () => termine(X.today, X.D.termine).find(e => e.von <= X.today && (X.today <= e.bis || X.today <= addDays(e.bis, 14) && saiOffen(e))) || null;
 const saisonNext = () => termine(X.today, X.D.termine).find(e => e.von > X.today) || null, spanne = e => `${deOf(e.von).slice(0, 6)} bis ${deOf(e.bis).slice(0, 6)}`;
 const saiTier = (ev, gross) => { const t = tierVon(ev.tier); return `<button type="button" class="saib${tierFertig(t) ? "" : " leer"}" data-lohn="${X.esc(JSON.stringify({tier: ev.tier}))}" aria-label="${X.esc(t.n)} ansehen">${tierFertig(t) ? tierBild(t, gross ? "i" : "s", 1) : ev.ic}</button>`; };
+const kurz = s => s.replace(/(Schmuck|Gebäude-Skin|Bewohner|Umhang|Waffe|Aura): /g, "");
 // Wie weit der Balken ist, wenn die Stufen gleich weit auseinander liegen
-const saiPos = (ev, n) => { const A = ev.ab, i = A.filter(a => n >= a).length; if (i >= A.length) return 100; const u = i ? A[i - 1] : 0; return (i + (n - u) / (A[i] - u)) / A.length * 100; };
+const saiPos = (ev, n) => { const A = ev.ab, i = A.filter(a => n >= a).length; if (i >= A.length) return 100; const u = i ? A[i - 1] : 0, f = (n - u) / (A[i] - u); return (i ? i - .5 + f : f * .5) / A.length * 100; }; // die Stufen stehen in der Mitte gleich breiter Spalten
 export function saisonKarte(){
   const ev = saisonJetzt(), nx = saisonNext(), vor = nx ? `<button type="button" class="mvor sai" style="--rc:${nx.c}" data-alltag="sai:vor"><span class="saim">${nx.ic}</span><span><b>Nächstes großes Event: ${nx.n}</b><small>${spanne(nx)}, am Ende wartet: ${X.esc(tn(nx.tier))}</small></span></button>` : ""; if (!ev) return vor;
   const s = saiSt(ev), z = ev.ab.find(a => s.n < a), rest = Math.round((Date.parse(ev.bis) - Date.parse(X.today)) / 864e5), t = tierVon(ev.tier);
   return `<div class="saik" style="--rc:${ev.c}"><div class="saio">${saiTier(ev, true)}<div><small>Großes Event · ${rest < 0 ? "beendet" : rest ? `noch ${rest + 1} Tage` : "letzter Tag"}</small><h3>${ev.n}</h3><p>${ev.text}</p></div></div>
-    <div class="sail" style="--n:${ev.ab.length}"><i><b style="width:${saiPos(ev, s.n)}%"></b></i>${ev.ab.map((a, i) => { const c = saiHat(ev, i + 1), l = c ? c.l : saisonLohn(ev, i + 1, X.D.inv); return `<span class="${c ? "hat" : s.n >= a ? "da" : ""}" style="left:${(i + 1) / ev.ab.length * 100}%"><i class="lz">${lohnKnopf(l)}</i><b>${c ? "✓" : a}</b><small>${X.esc(lohnText(l, tn))}</small></span>`; }).join("")}</div>
+    <div class="sail" style="--n:${ev.ab.length}"><i><b style="width:${saiPos(ev, s.n)}%"></b></i>${ev.ab.map((a, i) => { const c = saiHat(ev, i + 1), l = c ? c.l : saisonLohn(ev, i + 1, X.D.inv); return `<span class="${c ? "hat" : s.n >= a ? "da" : ""}"><i class="lz">${lohnKnopf(l)}</i><b>${c ? "✓" : a}</b><small>${X.esc(kurz(lohnText(l, tn)))}</small></span>`; }).join("")}</div>
     <p class="saiz"><b>${s.n} Punkte</b>${z ? `, noch ${z - s.n} bis zur nächsten Stufe` : ", alles geschafft"}. Je Tag und Zeile zählt es einmal:</p><ul>${ev.je.map(([n, , w], i) => `<li>${n}${w ? `, ${w} Punkte` : ""} <small>${s.Z[i]} ${s.Z[i] === 1 ? "Tag" : "Tage"}</small></li>`).join("")}</ul>
     ${ev.eigen ? pruefListe(ev) : ""}${saiOffen(ev) || ev.eigen ? `<div class="dlb">${saiOffen(ev) ? `<button type="button" class="btn main" data-alltag="sai:hol">Belohnung abholen</button>` : ""}${ev.eigen ? `<button type="button" class="btn" data-alltag="pruef:">Termine ändern</button>` : ""}</div>` : ""}</div>`;
 }
@@ -174,7 +176,7 @@ function holSaison(v){
 }
 function zeigSaison(){
   const A = termine(X.today, X.D.termine).filter(e => e.bis >= X.today && e.von < addDays(X.today, 372)), L = A.filter((e, i) => A.findIndex(x => x.id === e.id) === i), wann = e => A.filter(x => x.id === e.id).map(spanne).join(" und ");
-  zeig(kopf("🗓️ Große Events", X.today.slice(0, 4) < "2027" ? "2027" : "") + `<p class="pnote">Je Event ein Tier, das es nur dort gibt. Je Tag und Zeile gibt es einen Punkt. Verpasst ist nicht verloren: Jedes Event kommt im nächsten Jahr wieder.</p><button type="button" class="mvor sai" style="--rc:#8a6aff" data-alltag="pruef:"><span class="saim">📖</span><span><b>${X.D.termine.pruef.length ? "Prüfungstermine ändern" : "Wann sind deine Prüfungen?"}</b><small>${X.D.termine.pruef.length ? pruefungen().filter(p => p.d >= X.today).map(p => deOf(p.d).slice(0, 6)).join(", ") || "alle vorbei" : "Trag sie ein, dann startet die Prüfungsphase von selbst"}</small></span></button><div class="sail2">${L.map(e => `<div style="--rc:${e.c}">${saiTier(e)}<div><b>${e.ic} ${e.n}</b><small>${wann(e)}${e.von <= X.today ? ", läuft gerade" : ""}</small><p>${X.esc(tn(e.tier))} ab ${e.ab[2]} Punkten</p><ul>${e.je.map(([n]) => `<li>${n}</li>`).join("")}</ul>${rarChip(tierSelt(tierVon(e.tier)))}</div></div>`).join("")}</div>`, "sai", "#ffb86a");
+  zeig(kopf("🗓️ Große Events", X.today.slice(0, 4) < "2027" ? "2027" : "") + `<p class="pnote">Je Event ein Tier, das es nur dort gibt, davor Kleidung, Bewohner oder ein Gebäude-Skin. Je Tag und Zeile gibt es einen Punkt, die Zahl unter dem Bild sind die Punkte dafür. Verpasst ist nicht verloren: Jedes Event kommt im nächsten Jahr wieder.</p><button type="button" class="mvor sai" style="--rc:#8a6aff" data-alltag="pruef:"><span class="saim">📖</span><span><b>${X.D.termine.pruef.length ? "Prüfungstermine ändern" : "Wann sind deine Prüfungen?"}</b><small>${X.D.termine.pruef.length ? pruefungen().filter(p => p.d >= X.today).map(p => deOf(p.d).slice(0, 6)).join(", ") || "alle vorbei" : "Trag sie ein, dann startet die Prüfungsphase von selbst"}</small></span></button><div class="sail2">${L.map(e => `<div style="--rc:${e.c}">${saiTier(e)}<div><b>${e.ic} ${e.n}</b><small>${wann(e)}${e.von <= X.today ? ", läuft gerade" : ""}</small><p>${X.esc(tn(e.tier))} ab ${e.ab[e.ab.length - 1]} Punkten</p><ul>${e.je.map(([n]) => `<li>${n}</li>`).join("")}</ul><div class="sair">${e.ab.map((a, i) => `<span>${lohnKnopf(saiHat(e, i + 1) ? saiHat(e, i + 1).l : saisonLohn(e, i + 1, X.D.inv))}<small>${a}</small></span>`).join("")}</div>${rarChip(tierSelt(tierVon(e.tier)))}</div></div>`).join("")}</div>`, "sai", "#ffb86a");
 }
 
 // ---------- Monatsboss: Vorboten und Belohnung ----------
@@ -211,9 +213,32 @@ export function pfadHtml(){
   const tage = Array.from({length: WOCHE.tage}, (_, i) => `<i class="${i < f.wo ? "da" : ""}"></i>`).join("");
   return `<div class="lgk sr-${f.next.r}"><span class="lgw">${p}</span><div><h3>Fleißpfad ${da ? X.today.slice(0, 4) : 2027}</h3><p>${da ? `Noch ${f.next.ab - f.p} bis zur nächsten Stufe` : "Beginnt am 1. Januar"}</p></div></div>
     <div class="pfw"><span>Diese Woche</span><span class="pft" role="img" aria-label="${Math.min(f.wo, WOCHE.tage)} von ${WOCHE.tage} aktiven Tagen">${tage}</span><b>${f.wo >= WOCHE.tage ? `+${WOCHE.p} geschafft` : `noch ${WOCHE.tage - f.wo} für +${WOCHE.p}`}</b></div>${f.pause >= RUECK.pause && f.aktiv ? `<p class="pfr">Willkommen zurück. Dein nächster aktiver Tag bringt ${RUECK.p} Punkt extra.</p>` : ""}
+    ${etpHtml()}
     ${frei.length || off.length ? `<div class="dlb"><button type="button" class="btn main" data-alltag="pfad:${frei.length ? "hol" : "w" + off[0]}">${frei.length ? "Belohnung abholen" : "Belohnung aussuchen"}</button></div>` : ""}
     <div class="pfk" style="height:${H}px"><svg viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true">${PFAD.map((_, i) => `<path class="w0" d="${svgK(kurve(i))}"/>`).join("")}${PFAD.map((_, i) => `<path class="w1" d="${svgK(kurve(i))}"/>`).join("")}${PFAD.slice(0, n).map((_, i) => `<path class="w2" d="${svgK(kurve(i))}"/>`).join("")}${T && t > 0 ? `<path class="w2" d="${svgK(T)}"/>` : ""}</svg><b class="pfs">Start</b>${knoten}<div class="pfi" style="left:${ich[0]}%;top:${ich[1]}px"><img src="img/held/${X.ruestK()}_t.webp?b=2" alt="Du stehst hier" width="96" height="120"></div></div>
     <p class="pnote">${da ? `${f.aktiv} aktive Tage, davon ${f.voll} volle, ${f.wochen}-mal der Wochenbonus${f.rueck ? `, ${f.rueck}-mal zurückgekommen` : ""}. ` : ""}1 Punkt für einen Tag mit mindestens 3 Tagesquests, 2 Punkte, wenn du alle 5 schaffst. ${WOCHE.tage} aktive Tage in einer Woche bringen ${WOCHE.p} extra, der erste aktive Tag nach ${RUECK.pause} oder mehr Tagen Pause ${RUECK.p} extra. Kein Glück, kein Kauf. Nach der letzten Stufe geht es alle 50 Punkte mit 3 Seelensteinen weiter.</p>`;
+}
+// ---------- Etappen: 4 kurze Level, dann ein Boss-Level (Rechnung in etappe.js) ----------
+let etTausch = {};
+const ET = () => etappe(X.D.evClaim, X.today, X.questsAm, etTausch[X.today.slice(0, 4) + ":" + Object.keys(X.D.evClaim).filter(k => k.startsWith("lv:" + X.today.slice(0, 4))).length] || 0);
+const tagName = (d, i) => ["heute", "gestern", "vorgestern"][i];
+function etpHtml(){
+  const e = ET(), L = e.L, hat = n => !!X.D.evClaim[`lv:${e.jahr}:${n}`];
+  const kette = e.kette.map((n, p) => { const b = p === 4, da = hat(n), jetzt = n === e.n; return `<span class="${da ? "hat" : jetzt ? "jetzt" : ""}${b ? " boss" : ""}">${b ? `<img src="img/boss/${level(e.jahr, n).bild}_k.webp?b=1" alt="" width="60" height="60">` : da ? "✓" : n}</span>`; }).join(`<i></i>`);
+  const karte = L.boss ? `<div class="etb"><img src="img/boss/${L.bild}_k.webp?b=1" alt="" width="110" height="110"><div><small>Boss-Level ${L.n}</small><b>${L.name}</b><div class="hpb klein" role="img" aria-label="${L.hp} Leben"><i style="width:100%"></i><b>${L.hp} Leben</b></div><p>Deine Stärke: <b class="${e.kann ? "gut" : ""}">${e.S.n}</b> <small>${e.S.T.map((x, i) => `${tagName(x.d, i)} ${x.q}`).join(", ")}</small></p></div></div><p class="pnote">Jede erledigte Tagesquest der letzten 3 Tage ist ein Treffer. Tippen allein reicht nicht.</p>${e.kann ? `<div class="dlb"><button type="button" class="btn main" data-alltag="etp:kampf">Kämpfen</button></div>` : `<p class="etf">Dir fehlen noch <b>${L.hp - e.S.n}</b> Treffer. Jede Tagesquest von heute zählt sofort.</p>`}<div class="etlohn">${lohnKnoepfe(L.l)}</div>`
+    : e.voll ? `<p class="etf">Für heute reicht es: ${AM_TAG} Level am Tag. Morgen wartet Level ${L.n}.</p>`
+    : `<div class="etc"><small>Level ${L.n} · ${L.bereich[2]} ${L.bereich[1]} · etwa ${L.min} Min</small><b>${X.esc(L.t)}</b><div class="dlb"><button type="button" class="btn main" data-alltag="etp:ok">Geschafft</button><button type="button" class="btn" data-alltag="etp:neu">Andere Aufgabe</button></div></div>`;
+  return `<div class="etp"><div class="etk"><b>Etappe ${L.e + 1}</b><small>4 kurze Aufgaben aus dem echten Leben, dann ein Boss${X.today < "2027-01-01" ? ". Probe: Am 1. Januar beginnt Etappe 1 neu" : ""}</small></div><div class="etl">${kette}</div>${karte}</div>`;
+}
+function etpKlick(v){
+  const e = ET(), L = e.L, D = X.D, tk = e.jahr + ":" + (e.n - 1);
+  if (v === "neu") { etTausch[tk] = (etTausch[tk] || 0) + 1; X.ruhmNeu(); return; }
+  if (v === "ok" && !L.boss && e.kann) { const snap = JSON.stringify(D); D.evClaim[e.key] = {d: X.today, t: L.t}; D.log.push({id: X.uid(), d: X.today, a: "Mini-Challenge", n: 1, note: L.t}); X.save(null, 5); X.ruhmNeu(); X.offerUndo(`Level ${L.n} geschafft`, snap); return; }
+  if (v === "kampf" && L.boss && e.kann) {
+    const snap = JSON.stringify(D), n = Math.min(L.hp, 8); D.evClaim[e.key] = {d: X.today, l: L.l, ...(L.l.box ? {box: L.l.box} : {})}; gib(L.l); X.save(null); X.ruhmNeu();
+    zeig(kopf("⚔️ Boss-Level", `Etappe ${L.e + 1}`) + `<div class="etkampf" style="--n:${n};--t:${(n * .32).toFixed(2)}s"><div class="etarena"><img src="img/boss/${L.bild}.webp?b=1" alt="${L.name}" width="720" height="720">${Array.from({length: n}, (_, i) => `<b class="ethit" style="left:${18 + (i * 37) % 64}%;top:${22 + (i * 23) % 46}%;animation-delay:${(i * .32).toFixed(2)}s">−${i === n - 1 ? L.hp - Math.round(L.hp / n) * (n - 1) : Math.round(L.hp / n)}</b>`).join("")}<b class="etsieg">Besiegt</b></div><div class="hpb"><i></i><b>${L.name}</b></div><div class="etbeute"><p>Deine Taten der letzten 3 Tage haben gereicht. Das gehört dir:</p><div class="ibbeute">${lohnKnoepfe(L.l)}</div></div></div>`, "etp", "#ff8aa0");
+    X.offerUndo("Boss-Level geschafft", snap);
+  }
 }
 function zeigWahl(i, nurSchau){
   const x = stufe(i), W = wahl(x, X.D.inv); if (!W || !nurSchau && (pfadHat(i) || !pfadOffen(FL()).includes(i))) return;

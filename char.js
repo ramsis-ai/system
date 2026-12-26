@@ -26,6 +26,9 @@ const KNOWN = {
   "Umhang: Moosgrün": {slot: "umhang", c: "#3c7a38", d: "#17361a"}, "Umhang: Phönixfeder": {slot: "umhang", c: "#e0601a", d: "#6a1c06", trim: "#ffd166"}, "Umhang: Sternenmantel": {slot: "umhang", c: "#2e1f6e", d: "#0d0830", trim: "#ffe99a"},
   "Waffe: Donnerklinge": {slot: "waffe", kind: "long", c: "#ffe680", glow: "#ffd23f"}, "Waffe: Drachenzahn": {slot: "waffe", kind: "long", c: "#fff0dc", glow: "#ff5a2a"},
   "Aura: Smaragd": {slot: "aura", c: "#3fe08a"}, "Aura: Blutmond": {slot: "aura", c: "#ff3a4a"}, "Aura: Göttlicher Glanz": {slot: "aura", c: "#ffe99a"},
+  // aus den großen Events (v106)
+  "Umhang: Gelehrtenrobe": {slot: "umhang", c: "#243a7a", d: "#0e1838", trim: "#d8b35a"}, "Umhang: Sommerwind": {slot: "umhang", c: "#ffb347", d: "#a04a10", trim: "#fff0b0"}, "Umhang: Winterpelz": {slot: "umhang", c: "#e8f0f8", d: "#8fa0b8", trim: "#bfe6ff"},
+  "Waffe: Tintenklinge": {slot: "waffe", kind: "long", c: "#3a3a7a", glow: "#7a8aff"}, "Aura: Nordlicht": {slot: "aura", c: "#7dffd0"},
   "Aura: Mondlicht": {slot: "aura", c: "#e4e9ff"}, "Aura: Sternenstaub": {slot: "aura", c: "#b8a0ff"}, "Aura: Kirschblüten": {slot: "aura", c: "#ff9ec4"}
 };
 const hashCol = s => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return `hsl(${h % 360} 70% 55%)`; };
