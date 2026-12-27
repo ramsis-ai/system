@@ -25,6 +25,7 @@ exec(pre+r'''
         assert not g.evaluate("/undefined|NaN/.test(document.querySelector('#base').textContent)")
     # 1) heute: Umstellung ohne Pfeile, vorhandene Sterne ohne Essenz
     g=seite("2026-12-23T11:00:00");g.wait_for_timeout(700);print("23.12.",g.inner_text("#baseInfo"));print(karte(g));print(bilder(g));karteOk(g)
+    assert "radio" in karte(g) and "akad" not in karte(g),"v110: im Prolog steht das Radio, die Akademie kommt erst mit der Saison 2027"
     d=data();print("geb",d["ui"]["geb"],"Sterne",len(d["ui"]["sterne"]),"Essenz",d["inv"]["essenz"]);assert pf(g)=="" and d["inv"]["essenz"]==100 and len(d["ui"]["sterne"])>5
     g.locator("#village").screenshot(path=O+"z_tag.png");g.locator("#base").screenshot(path=O+"z_base.png")
     # neuer Eintrag über die Oberfläche: Stern, Essenz genau einmal, Rückgängig
@@ -37,7 +38,7 @@ exec(pre+r'''
     # 2) 31.12.
     g.context.close();g=seite("2026-12-31T22:00:00");vor=karte(g);print("31.12.",g.inner_text("#baseInfo"));g.context.close()
     # 3) 01.01.: alles bei 1, keine Pfeile, Chronikseite, keine Sterne
-    g=seite("2027-01-01T09:00:00");d=data();print("01.01.",g.inner_text("#baseInfo"));print(karte(g));assert all(x.endswith("_1") and x.startswith("wild") for x in bilder(g).split());assert pf(g)=="";assert all("Stufe 1" in v or "Bauplatz" in v for v in karte(g).values()) and "⭐" not in str(karte(g))
+    g=seite("2027-01-01T09:00:00");d=data();print("01.01.",g.inner_text("#baseInfo"));print(karte(g));assert "akad" in karte(g) and "radio" not in karte(g) and "Studium und Karriere" in karte(g)["akad"] and "Freizeit" in karte(g)["bib"] and "wild/akad_1" in bilder(g),"v110: Akademie auf dem Feld des Radios";assert all(x.endswith("_1") and x.startswith("wild") for x in bilder(g).split());assert pf(g)=="";assert all("Stufe 1" in v or "Bauplatz" in v for v in karte(g).values()) and "⭐" not in str(karte(g))
     C=d["ui"]["chronik"];print("Chronik",C);assert list(C)==["2026"] and d["ui"]["geb"]=={"k":2027,"u":0,"s":{}};karteOk(g);g.locator("#village").screenshot(path=O+"z_0101.png");g.context.close()
     # Nachtrag für den 31.12. am 01.01. landet noch in der Chronik
     x0=C["2026"]["xp"];eintrag("Lernblock (30 Min)","2026-12-31",2);g=seite("2027-01-02T09:00:00");assert data()["ui"]["chronik"]["2026"]["xp"]>x0;g.context.close()
@@ -54,10 +55,10 @@ exec(pre+r'''
         if n==4:g.locator("#village").screenshot(path=O+"z_warten.png")
     g.wait_for_timeout(800);d=data();print("\nnach",n,"Ausbauten",d["ui"]["geb"],g.inner_text("#baseInfo"));g.locator("#village").screenshot(path=O+"z_1201.png");karteOk(g);g.context.close()
     # 5) 2028: Rekord, Wimpel, Chronik 2027, Prolog fest
-    c26=data()["ui"]["chronik"]["2026"];eintrag("Lernblock (30 Min)","2026-12-30",5);g=seite("2028-01-01T10:00:00");d=data();print("2028",g.inner_text("#baseInfo"),"\n",d["ui"]["chronik"]["2027"]);assert d["ui"]["chronik"]["2026"]==c26 and "Rekord 2027" in g.inner_text("#bcards") and g.locator("#village .flag").count()>=3
+    c26=data()["ui"]["chronik"]["2026"];eintrag("Lernblock (30 Min)","2026-12-30",5);g=seite("2028-01-01T10:00:00");d=data();print("2028",g.inner_text("#baseInfo"),"\n",d["ui"]["chronik"]["2027"]);assert "radio" in c26["g"] and "akad" not in c26["g"] and "akad" in d["ui"]["chronik"]["2027"]["g"] and "radio" not in d["ui"]["chronik"]["2027"]["g"],"v110: Chronik 2026 mit Radio, 2027 mit Akademie";assert d["ui"]["chronik"]["2026"]==c26 and "Rekord 2027" in g.inner_text("#bcards") and g.locator("#village .flag").count()>=3
     g.locator("#base").screenshot(path=O+"z_2028.png")
     # Rekord brechen: kleine Feier
-    eintrag("Podcast gehört","2028-01-01",data()["ui"]["chronik"]["2027"]["g"]["radio"][1]*0+18);g.wait_for_timeout(500)
+    eintrag("Lernblock (30 Min)","2028-01-01",data()["ui"]["chronik"]["2027"]["g"]["akad"][1]*0+62);g.wait_for_timeout(500)
     m=seite("2028-01-01T11:00:00",**HAND);m.evaluate("document.querySelector('[data-chronik]').click()");m.wait_for_timeout(300);m.evaluate("document.querySelector('[data-chrj=\"2027\"]').click()");m.wait_for_timeout(1000);m.screenshot(path=O+"z_chronik.png")
     # Vorschau ändert nichts
     v=S["ver"];h=seite("2026-12-23T11:00:00");h.evaluate("document.querySelector('#pvBtn')?.click()");h.wait_for_timeout(500)
