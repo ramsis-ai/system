@@ -15,6 +15,7 @@ import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel
 import { woche, monat, bestwerte, montag } from "./ruhm.js?v=107";
 import * as alltag from "./alltag.js?v=107";
 import * as dorfui from "./dorfui.js?v=107";
+import * as studium from "./studium.js?v=107";
 import { extraVon } from "./extras.js?v=107";
 import { boxFleiss } from "./fleiss.js?v=107";
 import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=107";
@@ -727,6 +728,7 @@ function render(){
   renderWish();
   renderSpend();
   alltag.seite();
+  studium.seite();
   renderTrig();
   renderWoop();
   renderYG();
@@ -819,13 +821,13 @@ function renderEntry(){
   const akey = D.actions.map(a => a.name + xpAm(a, d)).join("|");
   if ($("#agroups").dataset.built !== akey) {
     $("#agroups").innerHTML = SKILLS.map(s => {
-      const list = D.actions.filter(a => a.skill === s);
+      const list = D.actions.filter(a => a.skill === s && !a.alt);
       if (!list.length) return "";
       return `<div class="agrp"><h3>${esc(s)}</h3><div class="agrid">${list.map(a => `<button type="button" class="abtn" data-a="${esc(a.name)}" title="${esc(a.hint||"")}"><span>${esc(a.name)}</span><b>+${xpAm(a, d)}</b></button>`).join("")}</div></div>`;
     }).join("");
     $("#agroups").dataset.built = akey;
     $("#aTypes").innerHTML = [...new Set(D.actions.map(a => a.type))].map(t => `<option value="${esc(t)}">`).join("");
-    $("#actRows").innerHTML = D.actions.map((a, i) => `<div class="arow" data-i="${i}"><span>${esc(a.name)} <small>· ${esc(a.skill)} · ${esc(a.type)}${a.xpAb ? ` · ab ${deOf(a.xpAb[0])} ${a.xpAb[1]} XP` : ""}</small></span><small>XP</small><input class="in" type="number" min="0" step="1" value="${a.xp}" data-axp="${i}" aria-label="XP"><span>${a.custom ? `<button class="x" data-adel="${i}" aria-label="Aktion löschen">✕</button>` : ""}</span></div>`).join("");
+    $("#actRows").innerHTML = D.actions.map((a, i) => a.alt ? "" : `<div class="arow" data-i="${i}"><span>${esc(a.name)} <small>· ${esc(a.skill)} · ${esc(a.type)}${a.xpAb ? ` · ab ${deOf(a.xpAb[0])} ${a.xpAb[1]} XP` : ""}</small></span><small>XP</small><input class="in" type="number" min="0" step="1" value="${a.xp}" data-axp="${i}" aria-label="XP"><span>${a.custom ? `<button class="x" data-adel="${i}" aria-label="Aktion löschen">✕</button>` : ""}</span></div>`).join("");
   }
   const ex = state.extra;
   const list = ex ? ex.log.filter(r => r.d === d) : [];
@@ -1029,7 +1031,7 @@ $("#taskForm").addEventListener("submit", e => {
 });
 $("#tSubBtn").onclick = () => { $("#tSubs").hidden = !$("#tSubs").hidden; if (!$("#tSubs").hidden) $("#tSubs").focus(); };
 // Session direkt aus einer Aufgabe oder dem Frosch starten
-function guessKind(t){ return /arzt|bericht/i.test(t) ? "arzt" : /vortrag|referat|präsentation|praesentation/i.test(t) ? "vort" : /lern|statistik|vorlesung|übung|uebung|prüfung|pruefung|lesen|kapitel|anki|zusammenfass|modul|seminar|studium/i.test(t) ? "lern" : "sonst"; }
+function guessKind(t){ return /vortrag|referat|präsentation|praesentation/i.test(t) ? "vort" : /lern|statistik|vorlesung|übung|uebung|prüfung|pruefung|lesen|kapitel|anki|zusammenfass|modul|seminar|studium|bericht|paper|essay|abgabe/i.test(t) ? "lern" : "sonst"; }
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-sesstask]"); if (!b) return;
   const t = D.tasks.find(x => x.id === b.dataset.sesstask); if (!t) return;
@@ -1386,7 +1388,8 @@ const WOOP_OB = {
   "Perfektionismus": "schreibe ich bewusst eine schlechte erste Version",
   "Keine Lust": "stelle ich einen 10-Minuten-Timer und fange einfach an"
 };
-const WOOP_KIND = { lern: ["📚 Lernblock", "Lernblock (30 Min)"], arzt: ["🩺 Arztbericht", "Arztbericht-Session (30 Min)"], vort: ["🎤 Vortrag", "Vortrag geübt + aufgenommen"], sonst: ["✦ Anderes", ""] };
+// Drittes Feld = entfallen (v108: Arztberichte). Bleibt nur, damit alte Sessions in den Rückblicken lesbar sind, zur Auswahl steht es nicht mehr
+const WOOP_KIND = { lern: ["📚 Lernblock", "Lernblock (30 Min)"], arzt: ["🩺 Arztbericht", "Arztbericht-Session (30 Min)", 1], vort: ["🎤 Vortrag", "Vortrag geübt + aufgenommen"], sonst: ["✦ Anderes", ""] };
 const WOOP_PH = { lern: "z. B. Statistik Übung 3 lösen", arzt: "z. B. 1 Arztbericht fertig", vort: "z. B. Referat einmal laut durchsprechen", sonst: "z. B. Steuerunterlagen sortieren" };
 let woK = "lern";
 let woForm = false, woDeb = null, woN = null, woRev = null, woTask = null, woTaskDone = true;
@@ -1441,7 +1444,7 @@ function renderWoop(){
       <div class="wotime" id="woTime"></div>
       <div class="worow"><b>Ziel</b><span>${esc(act.w)}</span></div>
       ${act.o ? `<div class="worow"><b>Davon hast du</b><span>${esc(act.o)}</span></div>` : ""}
-      ${act.kurz ? `<div class="worow art"><b>Woran</b><span class="trch">${Object.entries(WOOP_KIND).map(([k, v]) => `<button class="btn sm${act.k === k ? " main" : ""}" data-woart="${k}">${v[0]}</button>`).join("")}</span></div>` : `<div class="worow"><b>Hindernis</b><span>${esc(act.ob)}</span></div>
+      ${act.kurz ? `<div class="worow art"><b>Woran</b><span class="trch">${Object.entries(WOOP_KIND).filter(([k, v]) => !v[2] || act.k === k).map(([k, v]) => `<button class="btn sm${act.k === k ? " main" : ""}" data-woart="${k}">${v[0]}</button>`).join("")}</span></div>` : `<div class="worow"><b>Hindernis</b><span>${esc(act.ob)}</span></div>
       <div class="worow plan"><b>Plan</b><span>Wenn ${esc(act.ob.toLowerCase().startsWith("weiß") ? "ich nicht weiß, wo ich anfangen soll" : act.ob)} kommt, dann ${esc(act.p)}.</span></div>`}`;
     const mins = act.ts ? Math.round((Date.now() - act.ts) / 60000) : 30, kannKurz = !!act.kurz, units = WOOP_KIND[act.k] && WOOP_KIND[act.k][1] ? Math.min(6, Math.max(kannKurz && mins < 20 ? 0 : 1, Math.round(mins / 30))) : 0;
     if (woDeb && woN === null) woN = units;
@@ -1450,7 +1453,7 @@ function renderWoop(){
     h += `</div>`;
   } else if (woForm) {
     const frog = (D.tasks.find(t => !t.done && t.frog) || {}).t || "";
-    h = `<div class="woform"><div>Wofür ist die Session?</div><div class="trch" id="woKs">${Object.entries(WOOP_KIND).map(([k, v]) => `<button class="btn sm${woK === k ? " main" : ""}" data-wok="${k}">${v[0]}</button>`).join("")}</div>
+    h = `<div class="woform"><div>Wofür ist die Session?</div><div class="trch" id="woKs">${Object.entries(WOOP_KIND).filter(([, v]) => !v[2]).map(([k, v]) => `<button class="btn sm${woK === k ? " main" : ""}" data-wok="${k}">${v[0]}</button>`).join("")}</div>
       <label>Ziel: Was willst du in dieser Session schaffen?<input class="in" id="woW" placeholder="${WOOP_PH[woK]}"></label>${frog ? `<div class="trch"><button class="btn sm" data-wofrog="1">🐸 Frosch übernehmen: ${esc(frog.length > 40 ? frog.slice(0, 40) + "…" : frog)}</button></div>` : ""}
       <label>Was hast du davon? <small>(optional)</small><input class="in" id="woO" placeholder="z. B. Thema verstanden, Abend frei"></label>
       <div>Hindernis: Was in <b>dir</b> könnte dich aufhalten?</div>
@@ -1496,7 +1499,7 @@ $("#woBody").addEventListener("click", e => {
     woForm = false; woTask = null; save(null, 5); offerUndo("Session gestartet. +5 XP", snap); return;
   }
   if (b.dataset.woschnell) { // Schnellstart ohne Briefing (Vorschlag 26.12.2026): Anfangen ist die Hürde, also ein einziger Tipp
-    if (D.woop.some(w => !w.res && w.d === todayIso)) return; const snap = JSON.stringify(D), now = new Date(), letzte = [...D.woop].reverse().find(w => WOOP_KIND[w.k]);
+    if (D.woop.some(w => !w.res && w.d === todayIso)) return; const snap = JSON.stringify(D), now = new Date(), letzte = [...D.woop].reverse().find(w => WOOP_KIND[w.k] && !WOOP_KIND[w.k][2]);
     D.woop.push({id: uid(), task: "", ts: now.getTime(), d: todayIso, t: String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0"), k: letzte ? letzte.k : "lern", w: "Nur 5 Minuten anfangen", o: "", ob: "", p: "", res: "", kurz: 1});
     save(null); offerUndo("Die Uhr läuft. Nur 5 Minuten.", snap); return;
   }
@@ -3519,6 +3522,7 @@ dorfui.start({ding, imDorf: zeigeImDorf, ratZeit, ruestK: () => RK[Math.max(0, r
   hausUrl: h => { const s = dorfStand().s || {}, v = ansicht(Math.max(1, s[h] || s.rathaus || 1)); return bildUrl(v.a, h + "_" + v.nr); },
   feiere: L => { celeQ.push(...L); if (!$("#cele").classList.contains("on") && !document.documentElement.classList.contains("bauoffen")) nextCele(); }});
 alltag.start({get D(){ return D; }, state, get today(){ return todayIso; }, save, addLog, toast, offerUndo, esc, uid, hasLog, season, find, num, woWeek, woRevText, zielWoche, ygKlemmt: () => (D.yg[+todayIso.slice(0, 4)] || {goals: []}).goals.map(g => [g, ygKlemmt(g, ygCells(g, +todayIso.slice(0, 4)))]).filter(x => x[1])});
+studium.start({get D(){ return D; }, get today(){ return todayIso; }, save, toast, offerUndo, esc, uid});
 // Jahresziele einer Woche (Montag mo) für den Rückblick
 function zielWoche(mo){ const out = []; for (const Y of [+mo.slice(0, 4), +addDays(mo, 6).slice(0, 4)]) for (const g of (D.yg[Y] || {}).goals || []) { const c = ygCells(g, Y).find(x => x.a === mo); if (c && !out.some(o => o.id === g.id)) out.push({id: g.id, ic: g.ic || "🎯", t: g.title, ok: c.done, joker: !!c.joker, text: ygConds(g).map((k, i) => `${c.cnt[i]}/${k.target || 1}`).join(" · ")}); } return out; }
 render();

@@ -26,6 +26,7 @@ export const DEFAULT_ACTIONS = [
   ["Vorlesung besucht", "Geist", "Vorlesung", 10, 0, "Ein Tipp pro Termin, vor Ort oder online dabei gewesen"],
   ["Probefragen / Karteikarten", "Geist", "Geist", 15, 0, ""],
   ["Prüfung geschrieben", "Geist", "Pruefung", 100, 0, "Zählt sofort nach der Prüfung, egal wie sie lief. Drei Punkte in der Prüfungsphase"],
+  ["Abgabe eingereicht", "Geist", "Abgabe", 50, 0, "Bericht, Paper oder Projekt abgegeben. Schließt den Turm im Bereich Studium"],
   ["Schritt Auslandssemester", "Geist", "Geist", 40, 0, "Jeder konkrete Bewerbungsschritt"],
   ["Vortrag geübt + aufgenommen", "Auftreten", "Vortrag", 30, 0, "Laut geübt und aufgenommen, oder mit Claude 3× durchgesprochen. Zählt fürs Wochenziel Vortragsübungen"],
   ["Position in Diskussion vertreten", "Auftreten", "Auftreten", 20, 0, ""],
@@ -45,7 +46,6 @@ export const DEFAULT_ACTIONS = [
   ["Scroll-Impuls abgefangen", "Disziplin", "Handy", 5, 0, "Handy weggelegt statt zu scrollen"],
   ["Impuls nachgegeben", "Disziplin", "Rueckfall", 0, 0, "Ehrlich notiert, keine Strafe. Danach die Recovery-Quest"],
   ["Recovery-Quest erledigt", "Disziplin", "Recovery", 10, 0, "Nach einem Rückfall direkt wieder eingestiegen"],
-  ["Arztbericht-Session (30 Min)", "Geist", "Arbeit", 20, 0, "30 Minuten am Arztbericht (Nebenjob) gearbeitet"],
   ["Finanzen gelernt (30 Min)", "Geist", "Finanzen", 15, 0, "30 Minuten zu Budget, Sparen oder Anlegen gelernt"],
   ["Budget-Check gemacht", "Disziplin", "Finanzen", 10, 0, "Ausgaben und Gold der Woche angeschaut"],
   ["Jahresziel-Etappe erreicht", "Disziplin", "Jahresziele", 25, 0, "Eine Monats-Etappe eines Jahresziels geschafft"],
@@ -63,6 +63,8 @@ export const DEFAULT_ACTIONS = [
   ["active365-Einheit", "Körper", "Active", 5, 0, "Eine Einheit in der active365-App. Baut den Brunnen aus"],
   ["Ausgaben eingetragen", "Disziplin", "Finanzen", 5, 0, "Einmal am Tag hingeschaut, auch wenn du nichts ausgegeben hast. Baut die Bank aus"]
 ].map(([name, skill, type, xp, gold, hint]) => ({ name, skill, type, xp, gold, hint }));
+// Nicht mehr im Angebot (v108: Arztberichte entfallen). Nur noch zum Rechnen da, damit alte Einträge ihre XP behalten. alt = wird nirgends mehr angezeigt
+const ALT_ACTIONS = [["Arztbericht-Session (30 Min)", "Geist", "Arbeit", 20, 0, ""]].map(([name, skill, type, xp, gold, hint]) => ({ name, skill, type, xp, gold, hint, alt: true }));
 
 export const DEFAULT_CHESTS = [
   ["Filmabend mit Snacks", 0], ["1 Stunde extra Gaming", 0], ["Neues Brettspiel ausprobieren", 0],
@@ -136,8 +138,8 @@ function mergeActions(stored) {
   const st = (Array.isArray(stored) ? stored : []).map(a => RENAMED[a.name] ? { ...a, name: RENAMED[a.name] } : a).map(a => FILM5.includes(a.name) && a.xpAb === undefined && a.xp > 5 ? { ...a, xpAb: [FILM_AB, 5] } : a);
   const byName = Object.fromEntries(st.map(a => [a.name, a]));
   const base = DEFAULT_ACTIONS.map(a => byName[a.name] ? { ...a, xp: byName[a.name].xp ?? a.xp } : a);
-  const names = new Set(DEFAULT_ACTIONS.map(a => a.name));
-  return [...base, ...st.filter(a => !names.has(a.name)).map(a => ({ ...a, custom: true }))];
+  const alt = ALT_ACTIONS.map(a => byName[a.name] ? { ...a, xp: byName[a.name].xp ?? a.xp } : a), names = new Set([...DEFAULT_ACTIONS, ...ALT_ACTIONS].map(a => a.name));
+  return [...base, ...alt, ...st.filter(a => !names.has(a.name)).map(a => ({ ...a, custom: true }))];
 }
 
 export function normalize(D) {
@@ -160,7 +162,7 @@ export function normalize(D) {
     boxes: D.boxes || [],
     inv: { essenz: 0, seelen: 0, titles: [], skins: [], deko: [], rewards: [], pets: [], extras: [], ...(D.inv || {}) },
     dorf: { s: {}, k: {}, w: {}, ...(D.dorf || {}) },
-    termine: { pruef: [], ab: "", ...(D.termine || {}) }, ideen: Array.isArray(D.ideen) ? D.ideen : [],
+    termine: { pruef: [], ab: "", ...(D.termine || {}) }, studium: { t: [], ...(D.studium || {}) }, ideen: Array.isArray(D.ideen) ? D.ideen : [],
     activeTitle: D.activeTitle || "",
     equip: { umhang: "", waffe: "", aura: "", pet: "", mount: "", ruest: "", zpet: "", zmount: "", ...(D.equip || {}) },
     buys: D.buys || [],
