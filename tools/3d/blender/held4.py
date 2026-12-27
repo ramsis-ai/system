@@ -1,5 +1,5 @@
 # Schattenjäger in Zeitalter-Rüstung für die App, freigestellt samt Masken für Umhang (rot) und Klinge (grün), damit gekaufte Farben passen.
-# FREI=1 python held4.py <rüstung> <stand|echse|baer|dampfross|flug|panther|tiger|blutross|knochen|skorpion> <Proben> <Länge der langen Seite>   -> held/<rüstung>_<art>.png, held/<rüstung>_<art>_m.png
+# FREI=1 python held4.py <rüstung> <stand|echse|baer|dampfross|flug|panther|tiger|blutross|knochen|skorpion|wolf|ross|adler|eisdrache|feuerdrache> <Proben> <Länge der langen Seite>   -> held/<rüstung>_<art>.png, held/<rüstung>_<art>_m.png
 import sys,time,os;_a=list(sys.argv);t0=time.time();wer,wie,PR,W=_a[1],_a[2],int(_a[3]),int(_a[4])
 from tierkit import *;import figA
 os.makedirs('held',exist_ok=True);fein=W>=800
@@ -16,6 +16,10 @@ else:
         if wie=='blutross':import entwurf5;entwurf5.blutross();return (0,.06,3.0),44,{}
         if wie=='knochen':import knochen3;knochen3.knochen3();return (0,.22,3.12),44,{}
         if wie=='skorpion':import entwurf6;q=entwurf6.skorpion()[0];return q.sitz,54,{}
+        if wie=='wolf':import wolf3;q=wolf3.wolf3(.024 if fein else .03);return q.sitz,56,{}# Event-Tiere (26.12.2026)
+        if wie=='ross':import pferd3;q=pferd3.pferd3(.024 if fein else .03);return q.sitz,44,{}
+        if wie=='adler':import vogel3;q=vogel3.vogel3(.026 if fein else .03);return q.sitz,46,{}
+        if wie in('eisdrache','feuerdrache'):import drache3;q=drache3.drache3(wie[:-6],.030 if fein else .034);return q.sitz,46,{}
     s_,br_,kw=bau();f=reiter_auf(s_,.62 if wie=='skorpion' else .80,h_,br_,0,wer,**kw);richt=(9,-10,3.4);linse=70
 bpy.context.view_layer.update();dg=bpy.context.evaluated_depsgraph_get();P=[]
 for o in bpy.data.objects:

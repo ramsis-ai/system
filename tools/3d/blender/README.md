@@ -114,3 +114,9 @@ Alles freigestellt mit `FREI=1`: durchsichtiger Hintergrund, der Boden fängt nu
 - `dinge.py <namen|alle> <Proben> <Breite> [dorf]`: Gegenstände fürs Inventar, `_m` ist die Farbmaske, `dk_` die Ansicht fürs Dorf. Danach `app_dinge.py <repo>`.
 - `denkplatz.py <zeit> <0|1> <Proben> <Breite>`: räumt die drei Plätze vorn im Dorf frei, danach `denkplatz.py ein <repo> <repo mit den alten Bildern>`.
 - `app_liste.py <repo>`: trägt ein, welche Bilder da sind (DA, HELD, DINGDA).
+
+## Rendern über Nacht (27.12.2026)
+- `laeufer.sh` arbeitet `jobs/*.sh` der Reihe nach ab, `laeufer2.sh` dasselbe mit `jobs2/` (je ein Kern: `taskset -c 1` und `taskset -c 0`, `nice -n 19`). Ein Auftrag ist eine Zeile, zum Beispiel `for s in 2 3; do FREI=1 STUFE=$s bl/bin/python regung4.py wolf 36 12 400; done` oder `bl/bin/python held4.py wild wolf 32 1100`. Abgebrochene Aufträge setzen fort, fertige Bilder werden übersprungen.
+- `runde.sh` startet gestoppte Läufer neu, exportiert Fertiges in die App (`export_neu.sh`: Tier-Stufen mit 36 Bildern und Reitbilder), trägt die Listen in begleiter.js ein, committet und pusht auf den Zweig `alltag`. Vor jedem Aufruf muss der Arbeitsordner der App sauber sein, sonst landet Halbfertiges im Commit.
+- `halb.sh stop|weiter` hält nur den Läufer auf Kern 0 an. So lief die ganze Testreihe ohne Befund, während der zweite Läufer weiterrechnete.
+- `held4.py` kennt jetzt auch die Event-Reittiere wolf, adler, ross, feuerdrache und eisdrache. Stand: 26 Tiere in Stufe 1 bis 3, 54 Reitbilder (Wildnis bis Blutmond).
