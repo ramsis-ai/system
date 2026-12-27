@@ -1,6 +1,6 @@
 // Stand der Gebäude: eigene Level, Zeitalter, Meistersterne, Chronik. Reine Rechnung ohne DOM (Konzept vom 23.12.2026).
 // Grundlage ist immer ein Zeitraum: ab 01.01. zählen nur Punkte der Saison. Das eigene Level (raw) läuft weiter, die Stufe (lvl) ist durchs Rathaus begrenzt.
-import { zeitraum } from "./engine.js?v=109";
+import { zeitraum } from "./engine.js?v=110";
 
 const triLvl = p => Math.floor((Math.sqrt(8 * Math.max(0, p) + 1) - 1) / 2) + 1, tri = n => n * (n + 1) / 2;
 const skillLvl = x => Math.floor((1 + Math.sqrt(1 + .16 * Math.max(0, x))) / 2), skillXp = l => 25 * l * (l - 1);
@@ -8,10 +8,20 @@ export const townLvl = xp => Math.max(1, Math.floor((1 + Math.sqrt(1 + .08 * Mat
 export const townXp = L => 50 * L * (L - 1);
 const zahl = v => String(Math.round(v * 10) / 10).replace(".", ",");
 
+// Akademie (v110, Ramsis 27.12.2026): eigenes Gebäude für Studium und Karriere, die Bibliothek wird Freizeit und Hobby-Bildung. Gilt ab der Saison 2027.
+// Im Raster ist kein Feld frei (12 Gebäude, Kriegsfestung, drei Denkmäler), deshalb übernimmt die Akademie das Feld des Radios: Podcasts zählen ohnehin
+// über „Geist“ in die Bibliothek. Im Prolog 2026 und in seiner Chronik bleibt das Radio stehen. ab/bis = in welchen Saisons es ein Gebäude gibt.
+export const AKAD_AB = "2027-01-01", AKAD = /^(Lernblock|Probefragen|Vorlesung besucht|Prüfung geschrieben|Abgabe eingereicht|Schritt Auslandssemester)/;
+export const gibt = (b, von) => (!b.ab || (von || "") >= b.ab) && (!b.bis || (von || "") < b.bis);
+// Jahresbild der Chronik: Ein Gebäude mit „ab“ steht nur dort, wenn die Seite es kennt, und ein älteres weicht dann vom selben Feld
+export const imJahr = (b, G) => b.ab ? !!G[b.id] : !BUILD.some(x => x.ab && G[x.id] && String(x.ij) === String(b.ij));
+// Was heute auf dem Feld eines Gebäudes steht, das es in dieser Saison nicht gibt (Tiere und Schmuck ziehen mit um): Radio wird zur Akademie
+export const nachfolger = (id, von) => { const b = BUILD.find(x => x.id === id); return !b || gibt(b, von) ? id : (BUILD.find(x => gibt(x, von) && String(x.ij) === String(b.ij)) || {id}).id; };
 export const BUILD = [
   {id:"bib", ij:[1,0], name:"Bibliothek", area:"Geist und Lernen", skill:"Geist", how:"Lernblöcke, Probefragen, Schritte fürs Auslandssemester"},
+  {id:"akad", ij:[0,2], ab:AKAD_AB, name:"Akademie", area:"Studium und Karriere", pts:()=>0, how:"Lernblöcke, Probefragen, Vorlesungen, Prüfungen, Abgaben, Schritte fürs Auslandssemester"},
   {id:"kino", ij:[2,0], name:"Kino", area:"Filme (Anbau Bibliothek)", lock:"Kommt mit deiner Watchlist"},
-  {id:"radio", ij:[0,2], name:"Radio", area:"Podcasts (Anbau Bibliothek)", lock:"Trag deinen ersten Podcast ein", unlock:c=>c("Podcast")>0, pts:c=>c("Podcast")/3, how:"Podcasts gehört (3 = 1 Punkt)"},
+  {id:"radio", ij:[0,2], bis:AKAD_AB, name:"Radio", area:"Podcasts (Anbau Bibliothek)", lock:"Trag deinen ersten Podcast ein", unlock:c=>c("Podcast")>0, pts:c=>c("Podcast")/3, how:"Podcasts gehört (3 = 1 Punkt)"},
   {id:"rathaus", ij:[0,0], name:"Rathaus", area:"Gesamtlevel", how:"Jede Aktion mit XP. Begrenzt die Stufe aller Gebäude."},
   {id:"oper", ij:[0,1], name:"Oper", area:"Auftreten", skill:"Auftreten", how:"Vortrag üben, Referate halten, Position vertreten"},
   {id:"halle", ij:[2,1], name:"Trainingshalle", area:"Kraft", pts:c=>c("Krafttraining")+0.5*c("Dehnen")+0.5*c("Beckenboden"), how:"Krafttraining, Dehnen, Beckenboden"},
@@ -28,17 +38,18 @@ export const BUILD = [
 // Preise in Wochen deines eigenen Normaltempos, für alle Gebäude gleich. Schwerer wird es mit jeder Farbe.
 export const LEVEL_WO = .5, STERN_WO = [1, 2, 4, 6, 8];
 // Startwerte je Woche, falls es noch zu wenig eigene Daten gibt. Grenzen fürs eigene Tempo: 0,5- bis 2,5-mal so viel.
-const NORMAL = {bib: 220, oper: 30, dojo: 175, halle: 2, arena: 1, farm: 5, radio: 2 / 3, schatz: 4, brunnen: 4, bank: 2.5};
+// Akademie und Bibliothek teilen sich die bisherigen 220 XP der Bibliothek (Annahme Claude, beim System-Check am 01.02. prüfen). Das eigene Tempo der letzten Wochen geht ohnehin vor
+const NORMAL = {bib: 90, akad: 130, oper: 30, dojo: 175, halle: 2, arena: 1, farm: 5, radio: 2 / 3, schatz: 4, brunnen: 4, bank: 2.5};
 const HOCH = 1.1, RUNTER = .8; // Anpassung je Vierteljahr: höchstens 10 % schwerer oder 20 % leichter
 const tagPlus = (iso, n) => { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 // Punkte je Tag und Gebäude aus Log, Aufgaben und konsumfreien Tagen
 function tagwerk(extra){
-  const T = new Map(), tag = d => { let t = T.get(d); if (!t) T.set(d, t = {xp: 0, skill: {}, sums: {}, kons: 0}); return t; }, plus = (d, k, x) => { const t = tag(d); t.xp += x; t.skill[k] = (t.skill[k] || 0) + x; }, sub = extra.taskSub ?? 5;
-  extra.log.forEach(r => { if (!r.d) return; plus(r.d, r.skill, r.xp); const s = tag(r.d).sums; s[r.a] = (s[r.a] || 0) + r.qty; });
+  const T = new Map(), tag = d => { let t = T.get(d); if (!t) T.set(d, t = {xp: 0, skill: {}, sums: {}, kons: 0, ak: 0, akg: 0}); return t; }, plus = (d, k, x) => { const t = tag(d); t.xp += x; t.skill[k] = (t.skill[k] || 0) + x; }, sub = extra.taskSub ?? 5;
+  extra.log.forEach(r => { if (!r.d) return; plus(r.d, r.skill, r.xp); const t = tag(r.d), s = t.sums; s[r.a] = (s[r.a] || 0) + r.qty; if (AKAD.test(r.a)) { t.ak += r.xp; if (r.skill === "Geist") t.akg += r.xp; } }); // ak = XP fürs Studium, akg = der Teil davon, der sonst in „Geist“ steckt
   extra.tasks.forEach(t => { if (t.done) plus(t.done, "Disziplin", t.xp); (t.subDone || []).forEach(d => plus(d, "Disziplin", sub)); });
   extra.days.forEach(x => { plus(x.d, "Körper", x.kxp); if (x.kons && x.d !== extra.today) tag(x.d).kons = 1; });
   const pre = q => p => Object.keys(q).filter(k => k.startsWith(p)).reduce((s, k) => s + q[k], 0);
-  return [...T].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([d, t]) => { const c = pre(t.sums), p = {}; BUILD.forEach(b => { if (NORMAL[b.id]) p[b.id] = b.id === "schatz" ? t.kons : b.skill ? t.skill[b.skill] || 0 : b.pts(c); }); return {d, xp: t.xp, p}; });
+  return [...T].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([d, t]) => { const c = pre(t.sums), p = {}; BUILD.forEach(b => { if (NORMAL[b.id]) p[b.id] = b.id === "schatz" ? t.kons : b.id === "akad" ? t.ak : b.id === "bib" ? Math.max(0, (t.skill.Geist || 0) - t.akg) : b.skill ? t.skill[b.skill] || 0 : b.pts(c); }); return {d, xp: t.xp, p}; });
 }
 // Eigenes Normaltempo je Vierteljahr: [{ab, w: {Gebäude: Punkte je Woche}}]
 export function tempo(extra, jahr, T = tagwerk(extra)){
@@ -58,16 +69,17 @@ function saison(extra, von, bis, offen){
       while (x > 1e-9) { const st = b.l >= town; if (st && b.s >= 15) break; const k = st ? "q" : "p", preis = st ? STERN_WO[Math.floor(b.s / 3)] : LEVEL_WO, n = Math.min(preis - b[k], x); b[k] += n; x -= n; if (b[k] >= preis - 1e-9) { b[k] = 0; st ? b.s++ : b.l++; } } }); });
   return {S, town, w};
 }
-const WORT = {bib: "XP", oper: "XP", dojo: "XP", schatz: "Tage"}, menge = (x, id) => { const w = WORT[id] || "Punkte", z = w === "XP" ? String(Math.ceil(x - 1e-6)) : zahl(Math.max(.1, Math.ceil(x * 10 - 1e-6) / 10)); return `${z} ${z === "1" ? {Tage: "Tag", Punkte: "Punkt"}[w] || w : w}`; };
+const WORT = {bib: "XP", akad: "XP", oper: "XP", dojo: "XP", schatz: "Tage"}, menge = (x, id) => { const w = WORT[id] || "Punkte", z = w === "XP" ? String(Math.ceil(x - 1e-6)) : zahl(Math.max(.1, Math.ceil(x * 10 - 1e-6) / 10)); return `${z} ${z === "1" ? {Tage: "Tag", Punkte: "Punkt"}[w] || w : w}`; };
 // Alle Gebäude für einen Zeitraum [von, bis). Freigeschaltet bleibt freigeschaltet (ganzes Log bis „bis“), nur die Punkte beginnen neu.
 export function gebaeude(extra, von = "", bis = "9999"){
   const z = zeitraum(extra, von, bis), summe = q => pre => Object.keys(q).filter(k => k.startsWith(pre)).reduce((s, k) => s + q[k], 0);
-  const neu = von >= "2027", c = summe(z.sums), immer = summe(von ? zeitraum(extra, "", bis).sums : z.sums), town = townLvl(z.xp), N = neu ? saison(extra, von, bis, id => { const b = BUILD.find(x => x.id === id); return !b.lock || !!(b.unlock && b.unlock(immer)); }) : null;
-  return BUILD.map(b => {
+  const neu = von >= "2027", c = summe(z.sums), immer = summe(von ? zeitraum(extra, "", bis).sums : z.sums), town = townLvl(z.xp), N = neu ? saison(extra, von, bis, id => { const b = BUILD.find(x => x.id === id); return gibt(b, von) && (!b.lock || !!(b.unlock && b.unlock(immer))); }) : null;
+  return BUILD.filter(b => gibt(b, von)).map(b => {
     if (b.lock && !(b.unlock && b.unlock(immer))) return {...b, lvl: 0, raw: 0, sterne: 0, pct: 0};
     if (b.lock) b = {...b, lock: undefined};
     if (neu && b.id !== "rathaus") {
       const q = N.S[b.id], voll = q.l >= town, w = N.w[b.id], preis = voll ? STERN_WO[Math.min(4, Math.floor(q.s / 3))] : LEVEL_WO, da = voll ? q.q : q.p;
+      if (b.id === "bib") b = {...b, area: "Freizeit und Hobby-Bildung", how: "Lesen, Podcasts, Filme, Spiele und alles andere für den Geist außerhalb des Studiums"};
       return {...b, how: b.id === "schatz" ? "Jeder konsumfreie Tag, sobald er vorbei ist" : b.how, lvl: q.l, raw: q.l, sterne: q.s, voll, tempo: menge(w, b.id), pct: q.s >= 15 && voll ? 100 : da / preis * 100,
         next: voll ? q.s >= 15 ? "Alle Meistersterne gesammelt" : `noch ${menge((preis - da) * w, b.id)} bis ${sternName(q.s + 1)}` : `noch ${menge((preis - da) * w, b.id)} bis Level ${q.l + 1}`};
     }

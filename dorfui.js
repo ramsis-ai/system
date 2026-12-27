@@ -1,28 +1,31 @@
 // Dorf gestalten, Bewohner und Vollmond-Event (v106): Fenster und Karten. Rechnung und Texte in extras.js, gemeinsames Fenster aus alltag.js.
-import { addDays, deOf } from "./engine.js?v=109";
-import { attribute } from "./werte.js?v=109";
-import { SCHMUCK, HAUSSKIN, BEWOHNER, ARTN, extraVon, hatExtra, heim, saetze, vollmonde, MOND0, MSTUFEN, MBOSS, mondlicht, mondLohn, lohnText, phasen, bossLohn, VORBOTE } from "./extras.js?v=109";
-import { PFAD, stufe, wahl, WOCHE, RUECK, fleiss, liga, ligaLohn, LIGEN, AUF, LSTART, LIGAESSENZ } from "./fleiss.js?v=109";
-import { etappe, level, AM_TAG } from "./etappe.js?v=109";
-import { fahrplan, bilanz, systemFuer, monatName, FRAGEN, checkText } from "./fahrplan.js?v=109";
-import { regeln, kampf, plan, lebenNeu, TAGMAX } from "./boss.js?v=109";
-import { termine, saisonStand, saisonLohn } from "./saison.js?v=109";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, tierSelt, heldSzene } from "./begleiter.js?v=109";
-import { zeig, kopf, erweitere, zu, kopiere } from "./alltag.js?v=109";
-import { bildUrl } from "./dorf.js?v=109";
-import { RAR, SKINR, rarChip } from "./rar.js?v=109";
+import { addDays, deOf } from "./engine.js?v=110";
+import { attribute } from "./werte.js?v=110";
+import { SCHMUCK, HAUSSKIN, BEWOHNER, ARTN, extraVon, hatExtra, heim, saetze, vollmonde, MOND0, MSTUFEN, MBOSS, mondlicht, mondLohn, lohnText, phasen, bossLohn, VORBOTE } from "./extras.js?v=110";
+import { PFAD, stufe, wahl, WOCHE, RUECK, fleiss, liga, ligaLohn, LIGEN, AUF, LSTART, LIGAESSENZ } from "./fleiss.js?v=110";
+import { etappe, level, AM_TAG } from "./etappe.js?v=110";
+import { fahrplan, bilanz, systemFuer, monatName, FRAGEN, checkText } from "./fahrplan.js?v=110";
+import { regeln, kampf, plan, lebenNeu, TAGMAX } from "./boss.js?v=110";
+import { termine, saisonStand, saisonLohn } from "./saison.js?v=110";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, tierSelt, heldSzene } from "./begleiter.js?v=110";
+import { zeig, kopf, erweitere, zu, kopiere } from "./alltag.js?v=110";
+import { bildUrl } from "./dorf.js?v=110";
+import { RAR, SKINR, rarChip } from "./rar.js?v=110";
 
+import { nachfolger, AKAD_AB } from "./stand.js?v=110";
 let X; const $ = s => document.querySelector(s);
-const HAUS = [["rathaus", "Rathaus"], ["bib", "Bibliothek"], ["radio", "Radio"], ["oper", "Oper"], ["halle", "Trainingshalle"], ["arena", "Arena"], ["dojo", "Dojo"], ["schatz", "Schatzkammer"], ["farm", "Farm"], ["brunnen", "Brunnen"], ["bank", "Bank"], ["kino", "Kino"], ["festung", "Kriegsfestung"]];
+const HAUS = [["rathaus", "Rathaus"], ["bib", "Bibliothek"], ["akad", "Akademie"], ["radio", "Radio"], ["oper", "Oper"], ["halle", "Trainingshalle"], ["arena", "Arena"], ["dojo", "Dojo"], ["schatz", "Schatzkammer"], ["farm", "Farm"], ["brunnen", "Brunnen"], ["bank", "Bank"], ["kino", "Kino"], ["festung", "Kriegsfestung"]];
 const hname = id => (HAUS.find(h => h[0] === id) || [0, ""])[1];
+// Zur Wahl stehen nur Gebäude, die es in dieser Saison gibt (ab 2027 die Akademie statt des Radios). Was am alten Feld hing, zieht mit um (nachfolger)
+const haeuser = () => { const G = X.state && X.state.geb; return G ? HAUS.filter(([h]) => h === "festung" || G.some(b => b.id === h)) : HAUS; }, jetzt = id => X.state && X.state.geb && id ? nachfolger(id, X.state.geb.some(b => b.id === "akad") ? AKAD_AB : "") : id;
 export function start(ctx){
   X = ctx; erweitere({dorf: zeigDorf, bew: sprich, wohin: zeigWohin, mond: zeigMond, sai: holSaison, pruef: zeigPruef, liga: holLiga, pfad: holPfad, etp: etpKlick, check: zeigCheck}, klick);
   document.addEventListener("dorfleute", e => { const d = e.detail; if (d.tier) X.zeigeTier(d.tier); else sprich(d.bew, true); });
 }
 // Was das Dorf zum Zeichnen braucht (base.js): Schmuck, Skins, Tiere an ihren Gebäuden, Namen der Bewohner
 export function fuersDorf(){
-  const D = X.D, w = {}; D.inv.pets.map(tierVon).filter(t => t && tierFertig(t) && D.equip.pet !== t.id).forEach(t => { const h = heim(t, D.dorf); if (h) (w[h] = w[h] || []).push(t); });
-  return {s: Object.fromEntries(Object.entries(D.dorf.s).filter(([, k]) => k && hatExtra(D.inv, "s:" + k)).map(([h, k]) => [h, SCHMUCK.find(x => x.id === k)])), k: Object.fromEntries(Object.entries(D.dorf.k).filter(([, k]) => k && hatExtra(D.inv, "k:" + k)).map(([h, k]) => [h, HAUSSKIN.find(x => x.id === k)])), w, b: unterwegs()};
+  const D = X.D, w = {}; D.inv.pets.map(tierVon).filter(t => t && tierFertig(t) && D.equip.pet !== t.id).forEach(t => { const h = jetzt(heim(t, D.dorf)); if (h) (w[h] = w[h] || []).push(t); });
+  return {s: Object.fromEntries(Object.entries(D.dorf.s).filter(([, k]) => k && hatExtra(D.inv, "s:" + k)).map(([h, k]) => [jetzt(h), SCHMUCK.find(x => x.id === k)])), k: Object.fromEntries(Object.entries(D.dorf.k).filter(([, k]) => k && hatExtra(D.inv, "k:" + k)).map(([h, k]) => [jetzt(h), HAUSSKIN.find(x => x.id === k)])), w, b: unterwegs()};
 }
 
 // 8 Wege, bis zu 10 Bewohner: Wer da ist, geht zuerst. Sind es mehr als 8, wechseln sie täglich, die seltenen sind immer dabei
@@ -60,11 +63,11 @@ function zeigDorf(){
     <h3>Bewohner <small class="dimm">${da(BEWOHNER.map(b => "b:" + b.id))} von ${BEWOHNER.length}</small></h3><div class="dxb">${BEWOHNER.map(b => { const h = hatExtra(inv, "b:" + b.id); return `<button type="button" class="sr-${b.s}${h ? "" : " zu"}"${h ? ` data-do="dxbew" data-v="${b.id}"` : " disabled"}>${portrait(b)}<span><b>${h ? b.n : "???"}</b><small>${h ? b.r : "zieht nach einem Event ein"}</small></span>${rarChip(b.s)}</button>`; }).join("")}</div>
     <h3>Schmuck <small class="dimm">${da(SCHMUCK.map(b => "s:" + b.id))} von ${SCHMUCK.length}</small></h3>${zeile(SCHMUCK, "s", schmuckBild, D.dorf.s)}
     <h3>Gebäude-Skins <small class="dimm">${da(HAUSSKIN.map(b => "k:" + b.id))} von ${HAUSSKIN.length}</small></h3>${zeile(HAUSSKIN, "k", s => hausBild("rathaus", s.id), D.dorf.k)}
-    ${tiere.length ? `<h3>Tiere und ihr Zuhause</h3><div class="dxt">${tiere.map(t => `<label><span>${tierBild(t, "s")}</span><b>${X.esc(t.n)}</b><select class="in" data-heim="${t.id}" aria-label="Zuhause von ${X.esc(t.n)}">${D.equip.pet === t.id ? `<option>begleitet dich gerade</option>` : [["", "nicht im Dorf"], ...HAUS].map(([h, n]) => `<option value="${h}"${heim(t, D.dorf) === h ? " selected" : ""}>${n}</option>`).join("")}</select></label>`).join("")}</div>` : ""}`, "dorf", "#7dffb0");
+    ${tiere.length ? `<h3>Tiere und ihr Zuhause</h3><div class="dxt">${tiere.map(t => `<label><span>${tierBild(t, "s")}</span><b>${X.esc(t.n)}</b><select class="in" data-heim="${t.id}" aria-label="Zuhause von ${X.esc(t.n)}">${D.equip.pet === t.id ? `<option>begleitet dich gerade</option>` : [["", "nicht im Dorf"], ...haeuser()].map(([h, n]) => `<option value="${h}"${jetzt(heim(t, D.dorf)) === h ? " selected" : ""}>${n}</option>`).join("")}</select></label>`).join("")}</div>` : ""}`, "dorf", "#7dffb0");
 }
 function zeigWohin(key){
   const e = extraVon(key), D = X.D, obj = D.dorf[e.art];
-  zeig(kopf(e.n, ARTN[e.art]) + `<div class="dxv sr-${e.selt}">${e.art === "s" ? schmuckBild(e) : hausBild("rathaus", e.id)}</div><p>An welches Gebäude? ${e.art === "s" ? "Jedes Gebäude hat Platz für ein Schmuckstück." : "Ein Skin passt an genau ein Gebäude."} ${rarChip(e.selt)}</p><div class="dxh">${HAUS.filter(([h]) => e.art === "s" || h !== "festung").map(([h, n]) => `<button type="button" class="${obj[h] === e.id ? "steht" : ""}" data-do="dxort" data-v="${key}:${h}">${n}${obj[h] && obj[h] !== e.id ? `<small>jetzt ${extraVon(e.art + ":" + obj[h]).n}</small>` : ""}</button>`).join("")}</div><div class="dlb">${ort(obj, e.id) ? `<button type="button" class="btn main" data-do="dxzeig" data-v="${key}">Im Dorf zeigen</button>` : ""}<button type="button" class="btn" data-do="dxort" data-v="${key}:">Einpacken</button><button type="button" class="btn" data-do="dxzur">Zurück</button></div>`, "dorf", "#7dffb0");
+  zeig(kopf(e.n, ARTN[e.art]) + `<div class="dxv sr-${e.selt}">${e.art === "s" ? schmuckBild(e) : hausBild("rathaus", e.id)}</div><p>An welches Gebäude? ${e.art === "s" ? "Jedes Gebäude hat Platz für ein Schmuckstück." : "Ein Skin passt an genau ein Gebäude."} ${rarChip(e.selt)}</p><div class="dxh">${haeuser().filter(([h]) => e.art === "s" || h !== "festung").map(([h, n]) => `<button type="button" class="${obj[h] === e.id ? "steht" : ""}" data-do="dxort" data-v="${key}:${h}">${n}${obj[h] && obj[h] !== e.id ? `<small>jetzt ${extraVon(e.art + ":" + obj[h]).n}</small>` : ""}</button>`).join("")}</div><div class="dlb">${ort(obj, e.id) ? `<button type="button" class="btn main" data-do="dxzeig" data-v="${key}">Im Dorf zeigen</button>` : ""}<button type="button" class="btn" data-do="dxort" data-v="${key}:">Einpacken</button><button type="button" class="btn" data-do="dxzur">Zurück</button></div>`, "dorf", "#7dffb0");
 }
 function klick(b, v){
   const D = X.D;

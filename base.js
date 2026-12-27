@@ -1,11 +1,11 @@
 // Basis (isometrisches Dorf). Übernommen aus dem Artefakt „System Statusfenster“ (Basis v3).
-import { ZEIT, KOMMT, JE, BILDER, abLevel, zeitVon, ansicht, abzeichen, bild, bildUrl, hoeheVon, FEUER, DORFMASS } from "./dorf.js?v=109";
-import { denkBild, DENKNAME, stufenBild } from "./begleiter.js?v=109";
-import { skinFilter } from "./extras.js?v=109";
-import { RCOL, RSTUFE } from "./rar.js?v=109";
+import { ZEIT, KOMMT, JE, BILDER, abLevel, zeitVon, ansicht, abzeichen, bild, bildUrl, hoeheVon, FEUER, DORFMASS } from "./dorf.js?v=110";
+import { denkBild, DENKNAME, stufenBild } from "./begleiter.js?v=110";
+import { skinFilter } from "./extras.js?v=110";
+import { RCOL, RSTUFE } from "./rar.js?v=110";
 // Ring unter den Füßen in der Farbe der Seltenheit, je seltener, desto mehr Licht
 const leuteRing = s => { const n = RSTUFE.indexOf(s), c = RCOL[s]; return `<g pointer-events="none"><ellipse cx="0" cy="1" rx="${12 + n}" ry="${5.4 + n * .5}" fill="${c}" fill-opacity="${(.16 + n * .07).toFixed(2)}" stroke="${c}" stroke-width="${(1.6 + n * .2).toFixed(1)}"/>${n > 2 ? `<ellipse class="flick" cx="0" cy="1" rx="${17 + n}" ry="${7.5 + n * .5}" fill="none" stroke="${c}" stroke-width="1" stroke-dasharray="4 5"/>` : ""}${n > 3 ? [-9, 0, 9].map((x, i) => `<circle class="flick" style="animation-delay:${i * .3}s" cx="${x}" cy="${-30 - i % 2 * 9}" r="1.7" fill="${c}"/>`).join("") : ""}</g>`; };
-import { BUILD, FARBEN, STERNLOS, sterneAus, farbeVon, sternName, sternTeile, umlandZiel, rekord, wimpel } from "./stand.js?v=109";
+import { BUILD, imJahr, FARBEN, STERNLOS, sterneAus, farbeVon, sternName, sternTeile, umlandZiel, rekord, wimpel } from "./stand.js?v=110";
 let ctx = null;
 let state, find, num, blocks, season, esc, $, deko = [], bskin = "", coc = null, kino = null, pet = "", denk = [], ex = {s: {}, k: {}, w: {}, b: []};
 const use = c => { ctx = c; ({state, find, num, blocks, season, esc, $} = c); deko = c.deko || []; bskin = c.bskin || ""; coc = c.coc || null; kino = c.kino || null; pet = c.pet || ""; denk = c.denk || []; ex = c.ex || {s: {}, k: {}, w: {}, b: []}; };
@@ -432,7 +432,7 @@ function denkmalBild(d, n, x, y, extra = ""){
 // Dorf eines abgeschlossenen Jahres als stehendes Bild für die Chronik (s = Seite aus stand.js)
 export function jahresDorf(s, dm = []){
   const G = s.g, L = id => Math.min(G[id] ? G[id][0] : 1, s.mb || BILDER()), rat = L("rathaus"), a = Math.min(umlandZiel(Object.keys(G).map(id => zeitVon(L(id)))), ZEIT.length - 1);
-  const fl = n => `<image href="${bildUrl(a, n)}" x="0" y="0" width="1200" height="860" preserveAspectRatio="none"/>`, B = [...BUILD.filter(b => b.id !== "kino"), {id: "kino", ij: [2,0]}, {id: "festung", ij: [3,2]}].sort((p, q) => (p.ij[0]+p.ij[1]) - (q.ij[0]+q.ij[1]) || p.ij[0]-q.ij[0]); let g = "", l = "";
+  const fl = n => `<image href="${bildUrl(a, n)}" x="0" y="0" width="1200" height="860" preserveAspectRatio="none"/>`, B = [...BUILD.filter(b => b.id !== "kino" && imJahr(b, G)), {id: "kino", ij: [2,0]}, {id: "festung", ij: [3,2]}].sort((p, q) => (p.ij[0]+p.ij[1]) - (q.ij[0]+q.ij[1]) || p.ij[0]-q.ij[0]); let g = "", l = "";
   B.push(...dm.map(d => ({dm: d, ij: d.ij}))); B.sort((p, q) => (p.ij[0]+p.ij[1]) - (q.ij[0]+q.ij[1]) || p.ij[0]-q.ij[0]);
   B.forEach(b => { const [x, y] = P(...b.ij), da = G[b.id]; if (b.dm) { g += denkmalBild(b.dm, b.dm.n, x, y); return; } const frei = b.id === "kino" || b.id === "festung"; if (!da && !frei) { g += bild(a, "bauplatz", 1, x, y); return; }
     const lv = frei ? rat : L(b.id), n = frei ? 0 : sterneAus(da), h = gebaeudeBild(b.id, lv, n, x, y); g += h.hinten + h.haus + h.vorn; l += h.oben + (frei ? "" : plate(x, y + 44, "", da[0], false, false, h.v.a)); });
@@ -515,7 +515,7 @@ function renderAlt(){
     const up = prev[b.id] && b.lvl > prev[b.id] ? " up" : "";
     const glow = `<ellipse class="gl" cx="${x}" cy="${y}" rx="112" ry="56" fill="#7fdcff22" stroke="#bff0ff" stroke-width="3"/>`;
     const skin = !b.lock && b.id === "rathaus" && /Obsidian/.test(bskin);
-    const body = b.lock ? `<g opacity=".25">${DRAW[b.id](x,y,1)}</g>${scaffold(x,y)}${builder(x-34,y+20)}` : (skin ? `<g class="obsidian">${DRAW[b.id](x,y,b.lvl)}</g><ellipse class="gl2" cx="${x}" cy="${y-30}" rx="90" ry="70" fill="#b18cff18" pointer-events="none"/>` : DRAW[b.id](x,y,b.lvl));
+    const body = b.lock ? `<g opacity=".25">${(DRAW[b.id] || DRAW.bib)(x,y,1)}</g>${scaffold(x,y)}${builder(x-34,y+20)}` : (skin ? `<g class="obsidian">${(DRAW[b.id] || DRAW.bib)(x,y,b.lvl)}</g><ellipse class="gl2" cx="${x}" cy="${y-30}" rx="90" ry="70" fill="#b18cff18" pointer-events="none"/>` : (DRAW[b.id] || DRAW.bib)(x,y,b.lvl));
     g += `<g class="b${up}${selB===b.id?" sel":""}" data-id="${b.id}" tabindex="0" role="button" aria-label="${esc(b.name)}${b.lock?"":", Stufe "+b.lvl}">${glow}<g class="bd" style="transform-origin:${x}px ${y+20}px"><g transform="translate(${x} ${y}) scale(0.96) translate(${-x} ${-y})">${body}</g></g></g>`;
     lbl += plate(x, y + 40, b.name, b.lvl, b.lock, selB === b.id, zeitVon(b.lvl || 1));
     if (!b.lock && b.pct >= 85) bub += bubble(x, y - 120, "up");
