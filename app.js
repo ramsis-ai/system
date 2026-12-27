@@ -726,6 +726,7 @@ function render(){
   renderTasks();
   renderWish();
   renderSpend();
+  alltag.seite();
   renderTrig();
   renderWoop();
   renderYG();
@@ -2036,7 +2037,8 @@ function applyLayout(){
   const secs = laySections(), parent = secs[0] && secs[0].parentElement;
   if (!layDefault) layDefault = secs.map(s => s.id);
   if (parent && D.ui.order && D.ui.order.length) {
-    const anchor = document.getElementById("stats") || null, ord = [...D.ui.order.filter(id => layDefault.includes(id)), ...layDefault.filter(id => !D.ui.order.includes(id))];
+    const anchor = document.getElementById("stats") || null, ord = D.ui.order.filter(id => layDefault.includes(id));
+    layDefault.forEach((id, i) => { if (ord.includes(id)) return; const vor = layDefault.slice(0, i).reverse().find(x => ord.includes(x)); ord.splice(vor ? ord.indexOf(vor) + 1 : 0, 0, id); }); // neue Bereiche (v108: Brunnen, Bank) landen hinter ihrem üblichen Nachbarn statt ganz unten
     const first = secs[0], before = first.previousElementSibling; let ref = before;
     ord.forEach(id => { const el = document.getElementById(id); if (!el) return; if (ref) ref.after(el); else parent.prepend(el); ref = el; });
   }
