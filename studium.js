@@ -1,8 +1,8 @@
 // Studium (v108, Wunsch Ramsis 27.12.2026): Türme für Prüfungen, Abgaben, Vorträge und Deadlines über den ganzen Master.
 // Ein Stockwerk ist ein Thema, ein Ziegel ein 30-Minuten-Block. Jeder Ziegel ist ein Eintrag im Log (Feld tu = Turm, th = Thema), es gibt also nur eine Quelle.
 // Titel und Termine stehen nur in den eigenen Daten (D.studium), nie im Code. Oben die Rechnung (ohne DOM, einzeln testbar), unten die Oberfläche.
-import { addDays, deOf } from "./engine.js?v=107";
-import { zeig, kopf, zu, kopiere } from "./alltag.js?v=107";
+import { addDays, deOf } from "./engine.js?v=108";
+import { zeig, kopf, zu, kopiere } from "./alltag.js?v=108";
 
 export const ARTEN = {
   pruef: {n: "Prüfung", ic: "📖", c: "#a58aff", oben: "⚔️", fertig: "Prüfung geschrieben", akt: "Prüfung geschrieben"},
@@ -13,7 +13,7 @@ export const ARTEN = {
 export const BLOCK = "Lernblock (30 Min)", PROBE = "Vortrag geübt + aufgenommen", JE = 5; // ohne Themen hat ein Stockwerk 5 Ziegel
 
 // ---------- Einlesen: eine Zeile je Turm, Spalten mit | oder Tab getrennt ----------
-// Art | Titel | Datum | Blöcke | Merkmale mit ; getrennt (eigene Frist 06.01.2027; ohne KI; Gruppe; offen; sonst Notiz) | Themen: Name 6; Name 7
+// Art | Titel | Datum | Blöcke | Merkmale mit ; getrennt (eigene Frist TT.MM.JJJJ; ohne KI; Gruppe; offen; sonst Notiz) | Themen: Name 6; Name 7
 const DAT = /(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})(?!\d)/;
 export const iso = s => { const m = DAT.exec(s || ""); if (!m) return ""; const d = `${m[3].length === 2 ? "20" + m[3] : m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`; return isNaN(Date.parse(d + "T12:00:00Z")) || new Date(d + "T12:00:00Z").toISOString().slice(0, 10) !== d ? "" : d; };
 const artVon = s => /pr[üu]f|klausur|exam/i.test(s) ? "pruef" : /vortrag|referat|pr[äa]sentation|pitch/i.test(s) ? "vortrag" : /abgabe|bericht|paper|essay|arbeit/i.test(s) ? "abgabe" : /deadline|frist|termin/i.test(s) ? "frist" : "";
@@ -173,7 +173,7 @@ function speichern(F){
   D.studium.t = id ? D.studium.t.map(x => x.id === id ? t : x) : [...D.studium.t, t]; abgleich(D); tab = semester(frist(t)) || tab; zu(); X.save(null); X.offerUndo(`${n} gespeichert`, snap);
 }
 function zeigEin(){
-  zeig(kopf("🎓 Tabelle einfügen") + `<form id="stE"><p class="pnote">Eine Zeile je Turm, so wie sie der Studium-Chat liefert: Art | Titel | Datum | Blöcke | Merkmale | Themen. Gleiche Titel werden aktualisiert, gelöscht wird nichts. Was nicht lesbar ist, wird übersprungen und genannt.</p><textarea class="in" id="stEt" rows="12" placeholder="Prüfung | Fach | 26.01.2027 | 45 | | Themen: Kapitel 1 6; Probeklausuren 8&#10;Abgabe | Bericht | 17.01.2027 | 12 | eigene Frist 15.01.2027; Gruppe" aria-label="Tabelle"></textarea><div class="dlb"><button class="btn main" type="submit">Übernehmen</button><button type="button" class="btn" data-zu>Abbrechen</button></div></form>`, "studium", "#a58aff");
+  zeig(kopf("🎓 Tabelle einfügen") + `<form id="stE"><p class="pnote">Eine Zeile je Turm, so wie sie der Studium-Chat liefert: Art | Titel | Datum | Blöcke | Merkmale | Themen. Gleiche Titel werden aktualisiert, gelöscht wird nichts. Was nicht lesbar ist, wird übersprungen und genannt.</p><textarea class="in" id="stEt" rows="12" placeholder="Prüfung | Fach | 15.06.2027 | 40 | | Themen: Kapitel 1 6; Probeklausuren 8&#10;Abgabe | Bericht | 30.05.2027 | 12 | eigene Frist 25.05.2027; Gruppe" aria-label="Tabelle"></textarea><div class="dlb"><button class="btn main" type="submit">Übernehmen</button><button type="button" class="btn" data-zu>Abbrechen</button></div></form>`, "studium", "#a58aff");
   setTimeout(() => { const el = $("#stEt"); if (el) el.focus(); }, 60);
 }
 function einfuegen(){

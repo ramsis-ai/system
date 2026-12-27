@@ -2,25 +2,25 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm } from "./engine.js?v=107";
-import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=107";
-import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=107";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=107";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, ruestAn, RK, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=107";
-import { makeKeys, fetchSync } from "./sync.js?v=107";
-import { merge3, eq as sameData, dedupe, sterneAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=107";
-import "./aufstieg.js?v=107";
-import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=107";
-import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord } from "./stand.js?v=107";
-import { woche, monat, bestwerte, montag } from "./ruhm.js?v=107";
-import * as alltag from "./alltag.js?v=107";
-import * as dorfui from "./dorfui.js?v=107";
-import * as studium from "./studium.js?v=107";
-import { extraVon } from "./extras.js?v=107";
-import { boxFleiss } from "./fleiss.js?v=107";
-import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=107";
-import { REIHEN } from "./reihen.js?v=107";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=107";
+import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm } from "./engine.js?v=108";
+import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=108";
+import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=108";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=108";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, ruestAn, RK, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=108";
+import { makeKeys, fetchSync } from "./sync.js?v=108";
+import { merge3, eq as sameData, dedupe, sterneAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=108";
+import "./aufstieg.js?v=108";
+import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=108";
+import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord } from "./stand.js?v=108";
+import { woche, monat, bestwerte, montag } from "./ruhm.js?v=108";
+import * as alltag from "./alltag.js?v=108";
+import * as dorfui from "./dorfui.js?v=108";
+import * as studium from "./studium.js?v=108";
+import { extraVon } from "./extras.js?v=108";
+import { boxFleiss } from "./fleiss.js?v=108";
+import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=108";
+import { REIHEN } from "./reihen.js?v=108";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=108";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -3503,7 +3503,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "107";
+const VERSION = "108";
 $("#ver").textContent = "Version " + VERSION;
 async function checkUpdate(){
   try {
