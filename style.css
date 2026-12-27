@@ -1229,3 +1229,13 @@ body:has(#dlg.on) #toast{bottom:auto;top:max(12px,env(safe-area-inset-top));z-in
 .stz{margin-top:14px}.stz summary{cursor:pointer;font:700 17px Rajdhani,sans-serif;color:var(--ice)}.stz summary small{color:var(--dim);font:500 14px Inter,sans-serif}
 .stzwei{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stha{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:14px}.stha label{display:flex;gap:7px;align-items:center;min-height:36px}.stnach{display:flex;flex-wrap:wrap;gap:8px}.stnach .in{flex:1 1 130px;min-width:0}.stfrei{margin-top:8px}
 @media(max-width:480px){.stzwei{grid-template-columns:1fr}.stn{grid-template-columns:1fr}}
+/* v109: Text-Eintrag über den Türmen */
+.txf{margin:2px 0 10px;padding:12px 13px;border-radius:12px;border:1px solid #6d5bd0;background:linear-gradient(120deg,#1a1640,#07132a 75%)}.txf[hidden]{display:none}.txf label{display:block;font:700 18px Rajdhani,sans-serif;margin-bottom:7px}
+.txz{display:flex;gap:8px}.txz .in{flex:1;min-width:0;min-height:48px;font-size:16px}.txz .btn{min-height:48px;font-size:17px;white-space:nowrap}
+#txR:empty{display:none}#txR{margin-bottom:10px;display:grid;gap:8px}
+.txok{margin:0;padding:9px 12px;border-radius:10px;background:#0d2a22;border-left:3px solid #4ad0a0;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.txok b{font-weight:600;overflow-wrap:anywhere}.txok small{flex-basis:100%;color:var(--dim);order:3}.txok .btn{margin-left:auto;min-height:38px}
+.txq{padding:11px 13px;border-radius:12px;background:#0c1c33;border:1px dashed #a58aff}.txq p{margin:0 0 6px;overflow-wrap:anywhere}.txq p small{color:var(--dim);white-space:nowrap}.txq .txfr{font-weight:600;color:#cdbfff}.txq .cbv button.on{border-style:solid;border-color:#a58aff}.txq .cbv .txw{border-color:transparent;color:var(--dim);font-weight:400;text-decoration:underline}
+.txm{display:inline-flex;gap:4px}.txm .in{width:84px;min-height:42px;font-size:16px}.txm button{border-style:solid}
+.txh{margin:0 0 12px;font-size:14.5px;color:var(--dim)}.txh[hidden]{display:none}.txh summary{cursor:pointer;color:#7fdcff;min-height:32px;padding:4px 0}.txh ol{margin:4px 0 0;padding-left:20px;display:grid;gap:6px}.txh b{color:var(--ink)}
+.wotu{display:grid;gap:4px}.wotu select{min-height:44px;font-size:16px;max-width:100%}
+@media(max-width:480px){.txz{flex-wrap:wrap}.txz .btn{flex:1 1 100%}}

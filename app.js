@@ -2,25 +2,25 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm } from "./engine.js?v=108";
-import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=108";
-import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=108";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=108";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, ruestAn, RK, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=108";
-import { makeKeys, fetchSync } from "./sync.js?v=108";
-import { merge3, eq as sameData, dedupe, sterneAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=108";
-import "./aufstieg.js?v=108";
-import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=108";
-import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord } from "./stand.js?v=108";
-import { woche, monat, bestwerte, montag } from "./ruhm.js?v=108";
-import * as alltag from "./alltag.js?v=108";
-import * as dorfui from "./dorfui.js?v=108";
-import * as studium from "./studium.js?v=108";
-import { extraVon } from "./extras.js?v=108";
-import { boxFleiss } from "./fleiss.js?v=108";
-import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=108";
-import { REIHEN } from "./reihen.js?v=108";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=108";
+import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm } from "./engine.js?v=109";
+import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=109";
+import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=109";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=109";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, ruestAn, RK, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=109";
+import { makeKeys, fetchSync } from "./sync.js?v=109";
+import { merge3, eq as sameData, dedupe, sterneAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=109";
+import "./aufstieg.js?v=109";
+import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=109";
+import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord } from "./stand.js?v=109";
+import { woche, monat, bestwerte, montag } from "./ruhm.js?v=109";
+import * as alltag from "./alltag.js?v=109";
+import * as dorfui from "./dorfui.js?v=109";
+import * as studium from "./studium.js?v=109";
+import { extraVon } from "./extras.js?v=109";
+import { boxFleiss } from "./fleiss.js?v=109";
+import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=109";
+import { REIHEN } from "./reihen.js?v=109";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=109";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1036,8 +1036,8 @@ document.addEventListener("click", e => {
   const b = e.target.closest("[data-sesstask]"); if (!b) return;
   const t = D.tasks.find(x => x.id === b.dataset.sesstask); if (!t) return;
   if (D.woop.some(w => !w.res && w.d === todayIso)) { toast("Es läuft schon eine Session."); $("#woop").scrollIntoView({behavior: "smooth", block: "center"}); return; }
-  woK = guessKind(t.t); woForm = true; woTask = t.id; renderWoop();
-  $("#woW").value = t.t; $("#woop").scrollIntoView({behavior: "smooth", block: "start"});
+  woK = guessKind(t.t); woForm = true; woTask = t.id; woTuHand = false; renderWoop();
+  $("#woW").value = t.t; woTuAuto(); $("#woop").scrollIntoView({behavior: "smooth", block: "start"});
 });
 $("#taskList").addEventListener("click", e => {
   const sd = e.target.closest("[data-subdel]"), sb = e.target.closest("[data-sub]");
@@ -1392,7 +1392,11 @@ const WOOP_OB = {
 const WOOP_KIND = { lern: ["📚 Lernblock", "Lernblock (30 Min)"], arzt: ["🩺 Arztbericht", "Arztbericht-Session (30 Min)", 1], vort: ["🎤 Vortrag", "Vortrag geübt + aufgenommen"], sonst: ["✦ Anderes", ""] };
 const WOOP_PH = { lern: "z. B. Statistik Übung 3 lösen", arzt: "z. B. 1 Arztbericht fertig", vort: "z. B. Referat einmal laut durchsprechen", sonst: "z. B. Steuerunterlagen sortieren" };
 let woK = "lern";
-let woForm = false, woDeb = null, woN = null, woRev = null, woTask = null, woTaskDone = true;
+let woForm = false, woDeb = null, woN = null, woRev = null, woTask = null, woTaskDone = true, woTuHand = false;
+// Turm und Thema für eine Session (v109): Die Blöcke landen am Ende von selbst im Turm. Die Auswahl kommt aus dem Bereich Studium, vorbelegt wird nur, wenn das Ziel eindeutig zu einem Turm passt
+function woTuHtml(sel, id){ const Z = studium.ziele(D); return Z.length ? `<select class="in" id="${id}" aria-label="Turm und Thema"><option value="">ohne Turm</option>${Z.map(z => `<option value="${esc(z.v)}"${z.v === sel ? " selected" : ""}>${esc(z.n)}</option>`).join("")}</select>` : ""; }
+function woTuAuto(){ const s = $("#woTu"), w = $("#woW"); if (!s || !w || woTuHand) return; const z = studium.ausZiel(w.value, D); s.value = z ? z.tu + "|" + z.th : ""; }
+const woTuVon = v => { const [tu, ...th] = String(v || "").split("|"); return tu ? {tu, th: th.join("|")} : {}; };
 // Session-Rückblick je Woche (Mo bis So)
 function woWeek(mon){
   const end = addDays(mon, 6), L = D.woop.filter(w => w.d >= mon && w.d <= end && w.res);
@@ -1446,6 +1450,7 @@ function renderWoop(){
       ${act.o ? `<div class="worow"><b>Davon hast du</b><span>${esc(act.o)}</span></div>` : ""}
       ${act.kurz ? `<div class="worow art"><b>Woran</b><span class="trch">${Object.entries(WOOP_KIND).filter(([k, v]) => !v[2] || act.k === k).map(([k, v]) => `<button class="btn sm${act.k === k ? " main" : ""}" data-woart="${k}">${v[0]}</button>`).join("")}</span></div>` : `<div class="worow"><b>Hindernis</b><span>${esc(act.ob)}</span></div>
       <div class="worow plan"><b>Plan</b><span>Wenn ${esc(act.ob.toLowerCase().startsWith("weiß") ? "ich nicht weiß, wo ich anfangen soll" : act.ob)} kommt, dann ${esc(act.p)}.</span></div>`}`;
+    if (WOOP_KIND[act.k] && WOOP_KIND[act.k][1] && !WOOP_KIND[act.k][2]) { const tu = studium.turmFelder(act, D), sel = woTuHtml(tu.tu ? tu.tu + "|" + (tu.th || "") : "", "woTuL"); if (sel) h += `<div class="worow art wotu"><b>Turm <small>(die Blöcke landen am Ende dort)</small></b>${sel}</div>`; }
     const mins = act.ts ? Math.round((Date.now() - act.ts) / 60000) : 30, kannKurz = !!act.kurz, units = WOOP_KIND[act.k] && WOOP_KIND[act.k][1] ? Math.min(6, Math.max(kannKurz && mins < 20 ? 0 : 1, Math.round(mins / 30))) : 0;
     if (woDeb && woN === null) woN = units;
     h += woDeb ? `<div class="woq">${units || kannKurz && WOOP_KIND[act.k] && WOOP_KIND[act.k][1] ? `<span>Wie lange warst du dran?</span><div class="trch">${[...(kannKurz ? [0] : []), 1,2,3,4].map(n => `<button class="btn sm${woN === n ? " main" : ""}" data-won="${n}">${n ? n * 30 + " Min" : "unter 20 Min"}</button>`).join("")}</div>` : ""}${act.task && D.tasks.some(t => t.id === act.task && !t.done) ? `<label class="wok"><input type="checkbox" id="woTD"${woTaskDone ? " checked" : ""}> Aufgabe „${esc(D.tasks.find(t => t.id === act.task).t)}“ ist damit erledigt</label>` : ""}${act.kurz ? `<div class="trch"><button class="btn sm main" data-wores="kurz">Eintragen</button><button class="x" data-wox="1" aria-label="Zurück">✕</button></div></div>` : `<span>Kam das Hindernis?</span><div class="trch"><button class="btn sm" data-wores="nein">Nein</button><button class="btn sm main" data-wores="half">Ja, Plan half</button><button class="btn sm" data-wores="nicht">Ja, Plan half nicht</button><button class="x" data-wox="1" aria-label="Zurück">✕</button></div></div>`}`
@@ -1455,6 +1460,7 @@ function renderWoop(){
     const frog = (D.tasks.find(t => !t.done && t.frog) || {}).t || "";
     h = `<div class="woform"><div>Wofür ist die Session?</div><div class="trch" id="woKs">${Object.entries(WOOP_KIND).filter(([, v]) => !v[2]).map(([k, v]) => `<button class="btn sm${woK === k ? " main" : ""}" data-wok="${k}">${v[0]}</button>`).join("")}</div>
       <label>Ziel: Was willst du in dieser Session schaffen?<input class="in" id="woW" placeholder="${WOOP_PH[woK]}"></label>${frog ? `<div class="trch"><button class="btn sm" data-wofrog="1">🐸 Frosch übernehmen: ${esc(frog.length > 40 ? frog.slice(0, 40) + "…" : frog)}</button></div>` : ""}
+      ${woK !== "sonst" && studium.ziele(D).length ? `<label class="wotu">Für welchen Turm? <small>(freiwillig: Die Blöcke landen am Ende von selbst dort)</small>${woTuHtml("", "woTu")}</label>` : ""}
       <label>Was hast du davon? <small>(optional)</small><input class="in" id="woO" placeholder="z. B. Thema verstanden, Abend frei"></label>
       <div>Hindernis: Was in <b>dir</b> könnte dich aufhalten?</div>
       <div class="trch" id="woObs">${Object.keys(WOOP_OB).map(o => `<button class="btn sm" data-woob="${esc(o)}">${esc(o)}</button>`).join("")}</div>
@@ -1478,10 +1484,10 @@ $("#woBody").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.worev !== undefined) { woRev = b.dataset.worev || false; renderWoop(); return; }
   if (b.dataset.wocopy) { const t = woRevText(woWeek(b.dataset.wocopy)); navigator.clipboard.writeText(t).then(() => toast("Kopiert. Im Planungs-Chat beim Wochenrückblick einfügen."), () => prompt("Kopieren:", t)); return; }
-  if (b.dataset.wonew) { woK = b.dataset.wonew; woForm = true; renderWoop(); $("#woW").focus(); return; }
-  if (b.dataset.wok) { const w = $("#woW").value, o = $("#woO").value, ob = $("#woOb").value, p = $("#woP").value; woK = b.dataset.wok; renderWoop(); $("#woW").value = w; $("#woO").value = o; $("#woOb").value = ob; $("#woP").value = p; return; }
-  if (b.dataset.wox) { woForm = false; woDeb = null; woTask = null; renderWoop(); return; }
-  if (b.dataset.wofrog) { $("#woW").value = (D.tasks.find(t => !t.done && t.frog) || {}).t || ""; return; }
+  if (b.dataset.wonew) { woK = b.dataset.wonew; woForm = true; woTuHand = false; renderWoop(); $("#woW").focus(); return; }
+  if (b.dataset.wok) { const w = $("#woW").value, o = $("#woO").value, ob = $("#woOb").value, p = $("#woP").value, tu = ($("#woTu") || {}).value || ""; woK = b.dataset.wok; renderWoop(); $("#woW").value = w; $("#woO").value = o; $("#woOb").value = ob; $("#woP").value = p; if ($("#woTu")) $("#woTu").value = tu; return; }
+  if (b.dataset.wox) { woForm = false; woDeb = null; woTask = null; woTuHand = false; renderWoop(); return; }
+  if (b.dataset.wofrog) { $("#woW").value = (D.tasks.find(t => !t.done && t.frog) || {}).t || ""; woTuAuto(); return; }
   if (b.dataset.woob) {
     $("#woOb").value = b.dataset.woob;
     document.querySelectorAll("#woObs button").forEach(x => x.classList.toggle("main", x === b));
@@ -1494,9 +1500,9 @@ $("#woBody").addEventListener("click", e => {
     if (!ob || !p) { toast("Hindernis und Plan fehlen noch."); return; }
     const k = woK;
     const snap = JSON.stringify(D), now = new Date();
-    D.woop.push({id: uid(), task: woTask && D.tasks.some(t => t.id === woTask && !t.done) ? woTask : "", ts: now.getTime(), d: todayIso, t: String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0"), k, w, o: $("#woO").value.trim(), ob, p, res: ""});
+    D.woop.push({id: uid(), task: woTask && D.tasks.some(t => t.id === woTask && !t.done) ? woTask : "", ts: now.getTime(), d: todayIso, t: String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0"), k, w, o: $("#woO").value.trim(), ob, p, res: "", ...woTuVon(($("#woTu") || {}).value)});
     D.log.push({id: uid(), d: todayIso, a: "WOOP-Briefing gemacht", n: 1, note: w});
-    woForm = false; woTask = null; save(null, 5); offerUndo("Session gestartet. +5 XP", snap); return;
+    woForm = false; woTask = null; woTuHand = false; save(null, 5); offerUndo("Session gestartet. +5 XP", snap); return;
   }
   if (b.dataset.woschnell) { // Schnellstart ohne Briefing (Vorschlag 26.12.2026): Anfangen ist die Hürde, also ein einziger Tipp
     if (D.woop.some(w => !w.res && w.d === todayIso)) return; const snap = JSON.stringify(D), now = new Date(), letzte = [...D.woop].reverse().find(w => WOOP_KIND[w.k] && !WOOP_KIND[w.k][2]);
@@ -1515,10 +1521,17 @@ $("#woBody").addEventListener("click", e => {
     const n = act.kurz && woN === 0 ? 0 : woN || 1; act.n = n; woN = null;
     const tk = act.task && document.getElementById("woTD") && document.getElementById("woTD").checked ? D.tasks.find(t => t.id === act.task && !t.done) : null;
     if (tk) { tk.done = todayIso; nextOf(tk); act.taskDone = true; }
-    if (a && n) { const ac = D.actions.find(x => x.name === a); xp = (ac ? ac.xp : 0) * n; D.log.push({id: uid(), d: todayIso, a, n, note: "Session: " + act.w}); }
+    const tf = a && n ? studium.turmFelder(act, D) : {}, tn = tf.tu ? D.studium.t.find(t => t.id === tf.tu).n : "";
+    if (a && n) { const ac = D.actions.find(x => x.name === a); xp = (ac ? ac.xp : 0) * n; D.log.push({id: uid(), d: todayIso, a, n, note: "Session: " + act.w, ...tf}); }
     else if (act.kurz) { xp = 5; D.log.push({id: uid(), d: todayIso, a: "Einfach angefangen", n: 1, note: WOOP_KIND[act.k] ? WOOP_KIND[act.k][0].replace(/^\S+\s/, "") : ""}); }
-    save(null, xp); offerUndo((a && n ? (n > 1 ? n + " × " : "") + a + " eingetragen" : act.kurz ? "Angefangen zählt. +5 XP" : "Session abgeschlossen") + (tk ? " · Aufgabe erledigt" : ""), snap);
+    save(null, xp); offerUndo((a && n ? (n > 1 ? n + " × " : "") + a + " eingetragen" + (tn ? " bei " + tn : "") : act.kurz ? "Angefangen zählt. +5 XP" : "Session abgeschlossen") + (tk ? " · Aufgabe erledigt" : ""), snap);
   }
+});
+$("#woBody").addEventListener("input", e => { if (e.target.id === "woW") woTuAuto(); });
+$("#woBody").addEventListener("change", e => {
+  if (e.target.id === "woTu") { woTuHand = true; return; }
+  if (e.target.id !== "woTuL") return; const act = D.woop.find(w => !w.res && w.d === todayIso); if (!act) return;
+  const z = woTuVon(e.target.value); if (z.tu) { act.tu = z.tu; act.th = z.th; } else { delete act.tu; delete act.th; } save(null);
 });
 // ---------- Jahresziele (max. 3; 52 Wochen-Kästchen aus dem Log, 12 Monats-Etappen) ----------
 // Harkin et al. 2016 (Fortschritt sichtbar machen), Koo & Fishbach 2012 (ab Jahresmitte „noch übrig“), Dai et al. 2014 (Neustart-Tage)
@@ -3503,7 +3516,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "108";
+const VERSION = "109";
 $("#ver").textContent = "Version " + VERSION;
 async function checkUpdate(){
   try {

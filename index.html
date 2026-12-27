@@ -12,7 +12,7 @@
 <title>System Statusfenster</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=108">
+<link rel="stylesheet" href="style.css?v=109">
 </head>
 <body>
 
@@ -107,6 +107,18 @@
 <section class="band" id="studsec">
   <div class="panel">
     <h2>🎓 Studium <small id="studInfo"></small></h2>
+    <form id="txF" class="txf" autocomplete="off" hidden>
+      <label for="txT">Was hast du gemacht und wie lange?</label>
+      <div class="txz"><input class="in" id="txT" maxlength="200" placeholder="z. B. Fach, Thema, 90 Min" enterkeyhint="done"><button class="btn main" type="submit">Eintragen</button></div>
+    </form>
+    <div id="txR" aria-live="polite"></div>
+    <details class="txh" id="txH" hidden><summary>So trägst du ein</summary>
+      <ol>
+        <li><b>Schreiben:</b> was und wie lange, zum Beispiel „Fach, Thema, 90 Min“ oder „gestern Fach 1,5 h“. Je 30 Minuten gibt es einen Ziegel, die App setzt ihn in den passenden Turm.</li>
+        <li><b>Antippen, wenn sie fragt:</b> Passt der Text zu mehreren Türmen oder Themen, zeigt sie die Möglichkeiten. Geraten wird nie, und jeder Eintrag lässt sich zurücknehmen.</li>
+        <li><b>Oder mit Uhr:</b> Starte unten eine Session und wähl dort den Turm. Am Ende landen die Blöcke von selbst dort. Das ＋ an einem Stockwerk trägt einen einzelnen Ziegel ein.</li>
+      </ol>
+    </details>
     <div id="studBody" class="alb" style="--dc:#a58aff"></div>
   </div>
 </section>
@@ -403,6 +415,6 @@
 </div>
 <div id="cele" role="dialog" aria-modal="true"><div class="rays"></div><div class="cbox"><div class="ck">[ SYSTEM ]</div><div class="ct" id="celeT"></div><div class="cs" id="celeS"></div><div class="tap">Antippen zum Schließen</div></div><div id="confetti"></div></div>
 
-<script type="module" src="app.js?v=108"></script>
+<script type="module" src="app.js?v=109"></script>
 </body>
 </html>

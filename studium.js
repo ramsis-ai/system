@@ -1,8 +1,8 @@
 // Studium (v108, Wunsch Ramsis 27.12.2026): Türme für Prüfungen, Abgaben, Vorträge und Deadlines über den ganzen Master.
 // Ein Stockwerk ist ein Thema, ein Ziegel ein 30-Minuten-Block. Jeder Ziegel ist ein Eintrag im Log (Feld tu = Turm, th = Thema), es gibt also nur eine Quelle.
 // Titel und Termine stehen nur in den eigenen Daten (D.studium), nie im Code. Oben die Rechnung (ohne DOM, einzeln testbar), unten die Oberfläche.
-import { addDays, deOf } from "./engine.js?v=108";
-import { zeig, kopf, zu, kopiere } from "./alltag.js?v=108";
+import { addDays, deOf } from "./engine.js?v=109";
+import { zeig, kopf, zu, kopiere } from "./alltag.js?v=109";
 
 export const ARTEN = {
   pruef: {n: "Prüfung", ic: "📖", c: "#a58aff", oben: "⚔️", fertig: "Prüfung geschrieben", akt: "Prüfung geschrieben"},
@@ -96,6 +96,90 @@ export function exportText(D, heute){
   return z.join("\n");
 }
 
+// ---------- Text-Eintrag (v109, Wunsch Ramsis 27.12.2026): „Fach, Thema, 90 Min“ wird zu Ziegeln am richtigen Turm ----------
+// Dauer: Minuten durch 30, gerundet, ab 15 Minuten mindestens ein Ziegel. Turm und Thema kommen nur aus den Wörtern im Text (Titel der Türme, Namen der Themen).
+// Geraten wird nie: Ist etwas nicht eindeutig, bleibt die Frage offen (offen) und die Oberfläche zeigt die Möglichkeiten zum Antippen.
+export const VIEL = 12; // mehr als 6 Stunden in einem Eintrag: erst nachfragen (Tippfehler wie „900 min“)
+export const norm = s => String(s || "").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+export const ziegelVon = min => min >= 15 ? Math.max(1, Math.round(min / 30)) : 0;
+const STD = "(?:h|std\\.?|stunden?)", MIN = "(?:min(?:uten?|s)?\\.?|')", ZW = {ein: 1, eine: 1, zwei: 2, drei: 3, vier: 4, fuenf: 5, sechs: 6, sieben: 7, acht: 8};
+// Dauer in einem (schon mit norm vereinfachten) Text: „90 min“, „1,5 h“, „1h30“, „2 Std 15 Min“, „14:00 bis 15:30“, „anderthalb Stunden“, „3 Blöcke“. Mehrere Angaben werden addiert
+export function dauer(s){
+  let min = 0; const nimm = (re, f) => { s = s.replace(re, (...m) => { const v = f(m); if (!(v > 0)) return m[0]; min += v; return " "; }); };
+  nimm(/(\d{1,2}):(\d{2})\s*(?:uhr\s*)?(?:-|–|bis)\s*(\d{1,2}):(\d{2})(?:\s*uhr)?/g, m => (+m[3] * 60 + +m[4]) - (+m[1] * 60 + +m[2]));
+  nimm(/(\d{1,2})\s*(?:uhr\s*)?(?:-|–|bis)\s*(\d{1,2})\s*uhr/g, m => (+m[2] - +m[1]) * 60);
+  nimm(new RegExp(`(\\d+)\\s*${STD}\\s*(?:und\\s*)?(\\d{1,2})\\s*${MIN}(?![a-z])`, "g"), m => +m[1] * 60 + +m[2]);
+  nimm(/(\d+)h(\d{1,2})(?![\d.,:a-z])/g, m => +m[1] * 60 + +m[2]);
+  nimm(new RegExp(`(\\d+):(\\d{2})\\s*${STD}(?![a-z])`, "g"), m => +m[1] * 60 + +m[2]);
+  nimm(new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*${STD}(?![a-z])`, "g"), m => Math.round(parseFloat(m[1].replace(",", ".")) * 60));
+  nimm(new RegExp(`(\\d+)\\s*${MIN}(?![a-z])`, "g"), m => +m[1]); nimm(/(\d+)m(?![a-z\d])/g, m => +m[1]);
+  nimm(new RegExp(`(ein|zwei|drei|vier|fuenf)einhalb\\s*${STD}(?![a-z])`, "g"), m => ZW[m[1]] * 60 + 30); nimm(new RegExp(`anderthalb\\s*${STD}(?![a-z])`, "g"), () => 90);
+  nimm(/dreiviertel\s*stunde(?![a-z])/g, () => 45); nimm(/viertel\s*stunde(?![a-z])/g, () => 15); nimm(/(?:eine\s+)?halbe\s+stunde(?![a-z])/g, () => 30);
+  nimm(new RegExp(`(?:^|[^a-z])(${Object.keys(ZW).join("|")})\\s+stunden?(?![a-z])`, "g"), m => ZW[m[1]] * 60);
+  nimm(/(\d+)\s*(?:bloecken?|block|ziegeln?)(?![a-z])/g, m => +m[1] * 30);
+  return {min, rest: s};
+}
+// Tag im Text: Datum („26.12.“, „26.12.2026“), „gestern“, „vorgestern“, „heute“ oder ein Wochentag (der letzte davor, am selben Wochentag heute). zuk: liegt in der Zukunft
+const WTN = ["sonntag", "montag", "dienstag", "mittwoch", "donnerstag", "freitag", "samstag"];
+export function tagVon(s, heute){
+  let d = "";
+  s = s.replace(/(?:(kapitel|kap\.?|blatt|teil|abschnitt|lektion|uebung|aufgabe|modul|folie|sitzung|vorlesung|woche|thema|seite)\s*)?(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})?(?!\d)/g, (m, vor, a, b, c) => { if (d || vor) return m; const j = +heute.slice(0, 4), nah = x => x && x >= addDays(heute, -60) && x <= addDays(heute, 60); // „Kapitel 1.2.“ ist kein Datum. Ohne Jahr gelten nur 60 Tage zurück oder voraus
+    const x = c ? iso(`${a}.${b}.${c}`) : [iso(`${a}.${b}.${j}`), iso(`${a}.${b}.${j - 1}`), iso(`${a}.${b}.${j + 1}`)].find(nah); if (!x) return m; d = x; return " "; });
+  if (!d) s = s.replace(/(?:^|[^a-z])(vorgestern|gestern|heute)(?![a-z])/, (m, w) => { d = addDays(heute, w === "heute" ? 0 : w === "gestern" ? -1 : -2); return " "; });
+  if (!d) s = s.replace(new RegExp(`(?:^|[^a-z])(?:(?:am|letzten)\\s+)?(${WTN.join("|")})(?![a-z])`), (m, w) => { d = addDays(heute, -((new Date(heute + "T12:00:00Z").getUTCDay() - WTN.indexOf(w) + 7) % 7)); return " "; });
+  return {d, rest: s, zuk: !!d && d > heute};
+}
+const STOP = new Set("und oder der die das den dem des ein eine einen einem einer fuer mit von vom zu zur zum im in am an auf bei aus ich habe hab hatte war bin wir haben gemacht gelernt dran noch mal nochmal dann danach uhr ca etwa rund knapp lang lange min minuten std stunde stunden".split(" "));
+export const woerter = s => norm(s).split(/[^a-z0-9]+/).filter(w => w && !STOP.has(w));
+const stamm = w => w.length > 5 ? w.replace(/(en|er|es|e|n|s)$/, "") : w;
+// Zwei Wörter passen, wenn sie gleich sind oder (ab 4 Buchstaben) das eine mit dem anderen beginnt: „Probeklausur“ und „Probeklausuren“. Zahlen und kurze Kürzel müssen genau stimmen
+export function passt(w, t){ if (w === t) return true; if (/^\d+$/.test(w) || /^\d+$/.test(t) || w.length < 4 || t.length < 4) return false; const a = stamm(w), b = stamm(t), k = a.length <= b.length ? a : b, l = k === a ? b : a; return k.length >= 4 && l.startsWith(k); }
+const treff = (W, T) => W.reduce((s, w, i) => T.some(t => passt(w, t)) ? s.add(i) : s, new Set());
+const artWort = s => /(?:^|[^a-z])(pruefung|klausur|examen)/.test(s) ? "pruef" : /(?:^|[^a-z])(vortrag|referat|praesentation|pitch)/.test(s) ? "vortrag" : /(?:^|[^a-z])(abgabe|bericht|paper|essay|hausarbeit)/.test(s) ? "abgabe" : /(?:^|[^a-z])(deadline|frist)(?![a-z])/.test(s) ? "frist" : "";
+// Thema in einem Turm: "" = der Turm hat keine Themen, Kennung = genau ein Thema passt am besten, null = offen (TK nennt die gleich guten, sonst stehen alle zur Wahl)
+export function themaIn(W, t){
+  const TH = (t.th || []).map(h => ({k: h.k, s: treff(W, woerter(h.n)).size})), mx = Math.max(0, ...TH.map(h => h.s)), best = mx ? TH.filter(h => h.s === mx) : [];
+  return {th: !TH.length ? "" : best.length === 1 ? best[0].k : null, TK: best.length > 1 ? best.map(h => h.k) : []};
+}
+// Turm über die Wörter: Der Titel zählt vor dem Thema. Es gewinnt der Turm mit den meisten Titelwörtern im Text. Steht kein Titelwort da, zählt nur ein Thema, dessen ganzer Name im Text steht
+// („Kapitel A“, nicht bloß „Kapitel“). Bei Gleichstand entscheidet ein solches Thema, danach ein Wort wie „Prüfung“ oder „Abgabe“. Bleibt es gleich, ist es offen: tu = null, K nennt, was passen könnte (die gleich guten zuerst)
+export function zuordnen(W, T, art = ""){
+  const ganz = n => { const w = woerter(n); return w.length && w.every(x => W.some(y => passt(y, x))) ? w.length : 0; }, top = (K, f) => { const m = Math.max(...K.map(f)); return K.filter(r => f(r) === m); };
+  const R = T.map(t => { const TH = t.th || []; return {t, ti: treff(W, woerter(t.n)).size, v: Math.max(0, ...TH.map(h => ganz(h.n))), s: Math.max(0, ...TH.map(h => treff(W, woerter(h.n)).size)), ...themaIn(W, t)}; }).filter(r => r.ti + r.s > 0);
+  let K = R.some(r => r.ti) ? top(R, r => r.ti) : R.filter(r => r.v); if (K.length > 1) K = top(K, r => r.v);
+  if (K.length > 1 && art) { const A = K.filter(r => r.t.art === art); if (A.length === 1) K = A; }
+  return K.length === 1 ? {tu: K[0].t.id, th: K[0].th, TK: K[0].TK, K: []} : {tu: null, th: null, TK: [], K: [...K, ...R.filter(r => !K.includes(r))].map(r => ({tu: r.t.id, th: r.th}))};
+}
+// Ein Text, ein oder mehrere Einträge („Fach Eins 60 min, Fach Zwei 30 min“). Je Eintrag: roh, d (Tag), zuk, min, n (Ziegel), tu und th (null = noch offen, "" = ohne), K und TK (was zur Wahl steht), w (Wörter)
+export function lies(text, D, heute){
+  const T = offeneTuerme(D), roh = String(text || "").trim(); if (!roh) return [];
+  const St = roh.replace(/(\d),(?=\d)/g, "$1.").split(/\s*(?:[;\n,+]|\s(?:und|dann|danach)\s)\s*/i).map(x => x.trim()).filter(Boolean), mit = St.map(x => dauer(tagVon(norm(x), heute).rest).min > 0), G = [];
+  if (mit.filter(Boolean).length < 2) G.push([roh]); else { let g = []; St.forEach((x, i) => { g.push(x); if (mit[i]) { G.push(g); g = []; } }); if (g.length) G[G.length - 1].push(...g); } // die Dauer schließt einen Eintrag ab, was danach noch kommt, gehört zum letzten
+  let tag = ""; const E = [];
+  G.forEach(g => { const r = g.join(", "), tg = tagVon(norm(r), heute), du = dauer(tg.rest), w = woerter(du.rest); if (tg.d) tag = tg.d;
+    if (!w.length && du.min && E.length) { const v = E[E.length - 1]; v.min += du.min; v.n = ziegelVon(v.min); v.roh += ", " + r; return; } // „…, plus 30 min“ ohne eigenes Fach zählt zum Eintrag davor
+    const z = w.length ? zuordnen(w, T, artWort(du.rest)) : {tu: null, th: null, TK: [], K: []};
+    E.push({roh: r, d: tag || heute, zuk: (tag || heute) > heute, min: du.min, n: ziegelVon(du.min), tu: z.tu, th: z.th, TK: z.TK, K: z.tu === null ? [...z.K, ...T.filter(t => !z.K.some(k => k.tu === t.id)).map(t => ({tu: t.id, th: themaIn(w, t).th}))] : [], w}); }); // zur Wahl stehen alle offenen Türme, die passenden zuerst
+  return E;
+}
+export const offeneTuerme = D => D.studium.t.filter(t => !t.done).sort((a, b) => (frist(a) || "9") < (frist(b) || "9") ? -1 : 1);
+// Was fehlt einem Eintrag noch? "" = kann eingetragen werden
+export const offen = e => e.zuk ? "zukunft" : !e.min ? "dauer" : e.n < 1 ? "kurz" : e.tu === null ? "turm" : e.th === null ? "thema" : e.n > VIEL && !e.ja ? "viel" : "";
+// Eine Antwort übernehmen: {min}, {tu, th}, {th}, {d} oder {ja}. Nach der Wahl des Turms wird das Thema neu über die Wörter gesucht
+export function antwort(e, a, D){
+  const x = {...e};
+  if (a.min !== undefined) { x.min = Math.max(0, Math.round(a.min) || 0); x.n = ziegelVon(x.min); } if (a.d) { x.d = a.d; x.zuk = false; } if (a.ja) x.ja = 1;
+  if (a.tu !== undefined) { const t = D.studium.t.find(y => y.id === a.tu); x.tu = t ? t.id : ""; x.K = []; const h = t ? themaIn(x.w, t) : {th: "", TK: []}; x.th = a.th != null && t && (t.th || []).some(y => y.k === a.th) ? a.th : h.th; x.TK = h.TK; }
+  else if (a.th !== undefined) x.th = a.th || "";
+  return x;
+}
+// Für die Session: Turm und Thema aus dem Ziel der Session, aber nur, wenn es eindeutig ist. Sonst null
+export function ausZiel(text, D){ const w = woerter(dauer(norm(text)).rest); if (!w.length) return null; const z = zuordnen(w, offeneTuerme(D), artWort(norm(text))); return z.tu ? {tu: z.tu, th: z.th || ""} : null; }
+// Auswahl für die Session: jeder offene Turm, darunter seine Themen. v ist "Turm|Thema"
+export const ziele = D => offeneTuerme(D).flatMap(t => [{v: t.id + "|", n: t.n}, ...(t.th || []).map(h => ({v: t.id + "|" + h.k, n: t.n + ": " + h.n}))]);
+// Felder für den Log-Eintrag einer Session, sofern es Turm und Thema noch gibt und der Turm offen ist
+export function turmFelder(w, D){ const t = w && w.tu && D.studium.t.find(x => x.id === w.tu && !x.done); if (!t) return {}; const h = (t.th || []).find(x => x.k === w.th); return {tu: t.id, ...(h ? {th: h.k} : {})}; }
+
 // ---------- Oberfläche: Bereich #studsec und das gemeinsame Fenster ----------
 let X, tab = "", zeigAlt = false;
 const $ = s => document.querySelector(s), WT = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
@@ -105,6 +189,52 @@ export function start(ctx){
   X = ctx;
   document.addEventListener("click", e => { const b = e.target.closest("[data-st]"); if (!b || !X.D) return; e.preventDefault(); const [k, ...v] = b.dataset.st.split(":"); klick(k, v, b); });
   $("#dlg").addEventListener("submit", e => { if (e.target.id !== "tmF" && e.target.id !== "tmE") return; e.preventDefault(); if (e.target.id === "tmF") speichern(e.target); else einfuegen(); });
+  const F = $("#txF"); if (F) F.addEventListener("submit", e => { e.preventDefault(); txAb(); });
+}
+// ---------- Text-Eintrag: Feld #txF über den Türmen, Rückfragen und die letzte Zeile in #txR ----------
+let warte = [], zuletzt = null, txNr = 0; // offene Rückfragen, der letzte Eintrag (zum Rückgängigmachen)
+const bloecke = n => `${n} ${n === 1 ? "Block" : "Blöcke"}`, wann = d => d === X.today ? "" : d === addDays(X.today, -1) ? " (gestern)" : ` (${tag(d)})`, zeit = m => m <= 90 ? `${m} Min` : m % 60 ? `${Math.floor(m / 60)} Std ${m % 60} Min` : `${m / 60} Std`;
+const wohin = (tu, th) => { const t = turm(tu); if (!t) return "ohne Turm"; const h = (t.th || []).find(x => x.k === th); return t.n + (h ? ": " + h.n : ""); };
+function txAb(){
+  const el = $("#txT"), E = lies(el.value, X.D, X.today); if (!E.length) { el.focus(); return; } el.value = "";
+  const gleich = E.filter(e => !offen(e)); warte = [...warte, ...E.filter(e => offen(e)).map(e => ({...e, id: ++txNr}))].slice(-5);
+  if (gleich.length) trag(gleich); else txZeig();
+}
+// Einträge ins Log: ein Eintrag je Text, n = Ziegel, mi = die echten Minuten. Ohne Turm bleibt es ein Lernblock mit dem Text als Notiz
+function trag(E){
+  const D = X.D, snap = JSON.stringify(D), act = D.actions.find(a => a.name === BLOCK), ids = []; let n = 0, fertig = "";
+  E.forEach(e => { const t = turm(e.tu), h = t && (t.th || []).find(x => x.k === e.th), id = X.uid(); ids.push(id); n += e.n;
+    D.log.push({id, d: e.d, a: BLOCK, n: e.n, mi: e.min, note: t ? `${t.n}${h ? ": " + h.n : ""}` : e.roh.slice(0, 80), ...(t ? {tu: t.id} : {}), ...(h ? {th: h.k} : {})});
+    if (t) { const st = stand(t, D.log); if (st.fertig && st.n - e.n < st.ziel) fertig = t.n; } });
+  const msg = E.length === 1 ? `${bloecke(n)} bei ${wohin(E[0].tu, E[0].th)}${wann(E[0].d)}` : `${E.length} Einträge, zusammen ${bloecke(n)}`;
+  zuletzt = {ids, msg, mehr: E.length > 1 ? E.map(e => `${bloecke(e.n)} bei ${wohin(e.tu, e.th)}${wann(e.d)}`) : []};
+  X.save(null, (act ? act.xp : 0) * n); X.offerUndo(fertig ? `Turm fertig gebaut: ${fertig}` : msg, snap);
+}
+const txKn = (e, was, wert, text, haupt) => `<button type="button"${haupt ? ` class="on"` : ""} data-st="tx:${e.id}:${was}:${X.esc(wert)}">${text}</button>`;
+function txKarte(e){
+  const f = offen(e), t = turm(e.tu), kopf_ = `<b>„${X.esc(e.roh)}“</b>${e.min ? ` <small>${zeit(e.min)}${e.n ? " = " + bloecke(e.n) : ""}${wann(e.d)}</small>` : ""}`;
+  const fr = f === "dauer" ? [`Wie lange war das?`, [30, 45, 60, 90, 120].map(m => txKn(e, "min", m, zeit(m))).join("") + `<span class="txm"><input class="in" type="number" min="1" max="720" inputmode="numeric" id="txM${e.id}" aria-label="Minuten" placeholder="Min"><button type="button" data-st="tx:${e.id}:minE">OK</button></span>`]
+    : f === "kurz" ? [`Unter 15 Minuten gibt es keinen Ziegel. Für „einfach angefangen“ ist die Session „Nur 5 Minuten“ da.`, ""]
+    : f === "zukunft" ? [`Der Tag liegt in der Zukunft (${tag(e.d)}). Eintragen geht nur bis heute.`, txKn(e, "tag", X.today, "Für heute eintragen")]
+    : f === "turm" ? [e.K.length ? `Welcher Turm?` : `Du hast noch keinen offenen Turm.`, e.K.map((k, i) => { const x = turm(k.tu); return x ? txKn(e, "tu", k.tu + "|" + (k.th || ""), `${ARTEN[x.art].ic} ${X.esc(wohin(k.tu, k.th))}`) : ""; }).join("") + txKn(e, "tu", "|", "ohne Turm")]
+    : f === "thema" ? [`Welches Thema bei ${X.esc(t ? t.n : "")}?`, (t ? t.th || [] : []).filter(h => !e.TK.length || e.TK.includes(h.k)).map(h => txKn(e, "th", h.k, X.esc(h.n))).join("") + txKn(e, "th", "", "ohne Thema")]
+    : [`Das sind ${bloecke(e.n)} (${zeit(e.min)}). Stimmt das?`, txKn(e, "ja", "", "Ja, eintragen")];
+  return `<div class="txq"><p>${kopf_}</p><p class="txfr">${fr[0]}</p><div class="cbv">${fr[1]}<button type="button" class="txw" data-st="tx:${e.id}:weg">Verwerfen</button></div></div>`;
+}
+function txZeig(){
+  const R = $("#txR"), F = $("#txF"); if (!R || !F) return; const D = X.D, da = D.studium.t.length > 0; F.hidden = !da; if ($("#txH")) $("#txH").hidden = !da;
+  if (zuletzt && !zuletzt.ids.some(id => D.log.some(r => r.id === id))) zuletzt = null; // wurde über die Meldung unten schon zurückgenommen
+  R.innerHTML = !da ? "" : (zuletzt ? `<p class="txok">✓ <b>${X.esc(zuletzt.msg)}</b>${zuletzt.mehr.length ? `<small>${zuletzt.mehr.map(X.esc).join(" · ")}</small>` : ""} <button type="button" class="btn sm" data-st="tx:0:zurueck">Rückgängig</button></p>` : "") + warte.map(txKarte).join("");
+}
+function txKlick(id, was, wert){
+  const D = X.D;
+  if (was === "zurueck") { if (!zuletzt) return; const snap = JSON.stringify(D), ids = zuletzt.ids; zuletzt = null; D.log = D.log.filter(r => !ids.includes(r.id)); X.save(null); X.offerUndo("Eintrag zurückgenommen", snap); return; }
+  const i = warte.findIndex(e => String(e.id) === id); if (i < 0) return; let e = warte[i];
+  if (was === "weg") { warte.splice(i, 1); txZeig(); return; }
+  if (was === "minE") { const m = parseInt(($("#txM" + e.id) || {}).value); if (!(m > 0)) return; e = antwort(e, {min: Math.min(m, 720)}, D); }
+  else if (was === "min") e = antwort(e, {min: +wert}, D); else if (was === "tag") e = antwort(e, {d: wert}, D); else if (was === "ja") e = antwort(e, {ja: 1}, D);
+  else if (was === "tu") { const [tu, ...th] = wert.split("|"); e = antwort(e, {tu, th: th.join("|") || null}, D); } else if (was === "th") e = antwort(e, {th: wert}, D);
+  if (offen(e)) { warte[i] = e; txZeig(); } else { warte.splice(i, 1); trag([e]); }
 }
 const ziegel = s => { const n = Math.max(s.bl, s.da); return Array.from({length: n}, (_, i) => `<i class="${i < s.da ? "da" : ""}${i >= s.bl ? " mehr" : ""}"></i>`).join(""); };
 function turmHtml({t, st, tp}){
@@ -118,7 +248,7 @@ function turmHtml({t, st, tp}){
     <div class="stb">${zu_ ? "" : `${st.S.some(s => !s.auto) ? "" : `<button type="button" class="btn sm main" data-st="plus:${t.id}:">＋ 1 Block</button>`}${vort ? `<button type="button" class="btn sm" data-st="probe:${t.id}">＋ Durchlauf geübt</button>` : ""}`}<button type="button" class="btn sm" data-st="turm:${t.id}">${zu_ ? "Ansehen" : "Ändern"}</button></div></article>`;
 }
 export function seite(){
-  if (!X || !X.D || !$("#studBody")) return; const D = X.D, heute = X.today, L = lage(D, heute), fertig = D.studium.t.filter(t => t.done), jetzt = semester(heute);
+  if (!X || !X.D || !$("#studBody")) return; txZeig(); const D = X.D, heute = X.today, L = lage(D, heute), fertig = D.studium.t.filter(t => t.done), jetzt = semester(heute);
   const sem = t => semVon(t) || jetzt, S = [...new Set([jetzt, ...D.studium.t.map(sem)])].sort((a, b) => (a.slice(2) + (a[0] === "F" ? "0" : "1")).localeCompare(b.slice(2) + (b[0] === "F" ? "0" : "1"))); if (!S.includes(tab)) tab = jetzt;
   const offen = L.T.filter(x => sem(x.t) === tab).sort((a, b) => (frist(a.t) || "9") < (frist(b.t) || "9") ? -1 : 1), naechste = L.T.filter(x => frist(x.t) && frist(x.t) >= heute).sort((a, b) => frist(a.t) < frist(b.t) ? -1 : 1), zu_ = fertig.filter(t => sem(t) === tab);
   $("#studInfo").textContent = D.studium.t.length ? `${L.T.length} offen${naechste[0] ? `, nächste Frist ${inTagen(frist(naechste[0].t))}` : ""}` : "";
@@ -139,6 +269,7 @@ function block(id, k, akt = BLOCK, d = X.today){
 }
 function klick(k, v, b){
   const D = X.D, id = v[0];
+  if (k === "tx") { txKlick(id, v[1], v.slice(2).join(":")); return; }
   if (k === "plus") block(id, v.slice(1).join(":")); else if (k === "probe") block(id, "", PROBE);
   else if (k === "tab") { tab = id; seite(); } else if (k === "turm") zeigTurm(id); else if (k === "neu") zeigTurm(""); else if (k === "ein") zeigEin();
   else if (k === "kop") kopiere(exportText(D, X.today), "Studium-Chat");
