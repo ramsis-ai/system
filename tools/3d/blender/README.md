@@ -125,4 +125,5 @@ Alles freigestellt mit `FREI=1`: durchsichtiger Hintergrund, der Boden fängt nu
 - `akad3.py a|b|c <Stufe 1-4> [Proben] [Breite] [t]`: a = Sternwarte der Ältesten, b = Baum des Wissens, c = Höhle der Zeichen. Schreibt `ak_<x>_<Stufe>.png`. Vorschau `10 520` rund 7 s, `40 760` rund 50 s.
 - Der erste Entwurf (`akad` in `wild.py`, Lehrhaus) wurde abgelehnt („noch etwas langweilig“). Tafel für Ramsis: `entwuerfe/akademie_wildnis_abc.jpg`.
 - `uv(u, d)` rechnet Bildrichtung in Bodenkoordinaten um (u = nach rechts, d = zur Kamera). Was zur Kamera zeigen soll, bekommt `rz=pi/4` und steht lokal bei -y.
-
+- **Gewählt am 27.12., 22:51: b, der Baum des Wissens. Der Hut mit Quaste bleibt das Wahrzeichen.**
+- `akadb.py <zeit> <Stufe> [Proben] [Breite] [t]`: derselbe Baum in jedem späteren Zeitalter (koenig, maschine, neon, schatten, blut, geist, lava, eis), Stufen 1, 3, 5. Ein Bauplan (`wbaum`), je Zeitalter Sockel, Materialien, Krone, Laternen und eigene Zutaten (`stil`). Schreibt `ak_<zeit>_<Stufe>.png`. Vorschau `8 420` rund 5 s, `32 600` rund 27 s. Tafel: `entwuerfe/akademie_baum_zeitalter.jpg`.
