@@ -66,6 +66,7 @@ tp = tempo(ev2, st, "2027-01-08"); assert(tp.ueber); console.log(tempoText(tp));
 st = stand(co2(), []); function co2(){ return T.find(x=>x.n==="Termin buchen"); } assert(tempo(co2(), st, "2027-01-01")===null);
 // offene Blockzahl wächst mit
 const pr2 = T.find(x=>x.n==="Auslandsplan"); st = stand(pr2, [{tu:pr2.id,n:6}]); assert(st.ziel===0 && st.S.length===2 && st.S[1].da===1);
+{ const e = einlesen("Prüfung | Fach Vier | KW 25 (21. bis 25.06.) | offen | FS27; offen, Tag noch nicht bekannt").T[0]; assert(e.d==="" && e.sem==="FS27" && e.off===1 && e.note==="KW 25 (21. bis 25.06.), offen, Tag noch nicht bekannt", JSON.stringify(e)); }
 assert.equal(semester("2027-01-28"),"HS26"); assert.equal(semester("2027-03-01"),"FS27"); assert.equal(semester("2027-09-20"),"HS27"); assert.equal(semester("2028-02-10"),"HS27");
 const D = {studium:{t:T}, termine:{pruef:[{id:"p1",d:"2027-01-29",n:"von Hand"},{id:"st_alt",d:"2027-03-03",n:"alt"}],ab:""}, log};
 abgleich(D); console.log(D.termine.pruef); assert.equal(D.termine.pruef.length, 1);

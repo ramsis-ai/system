@@ -13,7 +13,7 @@ export const ARTEN = {
 export const BLOCK = "Lernblock (30 Min)", PROBE = "Vortrag geübt + aufgenommen", JE = 5; // ohne Themen hat ein Stockwerk 5 Ziegel
 
 // ---------- Einlesen: eine Zeile je Turm, Spalten mit | oder Tab getrennt ----------
-// Art | Titel | Datum | Blöcke | Merkmale mit ; getrennt (eigene Frist TT.MM.JJJJ; ohne KI; Gruppe; offen; sonst Notiz) | Themen: Name 6; Name 7
+// Art | Titel | Datum | Blöcke | Merkmale mit ; getrennt (eigene Frist TT.MM.JJJJ; ohne KI; Gruppe; offen; FS27 als Semester, wenn das Datum fehlt; sonst Notiz) | Themen: Name 6; Name 7
 const DAT = /(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})(?!\d)/;
 export const iso = s => { const m = DAT.exec(s || ""); if (!m) return ""; const d = `${m[3].length === 2 ? "20" + m[3] : m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`; return isNaN(Date.parse(d + "T12:00:00Z")) || new Date(d + "T12:00:00Z").toISOString().slice(0, 10) !== d ? "" : d; };
 const artVon = s => /pr[üu]f|klausur|exam/i.test(s) ? "pruef" : /vortrag|referat|pr[äa]sentation|pitch/i.test(s) ? "vortrag" : /abgabe|bericht|paper|essay|arbeit/i.test(s) ? "abgabe" : /deadline|frist|termin/i.test(s) ? "frist" : "";
@@ -31,7 +31,7 @@ export function einlesen(text){
     S.slice(4).forEach(sp => {
       if (/^themen\s*:/i.test(sp)) { t.th = themen(sp.replace(/^themen\s*:/i, "")); return; }
       sp.split(/\s*;\s*/).filter(Boolean).forEach(m => { const e = /^(?:eigene frist|faktisch|intern)\D*(\d{1,2}\.\d{1,2}\.\d{2,4})/i.exec(m);
-        if (e) t.e = iso(e[1]); else if (/^ohne ki$/i.test(m)) t.ki = 1; else if (/^gruppe\b/i.test(m)) { t.gr = 1; if (m.length > 6) N.push(m); } else if (/^offen\b/i.test(m)) { t.off = 1; if (m.length > 5) N.push(m); } else if (!/^sicher$/i.test(m)) N.push(m); });
+        if (e) t.e = iso(e[1]); else if (/^(FS|HS)\s?\d\d$/i.test(m)) t.sem = m.replace(/\s/, "").toUpperCase(); else if (/^ohne ki$/i.test(m)) t.ki = 1; else if (/^gruppe\b/i.test(m)) { t.gr = 1; if (m.length > 6) N.push(m); } else if (/^offen\b/i.test(m)) { t.off = 1; if (m.length > 5) N.push(m); } else if (!/^sicher$/i.test(m)) N.push(m); });
     });
     if (!t.bl && t.th.length) t.bl = t.th.reduce((s, x) => s + x.bl, 0);
     t.note = N.join(", ").slice(0, 200); T.push(t);
@@ -54,6 +54,7 @@ export function abgleich(D){
 const menge = r => r.n === null || r.n === undefined || r.n === "" ? 1 : Number(r.n) || 0, tageBis = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 export const frist = t => t.e || t.d; // woran sich die Rechnung richtet: die eigene Frist, sonst die offizielle
 // Semester der FHNW grob nach Monat: März bis August ist das Frühlingssemester, September bis Februar das Herbstsemester (mit Prüfungen im Januar und Februar)
+export const semVon = t => semester(frist(t)) || t.sem || ""; // das Datum entscheidet, ohne Datum das eingetragene Semester
 export const semester = d => { if (!d) return ""; const m = +d.slice(5, 7), j = +d.slice(2, 4); return m >= 3 && m <= 8 ? "FS" + j : "HS" + (m <= 2 ? j - 1 : j); };
 // Stand eines Turms: gemachte Blöcke gesamt und je Thema, Ziel, Stockwerke von unten nach oben
 export function stand(t, log){
@@ -90,7 +91,7 @@ export function tempoText(tp){
 export function exportText(D, heute){
   const z = [`STUDIUM-STAND (aus der App, ${deOf(heute)}). Ein Block sind 30 Minuten.`];
   [...D.studium.t].sort((a, b) => (frist(a) || "9") < (frist(b) || "9") ? -1 : 1).forEach(t => { const st = stand(t, D.log), tp = tempo(t, st, heute);
-    z.push(`${ARTEN[t.art].n} | ${t.n} | ${t.d ? deOf(t.d) : "Datum offen"}${t.e ? ` (eigene Frist ${deOf(t.e)})` : ""} | ${st.n} von ${st.ziel || "?"} Blöcken${t.done ? " | abgeschlossen " + deOf(t.done) : tp && tp.rest ? ` | ${zahl(tp.amTag)} am Tag nötig` : ""}${(t.th || []).length ? " | Themen: " + st.S.filter(s => s.n).map(s => `${s.n} ${s.da}/${s.bl || "?"}`).join("; ") : ""}${t.ki ? " | ohne KI" : ""}${t.gr ? " | Gruppe" : ""}${t.off ? " | offen" : ""}${t.note ? " | " + t.note : ""}`); });
+    z.push(`${ARTEN[t.art].n} | ${t.n} | ${t.d ? deOf(t.d) : "Datum offen"}${t.e ? ` (eigene Frist ${deOf(t.e)})` : ""} | ${st.n} von ${st.ziel || "?"} Blöcken${t.done ? " | abgeschlossen " + deOf(t.done) : tp && tp.rest ? ` | ${zahl(tp.amTag)} am Tag nötig` : ""}${(t.th || []).length ? " | Themen: " + st.S.filter(s => s.n).map(s => `${s.n} ${s.da}/${s.bl || "?"}`).join("; ") : ""}${t.ki ? " | ohne KI" : ""}${t.gr ? " | Gruppe" : ""}${t.off ? " | offen" : ""}${!t.d && t.sem ? " | " + t.sem : ""}${t.note ? " | " + t.note : ""}`); });
   const L = lage(D, heute); z.push("", `Bedarf der nächsten 7 Tage: rund ${Math.round(L.bedarf)} Blöcke. Mein Schnitt der letzten 14 Tage: ${zahl(L.zuletzt)} Lernblöcke pro Woche.`);
   return z.join("\n");
 }
@@ -118,7 +119,7 @@ function turmHtml({t, st, tp}){
 }
 export function seite(){
   if (!X || !X.D || !$("#studBody")) return; const D = X.D, heute = X.today, L = lage(D, heute), fertig = D.studium.t.filter(t => t.done), jetzt = semester(heute);
-  const sem = t => semester(frist(t)) || jetzt, S = [...new Set([jetzt, ...D.studium.t.map(sem)])].sort((a, b) => (a.slice(2) + (a[0] === "F" ? "0" : "1")).localeCompare(b.slice(2) + (b[0] === "F" ? "0" : "1"))); if (!S.includes(tab)) tab = jetzt;
+  const sem = t => semVon(t) || jetzt, S = [...new Set([jetzt, ...D.studium.t.map(sem)])].sort((a, b) => (a.slice(2) + (a[0] === "F" ? "0" : "1")).localeCompare(b.slice(2) + (b[0] === "F" ? "0" : "1"))); if (!S.includes(tab)) tab = jetzt;
   const offen = L.T.filter(x => sem(x.t) === tab).sort((a, b) => (frist(a.t) || "9") < (frist(b.t) || "9") ? -1 : 1), naechste = L.T.filter(x => frist(x.t) && frist(x.t) >= heute).sort((a, b) => frist(a.t) < frist(b.t) ? -1 : 1), zu_ = fertig.filter(t => sem(t) === tab);
   $("#studInfo").textContent = D.studium.t.length ? `${L.T.length} offen${naechste[0] ? `, nächste Frist ${inTagen(frist(naechste[0].t))}` : ""}` : "";
   if (!D.studium.t.length) { $("#studBody").innerHTML = `<div class="bhin"><b>Deine Türme</b><p>Je Prüfung, Abgabe, Vortrag oder Deadline ein Turm. Ein Stockwerk ist ein Thema, ein Ziegel ein 30-Minuten-Block. Füg die Tabelle aus dem Studium-Chat ein oder leg einen Turm von Hand an.</p><div class="dlb"><button type="button" class="btn main" data-st="ein">Tabelle einfügen</button><button type="button" class="btn" data-st="neu">Turm von Hand</button></div></div>`; return; }
@@ -141,7 +142,7 @@ function klick(k, v, b){
   if (k === "plus") block(id, v.slice(1).join(":")); else if (k === "probe") block(id, "", PROBE);
   else if (k === "tab") { tab = id; seite(); } else if (k === "turm") zeigTurm(id); else if (k === "neu") zeigTurm(""); else if (k === "ein") zeigEin();
   else if (k === "kop") kopiere(exportText(D, X.today), "Studium-Chat");
-  else if (k === "geh") { const t = turm(id); if (t) { tab = semester(frist(t)) || semester(X.today); seite(); const el = $("#st-" + id); if (el) el.scrollIntoView({behavior: "smooth", block: "center"}); } }
+  else if (k === "geh") { const t = turm(id); if (t) { tab = semVon(t) || semester(X.today); seite(); const el = $("#st-" + id); if (el) el.scrollIntoView({behavior: "smooth", block: "center"}); } }
   else if (k === "weg") { const t = turm(id); if (!t || !confirm(`Turm „${t.n}“ löschen? Deine eingetragenen Lernblöcke und XP bleiben erhalten.`)) return; const snap = JSON.stringify(D); D.studium.t = D.studium.t.filter(x => x.id !== id); abgleich(D); zu(); X.save(null); X.offerUndo("Turm gelöscht", snap); }
   else if (k === "fertig") { const t = turm(id); if (!t) return; const snap = JSON.stringify(D), a = ARTEN[t.art].akt, act = a && D.actions.find(x => x.name === a); t.done = X.today; if (act) D.log.push({id: X.uid(), d: X.today, a, n: 1, note: t.n, tu2: t.id}); zu(); zeigAlt = true; X.save(null, act ? act.xp : 0); X.offerUndo(`${ARTEN[t.art].fertig}: ${t.n}`, snap); }
   else if (k === "wieder") { const t = turm(id); if (!t) return; const snap = JSON.stringify(D); t.done = ""; zu(); X.save(null); X.offerUndo("Turm wieder offen", snap); }
@@ -159,7 +160,7 @@ function zeigTurm(id){
     ${feld("Geschätzte Blöcke zu je 30 Minuten (leer lassen, wenn offen)", `<input class="in" id="stB" type="number" min="0" max="999" step="1" inputmode="numeric" value="${t.bl || ""}">`)}
     ${feld("Themen, eines je Zeile mit Blockzahl am Ende (freiwillig)", `<textarea class="in" id="stT" rows="5" placeholder="Kapitel 1 6&#10;Probeklausuren 8">${X.esc((t.th || []).map(x => `${x.n}${x.bl ? " " + x.bl : ""}`).join("\n"))}</textarea>`)}
     <div class="stha"><label><input type="checkbox" id="stK"${t.ki ? " checked" : ""}> ohne KI</label><label><input type="checkbox" id="stG"${t.gr ? " checked" : ""}> Gruppe: nur mein Anteil</label><label><input type="checkbox" id="stO"${t.off ? " checked" : ""}> noch offen</label></div>
-    ${feld("Notiz", `<input class="in" id="stNo" maxlength="200" value="${X.esc(t.note)}" autocomplete="off">`)}
+    <div class="stzwei">${feld("Notiz", `<input class="in" id="stNo" maxlength="200" value="${X.esc(t.note)}" autocomplete="off">`)}${feld("Semester, nur ohne Datum nötig", `<input class="in" id="stS" maxlength="4" placeholder="z. B. FS27" value="${X.esc(t.sem || "")}" autocomplete="off">`)}</div>
     <div class="dlb"><button class="btn main" type="submit">Speichern</button>${neu ? "" : t.done ? `<button type="button" class="btn" data-st="wieder:${t.id}">Wieder öffnen</button>` : `<button type="button" class="btn" data-st="fertig:${t.id}">${A.fertig}</button>`}${neu ? "" : `<button type="button" class="btn" data-st="weg:${t.id}">Löschen</button>`}</div></form>
     ${neu || t.done ? "" : `<h3>Block für einen anderen Tag</h3><div class="stnach"><input class="in" type="date" id="stBd" max="${X.today}" value="${X.today}" aria-label="Tag">${opt ? `<select class="in" id="stBt" aria-label="Thema"><option value="">ohne Thema</option>${opt}</select>` : ""}<button type="button" class="btn" data-st="tag:${t.id}">Eintragen</button></div>`}
     ${frei.length && !t.done ? `<h3>Lernblöcke ohne Turm <small class="dimm">letzte 14 Tage</small></h3>${opt ? `<select class="in" id="stZu" aria-label="Thema für die Zuordnung"><option value="">ohne Thema</option>${opt}</select>` : ""}<div class="cbv stfrei">${frei.map(r => `<button type="button" data-st="zuord:${t.id}:${X.esc(r.id)}">${deOf(r.d).slice(0, 6)}${menge(r) > 1 ? ` ×${menge(r)}` : ""}${r.note ? " " + X.esc(String(r.note).slice(0, 24)) : ""} <small>hierher</small></button>`).join("")}</div>` : ""}
@@ -168,9 +169,9 @@ function zeigTurm(id){
 }
 function speichern(F){
   const D = X.D, id = F.dataset.id, n = $("#stN").value.trim(); if (!n) return; const snap = JSON.stringify(D), alt = turm(id) || {id: X.uid(), done: "", th: []}, T = themen($("#stT").value);
-  const t = {...alt, art: $("#stA").value, n, d: $("#stD").value || "", e: $("#stEf").value || "", bl: Math.max(0, parseInt($("#stB").value) || 0), ki: $("#stK").checked ? 1 : 0, gr: $("#stG").checked ? 1 : 0, off: $("#stO").checked ? 1 : 0, note: $("#stNo").value.trim()};
+  const t = {...alt, art: $("#stA").value, n, d: $("#stD").value || "", e: $("#stEf").value || "", bl: Math.max(0, parseInt($("#stB").value) || 0), ki: $("#stK").checked ? 1 : 0, gr: $("#stG").checked ? 1 : 0, off: $("#stO").checked ? 1 : 0, note: $("#stNo").value.trim(), sem: /^(FS|HS)\d\d$/i.test($("#stS").value.trim()) ? $("#stS").value.trim().toUpperCase() : ""};
   t.th = T.map((x, i) => ({k: ((alt.th || []).find(y => y.n.toLowerCase() === x.n.toLowerCase()) || {}).k || `${X.uid()}${i}`, ...x})); if (!t.bl && t.th.length) t.bl = t.th.reduce((s, x) => s + x.bl, 0);
-  D.studium.t = id ? D.studium.t.map(x => x.id === id ? t : x) : [...D.studium.t, t]; abgleich(D); tab = semester(frist(t)) || tab; zu(); X.save(null); X.offerUndo(`${n} gespeichert`, snap);
+  D.studium.t = id ? D.studium.t.map(x => x.id === id ? t : x) : [...D.studium.t, t]; abgleich(D); tab = semVon(t) || tab; zu(); X.save(null); X.offerUndo(`${n} gespeichert`, snap);
 }
 function zeigEin(){
   zeig(kopf("🎓 Tabelle einfügen") + `<form id="stE"><p class="pnote">Eine Zeile je Turm, so wie sie der Studium-Chat liefert: Art | Titel | Datum | Blöcke | Merkmale | Themen. Gleiche Titel werden aktualisiert, gelöscht wird nichts. Was nicht lesbar ist, wird übersprungen und genannt.</p><textarea class="in" id="stEt" rows="12" placeholder="Prüfung | Fach | 15.06.2027 | 40 | | Themen: Kapitel 1 6; Probeklausuren 8&#10;Abgabe | Bericht | 30.05.2027 | 12 | eigene Frist 25.05.2027; Gruppe" aria-label="Tabelle"></textarea><div class="dlb"><button class="btn main" type="submit">Übernehmen</button><button type="button" class="btn" data-zu>Abbrechen</button></div></form>`, "studium", "#a58aff");
