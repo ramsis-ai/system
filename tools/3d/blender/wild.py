@@ -412,6 +412,29 @@ def kino(st):
 @geb
 def festung(st):
     import fest_e;fest_e.bau(st);return 6.4,1.6
+def hut(M,par=None,s=1):# Wahrzeichen der Akademie: Hut mit Quaste (bleibt in jedem Zeitalter)
+    e=leer(M,par);drehk([(.2*s,0),(.23*s,.15*s),(.17*s,.2*s)],leder,14,.01,e)
+    Netz().box((0,0,.23*s),(.66*s,.66*s,.055*s),T(rz=pi/4)).ob(fels_,.015,1,True,e)
+    rohr([(0,0,.27*s),(.2*s,-.2*s,.28*s),(.3*s,-.3*s,.2*s),(.31*s,-.31*s,.02*s)],.02*s,seil,6,e,None,4,True)
+    drehk([(.0,0),(.055*s,.04*s),(.03*s,.15*s)],rot,8,0,e,T(.31*s,-.31*s,-.12*s))
+@geb
+def akad(st):# Akademie (v109): Lehrplatz der Ältesten. 1 = Unterstand mit Lehrtafel, 2 = Lehrhaus, 3 = Tafeln und Schriftrollen, 4 = hoher Lehrpfahl mit dem Hut
+    S(141);platz(2.4)
+    sitz=lambda x,y,a,l=.62:stamm((x-l/2*cos(a),y-l/2*sin(a),.15),(x+l/2*cos(a),y+l/2*sin(a),.15),.15)
+    if st==1:
+        S(142);zelt_(-.6,.6,1.1,1.95,pi/4*.6);tafel(1.15,-.35,1.0,pi/4);[sitz(x,y,a) for x,y,a in((.1,-1.5,.2),(.95,-1.75,.0),(1.75,-1.45,-.5))]
+        pfahl(-1.6,-1.2,1.25,.1);hut(T(-1.6,-1.2,1.27,0,0,.3),None,.8)
+    else:
+        S(143);blockhaus(None,-.4,.5,2.5,1.9,1.3);satteldach(None,-.4,.5,1.35,2.5,1.9,1.0)
+        S(144);tafel(1.5,-.5,1.1,pi/4);[sitz(x,y,a) for x,y,a in((-.2,-1.55,.25),(.6,-1.85,.1),(1.45,-1.8,-.15),(2.05,-1.3,-.7))]
+        if st<4:pfahl(-1.75,-1.15,1.5,.11);hut(T(-1.75,-1.15,1.52,0,0,.3),None,.9)
+    if st>2:
+        S(145);tafel(-1.55,-1.75,.8,.5);totem(1.95,.75,1.7,None,pi/4);topf(1.0,.45,1.0)
+        for i,(x,y,a) in enumerate(((.55,-.55,.3),(.7,-.75,.9),(.45,-.9,-.2))):drehk([(.06,-.2),(.06,.2)],(weissf,leder,weissf)[i],10,.01,None,T(x,y,.1,pi/2,0,a))
+    if st>3:
+        S(146);drehk([(.2,0),(.15,3.6)],roh,10,.02,None,T(-1.7,-1.1));wickel((-1.7,-1.1,1.2),.19);wickel((-1.7,-1.1,2.6),.17);hut(T(-1.7,-1.1,3.6,0,0,.3),None,1.7);kristall((-1.7,-1.1,4.2),.09,.34,blau)
+        feuerstelle(.9,-1.05,.7);fackel((2.2,.0,0),1.0);fackel((-.9,-2.0,0),1.0)
+    return 5.3,1.45
 @geb
 def bauplatz(st):
     S(131);platz(2.3);e=leer(T(rz=pi/4))
