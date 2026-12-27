@@ -1,12 +1,13 @@
-// v110: Akademie (Studium und Karriere) ab der Saison 2027 auf dem Feld des Radios, Bibliothek ohne die Lern-Aktionen. node tools/test/v110.mjs (erfundene Daten)
+// v110: Akademie (Studium und Karriere) ab der Saison 2027 im neuen Viertel (Feld 4,1), das Radio bleibt, Bibliothek ohne die Lern-Aktionen. node tools/test/v110.mjs (erfundene Daten)
 import assert from "assert";
 import { BUILD, gibt, nachfolger, imJahr, gebaeude, seite, AKAD, AKAD_AB } from "/home/claude/system/stand.js";
 import { compute, normalize } from "/home/claude/system/engine.js";
+import { WEIT, ZEIT } from "/home/claude/system/dorf.js";
 const ids = von => BUILD.filter(b => gibt(b, von)).map(b => b.id);
-assert(ids("").includes("radio") && !ids("").includes("akad")); assert(ids("2027-01-01").includes("akad") && !ids("2027-01-01").includes("radio")); assert(ids("2028-01-01").includes("akad"));
-assert.equal(ids("").length, 12); assert.equal(ids("2027-01-01").length, 12); // es bleibt bei 12 Gebäuden, kein Feld doppelt belegt
-for (const von of ["", "2027-01-01"]) { const F = BUILD.filter(b => gibt(b, von)).map(b => String(b.ij)); assert.equal(new Set(F).size, F.length, "Feld doppelt " + von); assert(!F.includes("3,2") && !F.includes("1,3") && !F.includes("2,3") && !F.includes("3,3"), "Festung und Denkmäler bleiben frei"); }
-assert.equal(nachfolger("radio", "2027-01-01"), "akad"); assert.equal(nachfolger("akad", ""), "radio"); assert.equal(nachfolger("radio", ""), "radio"); assert.equal(nachfolger("bib", "2027-01-01"), "bib"); assert.equal(nachfolger("gibtsnicht", ""), "gibtsnicht");
+assert(ids("").includes("radio") && !ids("").includes("akad")); assert(ids("2027-01-01").includes("akad") && ids("2027-01-01").includes("radio")); // das Radio bleibt, die Akademie kommt dazu
+assert.equal(ids("").length, 12); assert.equal(ids("2027-01-01").length, 13);
+{ const F = BUILD.map(b => String(b.ij)); assert.equal(new Set(F).size, F.length, "Feld doppelt"); assert(!F.includes("3,2") && !F.includes("1,3") && !F.includes("2,3") && !F.includes("3,3"), "Festung und Denkmäler bleiben frei"); assert.equal(String(BUILD.find(b => b.id === "akad").ij), "4,1"); }
+assert.equal(nachfolger("radio", "2027-01-01"), "radio"); assert.equal(nachfolger("akad", "2027-01-01"), "akad"); assert.equal(nachfolger("akad", ""), "akad"); assert.equal(nachfolger("gibtsnicht", ""), "gibtsnicht");
 assert(AKAD.test("Lernblock (30 Min)") && AKAD.test("Probefragen / Karteikarten") && AKAD.test("Vorlesung besucht") && AKAD.test("Prüfung geschrieben") && AKAD.test("Abgabe eingereicht") && AKAD.test("Schritt Auslandssemester"));
 assert(!AKAD.test("Podcast gehört") && !AKAD.test("Vortrag geübt + aufgenommen") && !AKAD.test("Finanzen gelernt (30 Min)") && !AKAD.test("Sachbuch gelesen (30 Min)"));
 // Daten: im Dezember 2026 Podcasts und Lernblöcke, im Januar 2027 in Woche 1 nur Lernen, in Woche 2 nur Podcasts
@@ -21,7 +22,7 @@ assert(by(P, "radio") && !by(P, "radio").lock && !by(P, "akad")); assert(by(P, "
 // Saison 2027, nur gelernt: die Akademie wächst, die Bibliothek bleibt stehen
 E = mit([...lern, ...plan]); let G = gebaeude(E, "2027-01-01"), a = by(G, "akad"), b = by(G, "bib");
 console.log("nur gelernt:", "akad", a.lvl, a.sterne, Math.round(a.pct), a.next, "| bib", b.lvl, b.sterne, Math.round(b.pct), b.next, "| Tempo", a.tempo, b.tempo);
-assert(a && !a.lock && !by(G, "radio")); assert(a.lvl > 1 || a.sterne > 0 || a.pct > 0, "Akademie zählt Lernblöcke"); assert(b.lvl === 1 && b.sterne === 0 && b.pct === 0, "Bibliothek zählt keine Lernblöcke mehr");
+assert(a && !a.lock && by(G, "radio")); assert(a.lvl > 1 || a.sterne > 0 || a.pct > 0, "Akademie zählt Lernblöcke"); assert(b.lvl === 1 && b.sterne === 0 && b.pct === 0, "Bibliothek zählt keine Lernblöcke mehr");
 assert(b.area === "Freizeit und Hobby-Bildung" && a.area === "Studium und Karriere" && /XP/.test(a.next) && /XP/.test(a.tempo));
 // nur Podcasts: die Bibliothek wächst, die Akademie bleibt stehen
 E = mit([...pod, ...plan]); G = gebaeude(E, "2027-01-01"); a = by(G, "akad"); b = by(G, "bib");
@@ -29,8 +30,9 @@ console.log("nur Podcasts:", "akad", a.lvl, a.sterne, Math.round(a.pct), "| bib"
 assert(a.lvl === 1 && a.sterne === 0 && a.pct === 0, "Akademie zählt keine Podcasts"); assert(b.lvl > 1 || b.sterne > 0 || b.pct > 0, "Bibliothek zählt Podcasts");
 // kein Gebäude über dem Rathaus, Werte lesbar
 E = mit([...lern, ...pod, ...plan]); G = gebaeude(E, "2027-01-01"); const r = by(G, "rathaus"); G.forEach(x => { assert(x.lock || x.lvl <= r.lvl, x.id); assert(!/NaN|undefined/.test(JSON.stringify(x)), x.id); });
-// Chronik: 2026 mit Radio und ohne Akademie, 2027 umgekehrt. Das Jahresbild zeigt je Feld genau eines
-const s26 = seite(E, 2026, 15), s27 = seite(E, 2027, 15); assert(s26.g.radio && !s26.g.akad && s27.g.akad && !s27.g.radio);
-const bild = S => BUILD.filter(x => x.id !== "kino" && imJahr(x, S.g)).map(x => x.id); assert(bild(s26).includes("radio") && !bild(s26).includes("akad") && bild(s27).includes("akad") && !bild(s27).includes("radio"));
-assert(bild({g: {rathaus: [1, 1, 0]}}).includes("radio") && !bild({g: {rathaus: [1, 1, 0]}}).includes("akad")); // alte Seiten ohne beides: der Bauplatz des Radios, nicht zwei auf einem Feld
+// Chronik: 2026 mit Radio und ohne Akademie, 2027 mit beiden. Das Jahresbild zeigt die Akademie nur, wenn die Seite sie kennt
+const s26 = seite(E, 2026, 15), s27 = seite(E, 2027, 15); assert(s26.g.radio && !s26.g.akad && s27.g.akad && s27.g.radio);
+const bild = S => BUILD.filter(x => x.id !== "kino" && imJahr(x, S.g)).map(x => x.id); assert(bild(s26).includes("radio") && !bild(s26).includes("akad") && bild(s27).includes("akad") && bild(s27).includes("radio"));
+assert(bild({g: {rathaus: [1, 1, 0]}}).includes("radio") && !bild({g: {rathaus: [1, 1, 0]}}).includes("akad")); // alte Seiten: kein Bauplatz für die Akademie
+assert(WEIT >= 0 && WEIT < ZEIT.length);
 console.log("V110 OK");

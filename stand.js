@@ -9,19 +9,19 @@ export const townXp = L => 50 * L * (L - 1);
 const zahl = v => String(Math.round(v * 10) / 10).replace(".", ",");
 
 // Akademie (v110, Ramsis 27.12.2026): eigenes Gebäude für Studium und Karriere, die Bibliothek wird Freizeit und Hobby-Bildung. Gilt ab der Saison 2027.
-// Im Raster ist kein Feld frei (12 Gebäude, Kriegsfestung, drei Denkmäler), deshalb übernimmt die Akademie das Feld des Radios: Podcasts zählen ohnehin
-// über „Geist“ in die Bibliothek. Im Prolog 2026 und in seiner Chronik bleibt das Radio stehen. ab/bis = in welchen Saisons es ein Gebäude gibt.
+// Im alten Raster war kein Feld frei (12 Gebäude, Kriegsfestung, drei Denkmäler). Ramsis 28.12., 00:23: Das Radio bleibt, das Dorf wird erweitert.
+// Das neue Viertel liegt vor dem Osttor: Felder (4,1) bis (4,3). Die Akademie steht auf (4,1). ab/bis = in welchen Saisons es ein Gebäude gibt.
 export const AKAD_AB = "2027-01-01", AKAD = /^(Lernblock|Probefragen|Vorlesung besucht|Prüfung geschrieben|Abgabe eingereicht|Schritt Auslandssemester)/;
 export const gibt = (b, von) => (!b.ab || (von || "") >= b.ab) && (!b.bis || (von || "") < b.bis);
 // Jahresbild der Chronik: Ein Gebäude mit „ab“ steht nur dort, wenn die Seite es kennt, und ein älteres weicht dann vom selben Feld
 export const imJahr = (b, G) => b.ab ? !!G[b.id] : !BUILD.some(x => x.ab && G[x.id] && String(x.ij) === String(b.ij));
-// Was heute auf dem Feld eines Gebäudes steht, das es in dieser Saison nicht gibt (Tiere und Schmuck ziehen mit um): Radio wird zur Akademie
+// Was heute auf dem Feld eines Gebäudes steht, das es in dieser Saison nicht gibt (Tiere und Schmuck ziehen dann mit um). Zurzeit teilt sich niemand ein Feld
 export const nachfolger = (id, von) => { const b = BUILD.find(x => x.id === id); return !b || gibt(b, von) ? id : (BUILD.find(x => gibt(x, von) && String(x.ij) === String(b.ij)) || {id}).id; };
 export const BUILD = [
   {id:"bib", ij:[1,0], name:"Bibliothek", area:"Geist und Lernen", skill:"Geist", how:"Lernblöcke, Probefragen, Schritte fürs Auslandssemester"},
-  {id:"akad", ij:[0,2], ab:AKAD_AB, name:"Akademie", area:"Studium und Karriere", pts:()=>0, how:"Lernblöcke, Probefragen, Vorlesungen, Prüfungen, Abgaben, Schritte fürs Auslandssemester"},
+  {id:"akad", ij:[4,1], ab:AKAD_AB, name:"Akademie", area:"Studium und Karriere", pts:()=>0, how:"Lernblöcke, Probefragen, Vorlesungen, Prüfungen, Abgaben, Schritte fürs Auslandssemester"},
   {id:"kino", ij:[2,0], name:"Kino", area:"Filme (Anbau Bibliothek)", lock:"Kommt mit deiner Watchlist"},
-  {id:"radio", ij:[0,2], bis:AKAD_AB, name:"Radio", area:"Podcasts (Anbau Bibliothek)", lock:"Trag deinen ersten Podcast ein", unlock:c=>c("Podcast")>0, pts:c=>c("Podcast")/3, how:"Podcasts gehört (3 = 1 Punkt)"},
+  {id:"radio", ij:[0,2], name:"Radio", area:"Podcasts (Anbau Bibliothek)", lock:"Trag deinen ersten Podcast ein", unlock:c=>c("Podcast")>0, pts:c=>c("Podcast")/3, how:"Podcasts gehört (3 = 1 Punkt)"},
   {id:"rathaus", ij:[0,0], name:"Rathaus", area:"Gesamtlevel", how:"Jede Aktion mit XP. Begrenzt die Stufe aller Gebäude."},
   {id:"oper", ij:[0,1], name:"Oper", area:"Auftreten", skill:"Auftreten", how:"Vortrag üben, Referate halten, Position vertreten"},
   {id:"halle", ij:[2,1], name:"Trainingshalle", area:"Kraft", pts:c=>c("Krafttraining")+0.5*c("Dehnen")+0.5*c("Beckenboden"), how:"Krafttraining, Dehnen, Beckenboden"},
