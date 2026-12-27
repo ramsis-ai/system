@@ -15,8 +15,8 @@ export const ZEIT = [
   {id: "eis", n: "Eiszeit", st: [1, 3, 5], licht: "#7fdcff", text: "Holz, Fell und blaues Eis unter dem Nordlicht."}
 ];
 // Neues Viertel vor dem Osttor (v110): Bis zu diesem Zeitalter hat das Gelände die drei neuen Felder. Solange die Akademie steht, zieht das Umland nicht darüber hinaus,
-// sonst stünde sie im Wald. Mit jedem neuen Gelände-Bild (gelaende, vorn) um eins erhöhen: 0 = Wildnis
-export const WEIT = 0;
+// sonst stünde sie im Wald. Mit jedem neuen Gelände-Bild (gelaende, vorn) um eins erhöhen: 0 = Wildnis, 1 = Königreich
+export const WEIT = 1;
 export const KOMMT = ["Wildnis", "Königreich", "Maschinenzeit", "Neonstadt", "Schattenreich", "Blutmond", "Geisterheer", "Lava", "Eiszeit"];
 export const abLevel = a => a * JE + 1;
 export const BILDER = () => ZEIT.length * JE; // so viele Level haben ein eigenes Aussehen, danach bleibt das letzte stehen

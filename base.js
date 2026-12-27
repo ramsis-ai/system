@@ -436,7 +436,7 @@ export function jahresDorf(s, dm = []){
   B.push(...dm.map(d => ({dm: d, ij: d.ij}))); B.sort((p, q) => (p.ij[0]+p.ij[1]) - (q.ij[0]+q.ij[1]) || p.ij[0]-q.ij[0]);
   B.forEach(b => { const [x, y] = P(...b.ij), da = G[b.id]; if (b.dm) { g += denkmalBild(b.dm, b.dm.n, x, y); return; } const frei = b.id === "kino" || b.id === "festung"; if (!da && !frei) { g += bild(a, "bauplatz", 1, x, y); return; }
     const lv = frei ? rat : L(b.id), n = frei ? 0 : sterneAus(da), h = gebaeudeBild(b.id, lv, n, x, y); g += h.hinten + h.haus + h.vorn; l += h.oben + (frei ? "" : plate(x, y + 44, "", da[0], false, false, h.v.a)); });
-  return `<svg class="jd" viewBox="90 60 1020 740" role="img" aria-label="Dorf am Jahresende">${VDEFS}${fl("gelaende")}${g}${fl("vorn")}${l}</svg>`;
+  return `<svg class="jd" viewBox="${G.akad ? "70 45 1110 805" : "90 60 1020 740"}" role="img" aria-label="Dorf am Jahresende">${VDEFS}${fl("gelaende")}${g}${fl("vorn")}${l}</svg>`;
 }
 export const malHoefe = hoefe;
 // Etwas im Dorf zeigen: hinscrollen, Ringe und Pfeil für ein paar Sekunden (Wunsch Ramsis 26.12.2026)
