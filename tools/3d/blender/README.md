@@ -120,3 +120,9 @@ Alles freigestellt mit `FREI=1`: durchsichtiger Hintergrund, der Boden fängt nu
 - `runde.sh` startet gestoppte Läufer neu, exportiert Fertiges in die App (`export_neu.sh`: Tier-Stufen mit 36 Bildern und Reitbilder), trägt die Listen in begleiter.js ein, committet und pusht auf den Zweig `alltag`. Vor jedem Aufruf muss der Arbeitsordner der App sauber sein, sonst landet Halbfertiges im Commit.
 - `halb.sh stop|weiter` hält nur den Läufer auf Kern 0 an. So lief die ganze Testreihe ohne Befund, während der zweite Läufer weiterrechnete.
 - `held4.py` kennt jetzt auch die Event-Reittiere wolf, adler, ross, feuerdrache und eisdrache. Stand: 26 Tiere in Stufe 1 bis 3, 54 Reitbilder (Wildnis bis Blutmond).
+
+## Akademie der Wildnis, drei Entwürfe (27.12.2026, Auswahl offen)
+- `akad3.py a|b|c <Stufe 1-4> [Proben] [Breite] [t]`: a = Sternwarte der Ältesten, b = Baum des Wissens, c = Höhle der Zeichen. Schreibt `ak_<x>_<Stufe>.png`. Vorschau `10 520` rund 7 s, `40 760` rund 50 s.
+- Der erste Entwurf (`akad` in `wild.py`, Lehrhaus) wurde abgelehnt („noch etwas langweilig“). Tafel für Ramsis: `entwuerfe/akademie_wildnis_abc.jpg`.
+- `uv(u, d)` rechnet Bildrichtung in Bodenkoordinaten um (u = nach rechts, d = zur Kamera). Was zur Kamera zeigen soll, bekommt `rz=pi/4` und steht lokal bei -y.
+
