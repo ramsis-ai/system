@@ -454,7 +454,7 @@ if __name__=='__main__':
         def tanne(x,y,s,m):
             stamm((x,y,0),(x,y,.6*s),.12*s,None,None,False)
             for l in range(4):q=1-l*.21;z=(.45+l*.52)*s;n_=11;v=[(0,0,z+1.1*s*q)]+[((.95*q if i%2 else .72*q)*s*cos(i*pi/n_),(.95*q if i%2 else .72*q)*s*sin(i*pi/n_),z-(.12*s if i%2 else 0)) for i in range(2*n_)];ton(Netz().add(v,[(0,1+i,1+(i+1)%(2*n_)) for i in range(2*n_)]).ob(m,0,1,False,None,T(x,y,0,0,0,l)),.75+.17*l)
-        L=2.06*D_
+        L=2.06*D_;L2=3.06*D_;YB=1.06*D_ # v110, neues Viertel vor dem Osttor: drei Felder (4,1) bis (4,3). Außenwand bei x=L2 von y=-L bis YB, wo der alte Zaun war, läuft ein Weg
         # Bäume: Waldrand rundum, zur Kamera hin lockerer; auf den drei freien Plätzen kleine Haine
         S(210);B_=[]
         for _ in range(4000):
@@ -465,6 +465,7 @@ if __name__=='__main__':
             if any((x-p)**2+(y-q)**2<(1.35 if not fr else 2.1)**2 for p,q,_s in B_):continue
             B_.append((x,y,U(.95,1.6)))
             if len(B_)>300:break
+        B_=[(x,y,s_) for x,y,s_ in B_ if not(L-1<x<L2+1.3 and -L-1.3<y<YB+1.3)] # Wald weicht dem neuen Viertel, der Rest bleibt, wie er war
         print(len(B_),'Bäume')
         for i,(x,y,s) in enumerate(B_):
             f=max(x,-y)>L
@@ -475,21 +476,39 @@ if __name__=='__main__':
         S(320);x,y=-.5*D_,-1.5*D_;drehk([(2.0,.02),(2.0,.05)],wasser,40,0,None,T(x,y));[Netz().box((0,0,0),(.42*s,.34,.3*s),T(x+2.05*cos(a),y+2.05*sin(a),.08,0,0,a+pi/2)).ob(fels_,.07) for a in np.arange(0,6.2,.24) for s in[U(.7,1.2)]];[rohr([(x+1.55*cos(a),y+1.55*sin(a),0),(x+1.6*cos(a)+U(-.1,.1),y+1.6*sin(a),U(.5,.9))],lambda t:.03*(1-t)+.01,gruen,5) for a in np.arange(1.2,3.4,.13)];tanne(x-1.9,y+2.3,1.0,nadel);busch(x+2.2,y+1.6,.5)
         S(220)
         for s_,ax in((1,0),(-1,0),(1,1),(-1,1)):
-            fr=(ax==1 and s_>0)or(ax==0 and s_<0)
+            fr=(ax==1 and s_>0)or(ax==0 and s_<0);ost=ax==1 and s_>0 # die Ostwand steht nur noch oberhalb des neuen Viertels
             if vorn and not fr:continue
             for t in np.arange(-L,L+.01,.31):
-                if abs(t)<.8:continue
+                if abs(t)<.8 or ost and t<YB:continue
                 pfahl(*((s_*L,t) if ax else (t,s_*L)),(.95 if fr else 1.25)+U(-.1,.12),.155)
             for z in(.35,.7):
-                for a,b in((-L,-.8),(.8,L)):P=[(s_*(L+.16),t,z) if ax else (t,s_*(L+.16),z) for t in np.linspace(a,b,18)];rohr(P,.04,seil,7,None,None,1)
-            for k in(-.95,.95):# Tor
+                for a,b in(((YB,L),) if ost else ((-L,-.8),(.8,L))):P=[(s_*(L+.16),t,z) if ax else (t,s_*(L+.16),z) for t in np.linspace(a,b,18)];rohr(P,.04,seil,7,None,None,1)
+            for k in(() if ost else (-.95,.95)):# Tor
                 x,y=(s_*L,k) if ax else (k,s_*L);drehk([(.24,0),(.2,2.1)],roh,10,.02,None,T(x,y));wickel((x,y,1.6),.23);wickel((x,y,.5),.24);kugel((x,y,2.2),.2,knochen)
                 if fr:flamme((x,y,2.3),.8)
+        # Neues Viertel: Außenwand im Osten mit dem Tor, verlängerte Südwand, hinten die Nordwand. Jede Wand mit eigenem Startwert, damit sie in beiden Bildern gleich steht
+        S(231)
+        for t in np.arange(-L,YB+.01,.31):
+            if abs(t)<.8:continue
+            pfahl(L2,t,.95+U(-.1,.12),.155)
+        for z in(.35,.7):
+            for a,b in((-L,-.8),(.8,YB)):rohr([(L2+.16,t,z) for t in np.linspace(a,b,14)],.04,seil,7,None,None,1)
+        for k in(-.95,.95):x,y=L2,k;drehk([(.24,0),(.2,2.1)],roh,10,.02,None,T(x,y));wickel((x,y,1.6),.23);wickel((x,y,.5),.24);kugel((x,y,2.2),.2,knochen);flamme((x,y,2.3),.8)
+        S(232)
+        for t in np.arange(L+.31,L2+.01,.31):pfahl(t,-L,.95+U(-.1,.12),.155)
+        for z in(.35,.7):rohr([(t,-(L+.16),z) for t in np.linspace(L,L2,8)],.04,seil,7,None,None,1)
+        if not vorn:
+            S(233)
+            for t in np.arange(L+.31,L2+.01,.31):pfahl(t,YB,1.25+U(-.1,.12),.155)
+            for z in(.35,.7):rohr([(t,YB+.16,z) for t in np.linspace(L,L2,8)],.04,seil,7,None,None,1)
         if not vorn:
             S(200);weg=mat('#b98d55',0,.95,.5,2,.1,None,.3,'#4a2c10',.2)
+            n_=Netz();P=[(2*D_+U(-.1,.1),t) for t in np.linspace(-2*D_,1.0*D_,24)] # Weg, wo der alte Zaun stand
+            for a,b in zip(P,P[1:]):w_=.45+U(-.06,.06);n_.add([(a[0]-w_,a[1],.016),(a[0]+w_,a[1],.016),(b[0]+w_,b[1],.016),(b[0]-w_,b[1],.016)],[(0,1,2,3)])
+            n_.ob(weg,0);S(200)
             for k in(-1,0,1):
                 for q in(0,1):
-                    e_=3.4*D_ if k==0 else 2.0*D_;P=[(k*D_+U(-.1,.1),t) if q else (t,k*D_+U(-.1,.1)) for t in np.linspace(-e_,e_,40)];n_=Netz()
+                    e_=3.4*D_ if k==0 else 2.0*D_;P=[(k*D_+U(-.1,.1),t) if q else (t,k*D_+U(-.1,.1)) for t in np.linspace(-e_,3.0*D_ if k==-1 and not q else e_,40)];n_=Netz()
                     for a,b in zip(P,P[1:]):w_=.45+U(-.06,.06);n_.add([(a[0]-w_*q,a[1]-w_*(1-q),.012+.004*q),(a[0]+w_*q,a[1]+w_*(1-q),.012+.004*q),(b[0]+w_*q,b[1]+w_*(1-q),.012+.004*q),(b[0]-w_*q,b[1]-w_*(1-q),.012+.004*q)],[(0,1,2,3) if q else (3,2,1,0)])
                     n_.ob(weg,0)
             wiese(30,.1,halme=30000)

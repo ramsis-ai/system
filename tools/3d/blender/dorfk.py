@@ -59,6 +59,7 @@ elif a=='buehne':
             B_.append((u,t))
     [baum(*P(u,t),U(1.0,1.4),i) for i,(u,t) in enumerate(B_)];print(len(B_),'Bäume');wiese(17,4.0,halme=52000,farbe='#74ad48');szene((0,0,0),22,W,W,PR,aus='buehne_koenig.png',richt=RI)
 else:
+    D_=6.7;K=28.76;L=2.06*D_;L2=3.06*D_;YB=1.06*D_;dorf=a=='dorf' # L2, YB: neues Viertel vor dem Osttor (v110), Felder (4,1) bis (4,3)
     D_=6.7;K=28.76;L=2.06*D_;dorf=a=='dorf';vorn=a=='gelaende' and sys.argv[2]=='1';st=int(sys.argv[2]);PR,W=int(sys.argv[3]),int(sys.argv[4])
     S(210);B_=[]
     for _ in range(4000):
@@ -68,7 +69,8 @@ else:
         if any((x-p)**2+(y-q)**2<(1.6 if not fr else 2.3)**2 for p,q,_s in B_):continue
         B_.append((x,y,U(.85,1.35)))
         if len(B_)>240:break
-    [baum(x,y,s*(.85 if max(x,-y)>L else 1),i) for i,(x,y,s) in enumerate(B_) if max(x,-y)>L or not vorn]
+    B_=[(x,y,s_) if not(L-1<x<L2+1.5 and -L-1.5<y<YB+1.5) else None for x,y,s_ in B_] # der Wald weicht dem neuen Viertel, die übrigen Bäume bleiben, wie sie waren
+    [baum(q[0],q[1],q[2]*(.85 if max(q[0],-q[1])>L else 1),i) for i,q in enumerate(B_) if q and (max(q[0],-q[1])>L or not vorn)]
     # zwei Parkplätze und der Schlossteich
     for (i,j) in((2,3),(3,3)):
         S(300+i);x,y=(i-1.5)*D_,-(j-1.5)*D_;[baum(x+dx,y+dy,U(.7,.95),k_+i) for k_,(dx,dy) in enumerate(((-1.5,1.4),(.2,1.5),(1.5,.9),(-1.2,-.4)))];hecke(None,[(x-1.7,y-1.7),(x+1.7,y-1.7)],.42);hecke(None,[(x+1.7,y-1.7),(x+1.7,y-.3)],.42);[kugeln([(x+U(-.9,1.2),y-1.0+U(-.35,.35),.14) for _ in range(12)],.07,m) for m in(rot,ocker,purpur)]
@@ -79,18 +81,23 @@ else:
     for s_,ax in((1,0),(-1,0),(1,1),(-1,1)):
         fr=(ax==1 and s_>0)or(ax==0 and s_<0)
         if vorn and not fr:continue
-        h=.8 if fr else 1.15;pt=lambda t:(s_*L,t) if ax else (t,s_*L)
-        for p,q in((-L,-1.0),(1.0,L)):burgmauer(pt(p),pt(q),h)
-        for t in(-.98,.98):turmk(None,*pt(t),.36,1.55 if fr else 2.0,.85,blau_,rot if fr else None,1)
-        for t in(-L*.5,L*.5):x,y=pt(t);n=Netz();turm(n,x,y,0,h+.3,.36,.33,.24,.32,.14);zinnen(n,ngon(8,.33,0,x,y),h+.3,.15,.16,.12,.26);n.ob(quad,.02);drehk([(.31,0),(.3,h+.28)],moer,14,0,None,T(x,y))
+        h=.8 if fr else 1.15;pt=lambda t:(s_*L,t) if ax else (t,s_*L);ost=ax==1 and s_>0 # die Ostmauer steht nur noch oberhalb des neuen Viertels
+        for p,q in(((YB,L),) if ost else ((-L,-1.0),(1.0,L))):burgmauer(pt(p),pt(q),h)
+        for t in(() if ost else (-.98,.98)):turmk(None,*pt(t),.36,1.55 if fr else 2.0,.85,blau_,rot if fr else None,1)
+        for t in((YB,) if ost else (-L*.5,L*.5)):x,y=pt(t);n=Netz();turm(n,x,y,0,h+.3,.36,.33,.24,.32,.14);zinnen(n,ngon(8,.33,0,x,y),h+.3,.15,.16,.12,.26);n.ob(quad,.02);drehk([(.31,0),(.3,h+.28)],moer,14,0,None,T(x,y))
     for x,y in((L,L),(L,-L),(-L,-L)):
         if vorn and max(x,-y)<L-.1:continue
         if vorn and (x,y)==(-L,L):continue
         turmk(None,x,y,.55,1.7 if max(x,-y)>L-.1 else 2.5,1.2,rotd,rot,1)
+    # Neues Viertel: Außenmauer im Osten mit Tor, verlängerte Südmauer, hinten die Nordmauer. Eigene Startwerte, damit beide Bilder gleich sind
+    S(231);[burgmauer((L2,p),(L2,q),.8) for p,q in((-L,-1.0),(1.0,YB))];[turmk(None,L2,t,.36,1.55,.85,blau_,rot,1) for t in(-.98,.98)]
+    for t in(-L*.5,):n=Netz();turm(n,L2,t,0,1.1,.36,.33,.24,.32,.14);zinnen(n,ngon(8,.33,0,L2,t),1.1,.15,.16,.12,.26);n.ob(quad,.02);drehk([(.31,0),(.3,1.08)],moer,14,0,None,T(L2,t))
+    S(232);burgmauer((L,-L),(L2,-L),.8);turmk(None,L2,-L,.55,1.7,1.2,rotd,rot,1)
+    if not vorn:S(233);burgmauer((L,YB),(L2,YB),1.15);turmk(None,L2,YB,.55,2.5,1.2,rotd,rot,1)
     if not vorn:
-        S(200)
+        S(200);weg((2*D_,-2*D_),(2*D_,1.0*D_),.42,.003) # Weg, wo die alte Mauer stand
         for k_ in(-1,0,1):
-            e_=3.4*D_ if k_==0 else 2.0*D_;weg((k_*D_,-e_),(k_*D_,e_),.42,.003);weg((-e_,k_*D_),(e_,k_*D_),.42,.0)
+            e_=3.4*D_ if k_==0 else 2.0*D_;weg((k_*D_,-e_),(k_*D_,e_),.42,.003);weg((-e_,k_*D_),(3.0*D_ if k_==-1 else e_,k_*D_),.42,.0)
         wiese(30,.1,halme=26000,farbe='#74ad48')
     if dorf:
         for nm,(i,j) in dict(rathaus=(0,0),bib=(1,0),kino=(2,0),oper=(0,1),schatz=(1,1),halle=(2,1),bank=(3,0),radio=(0,2),dojo=(1,2),brunnen=(2,2),festung=(3,2),farm=(0,3),arena=(3,1)).items():setze(G[nm],st,T((i-1.5)*D_,-(j-1.5)*D_,0,s=(.92 if nm=='festung' else 1)*.88))
