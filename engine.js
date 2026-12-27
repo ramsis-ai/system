@@ -23,6 +23,7 @@ export const DEFAULT_ACTIONS = [
   ["Beckenboden & Atmung", "Körper", "Koerper", 5, 0, ""],
   ["Ernährungsgewohnheit gehalten", "Körper", "Ernaehrung", 10, 0, "Pro Tag, an dem die aktuelle Gewohnheit klappt"],
   ["Lernblock (30 Min)", "Geist", "Lernblock", 25, 0, "Zählt fürs Wochenziel Lernblöcke"],
+  ["Vorlesung besucht", "Geist", "Vorlesung", 10, 0, "Ein Tipp pro Termin, vor Ort oder online dabei gewesen"],
   ["Probefragen / Karteikarten", "Geist", "Geist", 15, 0, ""],
   ["Prüfung geschrieben", "Geist", "Pruefung", 100, 0, "Zählt sofort nach der Prüfung, egal wie sie lief. Drei Punkte in der Prüfungsphase"],
   ["Schritt Auslandssemester", "Geist", "Geist", 40, 0, "Jeder konkrete Bewerbungsschritt"],
@@ -127,8 +128,12 @@ const bar10 = f => { const k = Math.max(0, Math.min(10, Math.floor(10 * f))); re
 // Standard-Aktionen plus eigene; gespeicherte Werte (z. B. geänderte XP) überschreiben den Standard
 // Umbenennungen (21.12.2026): „(20+ Min)“ entfällt, jedes Training zählt
 const RENAMED = { "Krafttraining (20+ Min)": "Krafttraining", "Ausdauertraining (20+ Min)": "Ausdauertraining" };
+// v108 (Ramsis 27.12.2026): Folgen und Filme zu Hause geben künftig 5 XP statt 10, Kino bleibt bei 15 (ein Ausflug). Der neue Wert gilt ab der Saison 2027,
+// ältere Einträge behalten ihre XP. xpAb = [Datum, XP]; 0 heißt: von Hand geändert, nicht wieder anfassen
+export const FILM5 = ["Mentalist-Folge geschaut", "Marvel-Film oder -Folge geschaut", "Reihen-Film oder -Staffel geschaut"], FILM_AB = "2027-01-01";
+export const xpAm = (a, d) => a.xpAb && d >= a.xpAb[0] ? a.xpAb[1] : a.xp;
 function mergeActions(stored) {
-  const st = (Array.isArray(stored) ? stored : []).map(a => RENAMED[a.name] ? { ...a, name: RENAMED[a.name] } : a);
+  const st = (Array.isArray(stored) ? stored : []).map(a => RENAMED[a.name] ? { ...a, name: RENAMED[a.name] } : a).map(a => FILM5.includes(a.name) && a.xpAb === undefined && a.xp > 5 ? { ...a, xpAb: [FILM_AB, 5] } : a);
   const byName = Object.fromEntries(st.map(a => [a.name, a]));
   const base = DEFAULT_ACTIONS.map(a => byName[a.name] ? { ...a, xp: byName[a.name].xp ?? a.xp } : a);
   const names = new Set(DEFAULT_ACTIONS.map(a => a.name));
@@ -189,7 +194,7 @@ export function compute(Din, todayIso) {
     const a = act[r.a], qty = (r.n === null || r.n === undefined || r.n === "") ? 1 : Number(r.n);
     // Relikt des Gelehrten: +10 % XP auf Lernblöcke ab dem Tag der Wahl
     const boost = a && a.type === "Lernblock" ? 1 + 0.1 * (D.relics || []).filter(x => x.id === "gelehrt" && r.d >= x.from).length : 1;
-    return { ...r, qty, skill: a ? a.skill : "?", type: a ? a.type : "", xp: a ? Math.round(a.xp * qty * boost) : 0, gold: a ? a.gold * qty : 0 };
+    return { ...r, qty, skill: a ? a.skill : "?", type: a ? a.type : "", xp: a ? Math.round(xpAm(a, r.d || "") * qty * boost) : 0, gold: a ? a.gold * qty : 0 };
   });
   const byDay = {};
   log.forEach(r => { (byDay[r.d] ||= []).push(r); });

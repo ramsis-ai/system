@@ -28,9 +28,10 @@ export function fleiss(extra, quests, jahr = extra.today.slice(0, 4)){
 export const FBONUS = [[4, "rare"], [8, "epic"], [12, "legendary"]];
 export function boxFleiss(today, voll){ let n = 0; for (let i = 1; i <= 14; i++) if (voll(addDays(today, -i))) n++; const s = FBONUS.filter(([m]) => n >= m).pop(), w = FBONUS.find(([m]) => n < m); return {n, min: s ? s[1] : "", next: w || null}; }
 
-// ---------- Jäger-Liga: jede Woche 8 Teilnehmer. Drei Geister sind deine eigenen Wochen, vier Jäger sind erfunden und richten sich nach deinem Schnitt ----------
+// ---------- Jäger-Liga (v108, Ramsis 27.12.2026): Eine Saison dauert einen Monat, jede Woche ist ein Spieltag. Auf- und Abstieg nur am Monatsende ----------
+// Acht Teilnehmer: du, bis zu drei Geister (deine eigenen früheren Wochen oder Monate) und vier erfundene Jäger, die sich nach deinem Schnitt richten
 export const LSTART = "2027-01-04";
-export const LIGEN = [{n: "Waldliga", r: "common", m: .80}, {n: "Königsliga", r: "rare", m: .92}, {n: "Eisenliga", r: "epic", m: 1.04}, {n: "Neonliga", r: "legendary", m: 1.16}, {n: "Schattenliga", r: "mythic", m: 1.28}, {n: "Götterliga", r: "divine", m: 1.4}];
+export const LIGEN = [{n: "Bronzeliga", r: "common", m: .80}, {n: "Silberliga", r: "rare", m: .92}, {n: "Goldliga", r: "epic", m: 1.04}, {n: "Platinliga", r: "legendary", m: 1.16}, {n: "Diamantliga", r: "mythic", m: 1.28}, {n: "Meisterliga", r: "divine", m: 1.4}];
 export const RIVALEN = [ // k = Anteil je Wochentag, Montag zuerst
   {id: "kael", n: "Kael", t: "startet stark, lässt dann nach", k: [.25, .21, .17, .13, .10, .08, .06], bild: "koenig"}, {id: "nyra", n: "Nyra", t: "jeden Tag gleich viel", k: [.143, .143, .143, .143, .143, .143, .142], bild: "schatten"},
   {id: "torvin", n: "Torvin", t: "wacht erst am Wochenende auf", k: [.05, .07, .09, .12, .17, .25, .25], bild: "masch"}, {id: "mirell", n: "Mirell", t: "gibt mitten in der Woche alles", k: [.09, .15, .24, .22, .14, .09, .07], bild: "eis"}
@@ -40,23 +41,56 @@ export function tagesXP(extra){ const T = {}, plus = (d, x) => { if (d) T[d] = (
 const DV = {}, davor = a => DV[a] || (DV[a] = addDays(a, -7));
 // XP der 7 Tage einer Woche, gemerkt je Tagesliste
 const WC = new WeakMap(); function wocheVon(T, a){ let m = WC.get(T); if (!m) WC.set(T, m = {}); return m[a] || (m[a] = Array.from({length: 7}, (_, i) => T[addDays(a, i)] || 0)); }
-// Tabelle einer Woche. n = volle Tage, teil = Anteil des laufenden Tages (0 bis 1)
+// XP einer Woche: m volle Tage, dazu der Anteil t des laufenden Tages
+const wo = (T, a, m = 7, t = 0) => { const W = wocheVon(T, a); let s = 0; for (let i = 0; i < m; i++) s += W[i]; return s + (t && m < 7 ? W[m] * t : 0); };
+// Saison = Monat. Dazu gehören die Wochen, deren Montag in diesem Monat liegt: 4 oder 5 Spieltage. ab = frühester Spieltag, der gewertet wird
+export const saisonVon = mo => mo.slice(0, 7), vorMonat = k => addDays(k + "-01", -1).slice(0, 7), nachMonat = k => addDays(k + "-01", 32).slice(0, 7);
+const ST = {}; export function spieltage(key, ab = ""){ let L = ST[key]; if (!L) { L = ST[key] = []; for (let d = montag(key + "-01"); d.slice(0, 7) <= key; d = addDays(d, 7)) if (d.slice(0, 7) === key) L.push(d); } return ab ? L.filter(d => d >= ab) : L; }
+// Stärke der vier Jäger. Grundlage ist dein Schnitt der vier Wochen vor der Saison: Er steht den ganzen Monat fest, eine starke erste Woche macht die Gegner also nicht sofort stärker.
+// Wer von den vieren diesen Monat vorn liegt, wird je Saison gelost, jede Woche schwankt nur leicht
+const basis = (T, a, erster) => { let s = 0, k = 0; for (let w = davor(a); w >= erster && k < 4; w = davor(w)) { s += wo(T, w); k++; } return Math.max(120, k ? s / k : 0); };
+const staerke = mo => { const rs = zufall("saison" + saisonVon(mo)), rw = zufall("liga" + mo); return [.74, .92, 1.06, 1.24].map(x => [rs(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1] + (rw() - .5) * .14); };
+const jaeger = (T, a, liga, m, t, erster) => { const B = basis(T, spieltage(saisonVon(a))[0], erster), f = staerke(a); return RIVALEN.map((v, i) => B * LIGEN[liga].m * f[i] * (v.k.slice(0, m).reduce((s, x) => s + x, 0) + (m < 7 ? v.k[m] * t : 0))); };
+const ordne = L => { L.forEach(x => { x.xp = Math.round(x.xp); }); L.sort((a, b) => b.xp - a.xp || (a.du ? -1 : b.du ? 1 : 0)); L.forEach((x, i) => { x.p = i + 1; }); return L; };
+// Tabelle eines Spieltags (einer Woche). n = volle Tage, teil = Anteil des laufenden Tages (0 bis 1)
 export function tabelle(T, mo, liga, n, teil, erster){
-  const wo = (a, m = 7, t = 0) => { const W = wocheVon(T, a); let s = 0; for (let i = 0; i < m; i++) s += W[i]; return s + (t && m < 7 ? W[m] * t : 0); }, alt = []; for (let a = davor(mo); a >= erster && alt.length < 60; a = davor(a)) alt.push({a, xp: wo(a)});
-  const vier = alt.slice(0, 4), B = Math.max(120, vier.length ? vier.reduce((s, x) => s + x.xp, 0) / vier.length : 0), best = alt.reduce((b, x) => !b || x.xp > b.xp ? x : b, null), r = zufall("liga" + mo), f = [.74, .92, 1.06, 1.24].map(x => [r(), x + (r() - .5) * .14]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
-  const L = [{id: "du", n: "Du", xp: wo(mo, n) + (n < 7 ? T[addDays(mo, n)] || 0 : 0), du: 1}];
-  if (alt[0]) L.push({id: "g1", n: "Geist der letzten Woche", t: "du, vor einer Woche", xp: wo(alt[0].a, n, teil), geist: 1}); if (best && alt.length > 1 && best.a !== alt[0].a) L.push({id: "g2", n: "Geist deiner besten Woche", t: `du, ab ${+best.a.slice(8)}.${+best.a.slice(5, 7)}.`, xp: wo(best.a, n, teil), geist: 1});
-  if (vier.length > 1) L.push({id: "g3", n: "Geist deines Schnitts", t: "du, Schnitt der letzten 4 Wochen", xp: vier.reduce((s, x) => s + wo(x.a, n, teil), 0) / vier.length, geist: 1});
-  RIVALEN.forEach((v, i) => { const z = B * LIGEN[liga].m * f[i]; L.push({...v, xp: z * (v.k.slice(0, n).reduce((s, x) => s + x, 0) + (n < 7 ? v.k[n] * teil : 0)), riv: 1}); });
-  L.forEach(x => { x.xp = Math.round(x.xp); }); L.sort((a, b) => b.xp - a.xp || (a.du ? -1 : b.du ? 1 : 0)); L.forEach((x, i) => { x.p = i + 1; }); return L;
+  const alt = []; for (let a = davor(mo); a >= erster && alt.length < 60; a = davor(a)) alt.push({a, xp: wo(T, a)});
+  const vier = alt.slice(0, 4), best = alt.reduce((b, x) => !b || x.xp > b.xp ? x : b, null), J = jaeger(T, mo, liga, n, teil, erster);
+  const L = [{id: "du", n: "Du", xp: wo(T, mo, n) + (n < 7 ? T[addDays(mo, n)] || 0 : 0), du: 1}];
+  if (alt[0]) L.push({id: "g1", n: "Geist der letzten Woche", t: "du, vor einer Woche", xp: wo(T, alt[0].a, n, teil), geist: 1}); if (best && alt.length > 1 && best.a !== alt[0].a) L.push({id: "g2", n: "Geist deiner besten Woche", t: `du, ab ${+best.a.slice(8)}.${+best.a.slice(5, 7)}.`, xp: wo(T, best.a, n, teil), geist: 1});
+  if (vier.length > 1) L.push({id: "g3", n: "Geist deines Schnitts", t: "du, Schnitt der letzten 4 Wochen", xp: vier.reduce((s, x) => s + wo(T, x.a, n, teil), 0) / vier.length, geist: 1});
+  RIVALEN.forEach((v, i) => L.push({...v, xp: J[i], riv: 1}));
+  return ordne(L);
 }
-export const AUF = 2; // Plätze 1 und 2 steigen auf, der letzte Platz steigt ab
+// Tabelle einer Saison: alle XP der Spieltage bis jetzt. Die Geister sind deine früheren Monate, Spieltag für Spieltag zum gleichen Zeitpunkt.
+// Hatte der alte Monat weniger Spieltage, zählt für den Rest sein Wochenschnitt. mo = laufende Woche (oder der Montag nach dem letzten Spieltag)
+const MON = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+export function saisonTabelle(T, key, liga, mo, n, teil, erster, ab = ""){
+  const lauf = spieltage(key, ab).filter(a => a <= mo), stand = a => a < mo ? [7, 0] : [n, teil], alt = [];
+  const geist = G => lauf.reduce((s, a, i) => { const [m, t] = stand(a); return s + (G[i] ? wo(T, G[i], m, t) : G.reduce((x, g) => x + wo(T, g), 0) / G.length * (m + t) / 7); }, 0);
+  for (let k = vorMonat(key); alt.length < 12; k = vorMonat(k)) { const G = spieltage(k); if (G[0] < erster) break; alt.push({k, G, schnitt: G.reduce((x, g) => x + wo(T, g), 0) / G.length}); }
+  const best = alt.reduce((b, x) => !b || x.schnitt > b.schnitt ? x : b, null), drei = alt.slice(0, 3), im = k => `du, im ${MON[+k.slice(5) - 1]}`;
+  const L = [{id: "du", n: "Du", xp: lauf.reduce((s, a) => { const [m] = stand(a); return s + wo(T, a, m) + (m < 7 ? T[addDays(a, m)] || 0 : 0); }, 0), du: 1}];
+  if (alt[0]) L.push({id: "g1", n: "Geist des letzten Monats", t: im(alt[0].k), xp: geist(alt[0].G), geist: 1}); if (best && alt.length > 1 && best.k !== alt[0].k) L.push({id: "g2", n: "Geist deines besten Monats", t: im(best.k), xp: geist(best.G), geist: 1});
+  if (drei.length > 1) L.push({id: "g3", n: "Geist deines Schnitts", t: `du, Schnitt der letzten ${drei.length} Monate`, xp: drei.reduce((s, x) => s + geist(x.G), 0) / drei.length, geist: 1});
+  const J = RIVALEN.map(() => 0); lauf.forEach(a => { const [m, t] = stand(a); jaeger(T, a, liga, m, t, erster).forEach((x, i) => { J[i] += x; }); }); RIVALEN.forEach((v, i) => L.push({...v, xp: J[i], riv: 1}));
+  return ordne(L);
+}
+export const AUF = 2; // Plätze 1 und 2 der Saison steigen auf, der letzte Platz steigt ab
+// V = fertige Spieltage (Essenz für Platz 1 bis 3), S = fertige Saisons (Auf- und Abstieg), L = Tabelle der laufenden Saison, W = Tabelle des laufenden Spieltags, P = dein Platz je Spieltag dieser Saison
 export function liga(extra, stunde){
-  const heute = extra.today, mo = montag(heute), T = tagesXP(extra), erster = montag((extra.days[0] || {}).d || heute), V = []; let l = 0, hoch = 0;
-  for (let a = LSTART; a < mo; a = addDays(a, 7)) { const L = tabelle(T, a, l, 7, 0, erster), du = L.find(x => x.du), auf = du.p <= AUF && du.xp > 0 && l < LIGEN.length - 1, ab = du.p === L.length && l > 0, neu = l + (auf ? 1 : ab ? -1 : 0); V.push({mo: a, liga: l, p: du.p, von: L.length, xp: du.xp, auf, ab, neu, erst: neu > hoch}); hoch = Math.max(hoch, neu); l = neu; }
-  const n = Math.round((Date.parse(heute) - Date.parse(mo)) / 864e5); return {mo, liga: l, hoch, probe: mo < LSTART, L: tabelle(T, mo, l, n, Math.min(1, stunde / 24), erster), rest: 7 - n, V};
+  const heute = extra.today, mo = montag(heute), T = tagesXP(extra), erster = montag((extra.days[0] || {}).d || heute), V = [], SA = [], key = saisonVon(mo), probe = mo < LSTART; let l = 0, hoch = 0;
+  const tag = (a, k) => { const L = tabelle(T, a, l, 7, 0, erster), du = L.find(x => x.du); return {mo: a, liga: l, p: du.p, von: L.length, xp: du.xp, s: k}; };
+  for (let k = saisonVon(LSTART); k < key; k = nachMonat(k)) {
+    const G = spieltage(k, LSTART); G.forEach(a => V.push(tag(a, k)));
+    const L = saisonTabelle(T, k, l, addDays(G[G.length - 1], 7), 0, 0, erster, LSTART), du = L.find(x => x.du), auf = du.p <= AUF && du.xp > 0 && l < LIGEN.length - 1, ab = du.p === L.length && l > 0, neu = l + (auf ? 1 : ab ? -1 : 0);
+    SA.push({key: k, liga: l, p: du.p, von: L.length, xp: du.xp, auf, ab, neu, erst: neu > hoch, tage: G.length}); hoch = Math.max(hoch, neu); l = neu;
+  }
+  const tage = spieltage(key, probe ? "" : LSTART), n = Math.round((Date.parse(heute) - Date.parse(mo)) / 864e5), teil = Math.min(1, stunde / 24), P = tage.map(a => a < mo ? tag(a, key) : null);
+  if (!probe) P.forEach(w => { if (w) V.push(w); });
+  return {mo, key, liga: l, hoch, probe, tage, st: tage.indexOf(mo), P: P.map(w => w ? w.p : 0), L: saisonTabelle(T, key, l, mo, n, teil, erster, probe ? "" : LSTART), W: tabelle(T, mo, l, n, teil, erster), restW: 7 - n, rest: Math.round((Date.parse(tage[tage.length - 1]) - Date.parse(heute)) / 864e5) + 7, V, S: SA};
 }
-export const LIGAESSENZ = [40, 25, 15]; // bewusst klein: Die Liga läuft jede Woche, und Essenz gibt es schon aus vielen Quellen
-// Lohn einer fertigen Woche: Platz 1 bis 3, dazu einmalig für jede neu erreichte Liga
+export const LIGAESSENZ = [40, 25, 15]; // bewusst klein: Es gibt sie an jedem Spieltag, und Essenz kommt schon aus vielen Quellen
+// Lohn eines fertigen Spieltags: Platz 1 bis 3. Lohn einer fertigen Saison (erst, neu): einmalig für jede neu erreichte Liga
 const NEU = [null, () => ({essenz: 80}), inv => E(inv, "s", {essenz: 120}), () => ({box: 1}), inv => E(inv, "k", {seelen: 3}), inv => S(inv, "Aura: Göttlicher Glanz", {seelen: 6})];
 export function ligaLohn(w, inv){ const l = w.p <= 3 && w.xp > 0 ? {essenz: LIGAESSENZ[w.p - 1]} : {}; if (w.erst && NEU[w.neu]) { const x = NEU[w.neu](inv); if (x.essenz) l.essenz = (l.essenz || 0) + x.essenz; Object.assign(l, {...x, essenz: l.essenz || 0}); } return l; }

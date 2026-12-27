@@ -2,7 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG } from "./engine.js?v=107";
+import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm } from "./engine.js?v=107";
 import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=107";
 import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=107";
 import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=107";
@@ -816,16 +816,16 @@ $("#eDate").value = todayIso;
 function eDate(){ return $("#eDate").value || todayIso; }
 function renderEntry(){
   const d = eDate();
-  const akey = D.actions.map(a => a.name + a.xp).join("|");
+  const akey = D.actions.map(a => a.name + xpAm(a, d)).join("|");
   if ($("#agroups").dataset.built !== akey) {
     $("#agroups").innerHTML = SKILLS.map(s => {
       const list = D.actions.filter(a => a.skill === s);
       if (!list.length) return "";
-      return `<div class="agrp"><h3>${esc(s)}</h3><div class="agrid">${list.map(a => `<button type="button" class="abtn" data-a="${esc(a.name)}" title="${esc(a.hint||"")}"><span>${esc(a.name)}</span><b>+${a.xp}</b></button>`).join("")}</div></div>`;
+      return `<div class="agrp"><h3>${esc(s)}</h3><div class="agrid">${list.map(a => `<button type="button" class="abtn" data-a="${esc(a.name)}" title="${esc(a.hint||"")}"><span>${esc(a.name)}</span><b>+${xpAm(a, d)}</b></button>`).join("")}</div></div>`;
     }).join("");
     $("#agroups").dataset.built = akey;
     $("#aTypes").innerHTML = [...new Set(D.actions.map(a => a.type))].map(t => `<option value="${esc(t)}">`).join("");
-    $("#actRows").innerHTML = D.actions.map((a, i) => `<div class="arow" data-i="${i}"><span>${esc(a.name)} <small>· ${esc(a.skill)} · ${esc(a.type)}</small></span><small>XP</small><input class="in" type="number" min="0" step="1" value="${a.xp}" data-axp="${i}" aria-label="XP"><span>${a.custom ? `<button class="x" data-adel="${i}" aria-label="Aktion löschen">✕</button>` : ""}</span></div>`).join("");
+    $("#actRows").innerHTML = D.actions.map((a, i) => `<div class="arow" data-i="${i}"><span>${esc(a.name)} <small>· ${esc(a.skill)} · ${esc(a.type)}${a.xpAb ? ` · ab ${deOf(a.xpAb[0])} ${a.xpAb[1]} XP` : ""}</small></span><small>XP</small><input class="in" type="number" min="0" step="1" value="${a.xp}" data-axp="${i}" aria-label="XP"><span>${a.custom ? `<button class="x" data-adel="${i}" aria-label="Aktion löschen">✕</button>` : ""}</span></div>`).join("");
   }
   const ex = state.extra;
   const list = ex ? ex.log.filter(r => r.d === d) : [];
@@ -846,7 +846,7 @@ $("#actForm").addEventListener("submit", e => {
 });
 $("#actRows").addEventListener("change", e => {
   const i = e.target.dataset.axp; if (i === undefined) return;
-  D.actions[+i].xp = parseFloat(e.target.value) || 0; save("XP geändert");
+  D.actions[+i].xp = parseFloat(e.target.value) || 0; if (D.actions[+i].xpAb !== undefined) D.actions[+i].xpAb = 0; save("XP geändert"); // eigener Wert gilt für alle Einträge
 });
 $("#actRows").addEventListener("click", e => {
   const i = e.target.dataset.adel; if (i === undefined) return;
@@ -855,7 +855,7 @@ $("#actRows").addEventListener("click", e => {
 });
 function addLog(a, d, n, note){
   const act = D.actions.find(x => x.name === a);
-  const xp = Math.round((act ? act.xp : 0) * (n || 1) * 10) / 10, snap = JSON.stringify(D);
+  const xp = Math.round((act ? xpAm(act, d) : 0) * (n || 1) * 10) / 10, snap = JSON.stringify(D);
   D.log.push({id: uid(), d, a, n, note: note || ""});
   save(null, xp); offerUndo(a + " eingetragen", snap);
 }
@@ -2740,7 +2740,7 @@ function claim(x){
 // ---------- Regisseur: Zielbereiche und Balance ----------
 const AREAS = {
   koerper: ["Körper", "💪", 6, a => /^(Krafttraining|Ausdauertraining|Dehnen|Beckenboden|Ernährungsgewohnheit|Treppe)/.test(a)],
-  studium: ["Studium", "📚", 10, a => /^(Lernblock|Probefragen|Schritt Auslandssemester|Neue Strategie)/.test(a)],
+  studium: ["Studium", "📚", 10, a => /^(Lernblock|Probefragen|Schritt Auslandssemester|Neue Strategie|Vorlesung besucht)/.test(a)],
   auftritt: ["Auftreten", "🎤", 4, a => /^(Vortrag|Position|Mundart|Energizer)/.test(a)],
   diszi: ["Disziplin", "🥋", 8, a => /^(Tagesplanung|Tagesabschluss|Pünktlich|Tag ohne Nägelkauen|Tagesabschnitt ohne|Kau-Impuls|Scroll-Impuls|Recovery-Quest|Abendroutine|Wochenrückblick)/.test(a)],
   finanz: ["Finanzen", "🪙", 10, null],
@@ -2879,8 +2879,8 @@ const IB_POOL = [
   ["Der Parfumeur", "🧪", "Parfum", "Parfum-Session (riechen, lernen, vergleichen)", "Geist", 15, 5],
   ["Der Kartenmagier", "🃏", "Cardistry", "Cardistry geübt (15 Min)", "Disziplin", 15, 6],
   ["Der KI-Architekt", "🤖", "KI", "KI- oder Claude-Session (lernen oder bauen)", "Geist", 15, 5],
-  ["Der Multiversum-Wächter", "🛡️", "Marvel", "Marvel-Film oder -Folge geschaut", "Geist", 10, 6],
-  ["Der Mentalist", "🎩", "Mentalist", "Mentalist-Folge geschaut", "Geist", 10, 6],
+  ["Der Multiversum-Wächter", "🛡️", "Marvel", "Marvel-Film oder -Folge geschaut", "Geist", 5, 6],
+  ["Der Mentalist", "🎩", "Mentalist", "Mentalist-Folge geschaut", "Geist", 5, 6],
   ["Der Netzwerker", "🤝", "Energizer", "Energizer-Moment (bewusst Energie gegeben)", "Auftreten", 20, 5],
   ["Der Spielemeister", "🎲", "Brettspiel", "Neues Brett- oder Kartenspiel gespielt", "Geist", 15, 3],
   ["Der Koloss", "🗿", "Gewicht", "", "Körper", 0, 4, "gewicht"]
@@ -3101,7 +3101,7 @@ function libAct(it){
   if (it.cat === "spiel") return "Neues Brett- oder Kartenspiel gespielt";
   return null;
 }
-const LIBXP = {"Im Kino gewesen": ["Kino", 15, "Geist"], "Anime-Folge geschaut": ["Anime", 5, "Geist"], "Manga-Kapitel gelesen": ["Manga", 5, "Geist"], "Sachbuch gelesen (30 Min)": ["Lesen", 15, "Geist"], "Mentalist-Folge geschaut": ["Mentalist", 10, "Geist"], "Marvel-Film oder -Folge geschaut": ["Marvel", 10, "Geist"], "Warrior-Cats-Buch gelesen": ["Lesen", 30, "Geist"], "Reihen-Film oder -Staffel geschaut": ["Film", 10, "Geist"], "Neues Brett- oder Kartenspiel gespielt": ["Brettspiel", 15, "Geist"], "Parfum-Session (riechen, lernen, vergleichen)": ["Parfum", 15, "Geist"]};
+const LIBXP = {"Im Kino gewesen": ["Kino", 15, "Geist"], "Anime-Folge geschaut": ["Anime", 5, "Geist"], "Manga-Kapitel gelesen": ["Manga", 5, "Geist"], "Sachbuch gelesen (30 Min)": ["Lesen", 15, "Geist"], "Mentalist-Folge geschaut": ["Mentalist", 5, "Geist"], "Marvel-Film oder -Folge geschaut": ["Marvel", 5, "Geist"], "Warrior-Cats-Buch gelesen": ["Lesen", 30, "Geist"], "Reihen-Film oder -Staffel geschaut": ["Film", 5, "Geist"], "Neues Brett- oder Kartenspiel gespielt": ["Brettspiel", 15, "Geist"], "Parfum-Session (riechen, lernen, vergleichen)": ["Parfum", 15, "Geist"]};
 function ensureAct(a){ if (a && !D.actions.some(x => x.name === a) && LIBXP[a]) D.actions.push({name: a, skill: LIBXP[a][2], type: LIBXP[a][0], xp: LIBXP[a][1], gold: 0, hint: "Bibliothek", custom: true}); return a; }
 function mergeWatch(rows){
   const have = new Set([...D.lib.map(x => libKey(x.cat, x.title)), ...(D.libGone || [])]); let n = 0;
