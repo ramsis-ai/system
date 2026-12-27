@@ -99,6 +99,18 @@ def akad_b(st):
         [stamm((x2+.42*cos(a),y2+.42*sin(a),z2),(x2+.36*cos(a),y2+.36*sin(a),z2+.95),.04,None,None,False) for a in(pi/4+i*pi/2 for i in range(4))]
         hut(T(x2,y2,z2+.93,0,0,pi/4),None,2.15);kristall((x2,y2,z2+1.5),.09,.34,blau);[laterne_b((p[0],p[1],p[2]-.3),.45) for p in E[3:6]]
         S(164);[kristall((x0+U(-1.2,1.2),y0+U(-1.2,1.2),H+U(-.3,.9)),.07,.24,blau) for _ in range(7)];fackel((uv(1.9,1.3)[0],uv(1.9,1.3)[1],0),1.0);punktlicht((x0+.6,y0-.6,z1+.9),14,'#ffb040',.2)
+    # das Wilde: bemalte Bänder am Stamm, Trommel, Felle, Totem, Schädel, Stoßzähne (damit sich die Wildnis klar vom Königreich abhebt)
+    S(166);rs=lambda z:r0*(1-.5*z/H)+.02;[torus(rs(z),.04,m_,None,T(x0+.03,y0+.02,z),24,8) for z,m_ in((.85,rot),(.97,tuerk),(1.09,ocker))[:st]]
+    if st>1:
+        tx,ty=uv(1.3,1.75);trommel((tx,ty,0),.27,.4);fz=uv(-.9,1.5)
+        for k in(-1,1):# Felle am Geländer
+            w=lw+k*1.25;platte2d([(-.24,0),(-.3,-.28),(-.17,-.52),(0,-.6),(.17,-.52),(.3,-.28),(.24,0)],.03,leder if k<0 else weissf,.01,None,T(x0+1.12*cos(w),y0+1.12*sin(w),z1+.36,0,0,w+pi/2))
+    if st>2:
+        tx,ty=uv(-2.1,.45);totem(tx,ty,1.4,None,pi/4);schaedel(T(x2+.2,y2-.2,z2-.62,0,0,pi/4,.42),None,.9)
+        for i in range(5):a=i*1.26;platte2d([(-.035,0),(-.05,.22),(0,.34),(.05,.22),(.035,0)],.012,(rot,tuerk,ocker)[i%3],.004,None,T(x2+.5*cos(a),y2+.5*sin(a),z2+.42,0,.5,a)) # Federn am Ausguck
+    if st>3:
+        for k in(-1,1):p=V((*uv(-.9+k*.52,1.62),0));rohr([p,p+V((k*.16*-.7,k*.16*-.7,.75))+V((-.05*k,.05*k,0)),p+V((-k*.33,-k*.33,1.45))],lambda t:.13*(1-t)+.02,knochen,10) # Stoßzähne als Tor vor der Leiter
+        feuerstelle(*uv(.15,2.0),.55,None,14)
     return 5.3,1.45
 # ---------- c) Höhle der Zeichen: Felsdach mit leuchtenden Malereien, Stufen hinauf ----------
 def akad_c(st):

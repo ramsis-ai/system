@@ -33,6 +33,29 @@ def deck(g,x,y,z,r,n,mb,mp,ms,luecke=None):
             Q=[];continue
         p=(x+r*.98*cos(a),y+r*.98*sin(a));stamm((*p,z),(*p,z+.42),.03,g,mp,False);Q.append((*p,z+.38))
     if len(Q)>1:rohr(Q,.017,ms,5,g,None,1)
+def zinnen_(g,x,y,z,r,m,luecke=None,n=20):
+    N_=Netz()
+    for i in range(n):
+        w=(i+.5)*2*pi/n
+        if luecke and any(abs((w-l+pi)%(2*pi)-pi)<.36 for l in luecke):continue
+        h=.3 if i%2 else .15;N_.box((0,0,0),(.14,2*pi*r/n*.96,h),T(x+r*.95*cos(w),y+r*.95*sin(w),z+h/2,0,0,w),grau(.12),.008)
+    N_.ob(m,.015,1,True,g)
+def steinern(g,a,C,x0,y0,r0,z1,x2,y2,z2,bw,lw,E,L):# Königreich: Balkon mit Zinnen, steinerne Treppe, Turm und Bogenbrücke statt Holz und Seil
+    m=C['stein'];m2=C.get('stein2',m);R=1.08
+    drehk([(R*.3,z1-.12),(R*.9,z1-.12),(R,z1-.03),(R,z1+.05),(R*.3,z1+.05)],m2,28,.015,g,T(x0,y0,0));zinnen_(g,x0,y0,z1+.05,R,m,[lw,bw])
+    for i in range(8):w=i*pi/4+.2;stamm((x0+r0*.85*cos(w),y0+r0*.85*sin(w),z1-.75),(x0+.92*cos(w),y0+.92*sin(w),z1-.1),.06,g,m,False)
+    n=9;N_=Netz();ys=y0-R-.27 # Treppe vorn, von rechts hinauf zur Lücke im Geländer
+    for i in range(n):h=(i+1)*z1/n;N_.box((x0+1.55-(i+.5)*1.5/n,ys,h/2),(1.5/n+.012,.5,h),None,grau(.1),.006)
+    N_.box((x0-.12,ys,z1/2),(.3,.5,z1),None,grau(.1),.006);N_.ob(m,.012,1,True,g);[kugel((x0+1.62,ys+k*.2,.2),.09,C['hut'][2],g,n=10) for k in(-1,1)]
+    n=Netz();turm(n,x2,y2,0,z2,.5,.47,.2,.3,.16);n.ob(m,.018,2,True,g);drehk([(.45,z2-.06),(.66,z2-.06),(.68,z2+.04),(.2,z2+.04)],m2,24,.012,g,T(x2,y2,0));zinnen_(g,x2,y2,z2+.04,.68,m,[bw+pi],14)
+    [Netz().box((0,0,0),(.03,.16,.34)).ob(C['licht'],.004,1,True,g,T(x2+.5*cos(w),y2+.5*sin(w),z2*.55,0,0,w)) for w in(-pi/2,-.35)] # schmale Fenster im Turm
+    p0=V((x0+R*cos(bw),y0+R*sin(bw),z1+.03));p1=V((x2-.68*cos(bw),y2-.68*sin(bw),z2+.02));d=(p1-p0);q=V((-d.y,d.x,0)).normalized()*.22;N_=Netz();k_=9
+    kurve=lambda t,h=0:p0.lerp(p1,t)+V((0,0,.1*4*t*(1-t)+h))
+    for i in range(k_):
+        p=kurve((i+.5)/k_);M_=T(p.x,p.y,p.z,0,-math.atan2(d.z,d.xy.length),math.atan2(d.y,d.x));N_.box((0,0,0),(d.length/k_*1.02,.5,.07),M_,grau(.1),.006)
+        for s_ in(-1,1):N_.box((0,s_*.23,.12),(d.length/k_*(.98 if i%2 else .6),.07,.2 if i%2 else .14),M_,grau(.12),.006)
+    N_.ob(m,.012,1,True,g);rohr([kurve(0,-.55),kurve(.5,-.12),kurve(1,-.6)],.09,m2,8,g,None,6)
+    [L((p[0],p[1],p[2]-.3),.4+.1*i) for i,p in enumerate(E[:3])];[L((x0+1.0*cos(w),y0+1.0*sin(w),z1-.12),.3) for w in(lw-.75,lw+.9)]
 def wbaum(g,a,C):# a = Ausbau 0, 1, 2 (Stufe 1, 3, 5). Lokal: x nach rechts im Bild, -y zur Kamera
     ms,mb,mp,mr=C['stamm'],C['bohle'],C['pfosten'],C['seil'];x0,y0=-.85,.3;H=(2.5,3.3,3.9)[a];r0=(.4,.5,.6)[a];S(161)
     ton(rohr([(x0,y0,-.05),(x0+.07,y0+.04,H*.35),(x0-.06,y0+.07,H*.7),(x0+.02,y0,H)],lambda t:r0*(1-.5*t)*(1+.05*sin(t*15)),ms,12,g),.85)
@@ -43,7 +66,8 @@ def wbaum(g,a,C):# a = Ausbau 0, 1, 2 (Stufe 1, 3, 5). Lokal: x nach rechts im B
     C['laub'](g,(x0,y0,H+.25),.8+.18*a,7+4*a)
     z1=1.45;x2,y2,z2=1.72,-.3,1.75;bw=math.atan2(y2-y0,x2-x0);lw=-pi/2;L=lambda p,l=.45:lat(g,p,l,C['licht'],mp,C['farbe'])
     if a==0:stamm((.9,-1.0,0),(.9,-1.0,1.1),.06,g,mp,False);hut2(T(.9,-1.0,1.1,0,0,.3),g,.95,*C['hut']);L((E[0][0],E[0][1],E[0][2]-.3),.5)
-    if a>0:# Plattform rund um den Stamm, Leiter, zweite Plattform mit Hängebrücke
+    if a>0 and C.get('stein'):steinern(g,a,C,x0,y0,r0,z1,x2,y2,z2,bw,lw,E,L)
+    elif a>0:# Plattform rund um den Stamm, Leiter, zweite Plattform mit Hängebrücke
         deck(g,x0,y0,z1,1.08,16,mb,mp,mr,[lw,bw])
         for i in range(6):w=i*pi/3+.3;stamm((x0+r0*.9*cos(w),y0+r0*.9*sin(w),z1-.7),(x0+.9*cos(w),y0+.9*sin(w),z1-.04),.045,g,mp,False)
         lx,ly=x0+1.06*cos(lw),y0+1.06*sin(lw);fx,fy=x0+1.8*cos(lw),y0+1.8*sin(lw);s_=V((-sin(lw),cos(lw),0))*.2
@@ -63,13 +87,16 @@ def wbaum(g,a,C):# a = Ausbau 0, 1, 2 (Stufe 1, 3, 5). Lokal: x nach rechts im B
 # ---------- Stile ----------
 def stil():
     gr1=mat('#2f8f3a',0,.85,.4,5,.3,'#8fe07a',.5,'#062a10',.25);gr2=mat('#4fae3c',0,.85,.4,5,.3,'#b6f08a',.5,'#0a3010',.25)
-    if Z=='koenig':# stattliche Eiche mit Mauerring, Bannern und goldenen Äpfeln
+    if Z=='koenig':# gepflegte Eiche des Königs: Mauerring, Balkon mit Zinnen, Treppe, Turm und Bogenbrücke aus Stein, Blüten und goldene Äpfel, blaue Banner
+        bl_=mat('#ffe4ee',0,.7,.2,5,.2,'#ffffff',.4,'#c06a8a',.1);k1=mat('#2c8a46',0,.85,.4,5,.3,'#8fe0a0',.5,'#052a14',.2);k2=mat('#3fa052',0,.85,.4,5,.3,'#a8f0b0',.5,'#083018',.2)
+        def dk(g,q,r,i):
+            [kugel(q+V((U(-.75,.75)*r,-r*U(.55,.95),U(-.5,.8)*r)),U(.05,.085),bl_,g,n=6) for _ in range(4)]
+            if i%3==0:kugel(q+V((U(-.5,.5)*r,-r*.85,U(-.5,.3)*r)),.075,gold,g,n=8)
         def ex(g,a,I):
-            n=Netz();turm(n,I['x0'],I['y0'],0,.55+.15*a,I['r0']*2.1,I['r0']*2.0,.2,.3,.16,oeffn=lambda w,z:abs(math.remainder(w+pi/2,2*pi))<.5);n.ob(quad,.018,2,True,g)
-            if a>0:[fahne((I['x0']+1.1*cos(w),I['y0']+1.1*sin(w),I['z1']-.02),.42,.7,dach,g,w+pi/2) for w in(-2.3,-.35)];laterne(1.6,-1.55,1.1,g);laterne(-2.0,-.9,1.1,g)
-            if a>1:fahne((I['x2'],I['y2']-.64,I['z2']-.02),.4,.62,X('purpur',rot),g,0);kristall((I['x2'],I['y2'],I['z2']+1.5),.09,.34,blau,g)
-        return dict(stamm=X('eiche',holz),mast=quad,bohle=X('eiche',holz),pfosten=X('eiche',holz),seil=seil,licht=licht,farbe='#ffc060',hut=(X('purpur',rot),dach,gold,gold),extra=ex,
-            laub=kugellaub(gr1,gr2,lambda g,q,r,i:kugel(q+V((U(-.5,.5)*r,-r*.8,U(-.5,.3)*r)),.07,gold,g,n=8) if i%3==0 else 0))
+            n=Netz();turm(n,I['x0'],I['y0'],0,.5+.12*a,I['r0']*2.0,I['r0']*1.9,.2,.3,.16,oeffn=lambda w,z:abs(math.remainder(w+pi/2,2*pi))<.5);n.ob(quad,.018,2,True,g)
+            if a>0:[fahne((I['x0']+1.12*cos(w),I['y0']+1.12*sin(w),I['z1']-.1),.42,.72,dach,g,w+pi/2) for w in(-2.5,-.75)];laterne(1.25,-1.75,1.1,g);laterne(-2.05,-.75,1.1,g)
+            if a>1:fahne((I['x2'],I['y2']-.72,I['z2']-.12),.4,.62,X('purpur',rot),g,0);kristall((I['x2'],I['y2'],I['z2']+1.5),.09,.34,blau,g);[Netz().box((0,0,0),(.5,.16,.3),T(I['x0']+2.0*cos(w),I['y0']+2.0*sin(w),.15,0,0,w+pi/2)).ob(k1,.06,2,True,g) for w in(2.0,2.5,3.0,3.5)]
+        return dict(stamm=X('eiche',holz),stein=quad,stein2=X('quadd',stein2),bohle=X('eiche',holz),pfosten=gold,seil=gold,licht=licht,farbe='#ffc060',hut=(X('purpur',rot),dach,gold,gold),extra=ex,laub=kugellaub(k1,k2,dk,(.82,.95)))
     if Z=='maschine':# Baum aus Kupferrohren, Herbstlaub, Zahnräder, Dampf
         h1=mat('#d9701e',0,.8,.4,5,.3,'#ffc07a',.5,'#3a1204',.25);h2=mat('#b8431a',0,.8,.4,5,.3,'#ff9a6a',.5,'#2a0a04',.25)
         def rad(g,M_,R):e=leer(M_,g);torus(R,R*.16,messing,e,None,24,8);drehk([(R*.28,-R*.1),(R*.28,R*.1)],kupfer,12,.01,e);[Netz().box((0,0,0),(R*2,R*.14,R*.12),T(rz=k*pi/3)).ob(messing,.01,1,True,e) for k in range(3)];[Netz().box((R*1.12,0,0),(R*.22,R*.26,R*.2),T(rz=0)).ob(messing,.01,1,True,leer(T(rz=k*pi/5),e)) for k in range(10)]
@@ -83,7 +110,12 @@ def stil():
             laub=kugellaub(h1,h2,lambda g,q,r,i:kugel(q+V((U(-.5,.5)*r,-r*.85,U(-.4,.3)*r)),.06,messing,g,n=8) if i%4==0 else 0))
     if Z=='neon':# Datenbaum: dunkler Stamm mit Neonringen, Krone aus Lichtkristallen
         def lb(g,p,s,n):
-            for i in range(n):q=V(p)+V((U(-.6,.6)*s,U(-.6,.6)*s,U(-.3,.4)*s));ton(kugel(q,s*U(.36,.5),X('petrol',nacht),g,(1,1,.85),8),U(.8,1.2));[kristall(q+V((U(-.4,.4)*s,U(-.4,.4)*s,s*U(.1,.4))),.07*s+.03,.28*s+.1,(cyan,pink,lila)[(i+k)%3],g,(U(-.5,.5),U(-.5,.5),0)) for k in range(2)]
+            k=3 if n<9 else 5;F=(cyan,pink,lila)
+            for i in range(k):
+                r=s*(1.0-.18*i)*(1.0 if n<9 else 1.25);z=p[2]-.2*s+i*.3*s;w=U(0,1)
+                drehk([(r,0),(r,.035),(r*.3,.06)],X('nacht',stein) if i%2 else X('petrol',stein),6,.004,g,T(p[0],p[1],z,0,0,w));torus(r*1.01,.02,F[i%3],g,T(p[0],p[1],z+.018,0,0,w),6,6)
+            drehk([(.03,-.2*s),(.03,(k-1)*.3*s-.2*s)],cyan,6,0,g,T(p[0],p[1],p[2]))
+            for i in range(n//2+1):q=V(p)+V((U(-1,1)*s,U(-1,1)*s,U(-.1,1.3)*s));Netz().box((0,0,0),(.08,.08,.08),T(q.x,q.y,q.z,U(0,3),U(0,3),U(0,3))).ob(F[i%3],0,1,True,g)
         def ex(g,a,I):
             for z in np.linspace(.45,I['H']*.85,3+a):torus(I['r0']*(1.02-.45*z/I['H'])+.02,.022,cyan if int(z*10)%2 else pink,g,T(I['x0'],I['y0'],z),32,6)
             if a>0:torus(1.1,.02,cyan,g,T(I['x0'],I['y0'],I['z1']-.05),48,6);torus(.64,.02,pink,g,T(I['x2'],I['y2'],I['z2']-.05),40,6);lat4(1.5,-1.6,1.2,g);lat4(-2.0,-.8,1.2,g)
@@ -97,12 +129,14 @@ def stil():
             if a>0:lat5(1.5,-1.6,1.15,g);lat5(-2.0,-.8,1.15,g)
         return dict(stamm=obs,bohle=obsd,pfosten=X('bein',knochen),seil=X('dgold',gold),licht=vio,farbe='#a060ff',hut=(obs,obsd,X('dgold',gold),vio),extra=ex,laub=lb)
     if Z=='blut':# Rosenbaum des Fürstenhauses: dunkles Holz, blutrotes Laub, offene Rosen, Gold
-        b1=mat('#3a0810',0,.85,.4,5,.3,'#a8343c',.5,'#0c0104',.25);b2=mat('#52101a',0,.85,.4,5,.3,'#c04a50',.5,'#100206',.25)
+        b1=mat('#1c0a10',0,.85,.4,5,.3,'#5a2030',.5,'#050103',.2);b2=mat('#2a0c14',0,.85,.4,5,.3,'#6a2838',.5,'#070104',.2)
         def ex(g,a,I):
             if a>0:[fahne((I['x0']+1.1*cos(w),I['y0']+1.1*sin(w),I['z1']-.02),.42,.7,X('dachr',rot),g,w+pi/2) for w in(-2.3,-.35)]
-            if a>1:kristall((I['x2'],I['y2'],I['z2']+1.5),.09,.34,X('rotg',rot),g)
+            mond6(g,I['x0']+.15,I['y0']+.9,I['H']+(.2,.5,.75)[a],(.42,.5,.58)[a],(1,3,5)[a])
+            if a>0:[ranke(g,[(I['x0']+1.08*cos(w),I['y0']+1.08*sin(w),I['z1']),(I['x0']+1.2*cos(w+.2),I['y0']+1.2*sin(w+.2),I['z1']*.5),(I['x0']+1.15*cos(w+.5),I['y0']+1.15*sin(w+.5),.05)],.03,1) for w in(-2.9,-.9)]
+            if a>1:kristall((I['x2'],I['y2'],I['z2']+1.5),.09,.34,X('rotg',rot),g);ranke(g,[(I['x2']+.6,I['y2']-.3,I['z2']),(I['x2']+.72,I['y2']-.4,I['z2']*.5),(I['x2']+.6,I['y2']-.6,.05)],.03,1)
         return dict(stamm=X('ast',holz),bohle=X('eiche6',holz),pfosten=X('bgold',gold),seil=X('bgold',gold),licht=X('kerze',licht),farbe='#ff7050',hut=(X('dachr',rot),X('dmarm',stein),X('bgold',gold),X('rubin',rot)),extra=ex,
-            laub=kugellaub(b1,b2,lambda g,q,r,i:rose(g,tuple(q+V((U(-.4,.4)*r,-r*.92,U(-.3,.4)*r))),.17,1,None,pi/2)))
+            laub=kugellaub(b1,b2,lambda g,q,r,i:rose(g,tuple(q+V((U(-.35,.35)*r,-r*.72,r*.62))),.24,1,None,.95) if i%2==0 else 0))
     if Z=='geist':# toter Baum auf dem Plateau, die verlorene Krone kehrt als Geisterlicht zurück
         def lb(g,p,s,n):
             for i in range(n+3):
