@@ -104,7 +104,7 @@ const turm = id => X.D.studium.t.find(t => t.id === id);
 export function start(ctx){
   X = ctx;
   document.addEventListener("click", e => { const b = e.target.closest("[data-st]"); if (!b || !X.D) return; e.preventDefault(); const [k, ...v] = b.dataset.st.split(":"); klick(k, v, b); });
-  $("#dlg").addEventListener("submit", e => { if (e.target.id !== "stF" && e.target.id !== "stE") return; e.preventDefault(); if (e.target.id === "stF") speichern(e.target); else einfuegen(); });
+  $("#dlg").addEventListener("submit", e => { if (e.target.id !== "tmF" && e.target.id !== "tmE") return; e.preventDefault(); if (e.target.id === "tmF") speichern(e.target); else einfuegen(); });
 }
 const ziegel = s => { const n = Math.max(s.bl, s.da); return Array.from({length: n}, (_, i) => `<i class="${i < s.da ? "da" : ""}${i >= s.bl ? " mehr" : ""}"></i>`).join(""); };
 function turmHtml({t, st, tp}){
@@ -146,39 +146,39 @@ function klick(k, v, b){
   else if (k === "weg") { const t = turm(id); if (!t || !confirm(`Turm „${t.n}“ löschen? Deine eingetragenen Lernblöcke und XP bleiben erhalten.`)) return; const snap = JSON.stringify(D); D.studium.t = D.studium.t.filter(x => x.id !== id); abgleich(D); zu(); X.save(null); X.offerUndo("Turm gelöscht", snap); }
   else if (k === "fertig") { const t = turm(id); if (!t) return; const snap = JSON.stringify(D), a = ARTEN[t.art].akt, act = a && D.actions.find(x => x.name === a); t.done = X.today; if (act) D.log.push({id: X.uid(), d: X.today, a, n: 1, note: t.n, tu2: t.id}); zu(); zeigAlt = true; X.save(null, act ? act.xp : 0); X.offerUndo(`${ARTEN[t.art].fertig}: ${t.n}`, snap); }
   else if (k === "wieder") { const t = turm(id); if (!t) return; const snap = JSON.stringify(D); t.done = ""; zu(); X.save(null); X.offerUndo("Turm wieder offen", snap); }
-  else if (k === "zuord") { const r = D.log.find(x => x.id === v[1]), t = turm(id); if (!r || !t) return; const snap = JSON.stringify(D), th = ($("#stZu") || {}).value || ""; r.tu = id; if (th) r.th = th; else delete r.th; X.save(null); X.offerUndo("Block zugeordnet", snap); zeigTurm(id); }
-  else if (k === "tag") { const d = ($("#stBd") || {}).value || X.today; block(id, ($("#stBt") || {}).value || "", BLOCK, d > X.today ? X.today : d); zeigTurm(id); }
+  else if (k === "zuord") { const r = D.log.find(x => x.id === v[1]), t = turm(id); if (!r || !t) return; const snap = JSON.stringify(D), th = ($("#tmZu") || {}).value || ""; r.tu = id; if (th) r.th = th; else delete r.th; X.save(null); X.offerUndo("Block zugeordnet", snap); zeigTurm(id); }
+  else if (k === "tag") { const d = ($("#tmBd") || {}).value || X.today; block(id, ($("#tmBt") || {}).value || "", BLOCK, d > X.today ? X.today : d); zeigTurm(id); }
 }
 const feld = (l, h) => `<label class="dll">${l}${h}</label>`;
 function zeigTurm(id){
   const D = X.D, neu = !id, t = turm(id) || {id: "", art: "pruef", n: "", d: "", e: "", bl: "", th: [], ki: 0, gr: 0, off: 0, note: "", done: ""}, A = ARTEN[t.art], st = neu ? null : stand(t, D.log);
   const frei = neu ? [] : D.log.filter(r => r.a === BLOCK && !r.tu && r.d >= addDays(X.today, -14)).slice(-6).reverse(), opt = (t.th || []).map(x => `<option value="${X.esc(x.k)}">${X.esc(x.n)}</option>`).join("");
-  zeig(kopf(`${A.ic} ${neu ? "Neuer Turm" : X.esc(t.n)}`, neu ? "" : `${st.n} von ${st.ziel || "?"} Blöcken`) + `<form id="stF" data-id="${X.esc(t.id)}">
-    ${feld("Art", `<select class="in" id="stA">${Object.entries(ARTEN).map(([k, a]) => `<option value="${k}"${k === t.art ? " selected" : ""}>${a.ic} ${a.n}</option>`).join("")}</select>`)}
-    ${feld("Titel", `<input class="in" id="stN" maxlength="80" required value="${X.esc(t.n)}" autocomplete="off">`)}
-    <div class="stzwei">${feld("Offizielle Frist", `<input class="in" id="stD" type="date" value="${X.esc(t.d)}">`)}${feld("Deine eigene Frist", `<input class="in" id="stEf" type="date" value="${X.esc(t.e)}">`)}</div>
-    ${feld("Geschätzte Blöcke zu je 30 Minuten (leer lassen, wenn offen)", `<input class="in" id="stB" type="number" min="0" max="999" step="1" inputmode="numeric" value="${t.bl || ""}">`)}
-    ${feld("Themen, eines je Zeile mit Blockzahl am Ende (freiwillig)", `<textarea class="in" id="stT" rows="5" placeholder="Kapitel 1 6&#10;Probeklausuren 8">${X.esc((t.th || []).map(x => `${x.n}${x.bl ? " " + x.bl : ""}`).join("\n"))}</textarea>`)}
-    <div class="stha"><label><input type="checkbox" id="stK"${t.ki ? " checked" : ""}> ohne KI</label><label><input type="checkbox" id="stG"${t.gr ? " checked" : ""}> Gruppe: nur mein Anteil</label><label><input type="checkbox" id="stO"${t.off ? " checked" : ""}> noch offen</label></div>
-    <div class="stzwei">${feld("Notiz", `<input class="in" id="stNo" maxlength="200" value="${X.esc(t.note)}" autocomplete="off">`)}${feld("Semester, nur ohne Datum nötig", `<input class="in" id="stS" maxlength="4" placeholder="z. B. FS27" value="${X.esc(t.sem || "")}" autocomplete="off">`)}</div>
+  zeig(kopf(`${A.ic} ${neu ? "Neuer Turm" : X.esc(t.n)}`, neu ? "" : `${st.n} von ${st.ziel || "?"} Blöcken`) + `<form id="tmF" data-id="${X.esc(t.id)}">
+    ${feld("Art", `<select class="in" id="tmA">${Object.entries(ARTEN).map(([k, a]) => `<option value="${k}"${k === t.art ? " selected" : ""}>${a.ic} ${a.n}</option>`).join("")}</select>`)}
+    ${feld("Titel", `<input class="in" id="tmN" maxlength="80" required value="${X.esc(t.n)}" autocomplete="off">`)}
+    <div class="stzwei">${feld("Offizielle Frist", `<input class="in" id="tmD" type="date" value="${X.esc(t.d)}">`)}${feld("Deine eigene Frist", `<input class="in" id="tmEf" type="date" value="${X.esc(t.e)}">`)}</div>
+    ${feld("Geschätzte Blöcke zu je 30 Minuten (leer lassen, wenn offen)", `<input class="in" id="tmB" type="number" min="0" max="999" step="1" inputmode="numeric" value="${t.bl || ""}">`)}
+    ${feld("Themen, eines je Zeile mit Blockzahl am Ende (freiwillig)", `<textarea class="in" id="tmT" rows="5" placeholder="Kapitel 1 6&#10;Probeklausuren 8">${X.esc((t.th || []).map(x => `${x.n}${x.bl ? " " + x.bl : ""}`).join("\n"))}</textarea>`)}
+    <div class="stha"><label><input type="checkbox" id="tmK"${t.ki ? " checked" : ""}> ohne KI</label><label><input type="checkbox" id="tmG"${t.gr ? " checked" : ""}> Gruppe: nur mein Anteil</label><label><input type="checkbox" id="tmO"${t.off ? " checked" : ""}> noch offen</label></div>
+    <div class="stzwei">${feld("Notiz", `<input class="in" id="tmNo" maxlength="200" value="${X.esc(t.note)}" autocomplete="off">`)}${feld("Semester, nur ohne Datum nötig", `<input class="in" id="tmS" maxlength="4" placeholder="z. B. FS27" value="${X.esc(t.sem || "")}" autocomplete="off">`)}</div>
     <div class="dlb"><button class="btn main" type="submit">Speichern</button>${neu ? "" : t.done ? `<button type="button" class="btn" data-st="wieder:${t.id}">Wieder öffnen</button>` : `<button type="button" class="btn" data-st="fertig:${t.id}">${A.fertig}</button>`}${neu ? "" : `<button type="button" class="btn" data-st="weg:${t.id}">Löschen</button>`}</div></form>
-    ${neu || t.done ? "" : `<h3>Block für einen anderen Tag</h3><div class="stnach"><input class="in" type="date" id="stBd" max="${X.today}" value="${X.today}" aria-label="Tag">${opt ? `<select class="in" id="stBt" aria-label="Thema"><option value="">ohne Thema</option>${opt}</select>` : ""}<button type="button" class="btn" data-st="tag:${t.id}">Eintragen</button></div>`}
-    ${frei.length && !t.done ? `<h3>Lernblöcke ohne Turm <small class="dimm">letzte 14 Tage</small></h3>${opt ? `<select class="in" id="stZu" aria-label="Thema für die Zuordnung"><option value="">ohne Thema</option>${opt}</select>` : ""}<div class="cbv stfrei">${frei.map(r => `<button type="button" data-st="zuord:${t.id}:${X.esc(r.id)}">${deOf(r.d).slice(0, 6)}${menge(r) > 1 ? ` ×${menge(r)}` : ""}${r.note ? " " + X.esc(String(r.note).slice(0, 24)) : ""} <small>hierher</small></button>`).join("")}</div>` : ""}
+    ${neu || t.done ? "" : `<h3>Block für einen anderen Tag</h3><div class="stnach"><input class="in" type="date" id="tmBd" max="${X.today}" value="${X.today}" aria-label="Tag">${opt ? `<select class="in" id="tmBt" aria-label="Thema"><option value="">ohne Thema</option>${opt}</select>` : ""}<button type="button" class="btn" data-st="tag:${t.id}">Eintragen</button></div>`}
+    ${frei.length && !t.done ? `<h3>Lernblöcke ohne Turm <small class="dimm">letzte 14 Tage</small></h3>${opt ? `<select class="in" id="tmZu" aria-label="Thema für die Zuordnung"><option value="">ohne Thema</option>${opt}</select>` : ""}<div class="cbv stfrei">${frei.map(r => `<button type="button" data-st="zuord:${t.id}:${X.esc(r.id)}">${deOf(r.d).slice(0, 6)}${menge(r) > 1 ? ` ×${menge(r)}` : ""}${r.note ? " " + X.esc(String(r.note).slice(0, 24)) : ""} <small>hierher</small></button>`).join("")}</div>` : ""}
     <p class="pnote">${t.art === "pruef" ? "Nach der Prüfung „Prüfung geschrieben“ antippen: 100 XP, egal wie sie lief." : t.art === "abgabe" ? "„Abgegeben“ trägt die Abgabe ein (50 XP) und schließt den Turm." : t.art === "vortrag" ? "Jeder laut geübte Durchlauf ist ein Ziegel. „Vortrag gehalten“ gibt 100 XP." : "Kleine Fristen brauchen oft nur einen Block."}</p>`, "studium", A.c);
-  if (neu) setTimeout(() => { const el = $("#stN"); if (el) el.focus(); }, 60);
+  if (neu) setTimeout(() => { const el = $("#tmN"); if (el) el.focus(); }, 60);
 }
 function speichern(F){
-  const D = X.D, id = F.dataset.id, n = $("#stN").value.trim(); if (!n) return; const snap = JSON.stringify(D), alt = turm(id) || {id: X.uid(), done: "", th: []}, T = themen($("#stT").value);
-  const t = {...alt, art: $("#stA").value, n, d: $("#stD").value || "", e: $("#stEf").value || "", bl: Math.max(0, parseInt($("#stB").value) || 0), ki: $("#stK").checked ? 1 : 0, gr: $("#stG").checked ? 1 : 0, off: $("#stO").checked ? 1 : 0, note: $("#stNo").value.trim(), sem: /^(FS|HS)\d\d$/i.test($("#stS").value.trim()) ? $("#stS").value.trim().toUpperCase() : ""};
+  const D = X.D, id = F.dataset.id, n = $("#tmN").value.trim(); if (!n) return; const snap = JSON.stringify(D), alt = turm(id) || {id: X.uid(), done: "", th: []}, T = themen($("#tmT").value);
+  const t = {...alt, art: $("#tmA").value, n, d: $("#tmD").value || "", e: $("#tmEf").value || "", bl: Math.max(0, parseInt($("#tmB").value) || 0), ki: $("#tmK").checked ? 1 : 0, gr: $("#tmG").checked ? 1 : 0, off: $("#tmO").checked ? 1 : 0, note: $("#tmNo").value.trim(), sem: /^(FS|HS)\d\d$/i.test($("#tmS").value.trim()) ? $("#tmS").value.trim().toUpperCase() : ""};
   t.th = T.map((x, i) => ({k: ((alt.th || []).find(y => y.n.toLowerCase() === x.n.toLowerCase()) || {}).k || `${X.uid()}${i}`, ...x})); if (!t.bl && t.th.length) t.bl = t.th.reduce((s, x) => s + x.bl, 0);
   D.studium.t = id ? D.studium.t.map(x => x.id === id ? t : x) : [...D.studium.t, t]; abgleich(D); tab = semVon(t) || tab; zu(); X.save(null); X.offerUndo(`${n} gespeichert`, snap);
 }
 function zeigEin(){
-  zeig(kopf("🎓 Tabelle einfügen") + `<form id="stE"><p class="pnote">Eine Zeile je Turm, so wie sie der Studium-Chat liefert: Art | Titel | Datum | Blöcke | Merkmale | Themen. Gleiche Titel werden aktualisiert, gelöscht wird nichts. Was nicht lesbar ist, wird übersprungen und genannt.</p><textarea class="in" id="stEt" rows="12" placeholder="Prüfung | Fach | 15.06.2027 | 40 | | Themen: Kapitel 1 6; Probeklausuren 8&#10;Abgabe | Bericht | 30.05.2027 | 12 | eigene Frist 25.05.2027; Gruppe" aria-label="Tabelle"></textarea><div class="dlb"><button class="btn main" type="submit">Übernehmen</button><button type="button" class="btn" data-zu>Abbrechen</button></div></form>`, "studium", "#a58aff");
-  setTimeout(() => { const el = $("#stEt"); if (el) el.focus(); }, 60);
+  zeig(kopf("🎓 Tabelle einfügen") + `<form id="tmE"><p class="pnote">Eine Zeile je Turm, so wie sie der Studium-Chat liefert: Art | Titel | Datum | Blöcke | Merkmale | Themen. Gleiche Titel werden aktualisiert, gelöscht wird nichts. Was nicht lesbar ist, wird übersprungen und genannt.</p><textarea class="in" id="tmEt" rows="12" placeholder="Prüfung | Fach | 15.06.2027 | 40 | | Themen: Kapitel 1 6; Probeklausuren 8&#10;Abgabe | Bericht | 30.05.2027 | 12 | eigene Frist 25.05.2027; Gruppe" aria-label="Tabelle"></textarea><div class="dlb"><button class="btn main" type="submit">Übernehmen</button><button type="button" class="btn" data-zu>Abbrechen</button></div></form>`, "studium", "#a58aff");
+  setTimeout(() => { const el = $("#tmEt"); if (el) el.focus(); }, 60);
 }
 function einfuegen(){
-  const E = einlesen($("#stEt").value), D = X.D; if (!E.T.length) { X.toast("Ich konnte keine Zeile lesen."); return; }
+  const E = einlesen($("#tmEt").value), D = X.D; if (!E.T.length) { X.toast("Ich konnte keine Zeile lesen."); return; }
   const snap = JSON.stringify(D); D.studium.t = uebernimm(D.studium.t, E.T, X.uid); abgleich(D); zu(); X.save(null);
   X.offerUndo(`${E.T.length} ${E.T.length === 1 ? "Turm" : "Türme"} übernommen${E.unklar.length ? `, ${E.unklar.length} nicht lesbar: ${E.unklar[0].slice(0, 30)}` : ""}`, snap);
 }
