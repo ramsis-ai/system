@@ -589,22 +589,25 @@ function zoomAt(f, px, py){
 function initZoom(q){
   svgEl = q("#village");
   const ptrs = new Map(); let last = null;
+  const fang = e => { try { if (!svgEl.hasPointerCapture(e.pointerId)) svgEl.setPointerCapture(e.pointerId); } catch(_) {} };
   svgEl.addEventListener("pointerdown", e => {
     ptrs.set(e.pointerId, [e.clientX, e.clientY]); moved = 0;
-    if (ptrs.size === 2 || svgEl.classList.contains("zoomed")) { try { svgEl.setPointerCapture(e.pointerId); } catch(_) {} }
+    // 28.12.2026: Der Zeiger wird erst beim Ziehen festgehalten (fang), nicht schon beim Antippen. Sonst ging im vergrößerten Dorf jeder Klick an das Bild selbst
+    // statt an das Gebäude, und Antippen tat nichts (Ramsis: „klappt nicht auf dem Handy“).
     last = null;
   });
   svgEl.addEventListener("pointermove", e => {
     if (!ptrs.has(e.pointerId)) return;
     const prev = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
     if (ptrs.size === 2){
+      fang(e);
       const [a, b] = [...ptrs.values()], d = Math.hypot(a[0]-b[0], a[1]-b[1]), mid = [(a[0]+b[0])/2, (a[1]+b[1])/2];
       if (last){ const [sx, sy] = toSvg(...mid); zoomAt(d / last.d, sx, sy); const r = svgEl.getBoundingClientRect(); V.x -= (mid[0]-last.m[0]) / r.width * V.w; V.y -= (mid[1]-last.m[1]) / r.height * V.h; applyV(); }
       last = {d, m: mid}; moved += 10; e.preventDefault();
     } else if (ptrs.size === 1 && svgEl.classList.contains("zoomed")){
       const r = svgEl.getBoundingClientRect(), dx = e.clientX - prev[0], dy = e.clientY - prev[1];
       moved += Math.abs(dx) + Math.abs(dy);
-      if (moved > 6) svgEl.classList.add("drag");
+      if (moved > 6) { svgEl.classList.add("drag"); fang(e); }
       V.x -= dx / r.width * V.w; V.y -= dy / r.height * V.h; applyV(); e.preventDefault();
     }
   });
