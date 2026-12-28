@@ -79,7 +79,8 @@ console.log("STUDIUM OK");
 const D = normalize({actions:[{name:"Mentalist-Folge geschaut",skill:"Geist",type:"Mentalist",xp:10,gold:0,custom:true},{name:"Im Kino gewesen",skill:"Geist",type:"Kino",xp:15,gold:0,custom:true}],
   log:[{id:"1",d:"2026-12-20",a:"Mentalist-Folge geschaut",n:2},{id:"2",d:"2027-01-02",a:"Mentalist-Folge geschaut",n:2},{id:"3",d:"2027-01-02",a:"Im Kino gewesen",n:1},{id:"4",d:"2027-01-02",a:"Vorlesung besucht",n:1}]});
 const m = D.actions.find(a=>a.name.startsWith("Mentalist")); assert.deepEqual(m.xpAb,["2027-01-01",5]); assert.equal(xpAm(m,"2026-12-31"),10); assert.equal(xpAm(m,"2027-01-01"),5);
-const c = compute(D,"2027-01-03"); const x = Object.fromEntries(c.extra.log.map(r=>[r.id,r.xp])); console.log(x); assert.deepEqual(x,{1:20,2:10,3:15,4:10});
+const c = compute(D,"2027-01-03"); const x = Object.fromEntries(c.extra.log.map(r=>[r.id,r.xp])); console.log(x); assert.deepEqual(x,{1:20,2:10,3:20,4:10}); // v111: Kinobesuch ab 2027 20 XP (vorher 15)
+{ const k = D.actions.find(a => a.name === "Im Kino gewesen"); assert.deepEqual(k.xpAb, ["2027-01-01", 20]); assert.equal(xpAm(k, "2026-12-31"), 15); }
 // von Hand geändert: gilt für alle, bleibt so
 const D2 = normalize({...D, actions: D.actions.map(a=>a.name.startsWith("Mentalist")?{...a,xp:8,xpAb:0}:a)}); assert.equal(xpAm(D2.actions.find(a=>a.name.startsWith("Mentalist")),"2027-02-01"),8);
 console.log("XP OK");

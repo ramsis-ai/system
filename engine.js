@@ -136,11 +136,12 @@ const RENAMED = { "Krafttraining (20+ Min)": "Krafttraining", "Ausdauertraining 
 export const FILM5 = ["Mentalist-Folge geschaut", "Marvel-Film oder -Folge geschaut", "Reihen-Film oder -Staffel geschaut"], FILM_AB = "2027-01-01";
 export const xpAm = (a, d) => a.xpAb && d >= a.xpAb[0] ? a.xpAb[1] : a.xp;
 function mergeActions(stored) {
-  const st = (Array.isArray(stored) ? stored : []).map(a => RENAMED[a.name] ? { ...a, name: RENAMED[a.name] } : a).map(a => FILM5.includes(a.name) && a.xpAb === undefined && a.xp > 5 ? { ...a, xpAb: [FILM_AB, 5] } : a);
+  const st = (Array.isArray(stored) ? stored : []).map(a => RENAMED[a.name] ? { ...a, name: RENAMED[a.name] } : a).map(a => FILM5.includes(a.name) && a.xpAb === undefined && a.xp > 5 ? { ...a, xpAb: [FILM_AB, 5] } : a)
+    .map(a => a.name === "Im Kino gewesen" && a.xpAb === undefined && a.xp === 15 ? { ...a, xpAb: ["2027-01-01", 20] } : a); // v111 (Ramsis 28.12.2026): Kinobesuch ab der Saison 2027 20 statt 15 XP, ältere Einträge behalten ihre XP
   const byName = Object.fromEntries(st.map(a => [a.name, a]));
   const base = DEFAULT_ACTIONS.map(a => byName[a.name] ? { ...a, xp: byName[a.name].xp ?? a.xp } : a);
   const alt = ALT_ACTIONS.map(a => byName[a.name] ? { ...a, xp: byName[a.name].xp ?? a.xp } : a), names = new Set([...DEFAULT_ACTIONS, ...ALT_ACTIONS].map(a => a.name));
-  return [...base, ...alt, ...st.filter(a => !names.has(a.name)).map(a => ({ ...a, custom: true, xp: a.name === "Im Kino gewesen" && a.xp === 15 ? 20 : a.xp }))]; // v111: Kinobesuch 20 statt 15 XP (Ramsis 28.12.2026)
+  return [...base, ...alt, ...st.filter(a => !names.has(a.name)).map(a => ({ ...a, custom: true }))];
 }
 
 export function normalize(D) {
