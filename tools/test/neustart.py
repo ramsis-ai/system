@@ -8,7 +8,7 @@ t='''
     KAUF=[{"id":"p_ei","d":"2026-12-01","p":4,"cur":"seelen"},{"id":"joker","d":"2026-12-05","p":150,"cur":"essenz"},{"id":"box","d":"2026-12-06","p":300,"cur":"essenz"},{"id":"s_purpur","d":"2026-12-07","p":3,"cur":"seelen"}]
     def neu(aend=None):
         D=mk(True);D["inv"]=json.loads(json.dumps(INV));D["buys"]=json.loads(json.dumps(KAUF));D["activeTitle"]="Der Sammler"
-        D["equip"]={**D.get("equip",{}),"umhang":"Umhang: Purpurnacht","pet":"p_ei","mount":"m_echse"}
+        D["equip"]={**D.get("equip",{}),"umhang":"Umhang: Purpurnacht","pet":"p_ei","mount":"m_echse"};D["dorf"]={"s":{"bib":"mondlampen"},"k":{},"w":{"m_echse":"arena"}}
         if aend: aend(D)
         S["doc"]={"data":json.dumps(D)};S["ver"]+=1
     def at(iso,gesehen=False):
@@ -49,6 +49,7 @@ t='''
     assert [r["id"] for r in I["rewards"]]==["r1","r2"] and I["rewards"][0]["used"] is False,I["rewards"]
     assert sorted(x["id"] for x in D["buys"])==["box","joker"],D["buys"]
     assert all(D["equip"].get(k,"")=="" for k in ("umhang","waffe","aura","pet","mount","bskin")),D["equip"]
+    assert D["dorf"]["s"]=={} and D["dorf"]["w"]=={} and T["dorf"]["s"]=={"bib":"mondlampen"} and T["dorf"]["w"]=={"m_echse":"arena"},(D["dorf"],T.get("dorf"))
     assert D["activeTitle"]=="" and any(r["year"]==2027 and r["id"]=="joker" for r in D["relics"]),(D["activeTitle"],D.get("relics"))
     assert T["d"]=="2027-01-01" and T["essenz"]>=430 and T["seelen"]>=12 and T["pets"]==INV["pets"] and T["skins"]==INV["skins"] and T["titles"]==INV["titles"] and T["extras"]==INV["extras"] and sorted(T["deko"])==sorted(INV["deko"]),T
     assert sorted(x["id"] for x in T["buys"])==["p_ei","s_purpur"] and T["equip"]["pet"]=="p_ei" and T["equip"]["umhang"]=="Umhang: Purpurnacht" and T["title"]=="Der Sammler",T
@@ -71,6 +72,13 @@ t='''
     assert wach(g) and "Neustart:" in koerper(g) and "Gewähltes Relikt" in koerper(g),koerper(g)[-300:]
     annehmen(g,None,lambda:truhe() is not None);D=doc();assert leer(D["inv"]) and truhe()["pets"]==INV["pets"] and len(D["relics"])==1 and truhe()["d"]=="2027-01-03",(D["inv"],D["relics"])
     g=at("2027-01-04T09:00:00",gesehen=True);assert not wach(g),"danach kommt das Fenster nicht wieder"
+
+    # 6) Ohne Netz wird nicht gepackt (das Gerät könnte einen alten Stand haben): Das Relikt ist gewählt, das Inventar bleibt liegen. Mit Netz kommt das Fenster wieder und packt
+    neu();g=at("2027-01-01T09:00:00");assert wach(g);g.context.set_offline(True);g.wait_for_timeout(200);assert g.evaluate("navigator.onLine")is False
+    annehmen(g,"haendler");D=doc();assert voll(D["inv"]) and truhe() is None and any(r["year"]==2027 for r in D.get("relics",[])) and not wach(g),(D["inv"],D.get("relics"))
+    g.clock.run_for(61000);g.wait_for_timeout(300);assert not wach(g),"ohne Netz kommt das Fenster nicht wieder"
+    g=at("2027-01-01T10:00:00",gesehen=True);assert wach(g) and "Mit dem Annehmen wandert" in koerper(g) and "Gewähltes Relikt" in koerper(g),koerper(g)[-300:]  # nächstes Öffnen, wieder mit Netz
+    annehmen(g,None,lambda:truhe() is not None);D=doc();assert leer(D["inv"]) and truhe()["pets"]==INV["pets"] and len(D["relics"])==1,(D["inv"],D["relics"])
     print("errs",errs);assert not errs;b.close();print("NEUSTART OK")
 '''
 exec(pre+t)

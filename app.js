@@ -8,7 +8,7 @@ import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=113";
 import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=113";
 import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, ruestAn, RK, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=113";
 import { makeKeys, fetchSync } from "./sync.js?v=113";
-import { merge3, eq as sameData, dedupe, sterneAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=113";
+import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=113";
 import "./aufstieg.js?v=113";
 import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=113";
 import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=113";
@@ -200,7 +200,7 @@ function applyRemote(body, cache){
   base = R; baseRaw = body;
 }
 const TAB = uid();
-const mergeIn = (b, l, r) => { const m = sterneAusgleich(b, l, r, normalize(dedupe(merge3(b, l, r)))); m.rev = r.rev; m.wid = r.wid; m.wids = r.wids; return m; };
+const mergeIn = (b, l, r) => { const m = truheAusgleich(b, l, r, sterneAusgleich(b, l, r, normalize(dedupe(merge3(b, l, r))))); m.rev = r.rev; m.wid = r.wid; m.wids = r.wids; return m; };
 // Noch nicht übertragene Änderungen liegen zusätzlich auf dem Gerät (offline, App sofort geschlossen) und werden beim nächsten Öffnen eingearbeitet.
 // oldPend: Änderungen aus früheren Sitzungen, die noch nicht beim Server angekommen sind. Bleiben erhalten, auch wenn in dieser Sitzung weiter eingetragen wird.
 let oldPend = null; try { oldPend = JSON.parse(localStorage.getItem("sys_pend") || "null"); } catch (e) {}
@@ -593,7 +593,7 @@ function renderSeason(){
   $("#pvBtn").textContent = state.preview ? "Vorschau beenden" : "Vorschau: Erwachen ansehen";
   const key = "sys_awake_" + (2026 + s.n);
   let seen = false; try { seen = !!localStorage.getItem(key); } catch(e) {}
-  if (s.real && loaded && serverSeen && !$("#awake").classList.contains("on") && (!seen || !(D.relics || []).some(r => r.year === 2026 + s.n) || truheOffen())) showAwake(s, key);
+  if (s.real && loaded && serverSeen && !$("#awake").classList.contains("on") && (!seen || !(D.relics || []).some(r => r.year === 2026 + s.n) || truheBereit())) showAwake(s, key);
   return s;
 }
 // Relikte: dauerhafte Boni, je Erwachen eins wählbar
@@ -606,16 +606,17 @@ const relicN = id => (D.relics || []).filter(r => r.id === id).length;
 function addEssenz(n){ const got = Math.round(n * (1 + 0.2 * relicN("haendler"))); D.inv.essenz += got; return got; }
 function relicLine(){ return (D.relics || []).map(r => RELICS[r.id] ? `${RELICS[r.id][1]} ${RELICS[r.id][0]} (${r.year})` : "").filter(Boolean).join(" · "); }
 // v113: Neustart am ersten Erwachen (Ramsis 28.12.2026). Alles Erspielte aus dem Prolog wandert ins Archiv, D.ui.truhe = {2026: {d, essenz, seelen, titles, skins, deko, pets, extras, buys, equip, title}}.
+// Gepackt wird nur mit Netz: Ein Gerät ohne Verbindung kann einen alten Stand im Speicher haben, auf dem ein anderes Gerät schon gepackt hat (für den Rest sorgt truheAusgleich in merge.js).
 // Nichts wird gelöscht. Es bleiben Relikte, errechnete Titel, Belohnungen (D.inv.rewards), ungeöffnete Lootboxen sowie Joker- und Box-Käufe. Ob spätere Jahre auch leer starten, ist offen.
 const TRUHE_JAHR = 2026, TRUHE_BLEIBT = new Set(["joker", "box"]), TRUHE_PLATZ = ["umhang", "waffe", "aura", "pet", "mount", "bskin"];
-const truheOffen = () => now >= SEASON0 && now.getFullYear() === TRUHE_JAHR + 1 && !(D.ui.truhe || {})[TRUHE_JAHR];
+const truheOffen = () => now >= SEASON0 && now.getFullYear() === TRUHE_JAHR + 1 && !(D.ui.truhe || {})[TRUHE_JAHR], truheBereit = () => truheOffen() && navigator.onLine !== false;
 function packTruhe(){
-  if (!truheOffen()) return false;
+  if (!truheBereit()) return false;
   const I = D.inv, eigen = I.titles.includes(D.activeTitle);
-  D.ui.truhe = {...(D.ui.truhe || {}), [TRUHE_JAHR]: {d: todayIso, essenz: I.essenz, seelen: I.seelen, titles: I.titles, skins: I.skins, deko: I.deko, pets: I.pets, extras: I.extras, buys: D.buys.filter(b => !TRUHE_BLEIBT.has(b.id)), equip: Object.fromEntries(TRUHE_PLATZ.map(k => [k, D.equip[k] || ""])), title: eigen ? D.activeTitle : ""}};
+  D.ui.truhe = {...(D.ui.truhe || {}), [TRUHE_JAHR]: {d: todayIso, essenz: I.essenz, seelen: I.seelen, titles: I.titles, skins: I.skins, deko: I.deko, pets: I.pets, extras: I.extras, buys: D.buys.filter(b => !TRUHE_BLEIBT.has(b.id)), equip: Object.fromEntries(TRUHE_PLATZ.map(k => [k, D.equip[k] || ""])), dorf: {s: D.dorf.s, k: D.dorf.k, w: D.dorf.w}, title: eigen ? D.activeTitle : ""}};
   D.inv = {...I, essenz: 0, seelen: 0, titles: [], skins: [], deko: [], pets: [], extras: []};
   D.buys = D.buys.filter(b => TRUHE_BLEIBT.has(b.id));
-  TRUHE_PLATZ.forEach(k => { D.equip[k] = ""; });
+  TRUHE_PLATZ.forEach(k => { D.equip[k] = ""; }); D.dorf = {...D.dorf, s: {}, k: {}, w: {}}; // auch die Plätze von Schmuck, Haus-Skins und Tieren im Dorf
   if (eigen) D.activeTitle = "";
   return true;
 }
@@ -625,7 +626,7 @@ function showAwake(s, key){
   let pick = null;
   $("#awBody").innerHTML = `<p class="sys" style="color:var(--ice);font-size:20px">[System] Saison ${year} beginnt.</p><p>Prolog abgeschlossen: <b>Level ${s.prologLv}</b>.</p><p>Belohnung: <b style="color:var(--gold)">Prestige-Stern ${s.n}</b> und der Titel <b>„Der Erwachte“</b>.</p>` +
     (has ? `<p>Gewähltes Relikt: <b>${esc(relicLine())}</b></p>` : `<p><b>Wähle ein Relikt.</b> Es wirkt dauerhaft; mit jedem Erwachen kommt eins dazu.</p><div class="relics">${offer.map(id => `<button type="button" class="relic" data-relic="${id}"><span class="ri">${RELICS[id][1]}</span><b>${RELICS[id][0]}</b><small>${RELICS[id][2]}${relicN(id) ? " · hast du schon " + relicN(id) + "x" : ""}</small></button>`).join("")}</div>${key ? "" : `<p style="color:var(--dim)">Vorschau: Die Wahl wird erst am 01.01. gespeichert.</p>`}`) +
-    (year === TRUHE_JAHR + 1 && !(D.ui.truhe || {})[TRUHE_JAHR] ? `<p style="color:var(--dim)"><b>Neustart:</b> Mit dem Annehmen wandert dein Inventar aus dem Prolog in die Chronik (Tiere, Kleidung, Dorf-Extras, Deko, gekaufte und gewonnene Titel, Essenz, Seelensteine). Die Saison beginnt leer, nichts wird gelöscht. Offene Belohnungen und ungeöffnete Lootboxen bleiben.</p>` : "") +
+    (year === TRUHE_JAHR + 1 && !(D.ui.truhe || {})[TRUHE_JAHR] ? key && navigator.onLine === false ? `<p style="color:var(--dim)"><b>Neustart:</b> Du bist gerade offline. Dein Inventar aus dem Prolog bleibt liegen, bis die App wieder verbunden ist. Dann kommt dieses Fenster noch einmal.</p>` : `<p style="color:var(--dim)"><b>Neustart:</b> Mit dem Annehmen wandert dein Inventar aus dem Prolog in die Chronik (Tiere, Kleidung, Dorf-Extras, Deko, gekaufte und gewonnene Titel, Essenz, Seelensteine). Die Saison beginnt leer, nichts wird gelöscht. Offene Belohnungen und ungeöffnete Lootboxen bleiben.</p>` : "") +
     `<p style="color:var(--dim)">Rathaus, Gebäude und Meistersterne beginnen neu bei 1. Dein altes Dorf steht in der Chronik im Rathaus. Gewohnheitstage, Errungenschaften, dein Gesamtlevel und dein Rang bleiben erhalten: Sie zählen über alle Jahre.</p>`;
   const ok = $("#awOk");
   ok.disabled = !has && !!key;

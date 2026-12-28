@@ -116,12 +116,33 @@ const descOf = (k, b) => {
   const K = Object.keys(b); return `${n} (${K.slice(0, 4).map(x => de(x) || x).join(", ")}${K.length > 4 ? ` und ${K.length - 4} weitere` : ""})`;
 };
 
+// v113: Neustart am ersten Erwachen (app.js, packTruhe). Haben zwei Geräte unabhängig gepackt (eines war offline und hatte einen alten Stand), gilt das Archiv des anderen Stands.
+// Guthaben werden sonst als Differenzen verrechnet und fielen dabei auf 0: Beide Seiten zählen seit ihrem Packen von 0, also zusammenzählen. Dasselbe gilt für die Listen des Inventars.
+const TRUHE = "2026", truheVon = x => (((x || {}).ui || {}).truhe || {})[TRUHE];
+export function truheAusgleich(b, l, r, m){
+  const L = truheVon(l), R = truheVon(r);
+  if (truheVon(b) || !L || !R || !m.ui || !m.inv) return m;
+  m.ui.truhe = {...(m.ui.truhe || {}), [TRUHE]: clone(R)};
+  const von = (x, k) => (x.inv || {})[k] || [];
+  ["essenz", "seelen"].forEach(k => { m.inv[k] = ((l.inv || {})[k] || 0) + ((r.inv || {})[k] || 0); });
+  ["titles", "skins", "pets", "extras"].forEach(k => { m.inv[k] = [...new Set([...von(r, k), ...von(l, k)])]; }); m.inv.deko = [...von(r, "deko"), ...von(l, "deko")]; // was seit dem Packen neu verdient wurde, sähe für merge3 wie ein alter, entfernter Eintrag aus
+  return m;
+}
+// Sicherung von vor dem Neustart: Ihr altes Inventar liegt im Archiv des aktuellen Stands und gilt deshalb nicht als fehlend
+function ohneAltesInventar(cur, bak){
+  const T = truheVon(cur); if (!T || truheVon(bak)) return bak;
+  const n = clone(bak); n.inv = {...(n.inv || {}), essenz: 0, seelen: 0, titles: [], skins: [], deko: [], pets: [], extras: []};
+  n.buys = (n.buys || []).filter(x => x.id === "joker" || x.id === "box"); n.equip = {...(n.equip || {}), umhang: "", waffe: "", aura: "", pet: "", mount: "", bskin: ""}; n.dorf = {...(n.dorf || {}), s: {}, k: {}, w: {}};
+  if (T.title && n.activeTitle === T.title) n.activeTitle = "";
+  return n;
+}
 // Protokoll des Entfernten: Was stand im Stand vor dem Speichern und jetzt nicht mehr? Steht als weg: [{at, dev, g, t}] im Datenstand.
 export function removed(before, after, at, dev){
   try { return compareCopy({...after, weg: []}, before).filter(x => x.on).slice(0, 60).map(x => ({at, dev, g: x.g, t: x.t.slice(0, 160)})); } catch (e) { return []; }
 }
 // weg: laut Protokoll auf einem Gerät entfernt, erledigt oder ersetzt. Zählt dann nicht als fehlend.
 export function compareCopy(cur, bak, now = Date.now()){
+  bak = ohneAltesInventar(cur, bak);
   const gone = new Map((cur.weg || []).map(w => [w.g + "|" + w.t, w]));
   const out = [], add = (g, t, on, fn) => { const w = on && gone.get(g + "|" + t.slice(0, 160)); out.push(w ? {g, t, on: false, fn, weg: w} : {g, t, on, fn}); };
   // Log: gleiche id oder gleicher Inhalt gilt als vorhanden
