@@ -67,15 +67,15 @@ def feld8(x,y,i):# Umland-Element
     elif k==3:tuempel(x,y,U(.7,1.0));baum8(None,x+1.0,y+.5,1.2)
     elif k==6:glasspl(x,y,U(1.1,1.6));gruppe8(x+.7,y+.4,.6,1.2,8)
     else:gruppe8(x,y,U(.7,.9),1.2,10);glasspl(x-.8,y-.4,.9)
-def ring8(L,a0,a1,welle=.35,seiten=None):# Lavagraben um das Dorf, Rand aus Säulen
+def ring8(L,a0,a1,welle=.35,seiten=None,frei=None):# Lavagraben um das Dorf, Rand aus Säulen
     n=64;Q=[]
     for j in range(4):
         for i in range(n):t=-1+2*i/n;Q.append([(t,-1),(1,t),(-t,1),(-1,-t)][j])
-    f=lambda R,ph:[(x*R+welle*sin(5*x*3+7*y+ph)*(abs(x)>abs(y))*(1 if x>0 else -1),y*R+welle*sin(5*y*3+6*x+ph)*(abs(y)>=abs(x))*(1 if y>0 else -1)) for x,y in Q];I,A_=f(L+a0,0),f(L+a1,2);k=len(Q);Netz().add([(*p,.03) for p in I+A_],[(i,(i+1)%k,k+(i+1)%k,k+i) for i in range(k)]).ob(lavas,0,0,False)
-    hexs(None,[(p[0]+U(-.12,.12),p[1]+U(-.12,.12),U(.18,.32),U(.1,.42)) for R in(I,A_) for p in R],bas2,.02);hexs(None,[(p[0]*(1+u)+q[0]*0,p[1]*(1+u),U(.16,.3),U(.06,.24)) for p in A_ for q in((0,0),) for u in(U(.01,.04),)],bas,.02);S(77)
+    f=lambda R,ph:[(x*R+welle*sin(5*x*3+7*y+ph)*(abs(x)>abs(y))*(1 if x>0 else -1),y*R+welle*sin(5*y*3+6*x+ph)*(abs(y)>=abs(x))*(1 if y>0 else -1)) for x,y in Q];I,A_=f(L+a0,0),f(L+a1,2);k=len(Q);zu=[bool(frei) and Q[i][0]==1 and frei[0]<I[i][1]<frei[1] for i in range(k)];Netz().add([(*p,.03) for p in I+A_],[(i,(i+1)%k,k+(i+1)%k,k+i) for i in range(k) if not(zu[i] and zu[(i+1)%k])]) # frei=(y0,y1): Lücke an der Ostseite für das neue Viertel (v110).ob(lavas,0,0,False)
+    H_=[(p[0]+U(-.12,.12),p[1]+U(-.12,.12),U(.18,.32),U(.1,.42)) for R in(I,A_) for p in R];hexs(None,[h for n_,h in enumerate(H_) if not zu[n_%k]],bas2,.02);H_=[(p[0]*(1+u)+q[0]*0,p[1]*(1+u),U(.16,.3),U(.06,.24)) for p in A_ for q in((0,0),) for u in(U(.01,.04),)];hexs(None,[h for n_,h in enumerate(H_) if not zu[n_]],bas,.02);S(77)
     for _ in range(46):
         i=int(U(0,k-1));t=U(.3,.7);x,y=[I[i][q]*(1-t)+A_[i][q]*t for q in(0,1)]
-        if min(abs(x),abs(y))>1.8:hexs(None,[(x+U(-.3,.3),y+U(-.3,.3),U(.16,.3),U(.08,.26)) for _ in range(3)],bas2,.02)
+        if min(abs(x),abs(y))>1.8 and not zu[i]:hexs(None,[(x+U(-.3,.3),y+U(-.3,.3),U(.16,.3),U(.08,.26)) for _ in range(3)],bas2,.02)
 def bruecke8(A,B,w=1.15):
     A,B=V((*A,0)),V((*B,0));d=(B-A);L=d.length;d/=L;s=V((-d.y,d.x,0));rz=math.atan2(d.y,d.x);m=(A+B)/2;Netz().box((0,0,.13),(L,w*2,.2),T(m.x,m.y,0,0,0,rz)).ob(bas,.03,2,True)
     for j in(-1,1):
@@ -108,7 +108,7 @@ elif a=='buehne':
     S(60);vulkan(None,*P(0,25.5),5.0,4.6,2,.26,(pi/4-pi/2-.7,pi/4-pi/2,pi/4-pi/2+.6),True,vkm);vulkan(None,*P(-10,25),3.0,3.0,2,.3,(-1.2,-.3),True,vkm);vulkan(None,*P(10.5,25),3.1,3.2,2,.3,(-1.4,-.6),True,vkm)
     lavalicht();szene((0,0,0),22,W,W,PR,aus='buehne_lava.png',richt=RI,**LICHTL)
 else:
-    D_=6.7;K=28.76;L=2.06*D_;dorf=a=='dorf';vorn=a=='gelaende' and sys.argv[2]=='1';st=int(sys.argv[2]);PR,W=int(sys.argv[3]),int(sys.argv[4]);VK=((0,24.6,4.6,3.7,.3),(-13.2,20.6,3.3,3.6,.3),(13.6,20.4,3.4,3.9,.28))
+    D_=6.7;K=28.76;L=2.06*D_;L2=3.06*D_;YB=1.06*D_;dorf=a=='dorf';vorn=a=='gelaende' and sys.argv[2]=='1';st=int(sys.argv[2]);PR,W=int(sys.argv[3]),int(sys.argv[4]);VK=((0,24.6,4.6,3.7,.3),(-13.2,20.6,3.3,3.6,.3),(13.6,20.4,3.4,3.9,.28))
     S(211);B_=[]
     for _ in range(6000):
         u,v=U(-22,22),U(-18,17);x=(u/.7071+v/.35355)/2;y=(u/.7071-v/.35355)/2;b=max(abs(x),abs(y))
@@ -118,12 +118,15 @@ else:
         if any((x-p)**2+(y-q)**2<2.1**2 for p,q,_s in B_):continue
         B_.append((x,y,1))
         if len(B_)>150:break
-    for i,(x,y,s) in enumerate(B_):
+    B_=[q if not(L-1<q[0]<L2+1.5 and -L-1.5<q[1]<YB+1.5) else None for q in B_] # die Felder weichen dem neuen Viertel vor dem Osttor (v110), der Rest bleibt, wie er war
+    for i,q in enumerate(B_):
+        if not q:continue
+        x,y,s=q
         if vorn and max(x,-y)<=L:continue
         S(400+i);feld8(x,y,i)
     ecke=[(x,y) for x,y in((L,L),(L,-L),(-L,-L),(-L,L))]
     if not vorn:
-        boden8();S(70);ring8(L,1.5,4.9)
+        boden8();S(70);ring8(L,1.5,4.9,frei=(-L-.3,YB+.3))
         for u,t,r,h,kr in VK:S(int(80+u));vulkan(None,*P(u,t),r,h,2,kr,(pi/4-pi/2-.75,pi/4-pi/2+.05,pi/4-pi/2+.7),True,vkm)
     for (i,j) in((2,3),(3,3)):# Freiluftschmiede und Drachennest
         S(300+i);x,y=(i-1.5)*D_,-(j-1.5)*D_
@@ -142,16 +145,20 @@ else:
     for s_,ax in((1,0),(-1,0),(1,1),(-1,1)):
         fr=(ax==1 and s_>0)or(ax==0 and s_<0)
         if vorn and not fr:continue
-        h=1.0 if fr else 1.6;pt=lambda t,l=L:(s_*l,t) if ax else (t,s_*l)
-        for p,q in((-L,-1.25),(1.25,L)):S(230+int(p*3)+7*ax+13*s_);wall8(pt(p),pt(q),h)
-        for t in(-1.3,1.3):S(240+int(t*3)+7*ax+13*s_);turm8(*pt(t),1.7 if fr else 2.3,.42,.7)
-        S(260+ax+s_);bruecke8(pt(0,L+1.0),pt(0,L+5.6));pfad8(pt(0,L+1.1),pt(0,L+5.5),.42,.235,False)
+        h=1.0 if fr else 1.6;pt=lambda t,l=L:(s_*l,t) if ax else (t,s_*l);ost=ax==1 and s_>0 # die Ostmauer steht nur noch oberhalb des neuen Viertels
+        for p,q in(((YB,L),) if ost else ((-L,-1.25),(1.25,L))):S(230+int(p*3)+7*ax+13*s_);wall8(pt(p),pt(q),h)
+        for t in((YB,) if ost else (-1.3,1.3)):S(240+int(t*3)+7*ax+13*s_);turm8(*pt(t),1.7 if fr else 2.3,.42,.7)
+        S(260+ax+s_);ost or (bruecke8(pt(0,L+1.0),pt(0,L+5.6)),pfad8(pt(0,L+1.1),pt(0,L+5.5),.42,.235,False))
+    # Neues Viertel: Außenmauer im Osten mit Tor, verlängerte Südmauer, hinten die Nordmauer. Eigene Startwerte, damit beide Bilder gleich sind
+    S(231);[wall8((L2,p),(L2,q),1.0) for p,q in((-L,-1.25),(1.25,YB))];[turm8(L2,t,1.7,.42,.7) for t in(-1.3,1.3)]
+    S(232);wall8((L,-L),(L2,-L),1.0);turm8(L2,-L,2.1,.5)
+    if not vorn:S(233);wall8((L,YB),(L2,YB),1.6);turm8(L2,YB,2.7,.5)
     for x,y in ecke[:3]:
         if vorn and max(x,-y)<L-.1:continue
         S(int(250+x+3*y));turm8(x,y,2.1 if max(x,-y)>L-.1 else 2.7,.5)
     if not vorn:
-        S(255);turm8(*ecke[3],2.7,.5);S(200)
-        for k_ in(-1,0,1):e_=3.35*D_ if k_==0 else 1.98*D_;pfad8((k_*D_,-e_),(k_*D_,e_),.42,.004 if k_ else .2*0+.006,k_==0);pfad8((-e_,k_*D_),(e_,k_*D_),.42,.0,k_==0)
+        S(255);turm8(*ecke[3],2.7,.5);S(200);pfad8((2*D_,-2*D_),(2*D_,1.0*D_),.42,.004,False) # Weg, wo die alte Mauer stand
+        for k_ in(-1,0,1):e_=3.35*D_ if k_==0 else 1.98*D_;pfad8((k_*D_,-e_),(k_*D_,e_),.42,.004 if k_ else .2*0+.006,k_==0);pfad8((-e_,k_*D_),(3.0*D_ if k_==-1 else e_,k_*D_),.42,.0,k_==0)
         S(231)
         for _ in range(26):
             x,y=U(-L+1,L-1),U(-L+1,L-1)

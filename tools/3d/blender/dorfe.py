@@ -69,16 +69,16 @@ def feld9(x,y,i):
     elif k==3:teich(x,y,U(.8,1.15));tannen(x+1.2,y+.7,1.3,1)
     elif k==5:fels(x,y,U(1.1,1.6));tannen(x-.9,y+.8,1.2,1)
     else:kugel((x,y,-.1),1.0,schnb,None,(1.3,1.1,.5),20);tannen(x,y+.2,1.5,2)
-def ring9(L,a0,a1,welle=.3):# gefrorener Fluss rund um das Dorf
+def ring9(L,a0,a1,welle=.3,frei=None):# gefrorener Fluss rund um das Dorf
     n=64;Q=[]
     for j in range(4):
         for i in range(n):t=-1+2*i/n;Q.append([(t,-1),(1,t),(-t,1),(-1,-t)][j])
-    f=lambda R,ph:[(x*R+welle*sin(5*x*3+7*y+ph)*(abs(x)>abs(y))*(1 if x>0 else -1),y*R+welle*sin(5*y*3+6*x+ph)*(abs(y)>=abs(x))*(1 if y>0 else -1)) for x,y in Q];I,A_=f(L+a0,0),f(L+a1,2);k=len(Q);Netz().add([(*p,.02) for p in I+A_],[(i,(i+1)%k,k+(i+1)%k,k+i) for i in range(k)]).ob(see9,0,0,False)
-    for R in(I,A_):[kugel((p[0]+U(-.1,.1),p[1]+U(-.1,.1),-.02),U(.26,.42),schnb,None,(1.25,1.25,U(.5,.75)),9) for p in R]
+    f=lambda R,ph:[(x*R+welle*sin(5*x*3+7*y+ph)*(abs(x)>abs(y))*(1 if x>0 else -1),y*R+welle*sin(5*y*3+6*x+ph)*(abs(y)>=abs(x))*(1 if y>0 else -1)) for x,y in Q];I,A_=f(L+a0,0),f(L+a1,2);k=len(Q);zu=[bool(frei) and Q[i][0]==1 and frei[0]<I[i][1]<frei[1] for i in range(k)];Netz().add([(*p,.02) for p in I+A_],[(i,(i+1)%k,k+(i+1)%k,k+i) for i in range(k) if not(zu[i] and zu[(i+1)%k])]) # frei=(y0,y1): Lücke an der Ostseite für das neue Viertel (v110).ob(see9,0,0,False)
+    for R in(I,A_):[kugel((p[0]+U(-.1,.1),p[1]+U(-.1,.1),-.02),U(.26,.42),schnb,None,(1.25,1.25,U(.5,.75)),9) for i,p in enumerate(R) if not zu[i]]
     S(77)
     for _ in range(26):
         i=int(U(0,k-1));t=U(.3,.7);x,y=[I[i][q]*(1-t)+A_[i][q]*t for q in(0,1)]
-        if min(abs(x),abs(y))>2.2:[spitzen(x,y,.42,3),kugel((x,y,0),.3,schnb,None,(1.3,1.2,.45),9)][int(U(0,1.99))] if 0 else (spitzen(x,y,.45,3) if U(0,1)<.4 else kugel((x,y,0),.34,schnb,None,(1.3,1.2,.42),9))
+        if min(abs(x),abs(y))>2.2 and not zu[i]:[spitzen(x,y,.42,3),kugel((x,y,0),.3,schnb,None,(1.3,1.2,.45),9)][int(U(0,1.99))] if 0 else (spitzen(x,y,.45,3) if U(0,1)<.4 else kugel((x,y,0),.34,schnb,None,(1.3,1.2,.42),9))
 def bruecke9(A,B,w=1.15):# Holzbrücke mit Laternen
     A,B=V((*A,0)),V((*B,0));d=(B-A);L=d.length;d/=L;s=V((-d.y,d.x,0));rz=math.atan2(d.y,d.x);N=Netz();k=round(L/.3);[N.box((0,0,0),(L/k*.9,w*2,.09),T(*(A+d*((i+.5)*L/k))[:2],.16+.16*sin(pi*(i+.5)/k),0,0,rz),grau(.15)) for i in range(k)];N.ob(holz9,.015,1,True)
     for j in(-1,1):
@@ -106,7 +106,7 @@ elif a=='buehne':
     for i,(u,t) in enumerate(B_[6:]):S(500+i);feld9(*P(u,t),i)
     berg9(*P(0,26),5.0,5.2,1);berg9(*P(-9,26),4.0,4.0,2);berg9(*P(9.5,26),4.2,4.4,3);szene((0,0,0),22,W,W,PR,aus='buehne_eis.png',richt=RI,**LICHTU)
 else:
-    D_=6.7;K=28.76;L=2.06*D_;dorf=a=='dorf';vorn=a=='gelaende' and sys.argv[2]=='1';st=int(sys.argv[2]);PR,W=int(sys.argv[3]),int(sys.argv[4]);VK=((0,25.2,5.0,4.6,11),(-6.5,24.0,3.3,3.0,12),(6.8,24.2,3.5,3.3,13),(-13.6,20.6,3.7,4.3,14),(14.2,20.2,3.8,4.6,15),(-19,16.2,3.0,3.4,16),(19.3,16,3.0,3.3,17))
+    D_=6.7;K=28.76;L=2.06*D_;L2=3.06*D_;YB=1.06*D_;dorf=a=='dorf';vorn=a=='gelaende' and sys.argv[2]=='1';st=int(sys.argv[2]);PR,W=int(sys.argv[3]),int(sys.argv[4]);VK=((0,25.2,5.0,4.6,11),(-6.5,24.0,3.3,3.0,12),(6.8,24.2,3.5,3.3,13),(-13.6,20.6,3.7,4.3,14),(14.2,20.2,3.8,4.6,15),(-19,16.2,3.0,3.4,16),(19.3,16,3.0,3.3,17))
     S(211);B_=[]
     for _ in range(7000):
         u,v=U(-22,22),U(-18,17);x=(u/.7071+v/.35355)/2;y=(u/.7071-v/.35355)/2;b=max(abs(x),abs(y))
@@ -116,12 +116,15 @@ else:
         if any((x-p)**2+(y-q)**2<2.0**2 for p,q in B_):continue
         B_.append((x,y))
         if len(B_)>165:break
-    for i,(x,y) in enumerate(B_):
+    B_=[q if not(L-1<q[0]<L2+1.5 and -L-1.5<q[1]<YB+1.5) else None for q in B_] # die Felder weichen dem neuen Viertel vor dem Osttor (v110), der Rest bleibt, wie er war
+    for i,q in enumerate(B_):
+        if not q:continue
+        x,y=q
         if vorn and max(x,-y)<=L:continue
         S(400+i);feld9(x,y,i)
     ecke=[(x,y) for x,y in((L,L),(L,-L),(-L,-L),(-L,L))]
     if not vorn:
-        boden9();S(70);ring9(L,1.5,4.6);[berg9(*P(u,t),r,h,s) for u,t,r,h,s in VK]
+        boden9();S(70);ring9(L,1.5,4.6,frei=(-L-.3,YB+.3));[berg9(*P(u,t),r,h,s) for u,t,r,h,s in VK]
         S(302);x,y=.5*D_,-1.5*D_;e=leer(T(x,y,0,0,0,pi/4));drehk([(1.9,.0),(1.85,.05),(1e-4,.05)],see9,40,0,e);[kugel((1.95*cos(w),1.95*sin(w),0),U(.2,.32),schn,e,(1.2,1.2,.6),10) for w in np.arange(0,6.2,.22)];drehk([(.42,.06),(1e-4,.06)],dunk9,24,0,e,T(.35,-.5,0));torus(.45,.07,eish,e,T(.35,-.5,.07),26,7);figur(0,leer(T(-.35,-.55,.05,0,0,pi/2+.2),e));feuer9(e,-1.05,-.9,.8);schlitten(e,1.15,.35,.6,1.2);N=Netz();N.add([(-.9,-.6,0),(.9,-.6,0),(.9,.6,0),(-.9,.6,0),(0,-.55,1.25),(0,.55,1.25)],[(0,4,5,3),(1,2,5,4),(2,3,5),(0,1,4)]);N.ob(stoff9,.02,2,False,e,T(-.5,.85,.04,0,0,.2));platte2d([(-.3,0),(0,.95),(.3,0)],.04,warm,0,e,T(-.38,.27,.05,-.03,0,.2));figur(2,leer(T(.95,-1.05,.05,0,0,-.8,.8),e))# Eisfischerlager
         S(303);x,y=1.5*D_,-1.5*D_;e=leer(T(x,y,0,0,0,pi/4));f=Feld();f.e((0,.75,0),(1.35,1.0,1.35),(0,0,0),.2,0,0);f.k((0,.6,1.1),(0,-1.2,.05),.55,.6,.3,0,0);f.netz((-1.7,-2.0,0),(1.7,2.0,1.9),.06,schn,par=e);platte2d([(-.26,0),(-.3,2.1),(.3,2.1),(.26,0)],.05,see9,0,e,T(0,-1.45,.52,-1.02,0,0)) if 0 else 0;rohr([(0,.55,1.62),(0,.0,1.36),(0,-.75,.86),(0,-1.5,.62),(0,-1.9,.5)],.02,eish,6,e) if 0 else 0
         for q,(X,Y,Z,rz,sk) in enumerate(((0,.75,1.33,.0,.95),(.1,-1.75,.0,.4,.9),(-1.35,-.9,0,.7,.85),(1.3,-.95,0,-.7,.85),(1.6,.2,0,-1.0,.7),(-1.65,.1,0,1.0,.7),(-.75,-1.6,0,.2,.6))):figur(2,leer(T(X,Y,Z,0,0,rz,sk),e))# Pinguinhügel
@@ -133,16 +136,20 @@ else:
     for s_,ax in((1,0),(-1,0),(1,1),(-1,1)):
         fr=(ax==1 and s_>0)or(ax==0 and s_<0)
         if vorn and not fr:continue
-        h=.95 if fr else 1.5;pt=lambda t,l=L:(s_*l,t) if ax else (t,s_*l)
-        for p,q in((-L,-1.25),(1.25,L)):S(230+int(p*3)+7*ax+13*s_);wall9(pt(p),pt(q),h)
-        for t in(-1.3,1.3):S(240+int(t*3)+7*ax+13*s_);turm9(*pt(t),1.35 if fr else 1.9,.42,1.0)
-        S(260+ax+s_);bruecke9(pt(0,L+1.0),pt(0,L+5.2))
+        h=.95 if fr else 1.5;pt=lambda t,l=L:(s_*l,t) if ax else (t,s_*l);ost=ax==1 and s_>0 # die Ostmauer steht nur noch oberhalb des neuen Viertels
+        for p,q in(((YB,L),) if ost else ((-L,-1.25),(1.25,L))):S(230+int(p*3)+7*ax+13*s_);wall9(pt(p),pt(q),h)
+        for t in((YB,) if ost else (-1.3,1.3)):S(240+int(t*3)+7*ax+13*s_);turm9(*pt(t),1.35 if fr else 1.9,.42,1.0)
+        S(260+ax+s_);ost or bruecke9(pt(0,L+1.0),pt(0,L+5.2))
+    # Neues Viertel: Außenmauer im Osten mit Tor, verlängerte Südmauer, hinten die Nordmauer. Eigene Startwerte, damit beide Bilder gleich sind
+    S(231);[wall9((L2,p),(L2,q),.95) for p,q in((-L,-1.25),(1.25,YB))];[turm9(L2,t,1.35,.42,1.0) for t in(-1.3,1.3)]
+    S(232);wall9((L,-L),(L2,-L),.95);turm9(L2,-L,1.6,.5,1.1)
+    if not vorn:S(233);wall9((L,YB),(L2,YB),1.5);turm9(L2,YB,2.1,.5,1.1)
     for x,y in ecke[:3]:
         if vorn and max(x,-y)<L-.1:continue
         S(int(250+x+3*y));turm9(x,y,1.6 if max(x,-y)>L-.1 else 2.1,.5,1.1)
     if not vorn:
-        S(255);turm9(*ecke[3],2.1,.5,1.1);S(200)
-        for k_ in(-1,0,1):e_=2.12*D_ if k_==0 else 1.98*D_;pfad9((k_*D_,-e_),(k_*D_,e_),.42,.006 if k_==0 else .004,k_==0);pfad9((-e_,k_*D_),(e_,k_*D_),.42,.0,k_==0)
+        S(255);turm9(*ecke[3],2.1,.5,1.1);S(200);pfad9((2*D_,-2*D_),(2*D_,1.0*D_),.42,.004,False);pfad9((2.12*D_,0),(L2+1.0,0),.42,.006,True) # Weg, wo die alte Mauer stand, und der Hauptweg durchs Viertel
+        for k_ in(-1,0,1):e_=2.12*D_ if k_==0 else 1.98*D_;pfad9((k_*D_,-e_),(k_*D_,e_),.42,.006 if k_==0 else .004,k_==0);pfad9((-e_,k_*D_),(3.0*D_ if k_==-1 else e_,k_*D_),.42,.0,k_==0)
         for s_,ax in((1,0),(-1,0),(1,1),(-1,1)):pt=lambda t:(s_*t,0) if ax else (0,s_*t);pfad9(pt(L+5.3),pt(3.35*D_),.42,0,True)
         S(231)
         for _ in range(34):

@@ -133,6 +133,11 @@ Alles freigestellt mit `FREI=1`: durchsichtiger Hintergrund, der Boden fängt nu
 ## Neues Viertel vor dem Osttor (v110, 28.12.2026)
 - Ramsis will das Radio behalten und das Dorf erweitern. Ins Bild passen ohne kleinere Gebäude genau drei neue Felder: (4,1), (4,2), (4,3), also x = 2,5 Raster, y = +0,5 / -0,5 / -1,5 Raster. Die Akademie steht auf (4,1).
 - Im Gelände: `L2=3.06*D_` (neue Außenwand im Osten, Tor bei y=0), `YB=1.06*D_` (Rückwand des Viertels). Die alte Ostwand bleibt nur oberhalb von YB, an ihrer Stelle läuft ein Weg bei x=2 Raster. Der Wald wird erst nach dem Würfeln ausgedünnt, damit die übrigen Bäume stehen bleiben. Neue Wände bekommen eigene Startwerte (`S(231)` bis `S(233)`), damit `gelaende` und `vorn` gleich sind.
+- Seit 28.12.2026 fertig für alle neun Zeitalter. Maschinenzeit bis Eiszeit: `sh gq.sh 0` und `sh gq.sh 1` (Gelände, Vordergrund, danach die freien Denkmal-Plätze über `denkplatz.py`), dann `python3 gneu_ein.py <repo>`. Das blendet die Denkmal-Plätze ein und dämpft das Umland wie bisher (Blut, Lava, Eis), wobei das Viertel zum Dorf zählt. Vorschau klein: `sh vq.sh 0 dorfm:m`.
+- Wichtig: Ohne den Schritt `denkplatz.py` stehen Teich und Haine auf den drei Denkmal-Plätzen und verdecken die Denkmäler (so passiert am 28.12. bei Wildnis und Königreich, behoben).
+- In Lava und Eiszeit weicht der Graben an der Ostseite (`ring8`, `ring9` mit `frei=`), die Ostbrücke entfällt. Die Änderungen stehen in `viertel_patch.py` und `viertel_patch2.py` (einmalig benutzt).
+- Lichtpunkte der Akademie: `bl/bin/python akfeuer.py <zeit>` schreibt `akfeuer_<zeit>.json` für `FEUER` in `dorf.js`.
+- Lootbox-Entwürfe (noch nicht entschieden): `FREI=1 bl/bin/python truhen.py truhe_r,wuerfel_r,fell_r 14 420`.
 - Fertig: Wildnis (`wild67.py dorf 0|1 32 2000`) und Königreich (`dorfk.py gelaende 0|1 24 2000`). Bilder nach `img/<zeit>/gelaende.webp` (RGB, Qualität 78) und `vorn.webp` (RGBA, Qualität 80), dann `WEIT` in `dorf.js` erhöhen.
 - **Offen:** Maschinenzeit bis Eiszeit (`dorfm.py`, `dorfn.py`, `dorfs.py`, `dorfb.py`, `dorfg.py`, `dorfl.py`, `dorfe.py`) nach demselben Muster. Bis dahin zieht das Umland nicht über `WEIT` hinaus, sobald die Akademie steht.
 

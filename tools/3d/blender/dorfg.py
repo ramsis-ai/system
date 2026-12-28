@@ -83,7 +83,7 @@ elif a=='buehne':
     for i,(u,t) in enumerate(B_):S(500+i);(berg(None,*P(u,t),U(1.6,2.2),U(3.2,5.0),(gfels,gfelsd)[i%2],13,7) if t>20 and i%2==0 else feld7(*P(u,t),i))
     S(9);[nebel(None,*P(U(-13,13),U(-22,18)),.12,U(1.2,2.0),4) for _ in range(34)];wiese(17,4.4,halme=36000,**GR);geisterlicht();szene((0,0,0),22,W,W,PR,aus='buehne_geist.png',richt=RI,**LICHTG)
 else:
-    D_=6.7;K=28.76;L=2.06*D_;dorf=a=='dorf';vorn=a=='gelaende' and sys.argv[2]=='1';st=int(sys.argv[2]);PR,W=int(sys.argv[3]),int(sys.argv[4])
+    D_=6.7;K=28.76;L=2.06*D_;L2=3.06*D_;YB=1.06*D_;dorf=a=='dorf';vorn=a=='gelaende' and sys.argv[2]=='1';st=int(sys.argv[2]);PR,W=int(sys.argv[3]),int(sys.argv[4])
     S(210);B_=[]
     for _ in range(4000):
         u,v=U(-22,22),U(-18,17);x=(u/.7071+v/.35355)/2;y=(u/.7071-v/.35355)/2;b=max(abs(x),abs(y));fr=max(x,-y)>L
@@ -93,7 +93,10 @@ else:
         if any((x-p)**2+(y-q)**2<(2.0 if not fr else 2.4)**2 for p,q,_s in B_):continue
         B_.append((x,y,U(.85,1.3)))
         if len(B_)>170:break
-    for i,(x,y,s) in enumerate(B_):
+    B_=[q if not(L-1<q[0]<L2+1.5 and -L-1.5<q[1]<YB+1.5) else None for q in B_] # der Wald weicht dem neuen Viertel vor dem Osttor (v110), der Rest bleibt, wie er war
+    for i,q in enumerate(B_):
+        if not q:continue
+        x,y,s=q
         f_=max(x,-y)>L
         if vorn and not f_:continue
         S(400+i);feld7(x,y,i)
@@ -126,15 +129,19 @@ else:
     for s_,ax in((1,0),(-1,0),(1,1),(-1,1)):
         fr=(ax==1 and s_>0)or(ax==0 and s_<0)
         if vorn and not fr:continue
-        h=1.0 if fr else 1.5;pt=lambda t:(s_*L,t) if ax else (t,s_*L)
-        for p,q in((-L,-1.05),(1.05,L)):S(230+int(p*3)+7*ax+13*s_);rmauer(None,pt(p),pt(q),h,3,.36,.5,1.0)
-        for t in(-1.05,1.05):S(240+int(t*3)+7*ax+13*s_);turmr(*pt(t),1.5 if fr else 2.0,.46)
+        h=1.0 if fr else 1.5;pt=lambda t:(s_*L,t) if ax else (t,s_*L);ost=ax==1 and s_>0 # die Ostmauer steht nur noch oberhalb des neuen Viertels
+        for p,q in(((YB,L),) if ost else ((-L,-1.05),(1.05,L))):S(230+int(p*3)+7*ax+13*s_);rmauer(None,pt(p),pt(q),h,3,.36,.5,1.0)
+        for t in((YB,) if ost else (-1.05,1.05)):S(240+int(t*3)+7*ax+13*s_);turmr(*pt(t),1.5 if fr else 2.0,.46)
+    # Neues Viertel: Außenmauer im Osten mit Tor, verlängerte Südmauer, hinten die Nordmauer. Eigene Startwerte, damit beide Bilder gleich sind
+    S(231);[rmauer(None,(L2,p),(L2,q),1.0,3,.36,.5,1.0) for p,q in((-L,-1.05),(1.05,YB))];[turmr(L2,t,1.5,.46) for t in(-1.05,1.05)]
+    S(232);rmauer(None,(L,-L),(L2,-L),1.0,3,.36,.5,1.0);turmr(L2,-L,1.9,.55)
+    if not vorn:S(233);rmauer(None,(L,YB),(L2,YB),1.5,3,.36,.5,1.0);turmr(L2,YB,2.4,.55)
     for x,y in((L,L),(L,-L),(-L,-L)):
         if vorn and max(x,-y)<L-.1:continue
         S(int(250+x+3*y));turmr(x,y,1.9 if max(x,-y)>L-.1 else 2.4,.55)
     if not vorn:
-        S(200)
-        for k_ in(-1,0,1):e_=3.4*D_ if k_==0 else 2.0*D_;pfad7((k_*D_,-e_),(k_*D_,e_),.42,.004,k_==0);pfad7((-e_,k_*D_),(e_,k_*D_),.42,.0,k_==0)
+        S(200);pfad7((2*D_,-2*D_),(2*D_,1.0*D_),.42,.004,False) # Weg, wo die alte Mauer stand
+        for k_ in(-1,0,1):e_=3.4*D_ if k_==0 else 2.0*D_;pfad7((k_*D_,-e_),(k_*D_,e_),.42,.004,k_==0);pfad7((-e_,k_*D_),(3.0*D_ if k_==-1 else e_,k_*D_),.42,.0,k_==0)
         S(230);[nebel(None,U(-L,L),U(-L,L),.1,U(.9,1.5),3) for _ in range(30)];[waffen(leer(T(U(-L,L),U(-L,L),0,0,0,U(0,3),1.1)),[(U(-.5,.5),U(-.5,.5)) for _ in range(3)]) for _ in range(16)];[ton(kugel((U(-L,L),U(-L,L),.0),U(.3,.7),moos,None,(1,1,.1),9),U(.6,1.0)) for _ in range(40)];wiese(30,.1,halme=17000,**GR)
     if dorf:
         for nm,(i,j) in dict(rathaus=(0,0),bib=(1,0),kino=(2,0),oper=(0,1),schatz=(1,1),halle=(2,1),bank=(3,0),radio=(0,2),dojo=(1,2),brunnen=(2,2),festung=(3,2),farm=(0,3),arena=(3,1)).items():setze(G[nm],st,T((i-1.5)*D_,-(j-1.5)*D_,0,s=(.92 if nm=='festung' else 1)*.88))

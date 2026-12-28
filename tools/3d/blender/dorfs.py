@@ -61,7 +61,7 @@ elif a=='buehne':
             B_.append((u,t))
     [insel5(*P(u,t),U(1.4,2.6),U(.8,1.2),i) if t>18.8 and i%3==0 else kristfeld(*P(u,t),1.1,i) if i%6==1 else baum5(None,*P(u,t),U(1.3,1.8),i) for i,(u,t) in enumerate(B_)];wiese(17,4.2,halme=48000,**GR);szene((0,0,0),22,W,W,PR,aus='buehne_schatten.png',richt=RI,**LICHTS)
 else:
-    D_=6.7;K=28.76;L=2.06*D_;dorf=a=='dorf';vorn=a=='gelaende' and sys.argv[2]=='1';st=int(sys.argv[2]);PR,W=int(sys.argv[3]),int(sys.argv[4])
+    D_=6.7;K=28.76;L=2.06*D_;L2=3.06*D_;YB=1.06*D_;dorf=a=='dorf';vorn=a=='gelaende' and sys.argv[2]=='1';st=int(sys.argv[2]);PR,W=int(sys.argv[3]),int(sys.argv[4])
     S(210);B_=[]
     for _ in range(4000):
         u,v=U(-22,22),U(-18,17);x=(u/.7071+v/.35355)/2;y=(u/.7071-v/.35355)/2;b=max(abs(x),abs(y));fr=max(x,-y)>L
@@ -70,7 +70,10 @@ else:
         if any((x-p)**2+(y-q)**2<(1.8 if not fr else 2.4)**2 for p,q,_s in B_):continue
         B_.append((x,y,U(.85,1.3)))
         if len(B_)>200:break
-    for i,(x,y,s) in enumerate(B_):
+    B_=[q if not(L-1<q[0]<L2+1.5 and -L-1.5<q[1]<YB+1.5) else None for q in B_] # der Wald weicht dem neuen Viertel vor dem Osttor (v110), der Rest bleibt, wie er war
+    for i,q in enumerate(B_):
+        if not q:continue
+        x,y,s=q
         f_=max(x,-y)>L
         if vorn and not f_:continue
         S(400+i)
@@ -86,15 +89,19 @@ else:
     for s_,ax in((1,0),(-1,0),(1,1),(-1,1)):
         fr=(ax==1 and s_>0)or(ax==0 and s_<0)
         if vorn and not fr:continue
-        h=.85 if fr else 1.15;pt=lambda t:(s_*L,t) if ax else (t,s_*L)
-        for p,q in((-L,-1.05),(1.05,L)):wand(pt(p),pt(q),h)
-        for t in(-1.05,1.05):wacht(*pt(t),1.1 if fr else 1.5,fr)
+        h=.85 if fr else 1.15;pt=lambda t:(s_*L,t) if ax else (t,s_*L);ost=ax==1 and s_>0 # die Ostmauer steht nur noch oberhalb des neuen Viertels
+        for p,q in(((YB,L),) if ost else ((-L,-1.05),(1.05,L))):wand(pt(p),pt(q),h)
+        for t in((YB,) if ost else (-1.05,1.05)):wacht(*pt(t),1.1 if fr else 1.5,fr)
+    # Neues Viertel: Außenmauer im Osten mit Tor, verlängerte Südmauer, hinten die Nordmauer. Eigene Startwerte, damit beide Bilder gleich sind
+    S(231);[wand((L2,p),(L2,q),.85) for p,q in((-L,-1.05),(1.05,YB))];[wacht(L2,t,1.1,True) for t in(-1.05,1.05)]
+    S(232);wand((L,-L),(L2,-L),.85);wacht(L2,-L,1.4,True)
+    if not vorn:S(233);wand((L,YB),(L2,YB),1.15);wacht(L2,YB,1.9,True)
     for x,y in((L,L),(L,-L),(-L,-L)):
         if vorn and max(x,-y)<L-.1:continue
         wacht(x,y,1.4 if max(x,-y)>L-.1 else 1.9,True)
     if not vorn:
-        S(200)
-        for k_ in(-1,0,1):e_=3.4*D_ if k_==0 else 2.0*D_;pfad5((k_*D_,-e_),(k_*D_,e_),.42,.004,k_==0);pfad5((-e_,k_*D_),(e_,k_*D_),.42,.0,k_==0)
+        S(200);pfad5((2*D_,-2*D_),(2*D_,1.0*D_),.42,.004,False) # Weg, wo die alte Mauer stand
+        for k_ in(-1,0,1):e_=3.4*D_ if k_==0 else 2.0*D_;pfad5((k_*D_,-e_),(k_*D_,e_),.42,.004,k_==0);pfad5((-e_,k_*D_),(3.0*D_ if k_==-1 else e_,k_*D_),.42,.0,k_==0)
         wiese(30,.1,halme=22000,**GR)
     if dorf:
         for nm,(i,j) in dict(rathaus=(0,0),bib=(1,0),kino=(2,0),oper=(0,1),schatz=(1,1),halle=(2,1),bank=(3,0),radio=(0,2),dojo=(1,2),brunnen=(2,2),festung=(3,2),farm=(0,3),arena=(3,1)).items():setze(G[nm],st,T((i-1.5)*D_,-(j-1.5)*D_,0,s=(.92 if nm=='festung' else 1)*.88))
