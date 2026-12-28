@@ -150,6 +150,7 @@ button,input,select{font:inherit;color:var(--ink)}
 .bc.sel{border-color:var(--ice);box-shadow:0 0 16px #3fa9ff44}
 .bc.lock{opacity:.6}
 .bc.ziel{animation:bcziel 1.8s ease-out}
+.bc.sel .zrb{border-color:var(--gold);color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 14px #ffd16655}.abtn.ziel{animation:bcziel 2.4s ease-out;border-color:var(--ice)}
 @keyframes bcziel{0%,45%{box-shadow:0 0 0 3px var(--ice),0 0 34px #3fa9ffaa}100%{box-shadow:0 0 16px #3fa9ff44}}
 .bc .t{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .bc b{font:700 20px Rajdhani,sans-serif}

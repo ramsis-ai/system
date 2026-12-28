@@ -35,4 +35,10 @@ const s26 = seite(E, 2026, 15), s27 = seite(E, 2027, 15); assert(s26.g.radio && 
 const bild = S => BUILD.filter(x => x.id !== "kino" && imJahr(x, S.g)).map(x => x.id); assert(bild(s26).includes("radio") && !bild(s26).includes("akad") && bild(s27).includes("akad") && bild(s27).includes("radio"));
 assert(bild({g: {rathaus: [1, 1, 0]}}).includes("radio") && !bild({g: {rathaus: [1, 1, 0]}}).includes("akad")); // alte Seiten: kein Bauplatz für die Akademie
 assert(WEIT >= 0 && WEIT < ZEIT.length);
+// Jedes Gebäude hat in jedem Zeitalter alle drei Bilder, klein und groß (28.12.2026: Dem Radio im Königreich fehlte das dritte, die Datei hieß k_radio_5.webp)
+import { existsSync } from "fs";
+const fehlt = []; ZEIT.forEach(z => BUILD.concat([{id: "festung"}]).forEach(b => z.st.forEach(n => ["", "hd/"].forEach(d => { const f = `/home/claude/system/img/${z.id}/${d}${b.id}_${n}.webp`; if (!existsSync(f)) fehlt.push(f); }))));
+assert.deepEqual(fehlt, []);
+// Gelände und Vordergrund für jedes Zeitalter
+ZEIT.forEach(z => ["gelaende", "vorn"].forEach(n => assert(existsSync(`/home/claude/system/img/${z.id}/${n}.webp`), z.id + " " + n)));
 console.log("V110 OK");

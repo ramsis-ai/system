@@ -491,6 +491,20 @@ async function spielDenk(gid, von, bis){
 }
 document.addEventListener("dorf-bau", e => spielBau(e.detail));
 document.addEventListener("denkmal", () => $("#ygsec").scrollIntoView({behavior: "smooth", block: "start"}));
+// Vom Gebäude zur Rubrik (Ramsis 28.12.2026): zweiter Tipp aufs Gebäude oder auf seine Karte, oder der Knopf in der Karte.
+// [Bereich der Seite, Anfang der Aktion in „Eintragen“]. Fehlt die Aktion (umbenannt oder gelöscht), bleibt es beim Bereich.
+const RUBZIEL = {rathaus: ["entry"], bib: ["lib"], akad: ["studsec"], dojo: ["dayplan"], schatz: ["inv"], radio: ["entry", "Podcast"], oper: ["entry", "Vortrag geübt"], halle: ["entry", "Krafttraining"], arena: ["entry", "Ausdauertraining"], farm: ["entry", "Ernährungsgewohnheit"], festung: ["cocsec"], brunnen: ["brunsec"], bank: ["banksec"]};
+function zurRubrik(id){
+  if (id === "kino") return openKino();
+  const fenster = (id === "brunnen" || id === "bank") && $(`#bc-${id} [data-alltag]`); if (fenster) return fenster.click();
+  const [sek, akt] = RUBZIEL[id] || [], el = sek && $("#" + sek); if (!el) return;
+  const u = layUnits().find(x => x.sec === el); if (u && D.ui.col[u.key]) { layOpen(u.key, true); save(null); }
+  if (id === "festung") renderCoc();
+  const knopf = akt && [...el.querySelectorAll(".abtn")].find(x => (x.dataset.a || "").startsWith(akt)), sanft = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  (knopf || el).scrollIntoView({behavior: sanft, block: knopf ? "center" : "start"});
+  if (knopf) { knopf.classList.add("ziel"); setTimeout(() => knopf.classList.remove("ziel"), 2600); }
+}
+document.addEventListener("rubrik", e => zurRubrik(e.detail));
 
 // ---------- Heute dran: Fenster beim Öffnen (Wunsch Ramsis 26.12.) ----------
 // Standard: beim ersten Öffnen am Tag auf jedem Gerät. Umschaltbar auf jedes Öffnen (D.settings.heuteFenster = "tag" | "immer" | "aus").
