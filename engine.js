@@ -362,7 +362,7 @@ export function compute(Din, todayIso) {
   const ta = days.map(x => { const r = new Array(15).fill(""); r[0] = deOf(x.d); r[14] = fmt(x.kxp); return r; });
   const au = tasks.map(t => [t.t, deOf(t.due), t.frog ? "x" : "", String(t.moved || ""), deOf(t.done), fmt(t.xp), t.status]);
 
-  return { ch, wo, he, lo, ta, au, extra: { konto, carryIn, carryLeft: debt, budgetSerie, carryOn, log, tasks, spend, days, weeks, badges, chestsAvail, boxEarned, bossWon: m.bossWon, totalXP, level: L, today, taskSub: T.sub ?? 5 } };
+  return { ch, wo, he, lo, ta, au, extra: { konto, carryIn, carryLeft: debt, budgetSerie, carryOn, log, tasks, spend, days, weeks, badges, chestsAvail, boxEarned, bossWon: m.bossWon, totalXP, level: L, today, taskSub: T.sub ?? 5, coctage: Object.keys((D.coc || {}).tage || {}) } };
 }
 
 // Punkte eines Zeitraums [von, bis) für Rathaus, Gebäude und Chronik. extra = compute(...).extra

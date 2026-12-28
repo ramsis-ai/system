@@ -1,7 +1,7 @@
 // Stand der Gebäude: eigene Level, Zeitalter, Meistersterne, Chronik. Reine Rechnung ohne DOM (Konzept vom 23.12.2026).
 // Grundlage ist immer ein Zeitraum: ab 01.01. zählen nur Punkte der Saison. Das eigene Level (raw) läuft weiter, die Stufe (lvl) ist durchs Rathaus begrenzt.
-import { zeitraum } from "./engine.js?v=111";
-import { liga } from "./fleiss.js?v=111";
+import { zeitraum } from "./engine.js?v=112";
+import { liga } from "./fleiss.js?v=112";
 
 const triLvl = p => Math.floor((Math.sqrt(8 * Math.max(0, p) + 1) - 1) / 2) + 1, tri = n => n * (n + 1) / 2;
 const skillLvl = x => Math.floor((1 + Math.sqrt(1 + .16 * Math.max(0, x))) / 2), skillXp = l => 25 * l * (l - 1);
@@ -53,22 +53,23 @@ export const LEVEL_WO = .5, STERN_WO = [1, 2, 4, 6, 8];
 // Startwerte je Woche, falls es noch zu wenig eigene Daten gibt. Grenzen fürs eigene Tempo: 0,5- bis 2,5-mal so viel.
 // Akademie und Bibliothek teilen sich die bisherigen 220 XP der Bibliothek (Annahme Claude, beim System-Check am 01.02. prüfen). Das eigene Tempo der letzten Wochen geht ohnehin vor
 // v111: neue Zählweise, alle Startwerte unten sind Schätzungen von Claude (Bibliothek nur noch Lesen und Gelerntes, Kino neu, Dojo mit Routinen, Halle mit allem Sport, Arena aus Boss und Liga)
-const NORMAL = {bib: 45, akad: 130, kino: 20, oper: 30, dojo: 260, halle: 3, arena: 2.5, farm: 5, radio: 2 / 3, schatz: 4, brunnen: 6, bank: 2};
+const NORMAL = {bib: 45, akad: 130, kino: 20, oper: 30, dojo: 260, halle: 3, arena: 2.5, farm: 5, radio: 2 / 3, schatz: 4, brunnen: 6, bank: 2, festung: 5};
 const HOCH = 1.1, RUNTER = .8; // Anpassung je Vierteljahr: höchstens 10 % schwerer oder 20 % leichter
 const tagPlus = (iso, n) => { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 // Punkte je Tag und Gebäude aus Log, Aufgaben und konsumfreien Tagen
 function tagwerk(extra){
-  const T = new Map(), tag = d => { let t = T.get(d); if (!t) T.set(d, t = {xp: 0, skill: {}, sums: {}, kons: 0, ak: 0, bib: 0, hoer: 0, ki: 0, dfin: 0, rou: 0, ar: 0}); return t; }, plus = (d, k, x) => { const t = tag(d); t.xp += x; t.skill[k] = (t.skill[k] || 0) + x; }, sub = extra.taskSub ?? 5;
+  const T = new Map(), tag = d => { let t = T.get(d); if (!t) T.set(d, t = {xp: 0, skill: {}, sums: {}, kons: 0, ak: 0, bib: 0, hoer: 0, ki: 0, dfin: 0, rou: 0, ar: 0, fe: 0}); return t; }, plus = (d, k, x) => { const t = tag(d); t.xp += x; t.skill[k] = (t.skill[k] || 0) + x; }, sub = extra.taskSub ?? 5;
   extra.log.forEach(r => { if (!r.d) return; plus(r.d, r.skill, r.xp); const t = tag(r.d), s = t.sums; s[r.a] = (s[r.a] || 0) + r.qty; if (AKAD.test(r.a)) t.ak += r.xp; else if (LESEN.has(r.type) || r.type === "Finanzen" && r.skill === "Geist") t.bib += r.xp;
     if (HOEREN.has(r.type)) t.hoer += r.qty; if (SCHAUEN.has(r.type)) t.ki += r.xp; if (ROUTINE.has(r.type)) t.rou += r.xp; if (r.type === "Finanzen" && r.skill === "Disziplin") t.dfin += r.xp; }); // ak = XP fürs Studium, dfin = Disziplin-XP der Finanz-Aktionen (zählen in die Bank), rou = Routinen aus „Körper“ (zählen ins Dojo)
   (extra.weeks || []).forEach(w => { if (w.boss === "✅" && w.b) tag(w.b > extra.today ? extra.today : w.b).ar += ARENA_BOSS; });
   ligaV(extra).forEach(w => { const n = w.xp > 0 ? ARENA_LIGA[w.p - 1] || 0 : 0; if (n) tag(tagPlus(w.mo, 6)).ar += n; });
   extra.tasks.forEach(t => { if (t.done) plus(t.done, "Disziplin", t.xp); (t.subDone || []).forEach(d => plus(d, "Disziplin", sub)); });
   extra.days.forEach(x => { plus(x.d, "Körper", x.kxp); if (x.kons && x.d !== extra.today) tag(x.d).kons = 1; });
+  (extra.coctage || []).forEach(d => { if (d <= extra.today) tag(d).fe = 1; }); // v112: Clash-Tage für die Kriegsfestung, den Vermerk setzt die Clash-Zentrale (cocTag in app.js)
   const pre = q => p => Object.keys(q).filter(k => k.startsWith(p)).reduce((s, k) => s + q[k], 0);
   return [...T].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([d, t]) => { const c = pre(t.sums), p = {}; BUILD.forEach(b => { if (NORMAL[b.id]) p[b.id] = b.id === "schatz" ? t.kons + c("Spar-") : b.id === "brunnen" ? b.pts(c) + .5 * c("Schrittziel") + .5 * c("Schlafziel") : b.id === "akad" ? t.ak : b.id === "bib" ? t.bib : b.id === "radio" ? t.hoer / 3 : b.id === "kino" ? t.ki : b.id === "arena" ? t.ar
       : b.id === "dojo" ? Math.max(0, (t.skill.Disziplin || 0) - t.dfin) + t.rou : b.id === "halle" ? c("Krafttraining") + c("Ausdauertraining") + c("Sport gemacht") + .5 * c("Dehnen") + .5 * c("Beckenboden") + c("Treppe") / 20
-      : b.id === "bank" ? c("Budget-Check") + c("Ausgaben eingetragen") / 5 : b.skill ? t.skill[b.skill] || 0 : b.pts(c); }); return {d, xp: t.xp, p}; });
+      : b.id === "bank" ? c("Budget-Check") + c("Ausgaben eingetragen") / 5 : b.skill ? t.skill[b.skill] || 0 : b.pts(c); }); p.festung = t.fe; return {d, xp: t.xp, p}; });
 }
 // Eigenes Normaltempo je Vierteljahr: [{ab, w: {Gebäude: Punkte je Woche}}]
 export function tempo(extra, jahr, T = tagwerk(extra)){
@@ -76,7 +77,7 @@ export function tempo(extra, jahr, T = tagwerk(extra)){
   const V = ["01-01", "04-01", "07-01", "10-01"].map(x => jahr + "-" + x), L = [];
   V.forEach((ab, i) => { const w = {}; Object.keys(NORMAL).forEach(id => {
     const n = NORMAL[id], alt = i ? L[i - 1].w[id] : 0, s = ab > extra.today && i ? null : schnitt(id, tagPlus(ab, i ? -91 : -56), ab), eng = x => Math.max(n * .5, Math.min(n * 2.5, x));
-    w[id] = !i ? (id === "arena" ? n : eng(s ?? n)) : s === null ? alt : eng(Math.min(alt * HOCH, Math.max(alt * RUNTER, s))); // Arena: vor dem 04.01.2027 gab es keine Liga, sie startet mit dem Startwert statt mit dem eigenen Tempo aus 2026
+    w[id] = !i ? (id === "arena" || id === "festung" && jahr <= "2027" ? n : eng(s ?? n)) : s === null ? alt : eng(Math.min(alt * HOCH, Math.max(alt * RUNTER, s))); // Arena: vor dem 04.01.2027 gab es keine Liga, sie startet mit dem Startwert statt mit dem eigenen Tempo aus 2026
   }); L.push({ab, w}); });
   return L;
 }
@@ -88,11 +89,11 @@ function saison(extra, von, bis, offen){
       while (x > 1e-9) { const st = b.l >= town; if (st && (b.s >= 15 || STERNLOS.has(id))) break; const k = st ? "q" : "p", preis = st ? STERN_WO[Math.floor(b.s / 3)] : LEVEL_WO, n = Math.min(preis - b[k], x); b[k] += n; x -= n; if (b[k] >= preis - 1e-9) { b[k] = 0; st ? b.s++ : b.l++; } } }); });
   return {S, town, w};
 }
-const WORT = {bib: "XP", akad: "XP", kino: "XP", oper: "XP", dojo: "XP", schatz: "Tage"}, menge = (x, id) => { const w = WORT[id] || "Punkte", z = w === "XP" ? String(Math.ceil(x - 1e-6)) : zahl(Math.max(.1, Math.ceil(x * 10 - 1e-6) / 10)); return `${z} ${z === "1" ? {Tage: "Tag", Punkte: "Punkt"}[w] || w : w}`; };
+const WORT = {bib: "XP", akad: "XP", kino: "XP", oper: "XP", dojo: "XP", schatz: "Tage", festung: "Tage"}, menge = (x, id) => { const w = WORT[id] || "Punkte", z = w === "XP" ? String(Math.ceil(x - 1e-6)) : zahl(Math.max(.1, Math.ceil(x * 10 - 1e-6) / 10)); return `${z} ${z === "1" ? {Tage: "Tag", Punkte: "Punkt"}[w] || w : w}`; };
 // Alle Gebäude für einen Zeitraum [von, bis). Freigeschaltet bleibt freigeschaltet (ganzes Log bis „bis“), nur die Punkte beginnen neu.
 export function gebaeude(extra, von = "", bis = "9999"){
   const z = zeitraum(extra, von, bis), summe = q => pre => Object.keys(q).filter(k => k.startsWith(pre)).reduce((s, k) => s + q[k], 0);
-  const neu = von >= "2027", c = summe(z.sums), immer = summe(von ? zeitraum(extra, "", bis).sums : z.sums), town = townLvl(z.xp), N = neu ? saison(extra, von, bis, id => { const b = BUILD.find(x => x.id === id); return gibt(b, von) && (id === "kino" || !b.lock || !!(b.unlock && b.unlock(immer))); }) : null;
+  const neu = von >= "2027", c = summe(z.sums), immer = summe(von ? zeitraum(extra, "", bis).sums : z.sums), town = townLvl(z.xp), N = neu ? saison(extra, von, bis, id => { const b = BUILD.find(x => x.id === id); return !!b && gibt(b, von) && (id === "kino" || !b.lock || !!(b.unlock && b.unlock(immer))); }) : null;
   return BUILD.filter(b => gibt(b, von)).map(b => {
     if (neu && b.id === "kino") b = {...b, lock: undefined}; // ab 2027 zählt das Kino selbst, es wächst nicht mehr mit dem Rathaus
     if (b.lock && !(b.unlock && b.unlock(immer))) return {...b, lvl: 0, raw: 0, sterne: 0, pct: 0};
@@ -109,6 +110,17 @@ export function gebaeude(extra, von = "", bis = "9999"){
     else { x = b.pts(c, z); raw = triLvl(x); lo = tri(raw - 1); hi = tri(raw); wort = b.id === "schatz" ? "Tage" : "Punkte"; }
     return {...b, lvl: Math.min(raw, town), raw, sterne: neu ? 0 : sterneVon(raw), pct: (x - lo) / (hi - lo) * 100, next: `noch ${zahl(hi - x)} ${zahl(hi - x) === "1" ? {Tage: "Tag", Punkte: "Punkt"}[wort] || wort : wort} bis Level ${raw + 1}`};
   });
+}
+
+// ---------- Kriegsfestung (v112, Ramsis 28.12.2026): ab Saison 2027 eigene Stufe aus den Clash-Tagen, 1 Punkt je Tag ----------
+// Ein Clash-Tag: An dem Tag wurde eine Clash-Aufgabe abgehakt, und bei den Accounts mit Stern war nichts offen, das an dem Tag abläuft.
+// Die Festung steht nicht in BUILD (base.js zeichnet sie selbst), deshalb hat sie hier ihre eigene Rechnung. Vorbild ist das Kino: eigene Stufe, keine Sterne.
+// Im Prolog 2026 gibt es null zurück: Dort wächst sie weiter mit dem Rathaus.
+export function festung(extra, von = "", bis = "9999"){
+  if (von < "2027") return null;
+  const N = saison(extra, von, bis, id => id === "festung"), q = N.S.festung, voll = q.l >= N.town, w = N.w.festung;
+  return {id: "festung", name: "Kriegsfestung", area: "Clash of Clans", how: "Tage, an denen du Clash-Aufgaben abhakst und nichts verfallen lässt", lvl: q.l, raw: q.l, sterne: 0, voll, tempo: menge(w, "festung"), pct: voll ? 100 : q.p / LEVEL_WO * 100,
+    next: voll ? "Steht auf der Stufe des Rathauses, weiter geht es mit dem nächsten Rathaus-Level" : `noch ${menge((LEVEL_WO - q.p) * w, "festung")} bis Level ${q.l + 1}`};
 }
 
 // ---------- Meistersterne: höchstens 15 (5 Farben mal 3). Im Prolog 2026 gab es 1 Stern je 2 eigene Level, ab 2027 siehe saison() ----------
@@ -132,6 +144,7 @@ export const JAHR0 = 2026; // Prolog
 export function seite(extra, jahr, bilder){ // bilder = so viele Stufen hatten damals ein eigenes Aussehen
   const von = jahr === JAHR0 ? "" : jahr + "-01-01", bis = (jahr + 1) + "-01-01", g = {};
   gebaeude(extra, von, bis).forEach(b => { if (!b.lock) g[b.id] = [b.lvl, b.raw, b.sterne]; });
+  const f = festung(extra, von, bis); if (f) g.festung = [f.lvl, f.raw, 0]; // v112
   return {xp: Math.round(zeitraum(extra, von, bis).xp), mb: bilder, g};
 }
 // Seite: [Stufe, eigenes Level, Sterne]. Vergleichswert: erst Sterne, dann Stufe

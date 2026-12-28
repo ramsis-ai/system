@@ -2,25 +2,25 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm } from "./engine.js?v=111";
-import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=111";
-import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=111";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=111";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, ruestAn, RK, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=111";
-import { makeKeys, fetchSync } from "./sync.js?v=111";
-import { merge3, eq as sameData, dedupe, sterneAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=111";
-import "./aufstieg.js?v=111";
-import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=111";
-import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord } from "./stand.js?v=111";
-import { woche, monat, bestwerte, montag } from "./ruhm.js?v=111";
-import * as alltag from "./alltag.js?v=111";
-import * as dorfui from "./dorfui.js?v=111";
-import * as studium from "./studium.js?v=111";
-import { extraVon } from "./extras.js?v=111";
-import { boxFleiss } from "./fleiss.js?v=111";
-import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=111";
-import { REIHEN } from "./reihen.js?v=111";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=111";
+import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm } from "./engine.js?v=112";
+import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=112";
+import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=112";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=112";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, ruestAn, RK, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=112";
+import { makeKeys, fetchSync } from "./sync.js?v=112";
+import { merge3, eq as sameData, dedupe, sterneAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=112";
+import "./aufstieg.js?v=112";
+import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=112";
+import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=112";
+import { woche, monat, bestwerte, montag } from "./ruhm.js?v=112";
+import * as alltag from "./alltag.js?v=112";
+import * as dorfui from "./dorfui.js?v=112";
+import * as studium from "./studium.js?v=112";
+import { extraVon } from "./extras.js?v=112";
+import { boxFleiss } from "./fleiss.js?v=112";
+import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=112";
+import { REIHEN } from "./reihen.js?v=112";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=112";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -369,7 +369,7 @@ function pflegeBasis(){
 let chrJahr = null;
 function zeigeChronik(j){
   const jahr = now.getFullYear(), C = {...(D.ui.chronik || {})}; C[jahr] = seite(state.extra, jahr, BILDER()); // laufendes Jahr als Vorschau
-  const J = Object.keys(C).map(Number).sort((a, b) => b - a), nm = y => y === JAHR0 ? "Prolog 2026" : "Saison " + y; chrJahr = C[j] ? j : jahr; const s = C[chrJahr], rat = s.g.rathaus[0], N = Object.fromEntries(state.geb.map(b => [b.id, b.name])), L = Object.keys(s.g).sort((a, b) => a === "rathaus" ? -1 : b === "rathaus" ? 1 : wert(s.g[b][0], sterneAus(s.g[b])) - wert(s.g[a][0], sterneAus(s.g[a])));
+  const J = Object.keys(C).map(Number).sort((a, b) => b - a), nm = y => y === JAHR0 ? "Prolog 2026" : "Saison " + y; chrJahr = C[j] ? j : jahr; const s = C[chrJahr], rat = s.g.rathaus[0], N = {...Object.fromEntries(state.geb.map(b => [b.id, b.name])), festung: DORFN.festung}, L = Object.keys(s.g).sort((a, b) => a === "rathaus" ? -1 : b === "rathaus" ? 1 : wert(s.g[b][0], sterneAus(s.g[b])) - wert(s.g[a][0], sterneAus(s.g[a])));
   const ges = L.reduce((q, id) => q + sterneAus(s.g[id]), 0);
   $("#chrB").innerHTML = `<div class="chrj">${J.map(y => `<button type="button" class="btn sm${y === chrJahr ? " on" : ""}" data-chrj="${y}">${nm(y)}</button>`).join("")}</div>${jahresDorf(s, denkJetzt(chrJahr))}<p class="chrk"><b>Rathaus ${rat}</b> · ${String(s.xp).replace(/\B(?=(\d{3})+$)/g, ".")} XP · ⭐ ${ges} ${ges === 1 ? "Meisterstern" : "Meistersterne"}${chrJahr === jahr ? ` · <span>läuft noch, wird am 31.12. zur Seite</span>` : ""}</p><div class="chrl">${L.map(id => { const l = s.g[id][0], v = ansicht(Math.min(l, s.mb)), n = sterneAus(s.g[id]); return `<div><svg class="abz" viewBox="-26 -33 52 61" aria-hidden="true">${abzeichen(v.a, l)}</svg><b>${esc(N[id] || id)}</b><small>${ZEIT[v.a].n}, Stufe ${l}</small><span style="color:${n ? FARBEN[farbeVon(n)].c : "var(--dim)"}">${n ? sternSvg(n) + " " + sternName(n) : "noch kein Stern"}</span></div>`; }).join("")}</div>`;
   $("#chronik").classList.add("on"); malHoefe($("#chrB")); $("#chrX").focus({preventScroll: true});
@@ -732,9 +732,9 @@ function render(){
   if (odn > 20) m += ` ${odn} Aufgaben überfällig.`;
   $("#msg").textContent = "[System] " + m;
 
-  state.geb = gebaeude(state.extra, season().von); pflegeBasis(); alltag.rechne();
+  state.geb = gebaeude(state.extra, season().von); state.fest = festRechnung(state.extra, season().von); pflegeBasis(); alltag.rechne();
   renderSeason();
-  renderBase({geb: state.geb, chronik: D.ui.chronik || {}, jahr: season().on ? 2026 + season().n : JAHR0, dorf: dorfStand(), pet: petDorf(), denk: denkJetzt(), ex: dorfui.fuersDorf(), state, find, num, blocks, season, esc, $, deko: D.inv.deko, bskin: D.equip.bskin || "", coc: cocFortInfo(), kino: {neu: (D.kinoNew || []).length, lauft: kinoList().filter(x => x.kino <= todayIso).length}});
+  renderBase({geb: state.geb, chronik: D.ui.chronik || {}, jahr: season().on ? 2026 + season().n : JAHR0, dorf: dorfStand(), pet: petDorf(), denk: denkJetzt(), ex: dorfui.fuersDorf(), state, find, num, blocks, season, esc, $, deko: D.inv.deko, bskin: D.equip.bskin || "", coc: cocFortInfo(), fest: state.fest, kino: {neu: (D.kinoNew || []).length, lauft: kinoList().filter(x => x.kino <= todayIso).length}});
   renderPath();
   renderEntry();
   renderPlan();
@@ -1833,6 +1833,18 @@ function cocCounts(ac){
     if (t === "rk" || t === "rkd") c.rank += left; else if (t === "ck" || t === "cwl") c.war += left; else if (t === "raid") c.raid += left; else c.other += it.pts ? 1 : left; });
   return c;
 }
+// v112: Clash-Tag für die Kriegsfestung (Ramsis 28.12.2026), vermerkt in D.coc.tage = {"2027-01-05": 1}. Ab Saison 2027 gibt jeder Clash-Tag 1 Punkt (festung in stand.js).
+// Ein Tag zählt, wenn an ihm eine Aufgabe abgehakt wurde und bei den Accounts mit Stern nichts offen ist, das heute abläuft. Ist kein Account markiert, entscheiden alle.
+// Heute läuft ab: Liga pro Tag immer. Clankrieg und CWL, wenn der Kampftag heute endet. Liga pro Woche, Clanstadt und Goldpass am Sonntag. Clanspiele am letzten Tag. Events am Enddatum.
+// Freie Bauarbeiter zählen nicht. Geprüft wird beim Abhaken, nicht im Nachhinein: Die Zähler in D.coc.done kennen keinen Tagesverlauf.
+function cocFaellig(it, P){
+  if (it.pre) return false;
+  const t = it.k.split(":")[0], so = new Date(todayIso + "T12:00:00").getDay() === 0, heute = ms => isoOf(new Date(ms)) === todayIso;
+  return t === "rkd" || (t === "rk" || t === "gp" || t === "raid") && so || t === "ck" && heute(P.ck.end) || t === "cwl" && heute(P.cw.end)
+    || t === "cg" && +todayIso.slice(8) >= (D.coc.gamesTo || 28) || t === "ev" && ((D.coc.events || []).find(e => "ev:" + e.id === it.k) || {}).end === todayIso;
+}
+function cocOffenHeute(){ const A = D.coc.accts || [], H = A.filter(a => a.main), P = cocPeriod(); return (H.length ? H : A).some(ac => cocItems(ac).some(it => cocFaellig(it, P) && cocGet(ac.id, it.k) < it.n)); }
+function cocTag(mehr){ const T = D.coc.tage = D.coc.tage || {}; if (cocOffenHeute()) delete T[todayIso]; else if (mehr) T[todayIso] = 1; } // mehr = der Zähler ist gerade gestiegen
 function cocFortInfo(){
   const A = (D.coc || {}).accts || []; if (!A.length) return null;
   const P = cocPeriod(), T = {free: 0, rank: 0, war: 0, raid: 0, other: 0}; A.forEach(ac => { const c = cocCounts(ac); for (const k in T) T[k] += c[k]; });
@@ -1972,6 +1984,7 @@ $("#cocBody").addEventListener("click", e => {
     const [a, k, n, pts] = ds.cocc.split("|"), N = +n, v = cocGet(a, k), snap = JSON.stringify(D);
     if (+pts) { const r = prompt(`Clanspiele-Punkte (Ziel ${N}):`, v || ""); if (r === null) return; cocSet(a, k, Math.max(0, parseInt(r) || 0)); }
     else cocSet(a, k, v >= N ? 0 : v + 1);
+    cocTag(cocGet(a, k) > v);
     save(null); offerUndo(`${find(a).name}: ${k.split(":")[0] === "cg" && +pts ? cocGet(a, k) + " Punkte" : cocGet(a, k) >= N ? "erledigt" : cocGet(a, k) + "/" + N}`, snap); return;
   }
   if (ds.coctr) { cocUi = cocUi && cocUi.tr === ds.coctr ? null : {tr: ds.coctr}; renderCoc(); return; }
@@ -3534,7 +3547,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "111";
+const VERSION = "112";
 $("#ver").textContent = "Version " + VERSION;
 async function checkUpdate(){
   try {

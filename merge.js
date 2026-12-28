@@ -170,6 +170,7 @@ export function compareCopy(cur, bak, now = Date.now()){
   });
   (bc.events || []).forEach(e => { if (!(cc.events || []).some(x => x.id === e.id)) add(G, `Event ${e.t}`, true, D => D.coc.events.push(clone(e))); });
   if (bc.warAnchor && !cc.warAnchor) add(G, "Kampftag-Rhythmus", true, D => { D.coc.warAnchor = bc.warAnchor; });
+  { const f = Object.keys(bc.tage || {}).filter(d => !(cc.tage || {})[d]); if (f.length) add(G, `${f.length} Clash-${f.length === 1 ? "Tag" : "Tage"} der Kriegsfestung`, true, D => { D.coc.tage = D.coc.tage || {}; f.forEach(d => { D.coc.tage[d] = 1; }); }); } // v112
   [["warAt", "Kampftag-Start"], ["cwlAt", "CWL-Start"]].forEach(([k, l]) => { if (bc[k] && !cc[k]) add(G, l, true, D => { D.coc[k] = bc[k]; }); });
   Object.entries(bc.lgN || {}).forEach(([k, v]) => { if (!(cc.lgN || {})[k]) add(G, `Angriffe für Liga ${k}: ${v.n}/${v.day ? "Tag" : "Woche"}`, true, D => { (D.coc.lgN = D.coc.lgN || {})[k] = clone(v); }); });
   // Bibliothek
