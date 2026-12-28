@@ -25,7 +25,7 @@ assert.deepEqual(m2.merge3(G(0,2,{bib:7}),G(0,2,{bib:8}),G(2027,0,{})).ui.geb,{k
 const st=(L,e)=>{const x=c(B);x.ui={...x.ui,sterne:L};x.inv.essenz=e;return x},s1={id:"2027-bib-1",e:10,d:"x"},s2={id:"2027-bib-2",e:10,d:"x"},b0=st([],100),l0=st([s1,s2],120),r0=st([s1],110),mm=m2.sterneAusgleich(b0,l0,r0,m2.merge3(b0,l0,r0));
 assert.equal(mm.inv.essenz,120);assert.equal(mm.ui.sterne.length,2);
 // Zeitraum: Summe der Jahre ergibt alles, Unterziele zählen mit
-fs.writeFileSync(d+"stand.mjs",fs.readFileSync("/home/claude/system/stand.js","utf8").replace(/\.\/engine\.js\?v=\d+/,"./engine.mjs"));const S=await import(d+"stand.mjs"),E=await import(d+"engine.mjs");
+fs.writeFileSync(d+"stand.mjs",fs.readFileSync("/home/claude/system/stand.js","utf8").replace(/\.\/engine\.js\?v=\d+/,"./engine.mjs").replace(/\.\/fleiss\.js\?v=\d+/,"/home/claude/system/fleiss.js"));const S=await import(d+"stand.mjs"),E=await import(d+"engine.mjs");
 const D=normalize({log:[...Array(40)].map((_,i)=>({id:"x"+i,d:i<25?"2026-12-10":"2027-01-05",a:i%2?"Lernblock (30 Min)":"Krafttraining",n:1})),tasks:[{id:"t",t:"T",due:"2027-01-04",done:"2027-01-04",subs:[{id:"s",t:"x",d:"2026-12-31"}]}]});
 const X=E.compute(D,"2027-01-12").extra,z=(a,b)=>E.zeitraum(X,a,b).xp;assert.equal(Math.round(z("","2027-01-01")+z("2027-01-01")),Math.round(X.totalXP));
 const g=S.gebaeude(X,"2027-01-01"),f=id=>g.find(b=>b.id===id);assert(f("bib").raw>=1&&f("bib").lvl<=f("rathaus").lvl);assert.equal(f("schatz").raw,S.gebaeude(X,"2027-01-01").find(b=>b.id==="schatz").raw);

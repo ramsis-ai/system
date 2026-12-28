@@ -53,7 +53,10 @@ src=open('/home/claude/t/zeitalter.py').read();src=src[:src.index('    # 1) heut
     # 7) Tastatur: Enter auf dem gewählten Gebäude
     g.evaluate("document.querySelector('#village .b[data-id=\"oper\"]').focus()");g.wait_for_timeout(700);g.keyboard.press("Enter");g.wait_for_timeout(1300);assert ziel(g)=="Vortrag geübt + aufgenommen",ziel(g)
     # 8) Saison 2027: Akademie führt zum Studium
-    g=seite("2027-01-05T12:00:00");g.wait_for_timeout(1200);g.add_style_tag(content=weg);assert g.locator('[data-rubrik="akad"]').inner_text()=="➜ Studium";hin(g,'[data-rubrik="akad"]');g.locator('[data-rubrik="akad"]').click();g.wait_for_timeout(1300);nah(g,"#studsec","Akademie")
+    g=seite("2027-01-05T12:00:00");g.wait_for_timeout(1200);g.add_style_tag(content=weg);t=g.locator("#bc-kino").inner_text();assert "Filme und Serien" in t and "Normaltempo" in t and "Wächst mit dem Rathaus" not in t,t # v111: das Kino zählt selbst
+    assert g.locator("#bc-arena .zrb").inner_text()=="🏆 Liga öffnen";g.locator("#bc-arena .zrb").click();g.wait_for_timeout(700);assert g.locator("#ruhm.on").count()==1 and "Liga" in g.locator("#ruB").inner_text();g.locator("#ruX").click();g.wait_for_timeout(400) # v111: Arena = Liga und Bosskämpfe
+    t=g.locator("#bc-arena").inner_text();assert "Liga und Bosskämpfe" in t,t;t=g.locator("#bc-halle").inner_text();assert "jeder andere Sport" in t,t
+    assert g.locator('[data-rubrik="akad"]').inner_text()=="➜ Studium";hin(g,'[data-rubrik="akad"]');g.locator('[data-rubrik="akad"]').click();g.wait_for_timeout(1300);nah(g,"#studsec","Akademie")
     # 9) Vergrößertes Dorf (28.12.2026): Antippen wählt weiterhin das Gebäude, Ziehen verschiebt nur. Vorher ging der Klick ans Bild selbst, weil der Zeiger schon beim Antippen festgehalten wurde
     g=seite("2026-12-23T12:00:00");g.wait_for_timeout(1200);g.add_style_tag(content=weg);hin(g,"#village");g.wait_for_timeout(300)
     bx=g.locator("#village").bounding_box();g.mouse.dblclick(bx["x"]+bx["width"]/2,bx["y"]+bx["height"]/2);g.wait_for_timeout(900);assert g.locator("#village.zoomed").count()==1

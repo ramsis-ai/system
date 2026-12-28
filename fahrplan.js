@@ -1,13 +1,13 @@
 // Fahrplan des Monats und monatlicher System-Check (Wunsch Ramsis 26.12.2026, 17:36): Was kommt diesen Monat, was ist neu im System,
 // und einmal im Monat wird das System selbst geprüft. Ideen landen bis dahin im Ideen-Speicher (D.ideen), umgebaut wird nach dem Check. Reine Rechnung.
-import { addDays, zeitraum } from "./engine.js?v=110";
-import { vollmonde, MOND0 } from "./extras.js?v=110";
-import { termine } from "./saison.js?v=110";
+import { addDays, zeitraum } from "./engine.js?v=111";
+import { vollmonde, MOND0 } from "./extras.js?v=111";
+import { termine } from "./saison.js?v=111";
 
 // Wird beim monatlichen System-Check gepflegt: neu = seit diesem Monat dabei, kommt = als Nächstes geplant
 export const SYSTEM = {
   "2026-12": {neu: ["Liga: jede Woche gegen deine eigenen Geister und vier Jäger", "Fleißpfad als Landkarte, mit Etappen, Mini-Aufgaben und Boss-Level", "Vollmond und große Events mit eigenen Tieren, Kleidung und Bewohnern", "Monatsboss mit klaren Regeln, Treffern von selbst und Vorschau der Beute", "Bank in CHF, Brunnen für active365, Tagesabschluss und Rückblicke", "Attribute, Fertigkeiten und Tier-Stufen"], kommt: ["Stufe 2 und 3 für alle Tiere", "Samurai-Rüstung als viertes Teil des Sets", "Was dein erster System-Check ergibt"]},
-  "2027-01": {neu: ["Studium: Türme für Prüfungen, Abgaben, Vorträge und Deadlines, ein Ziegel je Lernblock", "Studium: Schreib, was du gelernt hast und wie lange, die App setzt die Ziegel in den passenden Turm", "Liga als Monatssaison: jede Woche ein Spieltag, Auf- und Abstieg am Monatsende", "Brunnen und Bank als eigene Bereiche auf der Seite", "Zeitalter unter dem Dorf antippen zeigt nur dessen Gebäude", "Gebäude oder seinen Namen antippen wählt es, nochmal antippen springt dorthin, wo du dafür einträgst", "Akademie: der Baum des Wissens, ein eigenes Gebäude für Studium und Karriere", "Das Dorf wächst: ein neues Viertel vor dem Osttor mit drei Feldern, die Akademie steht auf dem ersten"], kommt: ["Tier-Aufstieg mit Balken, Combos und Wächter-Sammlung", "Was dein System-Check am 1. Februar ergibt"]}
+  "2027-01": {neu: ["Studium: Türme für Prüfungen, Abgaben, Vorträge und Deadlines, ein Ziegel je Lernblock", "Studium: Schreib, was du gelernt hast und wie lange, die App setzt die Ziegel in den passenden Turm", "Liga als Monatssaison: jede Woche ein Spieltag, Auf- und Abstieg am Monatsende", "Brunnen und Bank als eigene Bereiche auf der Seite", "Zeitalter unter dem Dorf antippen zeigt nur dessen Gebäude", "Gebäude oder seinen Namen antippen wählt es, nochmal antippen springt dorthin, wo du dafür einträgst", "Neue Zählweise: Bibliothek für Bücher und Gelerntes, Radio für alles zum Hören, Kino für alles zum Schauen mit eigener Stufe, Trainingshalle für jeden Sport, Arena für Liga und Bosskämpfe, Dojo auch für Abendroutine und Schlaf", "Akademie: der Baum des Wissens, ein eigenes Gebäude für Studium und Karriere", "Das Dorf wächst: ein neues Viertel vor dem Osttor mit drei Feldern, die Akademie steht auf dem ersten"], kommt: ["Tier-Aufstieg mit Balken, Combos und Wächter-Sammlung", "Was dein System-Check am 1. Februar ergibt"]}
 };
 export const systemFuer = m => SYSTEM[Object.keys(SYSTEM).filter(k => k <= m).sort().pop()] || {neu: [], kommt: []};
 const ende = m => addDays(addDays(m + "-01", 32).slice(0, 7) + "-01", -1), vor = m => addDays(m + "-01", -1).slice(0, 7);

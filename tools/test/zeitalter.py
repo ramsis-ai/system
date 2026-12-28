@@ -38,7 +38,7 @@ exec(pre+r'''
     # 2) 31.12.
     g.context.close();g=seite("2026-12-31T22:00:00");vor=karte(g);print("31.12.",g.inner_text("#baseInfo"));g.context.close()
     # 3) 01.01.: alles bei 1, keine Pfeile, Chronikseite, keine Sterne
-    g=seite("2027-01-01T09:00:00");d=data();print("01.01.",g.inner_text("#baseInfo"));print(karte(g));assert "akad" in karte(g) and "radio" in karte(g) and "Studium und Karriere" in karte(g)["akad"] and "Freizeit" in karte(g)["bib"] and "wild/akad_1" in bilder(g),"v110: Akademie im neuen Viertel, das Radio bleibt";assert all(x.endswith("_1") and x.startswith("wild") for x in bilder(g).split());assert pf(g)=="";assert all("Stufe 1" in v or "Bauplatz" in v for v in karte(g).values()) and "⭐" not in str(karte(g))
+    g=seite("2027-01-01T09:00:00");d=data();print("01.01.",g.inner_text("#baseInfo"));print(karte(g));assert "akad" in karte(g) and "radio" in karte(g) and "Studium und Karriere" in karte(g)["akad"] and "Bücher und Wissen" in karte(g)["bib"] and "wild/akad_1" in bilder(g),"v110: Akademie im neuen Viertel, das Radio bleibt";assert all(x.endswith("_1") and x.startswith("wild") for x in bilder(g).split());assert pf(g)=="";assert all("Stufe 1" in v or "Bauplatz" in v for v in karte(g).values()) and "⭐" not in str(karte(g))
     C=d["ui"]["chronik"];print("Chronik",C);assert list(C)==["2026"] and d["ui"]["geb"]=={"k":2027,"u":0,"s":{}};karteOk(g);g.locator("#village").screenshot(path=O+"z_0101.png");g.context.close()
     # Nachtrag für den 31.12. am 01.01. landet noch in der Chronik
     x0=C["2026"]["xp"];eintrag("Lernblock (30 Min)","2026-12-31",2);g=seite("2027-01-02T09:00:00");assert data()["ui"]["chronik"]["2026"]["xp"]>x0;g.context.close()

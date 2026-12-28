@@ -23,11 +23,11 @@ assert(by(P, "radio") && !by(P, "radio").lock && !by(P, "akad")); assert(by(P, "
 E = mit([...lern, ...plan]); let G = gebaeude(E, "2027-01-01"), a = by(G, "akad"), b = by(G, "bib");
 console.log("nur gelernt:", "akad", a.lvl, a.sterne, Math.round(a.pct), a.next, "| bib", b.lvl, b.sterne, Math.round(b.pct), b.next, "| Tempo", a.tempo, b.tempo);
 assert(a && !a.lock && by(G, "radio")); assert(a.lvl > 1 || a.sterne > 0 || a.pct > 0, "Akademie zählt Lernblöcke"); assert(b.lvl === 1 && b.sterne === 0 && b.pct === 0, "Bibliothek zählt keine Lernblöcke mehr");
-assert(b.area === "Freizeit und Hobby-Bildung" && a.area === "Studium und Karriere" && /XP/.test(a.next) && /XP/.test(a.tempo));
-// nur Podcasts: die Bibliothek wächst, die Akademie bleibt stehen
+assert(b.area === "Bücher und Wissen" && a.area === "Studium und Karriere" && /XP/.test(a.next) && /XP/.test(a.tempo));
+// nur Podcasts: seit v111 wächst nur das Radio, Bibliothek und Akademie bleiben stehen
 E = mit([...pod, ...plan]); G = gebaeude(E, "2027-01-01"); a = by(G, "akad"); b = by(G, "bib");
 console.log("nur Podcasts:", "akad", a.lvl, a.sterne, Math.round(a.pct), "| bib", b.lvl, b.sterne, Math.round(b.pct));
-assert(a.lvl === 1 && a.sterne === 0 && a.pct === 0, "Akademie zählt keine Podcasts"); assert(b.lvl > 1 || b.sterne > 0 || b.pct > 0, "Bibliothek zählt Podcasts");
+assert(a.lvl === 1 && a.sterne === 0 && a.pct === 0, "Akademie zählt keine Podcasts"); assert(b.lvl === 1 && b.sterne === 0 && b.pct === 0, "Bibliothek zählt seit v111 keine Podcasts"); { const ra = by(G, "radio"); assert(ra.lvl > 1 || ra.sterne > 0 || ra.pct > 0, "Radio zählt Podcasts"); }
 // kein Gebäude über dem Rathaus, Werte lesbar
 E = mit([...lern, ...pod, ...plan]); G = gebaeude(E, "2027-01-01"); const r = by(G, "rathaus"); G.forEach(x => { assert(x.lock || x.lvl <= r.lvl, x.id); assert(!/NaN|undefined/.test(JSON.stringify(x)), x.id); });
 // Chronik: 2026 mit Radio und ohne Akademie, 2027 mit beiden. Das Jahresbild zeigt die Akademie nur, wenn die Seite sie kennt
