@@ -365,6 +365,8 @@ export function renderBase(c){
   if (!ctx) return;
   if (ohne3d) return renderAlt();
   const bs = baseData().filter(b => b.id !== "kino"), town = cards(bs), phase = dayPhase(), dunkel = phase === "night" || phase === "dusk";
+  // Handy (28.12.2026): Mit der Akademie reicht der Start-Ausschnitt etwas weiter nach rechts, sonst wäre sie am Rand angeschnitten. Nur solange niemand selbst verschoben hat
+  if (svgEl && window.innerWidth < 700 && V.x === 116 && V.w === 968 && bs.some(b => b.id === "akad")) { V = {x: 116, y: 104, w: 1004, h: 0}; applyV(); }
   const st = ctx.dorf.s || {}, a = Math.min(ctx.dorf.u || 0, ZEIT.length - 1, bs.some(b => b.id === "akad") ? WEIT : 99), Z = ZEIT[a], zeigtVon = b => Math.min(b.lvl, BILDER(), st[b.id] || 1);
   // Reihenfolge (Ramsis 23.12.): Erst das Rathaus sichtbar ausbauen, dann dürfen die anderen Gebäude auf dieselbe Stufe
   const ratB = bs.find(b => b.id === "rathaus"), ratZ = zeigtVon(ratB), offenBis = b => Math.min(b.lvl, BILDER(), b.id === "rathaus" ? 99 : ratZ), ratNeu = Math.min(ratB.lvl, BILDER()) > ratZ;

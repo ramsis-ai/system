@@ -63,6 +63,10 @@ src=open('/home/claude/t/zeitalter.py').read();src=src[:src.index('    # 1) heut
     oben_();g.wait_for_timeout(300);vb=g.get_attribute("#village","viewBox");y0=g.evaluate("scrollY");z=[v for v in sichtbar() if v[0]!=gew(g)][0];alt=gew(g)
     g.mouse.move(z[1],z[2]);g.mouse.down();g.mouse.move(z[1]-60,z[2]-30,steps=6);g.mouse.up();g.wait_for_timeout(900)
     assert g.get_attribute("#village","viewBox")!=vb and gew(g)==alt and abs(g.evaluate("scrollY")-y0)<40 and not ziel(g),("ziehen",vb,g.get_attribute("#village","viewBox"),alt,gew(g))
+    # 10) Handy (28.12.2026): Mit der Akademie reicht der Start-Ausschnitt weiter nach rechts, sie ist ganz zu sehen. Ohne Akademie bleibt er, wie er war
+    g=seite("2026-12-23T12:00:00",**HAND);g.wait_for_timeout(1000);vb=g.get_attribute("#village","viewBox");assert vb.startswith("116.0 104.0 968.0"),vb
+    g=seite("2027-01-05T12:00:00",**HAND);g.wait_for_timeout(1000);vb=g.get_attribute("#village","viewBox");assert vb.startswith("116.0 104.0 1004.0"),vb
+    r=g.evaluate("(()=>{const s=document.querySelector('#village').getBoundingClientRect(),b=document.querySelector('#village .b[data-id=\"akad\"] .bd').getBoundingClientRect();return Math.round(b.right-s.right)})()");assert r<=0,("Akademie ragt rechts aus dem Bild",r)
     assert not errs,errs;print("OK rubrik");b.close()
 '''+"''')\n"
 exec(src)
