@@ -45,4 +45,9 @@ def fell(f,auf=0.):# C: Kiste im Stil des Zeitalters, hier Wildnis: Holz, Fell, 
     if auf:schatz(.98,f)
 for _k,_f in RF.items():G['truhe_'+_k]=lambda f=_f:truhe(f)
 G['truhe_auf']=lambda:truhe(RF['l'],-1.05);G['wuerfel_r']=lambda:wuerfel(RF['r']);G['wuerfel_auf']=lambda:wuerfel(RF['e'],1.);G['fell_r']=lambda:fell(RF['r']);G['fell_auf']=lambda:fell(RF['l'],-1.0)
+def fest_aus():# fester Bildausschnitt, damit die Einzelbilder der Animation deckungsgleich sind
+    for x in(-1.25,1.25):
+        for y in(-.9,1.5):
+            for z in(0,2.3):o=kugel((x,y,z),.01,mat('#000000'),None,(1,1,1),6);o.visible_camera=False;o.visible_shadow=False
+for _n,_w in enumerate((0,.12,.35,.65,.9,1.05)):G[f'truhe_f{_n}']=lambda a=_w:(truhe(RF['e'],-a),fest_aus())
 exec(compile('\n'*_t[:_i].count('\n')+_t[_i:],'dinge.py','exec'))
