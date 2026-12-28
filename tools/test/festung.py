@@ -33,7 +33,7 @@ t='''
     DI="2027-01-05";SO="2027-01-10"
 
     # 1) Prolog: Die Festung wächst mit dem Rathaus, die Karte zeigt keine eigenen Punkte
-    neu(fleiss=False);g=at("2026-12-28T10:00:00");k=karte(g);print("Prolog:",k[:120]);assert "Wächst mit dem Rathaus" in k and "Normaltempo" not in k
+    neu(fleiss=False);g=at("2026-12-28T10:00:00");assert "Clash-Tag" not in g.locator("#cocInfo").text_content() and "Ab Saison 2027 wächst die Kriegsfestung" in g.locator("#cocBody").text_content();k=karte(g);print("Prolog:",k[:120]);assert "Wächst mit dem Rathaus" in k and "Normaltempo" not in k
 
     # 2) Saison 2027, Dienstag: Liga pro Woche läuft heute nicht ab. Abhaken reicht, der Neben-Account ohne Stern hält nichts auf
     neu();g=at(DI+"T10:00:00");k=karte(g);print("Start 2027:",k[:220]);assert "Stufe 1" in k and "5 Tage pro Woche" in k and "noch 2,5 Tage bis Level 2" in k and "Wächst mit dem Rathaus" not in k
@@ -43,7 +43,11 @@ t='''
 
     # 3) Liga pro Tag läuft heute ab: erst wenn alles gemacht ist, zählt der Tag. Zurück auf 0 nimmt den Vermerk wieder weg
     neu(haupt={"rankN":2,"rankDay":True});g=at(DI+"T10:00:00")
-    tick(g,LT,("a1","rkd:",1),[]);tick(g,LT,("a1","rkd:",2),[DI]);tick(g,LT,("a1","rkd:",0),[])
+    info=lambda g:g.locator("#cocInfo").text_content()
+    assert "läuft noch etwas ab" in info(g),info(g)
+    tick(g,LT,("a1","rkd:",1),[]);assert "läuft noch etwas ab" in info(g),info(g)
+    tick(g,LT,("a1","rkd:",2),[DI]);assert "Clash-Tag ✓" in info(g) and "läuft noch" not in info(g),info(g)
+    tick(g,LT,("a1","rkd:",0),[]);assert "Clash-Tag ✓" not in info(g),info(g)
 
     # 4) Sonntag: Die Wochenaufgabe läuft heute ab
     neu(haupt={"rankN":2});g=at(SO+"T10:00:00")

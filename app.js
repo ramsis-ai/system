@@ -1899,7 +1899,7 @@ function renderCoc(){
   const C = D.coc, A = C.accts || [], now = cocNow(), P = cocPeriod();
   let free = 0, open = 0, next = null;
   A.forEach(ac => { if ((ac.mods || {}).bau) cocSlots(ac).forEach(b => { if (b.maxed) return; if (!b.end || b.end <= now) free++; else if (!next || b.end < next.end) next = {end: b.end, n: ac.name}; }); cocItems(ac).forEach(it => { if (!it.pre && cocGet(ac.id, it.k) < it.n) open++; }); });
-  $("#cocInfo").textContent = A.length ? `${free} frei (Bau/Labor/Tiere) · ${open} offen${next ? ` · nächster: ${next.n} in ${fmtLeft(next.end - now)}` : ""}` : "";
+  $("#cocInfo").textContent = A.length ? `${free} frei (Bau/Labor/Tiere) · ${open} offen${next ? ` · nächster: ${next.n} in ${fmtLeft(next.end - now)}` : ""}${!state.fest ? "" : (C.tage || {})[todayIso] ? " · 🏰 Clash-Tag ✓" : cocOffenHeute() ? " · 🏰 heute läuft noch etwas ab" : ""}` : ""; // v112: zählt der heutige Tag schon für die Kriegsfestung?
   if (!A.length || (cocUi && cocUi.set)) {
     $("#cocBody").innerHTML = `<div class="ygform"><label>Deine Accounts, einer pro Zeile. Haupt-Accounts mit * am Anfang (alles: Bauarbeiter, Labor, Tierhaus, Liga, CK/CWL, Clanstadt, Clanspiele 4000, Goldpass, Events). Ohne * nur Liga, CK/CWL, Clanstadt und 1 Clanspiele-Aufgabe.<textarea class="in" id="cocSetT" rows="7" placeholder="*Hauptaccount&#10;*Zweitaccount&#10;Nebenaccount">${A.map(a => (a.main ? "*" : "") + a.name).join("\n")}</textarea></label>
       <div class="trb"><button class="btn sm main" data-cocsetok="1">Speichern</button>${A.length ? `<button class="btn sm" data-cocsetx="1">Abbrechen</button>` : ""}</div></div>`;
@@ -1930,7 +1930,7 @@ function renderCoc(){
   const evs = (C.events || []).filter(e => e.end >= todayIso);
   $("#cocBody").innerHTML = P2 + body + `<div class="cocfoot"><div class="trb">${!P.cwl ? `<button class="btn sm" data-cocwar="ck">⚔️ ${P.ck.set ? "Kampftag ändern" : "Kampftag starten"}</button>` : ""}${P.cwl || P.cw.soon || +todayIso.slice(8) <= 12 || +todayIso.slice(8) >= 29 ? `<button class="btn sm" data-cocwar="cwl">🏆 ${P.cwl || P.cw.soon ? "CWL ändern" : "CWL starten"}</button>` : ""}<button class="btn sm" data-cocev="1">+ Event</button><button class="btn sm" data-cocset="1">Accounts</button></div>
     ${evs.length ? `<small class="pnote">Events: ${evs.map(e => `${esc(e.t)} bis ${deOf(e.end)} <span class="x" data-cocevdel="${e.id}">✕</span>`).join(" · ")}</small>` : ""}
-    <small class="pnote">Tippen zählt hoch (voll → nochmal tippen setzt zurück). Liga pro Woche ab Montag oder pro Tag (✏️), Clanstadt Fr–So, Clanspiele ${C.gamesFrom}.–${C.gamesTo}. Keine XP, nur Überblick. 📋 beim Account liest den Datenexport aus dem Spiel und setzt alle Timer.</small></div>`;
+    <small class="pnote">Tippen zählt hoch (voll → nochmal tippen setzt zurück). Liga pro Woche ab Montag oder pro Tag (✏️), Clanstadt Fr–So, Clanspiele ${C.gamesFrom}.–${C.gamesTo}. Keine XP. Ab Saison 2027 wächst die Kriegsfestung mit jedem Clash-Tag: eine Aufgabe abhaken, und bei den Accounts mit * darf nichts offen sein, das heute abläuft. 📋 beim Account liest den Datenexport aus dem Spiel und setzt alle Timer.</small></div>`;
 }
 let fortSig = "";
 setInterval(() => {
