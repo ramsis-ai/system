@@ -11,6 +11,7 @@ Website „System Statusfenster“. Das Repo ist öffentlich. Die Seite ist stat
 5. Neue Kennungen (`id`, `class`, `data-…`) vorher im Code suchen. Zweimal gab es schon Zusammenstöße (`.tst`, `.rub`).
 6. Antworten kurz und auf Deutsch, mit einem nächsten Schritt, der in unter fünf Minuten startbar ist. Keine Gedankenstriche.
 7. Wird am System gebaut, statt es zu nutzen: ansprechen und die Idee für den Wochenrückblick notieren.
+8. Ist etwas unklar, nicht raten: den Nutzer befragen, bis er sich verstanden fühlt. Bei mehreren Wegen eine einfache Regel vorschlagen und wählen lassen.
 
 ## Tests
 
