@@ -15,14 +15,16 @@ const zahl = v => String(Math.round(v * 10) / 10).replace(".", ",");
 export const AKAD_AB = "2027-01-01", AKAD = /^(Lernblock|Probefragen|Vorlesung besucht|Prüfung geschrieben|Abgabe eingereicht|Schritt Auslandssemester)/;
 // Zählweise ab Saison 2027 (v111, Ramsis 28.12.2026): Jede Aktion zählt neben dem Rathaus in genau ein Gebäude.
 // Bibliothek = Bücher, Schriftliches und Gelerntes, Radio = alles zum Hören, Kino = alles zum Schauen (eigene Punkte), Trainingshalle = jeder Sport,
-// Arena = Liga und Bosskämpfe, Dojo = Disziplin und Routinen (auch Abendroutine und Schlaf), Bank = nur Finanzen ohne das Gelernte.
+// Arena = Liga und Bosskämpfe, Dojo = Disziplin und Routinen (auch Abendroutine und pünktlich ins Bett), Brunnen = Gesundheit (active365, Schrittziel, Schlafziel),
+// Schatzkammer = Sparen (konsumfreie Tage und Spar-Aktionen), Bank = Überblick (Budget-Check, Ausgaben eintragen) ohne das Gelernte.
 // Zugeordnet wird über die Kategorie der Aktion (type), damit auch eigene Aktionen passen. Der Prolog 2026 zählt weiter wie bisher (pts und skill in BUILD).
-const LESEN = new Set(["Lesen", "Manga", "News", "Buch", "Sachbuch"]), HOEREN = new Set(["Podcast", "Hoerbuch", "Hörbuch"]), SCHAUEN = new Set(["Kino", "Anime", "Mentalist", "Marvel", "Film", "Serie"]), ROUTINE = new Set(["Pflege", "Schlaf", "Schlafziel"]);
+const LESEN = new Set(["Lesen", "Manga", "News", "Buch", "Sachbuch"]), HOEREN = new Set(["Podcast", "Hoerbuch", "Hörbuch"]), SCHAUEN = new Set(["Kino", "Anime", "Mentalist", "Marvel", "Film", "Serie"]), ROUTINE = new Set(["Pflege", "Schlaf"]); // das Schlafziel zählt in den Brunnen (Gesundheit)
 export const ARENA_BOSS = 2, ARENA_LIGA = [3, 2, 1]; // Punkte: bestandener Bosskampf der Woche, Platz 1 bis 3 am Spieltag der Liga (Annahme Claude, Ramsis prüft)
 const LV = new WeakMap(), ligaV = e => { let v = LV.get(e); if (!v) { try { v = liga(e, 24).V; } catch (_) { v = []; } LV.set(e, v); } return v; };
-const AREA27 = {bib: "Bücher und Wissen", radio: "Podcasts und Hörbücher", kino: "Filme und Serien", halle: "Sport", arena: "Liga und Bosskämpfe", dojo: "Disziplin und Routine", bank: "Finanzen"};
-const HOW27 = {bib: "Bücher, Sachbücher, Manga, Nachrichten und Gelerntes wie Finanzwissen", radio: "Podcasts und Hörbücher (3 = 1 Punkt)", kino: "Filme, Serien, Anime und Kinobesuche", halle: "Krafttraining, Ausdauer, jeder andere Sport, Dehnen, Beckenboden, Treppe statt Lift (20 = 1 Punkt)",
-  arena: "Bosskampf der Woche bestanden (2 Punkte), Liga-Spieltag auf Platz 1, 2 oder 3 (3, 2 oder 1 Punkt)", dojo: "Tagesplanung, Pünktlichkeit, Impulse, Rückblick, Aufgaben, Abendroutine und Schlaf", bank: "Budget-Check, Sparen, Ausgaben eintragen (5 = 1 Punkt)"};
+const AREA27 = {bib: "Bücher und Wissen", radio: "Podcasts und Hörbücher", kino: "Filme und Serien", halle: "Sport", arena: "Liga und Bosskämpfe", dojo: "Disziplin und Routine", bank: "Finanzen im Blick", schatz: "Sparen", brunnen: "Gesundheit"};
+const HOW27 = {bib: "Bücher, Sachbücher, Manga, Nachrichten und Gelerntes wie Finanzwissen", radio: "Podcasts und Hörbücher (3 Folgen oder 3-mal 15 Minuten = 1 Punkt)", kino: "Filme, Serien, Anime und Kinobesuche", halle: "Krafttraining, Ausdauer, jeder andere Sport, Dehnen, Beckenboden, Treppe statt Lift (20 = 1 Punkt)",
+  arena: "Bosskampf der Woche bestanden (2 Punkte), Liga-Spieltag auf Platz 1, 2 oder 3 (3, 2 oder 1 Punkt)", dojo: "Tagesplanung, Pünktlichkeit, Impulse, Rückblick, Aufgaben, Abendroutine, pünktlich ins Bett", bank: "Budget-Check, Ausgaben eintragen (5 = 1 Punkt)",
+  schatz: "Jeder konsumfreie Tag, sobald er vorbei ist, und jede Spar-Aktion", brunnen: "active365-Einheit (1 Punkt, höchstens 1 am Tag), Schrittziel und Schlafziel erreicht (je 0,5 Punkte)"};
 export const gibt = (b, von) => (!b.ab || (von || "") >= b.ab) && (!b.bis || (von || "") < b.bis);
 // Jahresbild der Chronik: Ein Gebäude mit „ab“ steht nur dort, wenn die Seite es kennt, und ein älteres weicht dann vom selben Feld
 export const imJahr = (b, G) => b.ab ? !!G[b.id] : !BUILD.some(x => x.ab && G[x.id] && String(x.ij) === String(b.ij));
@@ -51,7 +53,7 @@ export const LEVEL_WO = .5, STERN_WO = [1, 2, 4, 6, 8];
 // Startwerte je Woche, falls es noch zu wenig eigene Daten gibt. Grenzen fürs eigene Tempo: 0,5- bis 2,5-mal so viel.
 // Akademie und Bibliothek teilen sich die bisherigen 220 XP der Bibliothek (Annahme Claude, beim System-Check am 01.02. prüfen). Das eigene Tempo der letzten Wochen geht ohnehin vor
 // v111: neue Zählweise, alle Startwerte unten sind Schätzungen von Claude (Bibliothek nur noch Lesen und Gelerntes, Kino neu, Dojo mit Routinen, Halle mit allem Sport, Arena aus Boss und Liga)
-const NORMAL = {bib: 45, akad: 130, kino: 20, oper: 30, dojo: 260, halle: 3, arena: 2.5, farm: 5, radio: 2 / 3, schatz: 4, brunnen: 4, bank: 2};
+const NORMAL = {bib: 45, akad: 130, kino: 20, oper: 30, dojo: 260, halle: 3, arena: 2.5, farm: 5, radio: 2 / 3, schatz: 4, brunnen: 6, bank: 2};
 const HOCH = 1.1, RUNTER = .8; // Anpassung je Vierteljahr: höchstens 10 % schwerer oder 20 % leichter
 const tagPlus = (iso, n) => { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 // Punkte je Tag und Gebäude aus Log, Aufgaben und konsumfreien Tagen
@@ -64,9 +66,9 @@ function tagwerk(extra){
   extra.tasks.forEach(t => { if (t.done) plus(t.done, "Disziplin", t.xp); (t.subDone || []).forEach(d => plus(d, "Disziplin", sub)); });
   extra.days.forEach(x => { plus(x.d, "Körper", x.kxp); if (x.kons && x.d !== extra.today) tag(x.d).kons = 1; });
   const pre = q => p => Object.keys(q).filter(k => k.startsWith(p)).reduce((s, k) => s + q[k], 0);
-  return [...T].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([d, t]) => { const c = pre(t.sums), p = {}; BUILD.forEach(b => { if (NORMAL[b.id]) p[b.id] = b.id === "schatz" ? t.kons : b.id === "akad" ? t.ak : b.id === "bib" ? t.bib : b.id === "radio" ? t.hoer / 3 : b.id === "kino" ? t.ki : b.id === "arena" ? t.ar
+  return [...T].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([d, t]) => { const c = pre(t.sums), p = {}; BUILD.forEach(b => { if (NORMAL[b.id]) p[b.id] = b.id === "schatz" ? t.kons + c("Spar-") : b.id === "brunnen" ? b.pts(c) + .5 * c("Schrittziel") + .5 * c("Schlafziel") : b.id === "akad" ? t.ak : b.id === "bib" ? t.bib : b.id === "radio" ? t.hoer / 3 : b.id === "kino" ? t.ki : b.id === "arena" ? t.ar
       : b.id === "dojo" ? Math.max(0, (t.skill.Disziplin || 0) - t.dfin) + t.rou : b.id === "halle" ? c("Krafttraining") + c("Ausdauertraining") + c("Sport gemacht") + .5 * c("Dehnen") + .5 * c("Beckenboden") + c("Treppe") / 20
-      : b.id === "bank" ? c("Budget-Check") + c("Spar-") + c("Ausgaben eingetragen") / 5 : b.skill ? t.skill[b.skill] || 0 : b.pts(c); }); return {d, xp: t.xp, p}; });
+      : b.id === "bank" ? c("Budget-Check") + c("Ausgaben eingetragen") / 5 : b.skill ? t.skill[b.skill] || 0 : b.pts(c); }); return {d, xp: t.xp, p}; });
 }
 // Eigenes Normaltempo je Vierteljahr: [{ab, w: {Gebäude: Punkte je Woche}}]
 export function tempo(extra, jahr, T = tagwerk(extra)){
@@ -98,7 +100,7 @@ export function gebaeude(extra, von = "", bis = "9999"){
     if (neu && b.id !== "rathaus") {
       const q = N.S[b.id], voll = q.l >= town, w = N.w[b.id], preis = voll ? STERN_WO[Math.min(4, Math.floor(q.s / 3))] : LEVEL_WO, da = voll ? q.q : q.p;
       if (AREA27[b.id]) b = {...b, area: AREA27[b.id], how: HOW27[b.id]};
-      return {...b, how: b.id === "schatz" ? "Jeder konsumfreie Tag, sobald er vorbei ist" : b.how, lvl: q.l, raw: q.l, sterne: q.s, voll, tempo: menge(w, b.id), pct: q.s >= 15 && voll ? 100 : da / preis * 100,
+      return {...b, lvl: q.l, raw: q.l, sterne: q.s, voll, tempo: menge(w, b.id), pct: q.s >= 15 && voll ? 100 : da / preis * 100,
         next: voll ? q.s >= 15 ? "Alle Meistersterne gesammelt" : `noch ${menge((preis - da) * w, b.id)} bis ${sternName(q.s + 1)}` : `noch ${menge((preis - da) * w, b.id)} bis Level ${q.l + 1}`};
     }
     let raw, lo, hi, x, wort;

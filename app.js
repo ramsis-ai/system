@@ -3127,11 +3127,14 @@ function libAct(it){
   if (it.cat === "manga") return "Manga-Kapitel gelesen";
   if (it.cat === "buch") return "Sachbuch gelesen (30 Min)";
   if (/mentalist/i.test(it.title)) return "Mentalist-Folge geschaut";
+  if (it.cat === "film") return "Film geschaut"; // jeder Film zu Hause, auch Marvel
   if (/marvel|avengers|iron man|thor|captain america|loki|wanda|spider-man|guardians/i.test(it.title + " " + (it.note || ""))) return "Marvel-Film oder -Folge geschaut";
+  if (it.cat === "serie") return "Serien-Folge geschaut";
   if (it.cat === "spiel") return "Neues Brett- oder Kartenspiel gespielt";
   return null;
 }
-const LIBXP = {"Im Kino gewesen": ["Kino", 15, "Geist"], "Anime-Folge geschaut": ["Anime", 5, "Geist"], "Manga-Kapitel gelesen": ["Manga", 5, "Geist"], "Sachbuch gelesen (30 Min)": ["Lesen", 15, "Geist"], "Mentalist-Folge geschaut": ["Mentalist", 5, "Geist"], "Marvel-Film oder -Folge geschaut": ["Marvel", 5, "Geist"], "Warrior-Cats-Buch gelesen": ["Lesen", 30, "Geist"], "Reihen-Film oder -Staffel geschaut": ["Film", 5, "Geist"], "Neues Brett- oder Kartenspiel gespielt": ["Brettspiel", 15, "Geist"], "Parfum-Session (riechen, lernen, vergleichen)": ["Parfum", 15, "Geist"]};
+// v111 (Ramsis 28.12.2026): Folge 5, Film zu Hause 15, Kinobesuch 20
+const LIBXP = {"Im Kino gewesen": ["Kino", 20, "Geist"], "Film geschaut": ["Film", 15, "Geist"], "Serien-Folge geschaut": ["Serie", 5, "Geist"], "Anime-Folge geschaut": ["Anime", 5, "Geist"], "Manga-Kapitel gelesen": ["Manga", 5, "Geist"], "Sachbuch gelesen (30 Min)": ["Lesen", 15, "Geist"], "Mentalist-Folge geschaut": ["Mentalist", 5, "Geist"], "Marvel-Film oder -Folge geschaut": ["Marvel", 5, "Geist"], "Warrior-Cats-Buch gelesen": ["Lesen", 30, "Geist"], "Reihen-Film oder -Staffel geschaut": ["Film", 5, "Geist"], "Neues Brett- oder Kartenspiel gespielt": ["Brettspiel", 15, "Geist"], "Parfum-Session (riechen, lernen, vergleichen)": ["Parfum", 15, "Geist"]};
 function ensureAct(a){ if (a && !D.actions.some(x => x.name === a) && LIBXP[a]) D.actions.push({name: a, skill: LIBXP[a][2], type: LIBXP[a][0], xp: LIBXP[a][1], gold: 0, hint: "Bibliothek", custom: true}); return a; }
 function mergeWatch(rows){
   const have = new Set([...D.lib.map(x => libKey(x.cat, x.title)), ...(D.libGone || [])]); let n = 0;
@@ -3349,7 +3352,8 @@ function kinoSeen(id){
   const snap = JSON.stringify(D), a = ensureAct("Im Kino gewesen");
   it.status = "fertig"; it.seenKino = todayIso; libOpen = it.id;
   D.log.push({id: uid(), d: todayIso, a, n: 1, note: it.title});
-  const m = libAct(it); if (m && m !== a) { ensureAct(m); D.log.push({id: uid(), d: todayIso, a: m, n: 1, note: it.title + " (Kino)"}); }
+  // v111: Der Kinobesuch zählt statt des Films zu Hause, nicht zusätzlich
+  const m0 = libAct(it), m = m0 === "Film geschaut" ? null : m0; if (m && m !== a) { ensureAct(m); D.log.push({id: uid(), d: todayIso, a: m, n: 1, note: it.title + " (Kino)"}); }
   const xp = (D.actions.find(x => x.name === a) || {}).xp + (m ? (D.actions.find(x => x.name === m) || {}).xp || 0 : 0);
   save(null, xp); offerUndo(`${it.title}: gesehen! Vergib unten eine Bewertung.`, snap);
 }

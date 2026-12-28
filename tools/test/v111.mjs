@@ -9,12 +9,12 @@ const eigene = [["Sachbuch gelesen (30 Min)", "Geist", "Lesen", 15], ["Manga-Kap
 const grund = tage("2026-11-02", 56).flatMap(d => [e(d, "Tagesplanung gemacht"), e(d, "Lernblock (30 Min)")]), jan = tage("2027-01-01", 14);
 const lauf = (L, heute = "2027-01-20") => { const D = normalize({log: [...grund, ...jan.map(d => e(d, "Tagesplanung gemacht", 3)), ...L]}); eigene.forEach(a => { if (!D.actions.some(x => x.name === a.name)) D.actions.push(a); }); return gebaeude(compute(D, heute).extra, "2027-01-01"); };
 const nur = (akt, n = 2) => lauf(jan.map(d => e(d, akt, n))), andere = (G, ...ids) => G.filter(b => !["rathaus", "dojo", "arena", "schatz", ...ids].includes(b.id) && !b.lock).every(steht);
-assert(DEFAULT_ACTIONS.some(a => a.name === "Hörbuch gehört (30 Min)" && a.type === "Hoerbuch"), "Aktion Hörbuch fehlt");
+assert(DEFAULT_ACTIONS.some(a => a.name === "Hörbuch gehört (15 Min)" && a.type === "Hoerbuch"), "Aktion Hörbuch fehlt");
 console.log("ohne alles:", lauf([]).filter(b => !b.lock).map(b => b.id + ":" + b.lvl + "/" + Math.round(b.pct)).join(" "));
 // Bibliothek: Bücher, Manga, Nachrichten und Gelerntes. Keine Podcasts, keine Filme, keine Lernblöcke
 for (const a of ["Sachbuch gelesen (30 Min)", "Manga-Kapitel gelesen", "Finanzen gelernt (30 Min)", "News-Update (10 Min)"]) { const G = nur(a); assert(waechst(by(G, "bib")), a); assert(andere(G, "bib"), a + " zählt doppelt"); }
 // Radio: Podcasts und Hörbücher, sonst nichts
-for (const a of ["Podcast gehört", "Hörbuch gehört (30 Min)"]) { const G = nur(a, 3); assert(!by(G, "radio").lock && waechst(by(G, "radio")), a); assert(andere(G, "radio"), a + " zählt doppelt"); }
+for (const a of ["Podcast gehört", "Hörbuch gehört (15 Min)"]) { const G = nur(a, 3); assert(!by(G, "radio").lock && waechst(by(G, "radio")), a); assert(andere(G, "radio"), a + " zählt doppelt"); }
 // Kino: alles zum Schauen, eigene Punkte, keine Sterne
 { const G = nur("Anime-Folge geschaut", 4), ki = by(G, "kino"); assert(!ki.lock && ki.lvl > 1 && ki.sterne === 0 && /XP/.test(ki.next) && ki.area === "Filme und Serien", JSON.stringify(ki)); assert(andere(G, "kino")); assert(STERNLOS.has("kino"));
   const r = by(G, "rathaus"); assert(ki.lvl <= r.lvl); const V = nur("Im Kino gewesen", 30), kv = by(V, "kino"); assert(kv.lvl === by(V, "rathaus").lvl && kv.sterne === 0, "Kino bleibt am Rathaus stehen, ohne Sterne"); }
@@ -24,7 +24,12 @@ for (const a of ["Podcast gehört", "Hörbuch gehört (30 Min)"]) { const G = nu
 for (const a of ["Krafttraining", "Ausdauertraining", "Sport gemacht", "Dehnen (10 Min)"]) { const G = nur(a, 1); assert(waechst(by(G, "halle")), a); assert(andere(G, "halle"), a); }
 // Dojo: Disziplin und Routinen (Abendroutine, Schlaf), aber nicht die Finanz-Aktionen
 { const o = by(lauf([]), "dojo"), m = by(nur("Abendroutine (Zähne, Zwischenräume, Gesicht)", 1), "dojo"), f = by(nur("Budget-Check gemacht", 1), "dojo"), wert = b => b.lvl * 1000 + b.sterne * 100 + b.pct;
-  assert(wert(m) > wert(o), "Abendroutine zählt ins Dojo"); assert(Math.abs(wert(f) - wert(o)) < 1e-6, "Budget-Check zählt nicht ins Dojo"); assert(waechst(by(nur("Pünktlich ins Bett", 1), "dojo"))); }
+  assert(wert(m) > wert(o), "Abendroutine zählt ins Dojo"); assert(Math.abs(wert(f) - wert(o)) < 1e-6, "Budget-Check zählt nicht ins Dojo"); assert(waechst(by(nur("Pünktlich ins Bett", 1), "dojo"))); assert(Math.abs(wert(by(nur("Schlafziel erreicht", 1), "dojo")) - wert(o)) < 1e-6, "Schlafziel zählt in den Brunnen, nicht ins Dojo"); }
+// Brunnen = Gesundheit: active365 schaltet ihn frei und zählt 1, Schrittziel und Schlafziel je 0,5
+{ const wert = b => b.lvl * 1000 + b.sterne * 100 + b.pct, a = jan.map(d => e(d, "active365-Einheit")), o = by(lauf(a), "brunnen"), s1 = by(lauf([...a, ...jan.map(d => e(d, "Schrittziel erreicht"))]), "brunnen"), s2 = by(lauf([...a, ...jan.map(d => e(d, "Schlafziel erreicht"))]), "brunnen");
+  assert(!o.lock && waechst(o) && o.area === "Gesundheit" && /Schrittziel/.test(o.how)); assert(wert(s1) > wert(o) && wert(s2) > wert(o), "Schrittziel und Schlafziel zählen in den Brunnen"); }
+// Schatzkammer = Sparen, Bank = Überblick: Die Bank zählt keine Spar-Aktionen mehr
+{ const G = lauf([]), sch = by(G, "schatz"); assert(sch.area === "Sparen" && /Spar-Aktion/.test(sch.how)); assert(by(nur("Budget-Check gemacht", 1), "bank").area === "Finanzen im Blick"); }
 // Bank: nur Finanzen, das Gelernte nicht
 { const G = nur("Budget-Check gemacht", 1); assert(!by(G, "bank").lock && waechst(by(G, "bank"))); const L = nur("Finanzen gelernt (30 Min)", 1), b = by(L, "bank"); assert(b.lock || steht(b), "Finanzen gelernt zählt nicht in die Bank"); }
 // Parfum und andere Hobby-Sessions zählen vorerst nur ins Rathaus (offen, Ramsis entscheidet)

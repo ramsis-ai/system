@@ -57,7 +57,7 @@ export const DEFAULT_ACTIONS = [
   ["Handyfrei vor dem Schlafen (30 Min)", "Disziplin", "Handy", 10, 0, "Letzte 30 Min vor dem Schlafen ohne Handy"],
   ["Neue Strategie ausprobiert", "Geist", "Strategie", 15, 0, "Neue Lern-, Vortrags- oder Gewohnheitsstrategie getestet"],
   ["Podcast gehört", "Geist", "Podcast", 10, 0, "Pro Folge. Baut das Radio aus"],
-  ["Hörbuch gehört (30 Min)", "Geist", "Hoerbuch", 10, 0, "Pro 30 Minuten. Baut das Radio aus"], // v111, Ramsis 28.12.2026: Das Radio zählt alles zum Hören. XP wie beim Podcast (Annahme Claude)
+  ["Hörbuch gehört (15 Min)", "Geist", "Hoerbuch", 10, 0, "Pro 15 Minuten, Anzahl = wie oft 15 Minuten. Baut das Radio aus"], // v111, Ramsis 28.12.2026: Das Radio zählt alles zum Hören, gemessen an der Hörzeit (10 XP je 15 Minuten)
   ["Einfach angefangen", "Disziplin", "Start", 5, 0, "Mindestens 5 Minuten an etwas gesessen, das du vor dir hergeschoben hast (Schnellstart der Session)"],
   ["Mini-Challenge", "Disziplin", "Mini", 5, 0, "Eine kleine Aufgabe von 1 bis 5 Minuten aus dem Fleißpfad, höchstens 2 am Tag"],
   ["News-Update (10 Min)", "Geist", "News", 10, 0, "Nachrichten bewusst gelesen, gehört oder geschaut. Zählt für die Fertigkeit News"],
@@ -140,7 +140,7 @@ function mergeActions(stored) {
   const byName = Object.fromEntries(st.map(a => [a.name, a]));
   const base = DEFAULT_ACTIONS.map(a => byName[a.name] ? { ...a, xp: byName[a.name].xp ?? a.xp } : a);
   const alt = ALT_ACTIONS.map(a => byName[a.name] ? { ...a, xp: byName[a.name].xp ?? a.xp } : a), names = new Set([...DEFAULT_ACTIONS, ...ALT_ACTIONS].map(a => a.name));
-  return [...base, ...alt, ...st.filter(a => !names.has(a.name)).map(a => ({ ...a, custom: true }))];
+  return [...base, ...alt, ...st.filter(a => !names.has(a.name)).map(a => ({ ...a, custom: true, xp: a.name === "Im Kino gewesen" && a.xp === 15 ? 20 : a.xp }))]; // v111: Kinobesuch 20 statt 15 XP (Ramsis 28.12.2026)
 }
 
 export function normalize(D) {
