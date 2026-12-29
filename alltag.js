@@ -1,10 +1,10 @@
 // Alltag (v106): Attribute und Fertigkeiten, Tagesabschluss mit Tagebuch, Wochen- und Monatsrückblick, Brunnen (active365), Bank-Übersicht.
 // Alles läuft in einem gemeinsamen Fenster (#dlg). X = Zugriff auf Daten und Helfer aus app.js.
 // v108: Brunnen und Bank haben zusätzlich je einen eigenen Bereich auf der Seite (#brunsec, #banksec). Das Fenster bleibt als Abkürzung.
-import { addDays, deOf, ALLTAG } from "./engine.js?v=116";
-import { lage, hebel, sofort, einlesen, textFinanz, proMonat, RH, FIXG, CHF, CHF2 } from "./geld.js?v=116";
-import { zaehle, montag } from "./ruhm.js?v=116";
-import { attribute, verlauf, beste, fertigkeiten, skillRang, SKILLS0 } from "./werte.js?v=116";
+import { addDays, deOf, ALLTAG } from "./engine.js?v=117";
+import { lage, hebel, sofort, einlesen, textFinanz, proMonat, RH, FIXG, CHF, CHF2 } from "./geld.js?v=117";
+import { zaehle, montag } from "./ruhm.js?v=117";
+import { attribute, verlauf, beste, fertigkeiten, skillRang, SKILLS0 } from "./werte.js?v=117";
 
 let X, A = null, F = null, offen = "", ort = ""; // ort = "seite": zuletzt im Bereich auf der Seite bedient, sonst im Fenster
 const $ = s => document.querySelector(s), MON = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
@@ -70,9 +70,10 @@ export function abendFenster(){ // öffnet sich ab 20 Uhr einmal von selbst
   try { localStorage.setItem("sys_abend", X.today); } catch(e) {} zeigAbend(); return true;
 }
 export function zeigAbend(){
-  const D = X.D, T = X.today, P = D.plans[T], ex = X.state.extra, t = D.tb[T] || {}, rest = P && !P.noPlan && !P.closed ? P.ids.map(id => ex.tasks.find(x => x.id === id)).filter(x => x && !x.done) : [], kcal = ((D.body || {}).food || []).find(f => f.d === T && f.kcal > 0);
+  const D = X.D, T = X.today, P = D.plans[T], ex = X.state.extra, t = D.tb[T] || {}, rest = P && !P.noPlan && !P.closed ? P.ids.map(id => ex.tasks.find(x => x.id === id)).filter(x => x && !x.done) : [], abOff = P && !P.noPlan && !P.closed ? (P.ab || []).filter(a => !a.ok) : [], kcal = ((D.body || {}).food || []).find(f => f.d === T && f.kcal > 0);
   zeig(kopf("🌙 Tagesabschluss", "1 Minute") + `<form id="abF">
     ${rest.length ? `<h3>Noch offen von heute</h3>${rest.map(x => `<div class="abr"><span>${X.esc(x.t)}</span><select class="in" data-pc="${X.esc(x.id)}"><option value="tom">morgen weiter</option><option value="keep">offen lassen</option><option value="del">streichen</option></select></div>`).join("")}` : ""}
+    ${abOff.length ? `<p class="pnote">Offen im Ablauf: ${abOff.map(a => X.esc(a.t)).join(" · ")}. Beim Plan für morgen holst du sie mit einem Tipp herüber.</p>` : ""}
     <h3 id="abLT">Wie war dein Tag?</h3><div class="laune" role="radiogroup" aria-labelledby="abLT">${[1, 2, 3, 4, 5].map(i => `<label title="${LAUNE_T[i]}"><input type="radio" name="laune" value="${i}"${t.m === i ? " checked" : ""}><span>${LAUNE[i]}</span><small>${LAUNE_T[i]}</small></label>`).join("")}</div>
     <label class="dll">✨ Worauf bist du stolz?<input class="in" id="dpRev" maxlength="240" value="${X.esc(letzter(t.s) || (P && P.review) || "")}" placeholder="1 Satz, auch Kleines zählt"></label>
     <label class="dll">🙏 Wofür bist du dankbar?<input class="in" id="abK" maxlength="240" value="${X.esc(letzter(t.k))}" placeholder="1 Satz"></label>

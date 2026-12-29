@@ -1,7 +1,7 @@
 // Etappen im Fleißpfad (Wunsch Ramsis 26.12.2026): wie in Handyspielen 4 kurze Level, dann ein Boss-Level.
 // Ein Level ist eine echte Mini-Aufgabe von 1 bis 5 Minuten. Den Boss schlägt man nicht durch Tippen: Die Stärke kommt aus den Tagesquests der letzten 3 Tage.
 // Stand in D.evClaim: "lv:<Jahr>:<Nr>" = {d, t} oder beim Boss {d, l}. Reine Rechnung.
-import { addDays } from "./engine.js?v=116";
+import { addDays } from "./engine.js?v=117";
 
 export const BEREICH = [["koerper", "Körper", "💪"], ["geist", "Geist", "🧠"], ["auftritt", "Auftreten", "🎤"], ["diszi", "Disziplin", "🔥"], ["frei", "Freizeit", "🎲"], ["finanz", "Finanzen", "🪙"]];
 export const POOL = { // [Aufgabe, Minuten]

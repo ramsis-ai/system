@@ -2,26 +2,26 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=116";
-import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=116";
-import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=116";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=116";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, ruestAn, RK, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=116";
-import { makeKeys, fetchSync } from "./sync.js?v=116";
-import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=116";
-import "./aufstieg.js?v=116";
-import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=116";
-import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=116";
-import { woche, monat, bestwerte, montag } from "./ruhm.js?v=116";
-import * as alltag from "./alltag.js?v=116";
-import * as dorfui from "./dorfui.js?v=116";
-import * as studium from "./studium.js?v=116";
-import { extraVon } from "./extras.js?v=116";
-import { boxFleiss } from "./fleiss.js?v=116";
-import { termine } from "./saison.js?v=116";
-import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=116";
-import { REIHEN } from "./reihen.js?v=116";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=116";
+import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=117";
+import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=117";
+import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=117";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=117";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, ruestAn, RK, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=117";
+import { makeKeys, fetchSync } from "./sync.js?v=117";
+import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=117";
+import "./aufstieg.js?v=117";
+import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=117";
+import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=117";
+import { woche, monat, bestwerte, montag } from "./ruhm.js?v=117";
+import * as alltag from "./alltag.js?v=117";
+import * as dorfui from "./dorfui.js?v=117";
+import * as studium from "./studium.js?v=117";
+import { extraVon } from "./extras.js?v=117";
+import { boxFleiss } from "./fleiss.js?v=117";
+import { termine } from "./saison.js?v=117";
+import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=117";
+import { REIHEN } from "./reihen.js?v=117";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=117";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1500,9 +1500,9 @@ setInterval(woTick, 20000);
 // ---------- v115 (Ramsis 29.12.2026): Leiste ganz oben. Tagesplan, Tägliche Quest und Session auf einen Blick, Antippen springt zum Bereich. Bewusst ohne Belohnung ----------
 function renderHbar(){
   const el = $("#hbar"); if (!el || !state.extra) return;
-  const P = D.plans[todayIso], tk = P && !P.noPlan ? P.ids.map(id => state.extra.tasks.find(t => t.id === id)).filter(Boolean) : [], nd = tk.filter(t => t.done).length;
+  const P = D.plans[todayIso], tk = P && !P.noPlan ? P.ids.map(id => state.extra.tasks.find(t => t.id === id)).filter(Boolean) : [], ab = abVon(P), nd = tk.filter(t => t.done).length + ab.filter(a => a.ok).length, nAlle = tk.length + ab.length;
   const lauf = D.woop.find(w => !w.res && w.d === todayIso), fertig = D.woop.filter(w => w.d === todayIso && w.res && w.res !== "ab").length, dq = state.dDone || 0;
-  const F = [["dayplan", "Tagesplan", !P ? "offen" : P.closed ? "✓ fertig" : tk.length ? `${nd} von ${tk.length}` : "geplant", !P ? "" : P.closed || tk.length && nd === tk.length ? "ok" : "teil", !P ? "noch nicht geplant" : P.closed ? "Tag abgeschlossen" : `${nd} von ${tk.length} Prioritäten erledigt`],
+  const F = [["dayplan", "Tagesplan", !P ? "offen" : P.closed ? "✓ fertig" : nAlle ? `${nd} von ${nAlle}` : "geplant", !P ? "" : P.closed || nAlle && nd === nAlle ? "ok" : "teil", !P ? "noch nicht geplant" : P.closed ? "Tag abgeschlossen" : `${nd} von ${nAlle} ${ab.length ? "Punkten" : "Prioritäten"} erledigt`],
     ["quests", "Tägliche Quest", (dq === DAILY_N ? "✓ " : "") + `${dq} von ${DAILY_N}`, dq === DAILY_N ? "ok" : dq ? "teil" : "", `${dq} von ${DAILY_N} erledigt`],
     ["woop", "Session", lauf ? "läuft" : fertig ? `✓ ${fertig} heute` : "keine", lauf ? "teil" : fertig ? "ok" : "", lauf ? "läuft gerade" : fertig ? `${fertig} heute geschafft` : "heute noch keine"]];
   el.innerHTML = F.map(([z, n, t, k, lang]) => `<button type="button" class="hbf${k ? " " + k : ""}" data-hziel="${z}" aria-label="${n}: ${lang}. Antippen springt hin"><small>${n}</small><b>${t}</b></button>`).join("");
@@ -2450,6 +2450,13 @@ function renderMyDay(){
     ${slots.length ? `<div class="mds">${slots.map(([a, b]) => `<span>${min2hm(a)}–${min2hm(b)} <small>${dur(b - a)}</small></span>`).join("")}</div><p class="pnote">Freie Fenster zwischen 7 und 22 Uhr (ab 30 Min).${big ? ` Für den Frosch passt ${min2hm(big[0])} Uhr.` : ""}</p>` : `<p class="pnote">Kein freies Fenster ab 30 Minuten zwischen 7 und 22 Uhr.</p>`}
   </details>`;
 }
+// v117 (Ramsis 29.12.2026): Ablauf im Tagesplan. Freie Zeilen zum Abhaken unter den drei Prioritäten, für alles, was keine Aufgabe ist. Bewusst ohne XP,
+// sonst zählte ein Lernblock doppelt (als Haken und als Eintrag). D.plans[Tag].ab = [{id, t, ok: Zeitpunkt oder ""}]
+const AB_MAX = 12, AB_LANG = 80;
+const abVon = P => P && !P.noPlan && Array.isArray(P.ab) ? P.ab : [];
+const abZeilen = txt => [...new Set(String(txt).split("\n").map(s => s.trim().slice(0, AB_LANG)).filter(Boolean))].slice(0, AB_MAX);
+// Was am Vortag im Ablauf offen blieb und im Plan dieses Tages noch nicht steht
+const abRest = day => { const da = new Set(abVon(D.plans[day]).map(a => a.t)); return abVon(D.plans[addDays(day, -1)]).filter(a => !a.ok && !da.has(a.t)); };
 function renderPlan(){
   renderMyDay();
   const ex = state.extra; if (!ex) return;
@@ -2466,6 +2473,9 @@ function renderPlan(){
       ${row(0, "🐸 Frosch")}
       <div class="dprow sub"><input class="in" id="dpStep" placeholder="Mini-Startschritt, z. B. Datei öffnen und 1 Satz schreiben" value="${esc(P ? P.step : "")}"><label>um <input class="in" type="time" id="dpTime" value="${esc(P ? P.time : "")}"></label><span id="dpSug"></span></div>
       ${row(1, "2.")}${row(2, "3.")}
+      <label class="dpabl" for="dpAb"><b>Ablauf</b><small>Freiwillig: eine Zeile je Punkt, auch was keine Aufgabe ist (Lernen, Telefonat, Packen). Zum Abhaken, ohne XP.</small></label>
+      <textarea class="in" id="dpAb" rows="4" maxlength="${AB_MAX * (AB_LANG + 1)}" placeholder="Lernen&#10;Telefonat&#10;Packen">${esc(abVon(P).map(a => a.t).join("\n"))}</textarea>
+      ${abRest(day).length ? `<button class="btn sm" type="button" id="dpAbV">Offenes von ${dpTom ? "heute" : "gestern"} übernehmen (${abRest(day).length})</button>` : ""}
       ${warn ? `<p class="pnote">⚠️ ${warn} ${warn === 1 ? "Aufgabe wurde" : "Aufgaben wurden"} 3x verschoben. Nimm eine als Frosch, zerleg sie oder streich sie.</p>` : ""}
       <div class="dpbtns"><button class="btn main" type="button" id="dpGo">${P ? "Plan speichern" : dpTom ? "Plan für morgen festlegen" : "Plan festlegen"}</button>${extra}</div>`;
     renderMyDay();
@@ -2474,37 +2484,41 @@ function renderPlan(){
   const tk = P.ids.map(id => ex.tasks.find(t => t.id === id)).filter(Boolean);
   const nDone = tk.filter(t => t.done).length;
   const li = (t, i) => `<li class="${t.done ? "done" : ""}"><span class="c">${t.done ? "✓" : ""}</span><span class="t">${i === 0 ? "🐸 " : ""}${esc(t.t)}${i === 0 && (P.step || P.time) ? `<br><small>Start: ${esc(P.step || "anfangen")}${P.time ? " · " + esc(P.time) + " Uhr" : ""}</small>` : ""}</span>${t.done ? `<span class="n">+${t.xp} XP</span>` : P.closed ? `<span class="n">${t.due > todayIso ? "→ " + deOf(t.due).slice(0, 6) : "offen"}</span>` : `<button class="btn sm" data-pd="${esc(t.id)}">Erledigt</button>`}</li>`;
-  let html = P.noPlan ? "" : `<ul class="q">${tk.map(li).join("") || `<li><span class="c"></span><span class="t">Die geplanten Aufgaben gibt es nicht mehr.</span></li>`}</ul>`;
-  if (P.closed) html += `<p class="reward"><b>Tag abgeschlossen${(D.tb[todayIso] || {}).m ? " " + alltag.LAUNE[D.tb[todayIso].m] : ""}.</b> ${P.noPlan ? "" : `${nDone} von ${tk.length} erledigt.`}${P.review ? ` „${esc(P.review)}“` : ""}</p><div class="dpbtns"><button class="btn sm" type="button" data-alltag="abend:">Ändern</button><button class="btn${PT ? " sm" : " main"}" type="button" id="dpTomB">${PT ? "Plan für morgen ansehen" : "Morgen planen"}</button></div>`;
+  const ab = abVon(P), abDone = ab.filter(a => a.ok).length, nAlle = tk.length + ab.length, nFertig = nDone + abDone;
+  const ali = a => `<li class="${a.ok ? "done" : ""}"><span class="c">${a.ok ? "✓" : ""}</span><span class="t">${esc(a.t)}</span>${P.closed ? (a.ok ? "" : `<span class="n">offen</span>`) : `<button class="btn sm" data-ab="${esc(a.id)}">${a.ok ? "Zurück" : "Erledigt"}</button>`}</li>`;
+  let html = P.noPlan ? "" : (P.ids.length || !ab.length ? `<ul class="q">${tk.map(li).join("") || `<li><span class="c"></span><span class="t">Die geplanten Aufgaben gibt es nicht mehr.</span></li>`}</ul>` : "") + (ab.length ? `<p class="dpabh">Ablauf</p><ul class="q">${ab.map(ali).join("")}</ul>` : "");
+  if (P.closed) html += `<p class="reward"><b>Tag abgeschlossen${(D.tb[todayIso] || {}).m ? " " + alltag.LAUNE[D.tb[todayIso].m] : ""}.</b> ${P.noPlan ? "" : `${nFertig} von ${nAlle} erledigt.`}${P.review ? ` „${esc(P.review)}“` : ""}</p><div class="dpbtns"><button class="btn sm" type="button" data-alltag="abend:">Ändern</button><button class="btn${PT ? " sm" : " main"}" type="button" id="dpTomB">${PT ? "Plan für morgen ansehen" : "Morgen planen"}</button></div>`;
   else {
-    html += `<p class="reward">${nDone} von ${tk.length} erledigt.</p><div class="dpbtns"><button class="btn${hour >= 17 ? " main" : ""}" type="button" id="dpClose">Tagesabschluss${hour >= 17 ? " (jetzt dran)" : ""}</button><button class="btn sm" type="button" id="dpEditB">Plan ändern</button>${hour >= 15 ? `<button class="btn sm" type="button" id="dpTomB">${PT ? "Plan für morgen ansehen" : "Morgen planen"}</button>` : ""}</div>`;
+    html += `<p class="reward">${nFertig} von ${nAlle} erledigt.</p><div class="dpbtns"><button class="btn${hour >= 17 ? " main" : ""}" type="button" id="dpClose">Tagesabschluss${hour >= 17 ? " (jetzt dran)" : ""}</button><button class="btn sm" type="button" id="dpEditB">Plan ändern</button>${hour >= 15 ? `<button class="btn sm" type="button" id="dpTomB">${PT ? "Plan für morgen ansehen" : "Morgen planen"}</button>` : ""}</div>`;
   }
   $("#dpBody").innerHTML = html;
   renderMyDay();
 }
 $("#dpBody").addEventListener("click", e => {
   if (e.target.dataset.sug) { $("#dpTime").value = e.target.dataset.sug; return; }
-  const id = e.target.id, pd = e.target.dataset.pd;
+  const id = e.target.id, pd = e.target.dataset.pd, abId = e.target.dataset.ab;
   if (pd) { const t = D.tasks.find(x => x.id === pd); if (t) completeTask(t); return; }
+  if (abId) { const a = abVon(D.plans[todayIso]).find(x => x.id === abId); if (a) { a.ok = a.ok ? "" : new Date().toISOString(); save(null); } return; }
+  if (id === "dpAbV") { const f = $("#dpAb"), day = dpTom ? addDays(todayIso, 1) : todayIso; f.value = abZeilen([f.value, ...abRest(day).map(a => a.t)].join("\n")).join("\n"); e.target.remove(); return; }
   if (id === "dpEditB") { dpEdit = true; renderPlan(); }
   else if (id === "dpCancel") { dpEdit = false; renderPlan(); }
   else if (id === "dpClose") alltag.zeigAbend();
   else if (id === "dpTomB") { dpTom = true; renderPlan(); $("#dayplan").scrollIntoView({behavior: "smooth", block: "start"}); }
   else if (id === "dpTomX") { dpTom = false; renderPlan(); }
   else if (id === "dpGo") {
-    const ids = [], day = dpTom ? addDays(todayIso, 1) : todayIso;
+    const ids = [], day = dpTom ? addDays(todayIso, 1) : todayIso, abAlt = abVon(D.plans[day]), ab = abZeilen($("#dpAb").value).map(t => abAlt.find(a => a.t === t) || {id: uid(), t, ok: ""});
     for (let i = 0; i < 3; i++) {
       const txt = $("#dpN" + i).value.trim(), sel = $("#dpF" + i).value;
       if (txt) { const t = {id: uid(), t: txt, due: day, frog: false, moved: 0, done: ""}; D.tasks.push(t); ids.push(t.id); }
       else if (sel && !ids.includes(sel)) ids.push(sel);
-      if (i === 0 && !ids.length) { toast("Wähl zuerst einen Frosch."); $("#dpF0").focus(); return; }
+      if (i === 0 && !ids.length && !ab.length) { toast("Wähl zuerst einen Frosch oder schreib deinen Ablauf."); $("#dpF0").focus(); return; }
     }
     D.tasks.forEach(t => { if (!t.done && t.frog && t.id !== ids[0]) t.frog = false; });
     const f = D.tasks.find(t => t.id === ids[0]); if (f) f.frog = true;
     // Geplante Aufgaben ohne Frist (oder mit späterer) bekommen den Plantag als Frist
     ids.forEach(x => { const t = D.tasks.find(y => y.id === x); if (t && (!t.due || t.due > day)) t.due = day; });
     const first = !D.plans[day], wasTom = dpTom;
-    D.plans[day] = {...(D.plans[day] || {}), ids, step: $("#dpStep").value.trim(), time: $("#dpTime").value, at: new Date().toISOString()};
+    D.plans[day] = {...(D.plans[day] || {}), ids, ab, step: $("#dpStep").value.trim(), time: $("#dpTime").value, at: new Date().toISOString()};
     dpEdit = false; dpTom = false;
     // Die Planung zählt für den geplanten Tag (Abendplanung = Tagesplanung für morgen)
     if (!hasLog("Tagesplanung gemacht", day)) { D.log.push({id: uid(), d: day, a: "Tagesplanung gemacht", n: 1, note: wasTom ? "am Vorabend geplant" : "Tagesplan in der App"}); save(wasTom ? "Plan für morgen steht. Gute Nacht." : "Tagesplan steht", 10); }
@@ -3626,7 +3640,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "116";
+const VERSION = "117";
 $("#ver").textContent = "Version " + VERSION;
 async function checkUpdate(){
   try {

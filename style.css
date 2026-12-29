@@ -500,6 +500,10 @@ h3.sq{font-size:17px;color:var(--ice);margin:16px 0 8px}
 #dayplan .dpclose .dprow{grid-template-columns:minmax(0,1fr) 170px}
 #dayplan .in.wide{width:100%;box-sizing:border-box;margin:8px 0}
 #dayplan .dpbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+/* v117: Ablauf im Tagesplan, freie Zeilen zum Abhaken */
+#dayplan .dpabl{display:block;margin:14px 0 6px}#dayplan .dpabl small{display:block;color:var(--dim);font-size:13px;font-weight:400}
+#dayplan #dpAb{display:block;width:100%;min-height:104px;resize:vertical;line-height:1.5;font:inherit;margin-bottom:8px}
+#dayplan .dpabh{margin:14px 0 8px;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
 #dayplan ul.q li small{color:var(--dim)}
 #dayplan .in{min-width:0}
 @media (max-width:640px){#dayplan .dprow{grid-template-columns:1fr}#dayplan .dprow.sub{margin-left:0}#dayplan .dpclose .dprow{grid-template-columns:1fr}}
