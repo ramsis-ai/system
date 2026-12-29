@@ -65,7 +65,7 @@ export const DEFAULT_ACTIONS = [
   ["Hörbuch gehört (15 Min)", "Geist", "Hoerbuch", 10, 0, "Pro 15 Minuten, Anzahl = wie oft 15 Minuten. Baut das Radio aus"], // v111, Ramsis 28.12.2026: Das Radio zählt alles zum Hören, gemessen an der Hörzeit (10 XP je 15 Minuten)
   ["Einfach angefangen", "Disziplin", "Start", 5, 0, "Mindestens 5 Minuten an etwas gesessen, das du vor dir hergeschoben hast (Schnellstart der Session)"],
   ["Mini-Challenge", "Disziplin", "Mini", 5, 0, "Eine kleine Aufgabe von 1 bis 5 Minuten aus dem Fleißpfad, höchstens 2 am Tag"],
-  ["News-Update (10 Min)", "Geist", "News", 10, 0, "Nachrichten bewusst gelesen, gehört oder geschaut. Zählt für die Fertigkeit News"],
+  ["News-Update (10 Min)", "Geist", "News", 10, 0, "Nachrichten bewusst gehört, gelesen oder geschaut. Baut das Radio aus. Ein News-Podcast zählt nur einmal: als News oder als Podcast"],
   ["active365-Einheit", "Körper", "Active", 5, 0, "Eine Einheit in der active365-App. Baut den Brunnen aus"],
   ["Ausgaben eingetragen", "Disziplin", "Finanzen", 5, 0, "Einmal am Tag hingeschaut, auch wenn du nichts ausgegeben hast. Baut die Bank aus"]
 ].map(([name, skill, type, xp, gold, hint]) => ({ name, skill, type, xp, gold, hint }));

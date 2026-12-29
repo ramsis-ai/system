@@ -11,10 +11,10 @@ const lauf = (L, heute = "2027-01-20") => { const D = normalize({log: [...grund,
 const nur = (akt, n = 2) => lauf(jan.map(d => e(d, akt, n))), andere = (G, ...ids) => G.filter(b => !["rathaus", "dojo", "arena", "schatz", ...ids].includes(b.id) && !b.lock).every(steht);
 assert(DEFAULT_ACTIONS.some(a => a.name === "Hörbuch gehört (15 Min)" && a.type === "Hoerbuch"), "Aktion Hörbuch fehlt");
 console.log("ohne alles:", lauf([]).filter(b => !b.lock).map(b => b.id + ":" + b.lvl + "/" + Math.round(b.pct)).join(" "));
-// Bibliothek: Bücher, Manga, Nachrichten und Gelerntes. Keine Podcasts, keine Filme, keine Lernblöcke
-for (const a of ["Sachbuch gelesen (30 Min)", "Manga-Kapitel gelesen", "Finanzen gelernt (30 Min)", "News-Update (10 Min)"]) { const G = nur(a); assert(waechst(by(G, "bib")), a); assert(andere(G, "bib"), a + " zählt doppelt"); }
-// Radio: Podcasts und Hörbücher, sonst nichts
-for (const a of ["Podcast gehört", "Hörbuch gehört (15 Min)"]) { const G = nur(a, 3); assert(!by(G, "radio").lock && waechst(by(G, "radio")), a); assert(andere(G, "radio"), a + " zählt doppelt"); }
+// Bibliothek: Bücher, Manga und Gelerntes. Nachrichten zählen seit v124 ins Radio. Keine Podcasts, keine Filme, keine Lernblöcke
+for (const a of ["Sachbuch gelesen (30 Min)", "Manga-Kapitel gelesen", "Finanzen gelernt (30 Min)"]) { const G = nur(a); assert(waechst(by(G, "bib")), a); assert(andere(G, "bib"), a + " zählt doppelt"); }
+// Radio: Podcasts, Hörbücher und News, sonst nichts
+for (const a of ["Podcast gehört", "Hörbuch gehört (15 Min)", "News-Update (10 Min)"]) { const G = nur(a, 3); assert(!by(G, "radio").lock && waechst(by(G, "radio")), a); assert(andere(G, "radio"), a + " zählt doppelt"); }
 // Kino: alles zum Schauen, eigene Punkte, keine Sterne
 { const G = nur("Anime-Folge geschaut", 4), ki = by(G, "kino"); assert(!ki.lock && ki.lvl > 1 && ki.sterne === 0 && (ki.voll ? /Rathaus/ : /XP bis Level/).test(ki.next) && !/Bronze/.test(ki.next) && ki.area === "Filme und Serien", JSON.stringify(ki)); assert(andere(G, "kino")); assert(STERNLOS.has("kino"));
   const r = by(G, "rathaus"); assert(ki.lvl <= r.lvl); const V = nur("Im Kino gewesen", 30), kv = by(V, "kino"); assert(kv.lvl === by(V, "rathaus").lvl && kv.sterne === 0, "Kino bleibt am Rathaus stehen, ohne Sterne"); }
