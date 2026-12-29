@@ -1,6 +1,6 @@
 // Charakter: Schattenjäger im Stil von Solo Leveling. Rüstung wächst mit dem Level, Skins für Umhang, Waffe und Aura.
 
-import { MOUNTS } from "./tiere.js?v=119";
+import { MOUNTS } from "./tiere.js?v=120";
 
 export const ARMOR = [
   {n: "Lederrüstung", from: 1, c: "#6b4a2e", d: "#4a3220", t: "#a87a4a"},
@@ -21,7 +21,7 @@ const KNOWN = {
   "Aura: Eisblau": {slot: "aura", c: "#7fdcff"},
   "Aura: Höllenfeuer": {slot: "aura", c: "#ff5a2a"},
   // aus Vollmond-Events und von Monatsbossen (v106)
-  "Umhang: Mondsilber": {slot: "umhang", c: "#c3cbe4", d: "#6a7398", trim: "#ffffff"}, "Umhang: Nachtblau": {slot: "umhang", c: "#1f2f86", d: "#0c1340", trim: "#cfd8ff"}, "Umhang: Samurai-Haori": {slot: "umhang", c: "#a01428", d: "#40060f", trim: "#e0b03a"},
+  "Umhang: Mondsilber": {slot: "umhang", c: "#c3cbe4", d: "#6a7398", trim: "#ffffff"}, "Umhang: Nachtblau": {slot: "umhang", c: "#1f2f86", d: "#0c1340", trim: "#cfd8ff"}, "Umhang: Samurai-Haori": {slot: "umhang", c: "#a01428", d: "#40060f", trim: "#e0b03a"}, "Rüstung: Samurai": {slot: "ruest", c: "#8f1f24", d: "#3a0a0c", trim: "#e0b03a"},
   "Waffe: Mondklinge": {slot: "waffe", kind: "long", c: "#fff6d0", glow: "#fff0b0"}, "Waffe: Sternenstahl": {slot: "waffe", kind: "long", c: "#d8c8ff", glow: "#b8a0ff"}, "Waffe: Katana": {slot: "waffe", kind: "long", c: "#f4f7ff", glow: "#ff6a78"},
   "Umhang: Moosgrün": {slot: "umhang", c: "#3c7a38", d: "#17361a"}, "Umhang: Phönixfeder": {slot: "umhang", c: "#e0601a", d: "#6a1c06", trim: "#ffd166"}, "Umhang: Sternenmantel": {slot: "umhang", c: "#2e1f6e", d: "#0d0830", trim: "#ffe99a"},
   "Waffe: Donnerklinge": {slot: "waffe", kind: "long", c: "#ffe680", glow: "#ffd23f"}, "Waffe: Drachenzahn": {slot: "waffe", kind: "long", c: "#fff0dc", glow: "#ff5a2a"},

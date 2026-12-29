@@ -1,7 +1,7 @@
 // Dorf-Extras und Vollmond-Event (v106), reiner Rechen- und Textteil. Alles kommt aus Events und von Bossen, nichts davon gibt es im Shop (Ramsis 26.12.2026).
 // D.inv.extras = ["s:mondlampen", "k:gold", "b:runa"], D.dorf = {s: {Gebäude: Schmuck}, k: {Gebäude: Skin}, w: {Tier-Id: Gebäude}}
-import { addDays } from "./engine.js?v=119";
-import { ATTR, punkte } from "./werte.js?v=119";
+import { addDays } from "./engine.js?v=120";
+import { ATTR, punkte } from "./werte.js?v=120";
 
 export const SCHMUCK = [ // Reihenfolge = Reihenfolge beim Vollmond, hinten wird es seltener; b = Breite im Dorf, r = Seltenheit
   {id: "mondlampen", n: "Mondlampen", b: 126, r: "rare"},
@@ -80,8 +80,8 @@ export const lohnText = (l, tn = x => x) => [l.essenz ? `${l.essenz} Essenz` : "
 // Die Lebenspunkte bleiben gleich, sie teilen sich nur auf: 20 % Kundschafter, 30 % Leibwache, der Rest gehört dem Boss.
 export function phasen(b){ if (b.month < "2027-02" || b.hp < 4 || b.kind === "gewicht") return null; const a = Math.max(1, Math.round(b.hp * .2)), c = Math.max(1, Math.round(b.hp * .3)); return [["Kundschafter", a], ["Leibwache", c], ["", b.hp - a - c]]; }
 export const VORBOTE = {essenz: 30};
-// Samurai-Set: je besiegtem Monatsboss ein Teil, danach Bewohner und Skins
-export const SET = ["Umhang: Samurai-Haori", "Waffe: Katana", "Aura: Kirschblüten"];
+// Samurai-Set: je besiegtem Monatsboss ein Teil, danach Bewohner und Skins. v120: Die Rüstung ist das vierte Teil
+export const SET = ["Umhang: Samurai-Haori", "Waffe: Katana", "Aura: Kirschblüten", "Rüstung: Samurai"];
 export function bossLohn(inv){
   if (!inv.pets.includes("e_boss")) return {tier: "e_boss", skin: SET.find(x => !inv.skins.includes(x)), seelen: 1};
   const s = SET.find(x => !inv.skins.includes(x)), b = naechstes(inv, "b"), k = naechstes(inv, "k"); return {...(s ? {skin: s} : {}), ...(s ? {} : b || k ? {extra: b || k} : {}), seelen: s ? 1 : 2};
