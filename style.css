@@ -966,7 +966,8 @@ html.bauoffen{overflow:hidden}
 #ruB h3{font:700 19px/1.2 Rajdhani,sans-serif;margin:22px 0 8px;color:var(--ink)}#ruB h3 small{color:var(--dim);font:500 14px Rajdhani,sans-serif;margin-left:6px}
 .rug{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
 .rug>div{display:grid;grid-template-columns:auto 1fr auto;gap:1px 10px;align-items:center;padding:8px 10px;background:#06101f;border:1px solid #143763;border-radius:6px}
-.rug .i{grid-row:1/3;font-size:26px;line-height:1}.rug b{font:700 17px/1.15 Rajdhani,sans-serif}.rug small{grid-column:2;color:var(--dim);font-size:13px}.rug .v{grid-row:1/3;grid-column:3;font:700 20px Rajdhani,sans-serif;color:var(--gold);white-space:nowrap}
+.rug .i{grid-row:1/3;font-size:26px;line-height:1}
+.rug .rudk{display:block;width:56px;height:56px;object-fit:contain;margin:-6px -4px -6px -6px}.rug b{font:700 17px/1.15 Rajdhani,sans-serif}.rug small{grid-column:2;color:var(--dim);font-size:13px}.rug .v{grid-row:1/3;grid-column:3;font:700 20px Rajdhani,sans-serif;color:var(--gold);white-space:nowrap}
 .rug .aus{opacity:.72;border-style:dashed}
 @keyframes h3puls{50%{opacity:.62}}
 /* Monatsboss in 3D */

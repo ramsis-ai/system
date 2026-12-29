@@ -411,12 +411,14 @@ function ruSiege(){
   const wb = state.extra.weeks.filter(w => w.boss === "✅").reverse(), wAlle = state.extra.weeks.filter(w => w.boss !== "⏳").length;
   const ev = EVNAME.map(([k, ic, n]) => { const L = [...new Map(Object.entries(D.evClaim).filter(([id]) => id.startsWith(k)).map(([id, c]) => [k.endsWith(":") ? id.replace(/:[^:]*$/, "") : id, c.d || ""])).values()].sort(); return {ic, n, z: L.length, d: L[L.length - 1]}; }).filter(e => e.z);
   const et = Object.keys(D.yg || {}).sort().reverse().flatMap(y => ((D.yg[y] || {}).goals || []).map(g => ({y, g, d: (g.ms || []).filter(m => m.t && m.d).length, n: (g.ms || []).filter(m => m.t).length}))).filter(x => x.n);
+  // v118, Punkt 5 der Liste: Das Denkmal des Jahresziels steht als Bild bei seinen Etappen, im Bauabschnitt, den auch das Dorf zeigt
+  const dkm = {}; Object.keys(D.yg || {}).forEach(y => denkJetzt(+y).forEach(x => { dkm[y + ":" + x.gid] = x; }));
   const C = D.ui.chronik || {}, sa = Object.keys(C).map(Number).filter(j => j < now.getFullYear()).sort((a, b) => b - a);
   const teil = (t, k, inhalt, leer) => `<h3>${t}${k ? ` <small>${k}</small>` : ""}</h3>${inhalt ? `<div class="rug">${inhalt}</div>` : `<p class="pnote">${leer}</p>`}`;
   return teil("Monatsbosse", sieg.length ? `${sieg.length} besiegt` : "", (lauf ? karte(lauf.ic, lauf.name, "Kampf läuft", `${ruZ(lauf.dmg)}/${lauf.hp}`, 1) : "") + sieg.map(b => karte(b.ic, b.name, "besiegt im " + mj(b), "🏆")).join("") + rev.map(b => karte(b.ic, b.name, "Revanche möglich, " + mj(b), `${ruZ(b.dmg)}/${b.hp}`, 1)).join(""), "Noch kein Monatsboss gewählt. Den Kampf startest du unter Interessen-Boss.")
     + teil("Wochenbosse", wAlle ? `${wb.length} von ${wAlle} Wochen` : "", wb.slice(0, 8).map(w => karte("⚔️", `Woche ab ${deOf(w.a)}`, `${ruZ(w.xp, "xp")} XP, alle 4 Ziele`, "✓")).join(""), "Der erste Sieg kommt mit einer Woche, in der alle 4 Wochenziele stehen.") + (wb.length > 8 ? `<p class="rul">und ${wb.length - 8} weitere davor</p>` : "")
     + teil("Events", ev.length ? `${ev.reduce((s, e) => s + e.z, 0)} geschafft` : "", ev.map(e => karte(e.ic, e.n, e.d ? "zuletzt " + deOf(e.d) : "geschafft", e.z + "×")).join(""), "Noch kein Event abgeholt.")
-    + (et.length ? teil("Etappen der Jahresziele", "", et.map(x => karte(x.g.ic || "🎯", x.g.title, String(x.y), `${x.d}/${x.n}`, !x.d)).join(""), "") : "")
+    + (et.length ? teil("Etappen der Jahresziele", "", et.map(x => { const m = dkm[x.y + ":" + x.g.id]; return karte(m ? `<img class="rudk" src="${denkBild(m.art, m.zeigt)}" width="56" height="56" alt="" loading="lazy">` : x.g.ic || "🎯", x.g.title, m ? `${DENKNAME[m.art]} · ${x.y}` : String(x.y), `${x.d}/${x.n}`, !x.d); }).join(""), "") : "")
     + (sa.length ? teil("Frühere Saisons", "", sa.map(j => { const s = C[j], st = Object.keys(s.g).reduce((q, id) => q + sterneAus(s.g[id]), 0); return karte("🏰", j === JAHR0 ? "Prolog 2026" : "Saison " + j, `Rathaus ${(s.g.rathaus || [1])[0]}, ${ruZ(s.xp, "xp")} XP`, `⭐ ${st}`); }).join(""), "") : "");
 }
 function zeigeRuhm(){
