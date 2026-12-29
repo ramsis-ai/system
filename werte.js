@@ -2,7 +2,7 @@
 // Wert: aus allen Handlungen seit Beginn, sinkt nie. Form: letzte 4 Wochen gegen den eigenen Schnitt der 12 Wochen davor.
 import { addDays } from "./engine.js?v=115";
 
-const FREIZEIT = /Film|Kino|Folge|Staffel|Serie|Anime|Marvel|Reihen|Manga|Parfum|Spiel/i;
+const FREIZEIT = /Film|Kino|Folge|Staffel|Serie|Anime|Marvel|Reihen|Manga|Parf[uü]m|Spiel/i; // v115: „Parfüm getestet“ zählt wie die alte Parfum-Session zur Freizeit
 export const ATTR = [
   {id: "kraft", ab: "KRA", n: "Kraft", ic: "💪", c: "#ff8a5a", f: r => /^(Krafttraining|Dehnen|Beckenboden)/.test(r.a), how: "Krafttraining, Dehnen, Beckenboden"},
   {id: "ausd", ab: "AUS", n: "Ausdauer", ic: "🏃", c: "#5dffc2", f: r => /^(Ausdauertraining|Sport gemacht|Schrittziel|Treppe)/.test(r.a), how: "Ausdauertraining, Sport, Schrittziel, Treppe"},

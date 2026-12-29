@@ -126,7 +126,7 @@ export function truheAusgleich(b, l, r, m){
   m.ui.truhe = {...(m.ui.truhe || {}), [J]: clone(R)};
   const von = (x, k) => (x.inv || {})[k] || [];
   const mit = (x, k) => ((truhen(x)[J] || {}).mit || {})[k] || 0; // v115: Was beide Geräte aus einem Event über den Jahreswechsel mitgenommen haben, zählt nur einmal
-  ["essenz", "seelen"].forEach(k => { m.inv[k] = ((l.inv || {})[k] || 0) + ((r.inv || {})[k] || 0) - Math.min(mit(l, k), mit(r, k)); });
+  ["essenz", "seelen"].forEach(k => { m.inv[k] = Math.max(0, ((l.inv || {})[k] || 0) + ((r.inv || {})[k] || 0) - Math.min(mit(l, k), mit(r, k))); });
   ["titles", "skins", "pets", "extras"].forEach(k => { m.inv[k] = [...new Set([...von(r, k), ...von(l, k)])]; }); m.inv.deko = [...von(r, "deko"), ...von(l, "deko")]; // was seit dem Packen neu verdient wurde, sähe für merge3 wie ein alter, entfernter Eintrag aus
   return m;
 }

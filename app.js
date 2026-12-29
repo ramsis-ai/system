@@ -637,7 +637,7 @@ function packTruhe(){
     if (l.tier) { D.buys.push(...T.buys.filter(b => b.id === l.tier)); T.buys = T.buys.filter(b => b.id !== l.tier); }
   });
   if (mit.essenz || mit.seelen || mit.dinge.length) T.mit = mit;
-  if (eigen) D.activeTitle = "";
+  if (eigen && !D.inv.titles.includes(D.activeTitle)) D.activeTitle = ""; // ein mitgenommener Titel bleibt angelegt
   return true;
 }
 function showAwake(s, key){
@@ -2872,7 +2872,7 @@ function areaBalance(){
   for (const [k, [name, ic, goal, f]] of Object.entries(AREAS)) {
     let v;
     if (k === "finanz") v = (state.extra ? state.extra.days.filter(x => x.d >= from && x.kons).length : 0) + log.filter(x => x.a.startsWith("Impulskauf")).reduce((s, x) => s + x.qty, 0);
-    else { const ta = typeArea(); v = log.filter(x => f(x.a) || ta[x.type] === k).reduce((s, x) => s + Math.min(x.qty, 3), 0); }
+    else { const ta = typeArea(); v = log.filter(x => f(x.a) || ta[x.type] === k || BOSS_AREA[x.type] === k).reduce((s, x) => s + Math.min(x.qty, 3), 0); }
     out[k] = {name, ic, v, goal, pct: Math.min(100, Math.round(v / goal * 100))};
   }
   return out;
@@ -3008,7 +3008,7 @@ const ibDamage = b => b.kind === "gewicht" ? weightDamage(b) : b.v === 2 ? (stat
 const ibossWon = () => D.ibosses.filter(b => ibDamage(b) >= b.hp);
 // v115 (Ramsis 29.12.2026): Tag, an dem ein Monatsboss fiel. Er bringt 4 Punkte in der Arena (ARENA_MONAT in stand.js). Aus dem Log gerechnet, damit es auf jedem Gerät gleich ist
 function bossTag(b){
-  if (ibDamage(b) < b.hp) return "";
+  if (!(ibDamage(b) >= b.hp)) return ""; // auch ein Eintrag ohne hp gilt nicht als besiegt
   const ende = addDays(addDays(b.month + "-01", 32).slice(0, 7) + "-01", -1), letzter = todayIso < ende ? todayIso : ende;
   if (b.kind === "gewicht") { for (let d = b.month + "-01"; d <= letzter; d = addDays(d, 1)) if (weightDamage(b, d) >= b.hp) return d; return letzter; }
   const L = b.v === 2 ? dorfui.bossKampf(b).L.map(x => [x.d, x.s]) : state.extra.log.filter(x => x.d.slice(0, 7) === b.month && x.type === b.type).map(x => [x.d, x.qty]);
