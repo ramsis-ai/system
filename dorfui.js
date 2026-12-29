@@ -1,18 +1,18 @@
 // Dorf gestalten, Bewohner und Vollmond-Event (v106): Fenster und Karten. Rechnung und Texte in extras.js, gemeinsames Fenster aus alltag.js.
-import { addDays, deOf } from "./engine.js?v=120";
-import { attribute } from "./werte.js?v=120";
-import { SCHMUCK, HAUSSKIN, BEWOHNER, ARTN, extraVon, hatExtra, heim, saetze, vollmonde, MOND0, MSTUFEN, MBOSS, mondlicht, mondLohn, lohnText, phasen, bossLohn, VORBOTE } from "./extras.js?v=120";
-import { PFAD, stufe, wahl, WOCHE, RUECK, fleiss, liga, ligaLohn, LIGEN, AUF, LSTART, LIGAESSENZ } from "./fleiss.js?v=120";
-import { etappe, level, AM_TAG } from "./etappe.js?v=120";
-import { fahrplan, bilanz, systemFuer, monatName, FRAGEN, checkText } from "./fahrplan.js?v=120";
-import { regeln, kampf, plan, lebenNeu, TAGMAX } from "./boss.js?v=120";
-import { termine, saisonStand, saisonLohn } from "./saison.js?v=120";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, tierSelt, heldSzene } from "./begleiter.js?v=120";
-import { zeig, kopf, erweitere, zu, kopiere } from "./alltag.js?v=120";
-import { bildUrl } from "./dorf.js?v=120";
-import { RAR, SKINR, rarChip } from "./rar.js?v=120";
+import { addDays, deOf } from "./engine.js?v=121";
+import { attribute } from "./werte.js?v=121";
+import { SCHMUCK, HAUSSKIN, BEWOHNER, ARTN, extraVon, hatExtra, heim, saetze, vollmonde, MOND0, MSTUFEN, MBOSS, mondlicht, mondLohn, lohnText, phasen, bossLohn, VORBOTE } from "./extras.js?v=121";
+import { PFAD, stufe, wahl, WOCHE, RUECK, fleiss, liga, ligaLohn, LIGEN, AUF, LSTART, LIGAESSENZ } from "./fleiss.js?v=121";
+import { etappe, level, AM_TAG } from "./etappe.js?v=121";
+import { fahrplan, bilanz, systemFuer, monatName, FRAGEN, checkText } from "./fahrplan.js?v=121";
+import { regeln, kampf, plan, lebenNeu, TAGMAX } from "./boss.js?v=121";
+import { termine, saisonStand, saisonLohn } from "./saison.js?v=121";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, tierSelt, heldSzene } from "./begleiter.js?v=121";
+import { zeig, kopf, erweitere, zu, kopiere } from "./alltag.js?v=121";
+import { bildUrl, lookNr } from "./dorf.js?v=121";
+import { RAR, SKINR, rarChip } from "./rar.js?v=121";
 
-import { nachfolger, AKAD_AB } from "./stand.js?v=120";
+import { nachfolger, AKAD_AB } from "./stand.js?v=121";
 let X; const $ = s => document.querySelector(s);
 const HAUS = [["rathaus", "Rathaus"], ["bib", "Bibliothek"], ["akad", "Akademie"], ["wunder", "Wunderkammer"], ["radio", "Radio"], ["oper", "Oper"], ["halle", "Trainingshalle"], ["arena", "Arena"], ["dojo", "Dojo"], ["schatz", "Schatzkammer"], ["farm", "Farm"], ["brunnen", "Brunnen"], ["bank", "Bank"], ["kino", "Kino"], ["festung", "Kriegsfestung"]];
 const hname = id => (HAUS.find(h => h[0] === id) || [0, ""])[1];
@@ -54,7 +54,7 @@ document.addEventListener("click", e => { const k = $("#bewK"); if (!k || !k.con
 
 // ---------- Dorf gestalten ----------
 const schmuckBild = s => `<img src="img/dinge/${s.id}.webp?b=1" alt="" width="120" height="120" loading="lazy">`;
-const hausBild = (h, skin) => { const g = (X.state.geb || []).find(b => b.id === h) || {}; return `<svg viewBox="0 0 100 100" class="hsb" aria-hidden="true"><image href="${X.hausUrl(h)}" width="100" height="100" preserveAspectRatio="xMidYMid meet"${skin ? ` filter="url(#hs-${skin})"` : ""}/></svg>`; };
+const hausBild = (h, skin, wahl) => { const g = (X.state.geb || []).find(b => b.id === h) || {}; return `<svg viewBox="0 0 100 100" class="hsb" aria-hidden="true"><image href="${X.hausUrl(h, wahl)}" width="100" height="100" preserveAspectRatio="xMidYMid meet"${skin ? ` filter="url(#hs-${skin})"` : ""}/></svg>`; };
 const ort = (obj, id) => Object.entries(obj).filter(([, k]) => k === id).map(([h]) => hname(h)).join(", ");
 function zeigDorf(){
   const D = X.D, inv = D.inv, da = L => L.filter(x => hatExtra(inv, x)).length, tiere = inv.pets.map(tierVon).filter(t => t && tierFertig(t));
@@ -63,8 +63,21 @@ function zeigDorf(){
     <h3>Bewohner <small class="dimm">${da(BEWOHNER.map(b => "b:" + b.id))} von ${BEWOHNER.length}</small></h3><div class="dxb">${BEWOHNER.map(b => { const h = hatExtra(inv, "b:" + b.id); return `<button type="button" class="sr-${b.s}${h ? "" : " zu"}"${h ? ` data-do="dxbew" data-v="${b.id}"` : " disabled"}>${portrait(b)}<span><b>${h ? b.n : "???"}</b><small>${h ? b.r : "zieht nach einem Event ein"}</small></span>${rarChip(b.s)}</button>`; }).join("")}</div>
     <h3>Schmuck <small class="dimm">${da(SCHMUCK.map(b => "s:" + b.id))} von ${SCHMUCK.length}</small></h3>${zeile(SCHMUCK, "s", schmuckBild, D.dorf.s)}
     <h3>Gebäude-Skins <small class="dimm">${da(HAUSSKIN.map(b => "k:" + b.id))} von ${HAUSSKIN.length}</small></h3>${zeile(HAUSSKIN, "k", s => hausBild("rathaus", s.id), D.dorf.k)}
+    ${lookTeil()}
     ${tiere.length ? `<h3>Tiere und ihr Zuhause</h3><div class="dxt">${tiere.map(t => `<label><span>${tierBild(t, "s")}</span><b>${X.esc(t.n)}</b><select class="in" data-heim="${t.id}" aria-label="Zuhause von ${X.esc(t.n)}">${D.equip.pet === t.id ? `<option>begleitet dich gerade</option>` : [["", "nicht im Dorf"], ...haeuser()].map(([h, n]) => `<option value="${h}"${jetzt(heim(t, D.dorf)) === h ? " selected" : ""}>${n}</option>`).join("")}</select></label>`).join("")}</div>` : ""}`, "dorf", "#7dffb0");
 }
+// v121 (Ramsis 29.12.2026): Aussehen je Gebäude. Zur Wahl steht jedes Zeitalter, das ein Gebäude einmal erreicht hat, dazu die Welten aus Sets. D.dorf.a = {Gebäude: Kennung}, leer = wie die Stufe
+const lookHaeuser = () => haeuser().filter(([h]) => !((X.state.geb || []).find(b => b.id === h) || {}).lock).map(([h, n]) => [h, n, X.lookListe(h)]);
+function lookTeil(){
+  const H = lookHaeuser().filter(x => x[2].length > 1 || x[2].some(z => z.set)), a = X.D.dorf.a || {}, alle = []; if (!H.length) return "";
+  H.forEach(x => x[2].forEach(z => { if (!alle.some(y => y.id === z.id)) alle.push(z); })); alle.sort((p, q) => lookNr(p.id) - lookNr(q.id));
+  const opt = (L, an) => L.map(z => `<option value="${z.id}"${an === z.id ? " selected" : ""}>${z.n}</option>`).join("");
+  return `<h3>Aussehen der Gebäude <small class="dimm">${H.filter(([h, , L]) => a[h] && L.some(z => z.id === a[h])).length} von ${H.length} gewählt</small></h3><p class="pnote">Jedes Zeitalter, das ein Gebäude einmal erreicht hat, bleibt wählbar. Welten kommen mit dem vierten Teil eines Sets. Die Stufe zählt weiter wie bisher.</p><div class="dxt dxa"><label><span class="dxai">🏘️</span><b>Ganzes Dorf</b><select class="in" data-look="*" aria-label="Aussehen für das ganze Dorf"><option value="">einzeln wählen</option><option value="-">alles wie die Stufe</option>${opt(alle, "")}</select></label>${H.map(([h, n, L]) => { const w = a[h] && L.some(z => z.id === a[h]) ? a[h] : ""; return `<label><span>${hausBild(h)}</span><b>${n}</b><select class="in" data-look="${h}" aria-label="Aussehen: ${n}"><option value="">wie die Stufe</option>${opt(L, w)}</select></label>`; }).join("")}</div>`;
+}
+document.addEventListener("change", e => { const h = e.target.dataset && e.target.dataset.look; if (!h || !X) return; const D = X.D, snap = JSON.stringify(D), v = e.target.value, a = {...(D.dorf.a || {})};
+  if (h === "*") { if (!v) return; lookHaeuser().forEach(([id, , L]) => { if (v === "-") a[id] = ""; else if (L.some(z => z.id === v)) a[id] = v; }); document.dispatchEvent(new CustomEvent("dorf-umland", {detail: v === "-" ? -1 : lookNr(v)})); }
+  else a[h] = v;
+  D.dorf.a = a; X.save(null); X.offerUndo(h === "*" ? "Aussehen: ganzes Dorf" : `Aussehen: ${hname(h)}`, snap); zeigDorf(); });
 function zeigWohin(key){
   const e = extraVon(key), D = X.D, obj = D.dorf[e.art];
   zeig(kopf(e.n, ARTN[e.art]) + `<div class="dxv sr-${e.selt}">${e.art === "s" ? schmuckBild(e) : hausBild("rathaus", e.id)}</div><p>An welches Gebäude? ${e.art === "s" ? "Jedes Gebäude hat Platz für ein Schmuckstück." : "Ein Skin passt an genau ein Gebäude."} ${rarChip(e.selt)}</p><div class="dxh">${haeuser().filter(([h]) => e.art === "s" || h !== "festung").map(([h, n]) => `<button type="button" class="${obj[h] === e.id ? "steht" : ""}" data-do="dxort" data-v="${key}:${h}">${n}${obj[h] && obj[h] !== e.id ? `<small>jetzt ${extraVon(e.art + ":" + obj[h]).n}</small>` : ""}</button>`).join("")}</div><div class="dlb">${ort(obj, e.id) ? `<button type="button" class="btn main" data-do="dxzeig" data-v="${key}">Im Dorf zeigen</button>` : ""}<button type="button" class="btn" data-do="dxort" data-v="${key}:">Einpacken</button><button type="button" class="btn" data-do="dxzur">Zurück</button></div>`, "dorf", "#7dffb0");

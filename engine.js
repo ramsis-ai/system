@@ -168,7 +168,7 @@ export function normalize(D) {
     lootV: 4,
     boxes: D.boxes || [],
     inv: { essenz: 0, seelen: 0, titles: [], skins: [], deko: [], rewards: [], pets: [], extras: [], ...(D.inv || {}) },
-    dorf: { s: {}, k: {}, w: {}, ...(D.dorf || {}) },
+    dorf: { s: {}, k: {}, w: {}, a: {}, ...(D.dorf || {}) },
     termine: { pruef: [], ab: "", ...(D.termine || {}) }, studium: { t: [], ...(D.studium || {}) }, ideen: Array.isArray(D.ideen) ? D.ideen : [],
     activeTitle: D.activeTitle || "",
     equip: { umhang: "", waffe: "", aura: "", pet: "", mount: "", ruest: "", zpet: "", zmount: "", ...(D.equip || {}) },

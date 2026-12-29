@@ -1,7 +1,7 @@
 // Begleiter und Reittiere in 3D, dazu der Schattenjäger im Charakterfenster. Bilder: tools/3d/blender (regung4.py, held4.py, app_tiere.py).
 // Regel (Ramsis 25. und 26.12.2026): Je Zeitalter ein Reittier und ein Begleiter. Sie erscheinen im Shop, sobald das Rathaus das Zeitalter erreicht, und bleiben danach kaufbar.
 // Besondere Tiere gibt es nur über Events und Bosse. Bilder: img/tiere/<b>.webp groß und bewegt, <b>_i.webp bewegtes Icon, <b>_s.webp Standbild (auch für den Umriss).
-import { skinInfo } from "./char.js?v=120";
+import { skinInfo } from "./char.js?v=121";
 
 export const PREIS = {pet: 6, mount: 12}; // Seelensteine
 // Startrabatt (Ramsis 26.12.2026): Die beiden Tiere der Wildnis kosten die Hälfte, damit der erste Kauf schnell klappt. alt = regulärer Preis
@@ -69,7 +69,9 @@ export const HELD = {"samurai": 0.67, "blut": 0.596, "blut_adler": 0.758, "blut_
 const H = n => `img/held/${n}.webp?b=2`;
 export const ruestDa = z => { for (let i = Math.min(z, RZ - 1); i >= 0; i--) if (HELD[RK[i]]) return i; return -1; }; // neueste fertige Rüstung bis zu diesem Zeitalter
 // Gewählte Rüstung: jede freigeschaltete geht, ohne Wahl trägt er die neueste (Wunsch Ramsis 26.12.2026)
-export const ruestAn = (z, equip) => { const n = ruestDa(z), w = parseInt(equip.ruest); return w >= 0 && (w <= n || w >= RZ) && HELD[RK[w]] ? w : n; };
+// v121: Die Sammlung bleibt. BEST = höchstes Zeitalter, das das Rathaus je erreicht hat (auch in früheren Saisons). Bis dahin bleibt jede Rüstung wählbar, ohne Wahl trägt er die der laufenden Saison
+let BEST = -1; export const setzeBest = z => { BEST = z; };
+export const ruestAn = (z, equip) => { const n = ruestDa(z), w = parseInt(equip.ruest); return w >= 0 && (w <= Math.max(n, ruestDa(BEST)) || w >= RZ) && HELD[RK[w]] ? w : n; };
 // Umhang und Klinge haben je eine Maske und lassen sich in der Farbe des Skins einfärben, die Aura leuchtet um den ganzen Umriss.
 export function heldSzene(z, equip){
   const zi = ruestAn(z, equip); if (zi < 0) return "";
@@ -88,7 +90,7 @@ export function zeigSchalter(z, equip){
   return (m ? g("zmount", "Reittier", geht ? [["", "Aufsitzen"], ["n", "Daneben"], ["0", "Aus"]] : [["n", "Daneben"], ["0", "Aus"]], geht || zm === "0" ? zm : "n") + (geht ? "" : `<small class="zhin">Im Sattel gibt es ${m.n} mit dieser Rüstung noch nicht.</small>`) : "") + (p ? g("zpet", "Begleiter", [["", "Zeigen"], ["0", "Aus"]], zp) : "");
 }
 // Rüstkammer: alle Rüstungen klein nebeneinander, die späteren als dunkler Umriss
-export const ruestkammer = (z, equip = {}, skins = []) => { const zu = i => i >= RZ ? !skins.includes(RSET[i]) : i > z; const vorn = ([, i]) => i >= RZ && !zu(i) ? 0 : 1, da = RK.map((k, i) => [k, i]).filter(([k]) => HELD[k]).sort((a, b) => vorn(a) - vorn(b)), an = ruestAn(z, equip), auto = !(parseInt(equip.ruest) >= 0); return da.length < 2 ? "" : `<div class="rkammer" role="group" aria-label="Rüstungen">${ruestDa(z) > 0 ? `<button type="button" class="auto${auto ? " jetzt" : ""}" data-ruest="" aria-pressed="${auto}"><b>Auto</b><small>immer die neueste</small></button>` : ""}${da.map(([k, i]) => `<button type="button" class="${i === an ? "jetzt" : zu(i) ? "zu" : ""}" data-ruest="${i}" aria-pressed="${i === an}"${zu(i) ? " disabled" : ""} title="${RUEST[i]}${i >= RZ ? ", viertes Teil des Sets" : ""}"><img src="${H(k + "_t")}" width="96" height="120" alt="" loading="lazy"><small>${i >= RZ ? zu(i) ? "vom Boss" : RUEST[i] : i > z ? "ab " + (i * 3 + 1) : RUEST[i].replace(/^Rüstung der /, "")}</small></button>`).join("")}</div>`; };
+export const ruestkammer = (z, equip = {}, skins = []) => { const zu = i => i >= RZ ? !skins.includes(RSET[i]) : i > Math.max(z, BEST); const vorn = ([, i]) => i >= RZ && !zu(i) ? 0 : 1, da = RK.map((k, i) => [k, i]).filter(([k]) => HELD[k]).sort((a, b) => vorn(a) - vorn(b)), an = ruestAn(z, equip), auto = !(parseInt(equip.ruest) >= 0); return da.length < 2 ? "" : `<div class="rkammer" role="group" aria-label="Rüstungen">${ruestDa(Math.max(z, BEST)) > 0 ? `<button type="button" class="auto${auto ? " jetzt" : ""}" data-ruest="" aria-pressed="${auto}"><b>Auto</b><small>immer die neueste</small></button>` : ""}${da.map(([k, i]) => `<button type="button" class="${i === an ? "jetzt" : zu(i) ? "zu" : ""}" data-ruest="${i}" aria-pressed="${i === an}"${zu(i) ? " disabled" : ""} title="${RUEST[i]}${i >= RZ ? ", viertes Teil des Sets" : ""}"><img src="${H(k + "_t")}" width="96" height="120" alt="" loading="lazy"><small>${i >= RZ ? zu(i) ? "vom Boss" : RUEST[i] : zu(i) ? "ab " + (i * 3 + 1) : RUEST[i].replace(/^Rüstung der /, "")}</small></button>`).join("")}</div>`; };
 
 // ---------- Denkmäler für die Jahresziele: 3 Plätze vorn im Dorf, 1 geschaffte Monats-Etappe = 1 Bauabschnitt ----------
 export const DENKPLATZ = [[1, 3], [2, 3], [3, 3]];

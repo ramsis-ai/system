@@ -9,7 +9,7 @@ D0["inv"]={"essenz":100,"deko":["Deko: Laterne","Deko: Kirschbaum"]};D0["coc"]["
 S={"doc":{"data":json.dumps(D0)''')
 exec(pre+r'''
     def seite(zeit,w=1300,h=1000,dpr=1.5,aw=True,**k):
-        if aw and zeit>="2027": _d=json.loads(S["doc"]["data"]);_d.setdefault("ui",{}).setdefault("truhe",{}).setdefault(str(int(zeit[:4])-1),{"d":zeit[:4]+"-01-01"});S["doc"]["data"]=json.dumps(_d)  # v113: Der Neustart ist in diesen Tests schon gelaufen, sonst packt das Annehmen unten das Inventar ins Archiv (eigener Test: neustart.py)
+        if aw and zeit>="2027": _d=json.loads(S["doc"]["data"]);_d.setdefault("ui",{}).setdefault("truhe",{}).setdefault("2026",{"d":"2027-01-01"});S["doc"]["data"]=json.dumps(_d)  # v113: Der Neustart ist in diesen Tests schon gelaufen, sonst packt das Annehmen unten das Inventar ins Archiv (eigener Test: neustart.py). v121: Gepackt wird nur der Prolog
         c=b.new_context(viewport={"width":w,"height":h},locale="de-DE",timezone_id="Europe/Zurich",device_scale_factor=dpr,service_workers="block",**k);c.expose_function("st",st)
         c.route("**/*",lambda r:(r.fulfill(content_type="text/javascript",body=APP if "app.js" in r.request.url else AUTH if "auth" in r.request.url else FS) if "gstatic.com/firebasejs" in r.request.url else r.continue_() if "127.0.0.1" in r.request.url else r.abort()))
         c.add_init_script("(()=>{const D=Date,o=D.parse('%s')-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+o)}static now(){return D.now()+o}}})()"%(zeit+"+01:00"))

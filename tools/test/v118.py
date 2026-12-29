@@ -62,15 +62,14 @@ src=open('/home/claude/t/zeitalter.py').read();src=src[:src.index('    # 1) heut
     ok("Wächter-Sammlung 1 von 9" in g.inner_text("#ruB").replace("\n"," "));g.locator("#ruB .ruwr").scroll_into_view_if_needed();g.wait_for_timeout(400);g.screenshot(path=O+"v118_waechter.png")
     g=seite(HEUTE+"T10:45:00",reduced_motion="reduce",**HAND);weg(g);feiern(g);tu(g,"#fleissK [data-ruhm=pfad]");tu(g,'#ruB [data-ruhm="siege"]');ok(g.locator("#ruB .ruwr figure").count()==9 and g.evaluate("document.documentElement.scrollWidth<=innerWidth"));g.locator("#ruB .ruwr").scroll_into_view_if_needed();g.wait_for_timeout(400);g.screenshot(path=O+"v118_waechter_handy.png")
 
-    # 6) Jahreswechsel: Vor dem Packen zählt kein Paar für das neue Jahr. Der Umhang bleibt, auch angelegt, alles andere wandert ins Archiv
-    setz(lambda x:x["equip"].update(umhang=GS));g=seite("2028-01-02T10:00:00",aw=False,reduced_motion="reduce");D=data()
+    # 6) Jahreswechsel, v121 (Ramsis 29.12.2026): Die Sammlung bleibt. Am 01.01.2028 wird nichts gepackt, Umhang, Tiere und Seelensteine bleiben, und das Paar zählt kein zweites Mal
+    setz(lambda x:x["equip"].update(umhang=GS));g=seite("2028-01-02T10:00:00",aw=False,reduced_motion="reduce");D=data();s1=D["inv"]["seelen"]
     ok("2027" not in D["ui"]["truhe"] and paar(D,"2028")==[] and "p_ei" in D["inv"]["pets"],(list(D["ui"]["truhe"]),paar(D,"2028")))
-    ok(g.evaluate("document.querySelector('#awake').classList.contains('on')"),"Erwachen-Fenster fehlt");g.evaluate("document.querySelector('[data-relic]')?.click();document.querySelector('#awOk').click()");g.wait_for_timeout(1800);D=data();T=D["ui"]["truhe"]["2027"]
-    ok(D["inv"]["skins"]==[GS] and D["equip"]["umhang"]==GS and T["skins"]==["Umhang: Moosgrün"] and T["equip"]["umhang"]=="" and D["inv"]["pets"]==[] and "p_ei" in T["pets"] and "m_echse" in T["pets"],(D["inv"],D["equip"],T))
-    ok(paar(D,"2028")==[] and D["inv"]["seelen"]==0 and T["seelen"]>=s0+3,(paar(D,"2028"),D["inv"]["seelen"],T["seelen"]))
-    g=seite("2028-01-02T10:10:00",reduced_motion="reduce");weg(g);feiern(g);D=data();ok(D["inv"]["skins"]==[GS] and D["equip"]["umhang"]==GS and paar(D,"2028")==[] and list(D["ui"]["dku"])==["2027:gipfel"],(D["inv"]["skins"],D["equip"],D["ui"]["dku"]))
-    # im neuen Jahr neu gekauft: das Paar zählt wieder
-    setz(lambda x:x["inv"].update(pets=["p_ei","m_echse"]));g=seite("2028-01-03T10:00:00",reduced_motion="reduce");weg(g);D=data();ok(paar(D,"2028")==["2028:paar:0"] and D["inv"]["seelen"]==3,(paar(D,"2028"),D["inv"]["seelen"]))
+    ok(g.evaluate("document.querySelector('#awake').classList.contains('on')"),"Erwachen-Fenster fehlt");ok("Deine Sammlung bleibt" in g.inner_text("#awBody"),g.inner_text("#awBody")[-300:])
+    g.evaluate("document.querySelector('[data-relic]')?.click();document.querySelector('#awOk').click()");g.wait_for_timeout(1800);D=data()
+    ok("2027" not in D["ui"]["truhe"] and GS in D["inv"]["skins"] and "Umhang: Moosgrün" in D["inv"]["skins"] and D["equip"]["umhang"]==GS and "p_ei" in D["inv"]["pets"] and "m_echse" in D["inv"]["pets"],(D["inv"],D["equip"],list(D["ui"]["truhe"])))
+    ok(paar(D,"2028")==[] and D["inv"]["seelen"]==s1,(paar(D,"2028"),D["inv"]["seelen"],s1))
+    g=seite("2028-01-03T10:00:00",reduced_motion="reduce");weg(g);feiern(g);D=data();ok(paar(D,"2028")==[] and D["inv"]["seelen"]==s1 and list(D["ui"]["dku"])==["2027:gipfel"],(paar(D,"2028"),D["inv"]["seelen"],D["ui"]["dku"]))
 
     print("errs",errs);ok(not errs,errs);print("V118 OK");b.close()
 '''+"''')\n"

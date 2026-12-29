@@ -1,11 +1,11 @@
 // Basis (isometrisches Dorf). Übernommen aus dem Artefakt „System Statusfenster“ (Basis v3).
-import { WEIT, ZEIT, KOMMT, JE, BILDER, abLevel, zeitVon, ansicht, abzeichen, bild, bildUrl, hoeheVon, FEUER, DORFMASS } from "./dorf.js?v=120";
-import { denkBild, DENKNAME, stufenBild } from "./begleiter.js?v=120";
-import { skinFilter } from "./extras.js?v=120";
-import { RCOL, RSTUFE } from "./rar.js?v=120";
+import { WEIT, ZEIT, KOMMT, JE, BILDER, abLevel, zeitVon, ansicht, abzeichen, bild, bildUrl, hoeheVon, FEUER, DORFMASS, LOOK, WELT, lookNr, aussehen } from "./dorf.js?v=121";
+import { denkBild, DENKNAME, stufenBild } from "./begleiter.js?v=121";
+import { skinFilter } from "./extras.js?v=121";
+import { RCOL, RSTUFE } from "./rar.js?v=121";
 // Ring unter den Füßen in der Farbe der Seltenheit, je seltener, desto mehr Licht
 const leuteRing = s => { const n = RSTUFE.indexOf(s), c = RCOL[s]; return `<g pointer-events="none"><ellipse cx="0" cy="1" rx="${12 + n}" ry="${5.4 + n * .5}" fill="${c}" fill-opacity="${(.16 + n * .07).toFixed(2)}" stroke="${c}" stroke-width="${(1.6 + n * .2).toFixed(1)}"/>${n > 2 ? `<ellipse class="flick" cx="0" cy="1" rx="${17 + n}" ry="${7.5 + n * .5}" fill="none" stroke="${c}" stroke-width="1" stroke-dasharray="4 5"/>` : ""}${n > 3 ? [-9, 0, 9].map((x, i) => `<circle class="flick" style="animation-delay:${i * .3}s" cx="${x}" cy="${-30 - i % 2 * 9}" r="1.7" fill="${c}"/>`).join("") : ""}</g>`; };
-import { BUILD, imJahr, FARBEN, STERNLOS, sterneAus, farbeVon, sternName, sternTeile, umlandZiel, rekord, wimpel } from "./stand.js?v=120";
+import { BUILD, imJahr, FARBEN, STERNLOS, sterneAus, farbeVon, sternName, sternTeile, umlandZiel, rekord, wimpel } from "./stand.js?v=121";
 let ctx = null;
 let state, find, num, blocks, season, esc, $, deko = [], bskin = "", coc = null, kino = null, pet = "", denk = [], ex = {s: {}, k: {}, w: {}, b: []};
 const use = c => { ctx = c; ({state, find, num, blocks, season, esc, $} = c); deko = c.deko || []; bskin = c.bskin || ""; coc = c.coc || null; kino = c.kino || null; pet = c.pet || ""; denk = c.denk || []; ex = c.ex || {s: {}, k: {}, w: {}, b: []}; };
@@ -291,8 +291,8 @@ function hof(a, name, f1, f2){
 }
 function hoefe(root){ root.querySelectorAll("[data-hof]").forEach(e => { const [a, n, f1, f2] = e.dataset.hof.split("|"), u = hof(+a, n, +f1, +f2), set = v => { if (v) e.setAttribute("href", v); }; typeof u === "string" ? set(u) : u.then(set); }); }
 // Ein Gebäude mit seinen Sternen: {hinten, haus, vorn, oben}
-function gebaeudeBild(id, lvl, n, x, y){
-  const v = ansicht(lvl), t = sternTeile(n), top = hoeheVon(v.a, id + "_" + v.nr);
+function gebaeudeBild(id, lvl, n, x, y, v = ansicht(lvl)){
+  const t = sternTeile(n), top = hoeheVon(v.a, id + "_" + v.nr);
   const haus = (t && (t.schein >= 0 || t.rand >= 0) ? bild(v.a, id, v.nr, x, y, `data-hof="${v.a}|${id}_${v.nr}|${t.schein}|${t.rand}" class="hof"`).replace(/ href="[^"]*"/, "") : "") + bild(v.a, id, v.nr, x, y);
   return {v, top, haus, hinten: t && t.kreis >= 0 ? kreis(t.kreis, x, y, false) : "", vorn: t && t.kreis >= 0 ? kreis(t.kreis, x, y, true) : "", oben: n ? sternReihe(n, x, y - top - 9) : ""};
 }
@@ -373,7 +373,9 @@ export function renderBase(c){
   const bs = baseData().filter(b => b.id !== "kino"), town = cards(bs), phase = dayPhase(), dunkel = phase === "night" || phase === "dusk";
   // Handy (28.12.2026): Mit der Akademie reicht der Start-Ausschnitt etwas weiter nach rechts, sonst wäre sie am Rand angeschnitten. Nur solange niemand selbst verschoben hat
   if (svgEl && window.innerWidth < 700 && V.x === 116 && V.w === 968 && bs.some(b => b.id === "akad")) { V = {x: 116, y: 104, w: 1004, h: 0}; applyV(); }
-  const st = ctx.dorf.s || {}, uMax = Math.min(ctx.dorf.u || 0, ZEIT.length - 1, bs.some(b => b.id === "akad") ? WEIT : 99), a = ctx.dorf.uw >= 0 ? Math.min(ctx.dorf.uw, uMax) : uMax, Z = ZEIT[a], zeigtVon = b => Math.min(b.lvl, BILDER(), st[b.id] || 1);
+  const st = ctx.dorf.s || {}, uMax = Math.min(ctx.dorf.u || 0, ZEIT.length - 1, bs.some(b => b.id === "akad") ? WEIT : 99), frei = ctx.frei || {g: {}, u: 0, welt: []}, uBest = Math.max(uMax, Math.min(frei.u || 0, ZEIT.length - 1)), uwN = typeof ctx.dorf.uw === "string" ? (frei.welt.includes(ctx.dorf.uw) ? lookNr(ctx.dorf.uw) : -1) : ctx.dorf.uw, a = uwN >= ZEIT.length ? uwN : uwN >= 0 ? Math.min(uwN, uBest) : uMax, Z = LOOK[a], zeigtVon = b => Math.min(b.lvl, BILDER(), st[b.id] || 1);
+  // v121: Aussehen je Gebäude frei wählbar (ctx.look = {Gebäude: Kennung}), aus allen Zeitaltern, die es je erreicht hat, und aus den Welten im Besitz
+  const lookVon = (b, zeigt) => aussehen(zeigt, frei.g[b.id], (ctx.look || {})[b.id], frei.welt);
   // Reihenfolge (Ramsis 23.12.): Erst das Rathaus sichtbar ausbauen, dann dürfen die anderen Gebäude auf dieselbe Stufe
   const ratB = bs.find(b => b.id === "rathaus"), ratZ = zeigtVon(ratB), offenBis = b => Math.min(b.lvl, BILDER(), b.id === "rathaus" ? 99 : ratZ), ratNeu = Math.min(ratB.lvl, BILDER()) > ratZ;
   // Umland zieht nach, sobald die Hälfte der Gebäude sichtbar so weit ist
@@ -400,8 +402,8 @@ export function renderBase(c){
     const [x, y] = P(b.ij[0], b.ij[1]);
     if (b.dk){ g += `<g class="dk" data-dk="${esc(b.dk)}" data-y="${/beet/i.test(b.dk) ? -1 : y.toFixed(1)}"><title>${esc(b.dk.replace(/^Deko:\s*/, ""))}</title>${dekoBild(b.dk, x, y)}</g>`; return; }
     const zeigt = b.lock ? 1 : zeigtVon(b), neu = !b.lock && offenBis(b) > zeigt, wartet = !b.lock && !neu && Math.min(b.lvl, BILDER()) > zeigt, n = b.lock || STERNLOS.has(b.id) ? 0 : b.sterne;
-    const h = b.lock ? null : gebaeudeBild(b.id, zeigt, n, x, y), bau = neu ? ` data-bau="${b.id}:${zeigt}:${zeigt+1}"` : "", hoch = b.lock ? 40 : h.top, wi = n >= 0 && !b.lock && !b.coc && !b.kino ? wimpel(ctx.chronik, b.id, ctx.jahr, n) : -1;
-    const cls = b.coc ? "cocb" : b.kino ? "kinob" : "b" + (selB === b.id ? " sel" : ""), name = b.coc ? "Kriegsfestung: Clash-Zentrale öffnen" : b.kino ? "Kino: neue Filme ansehen" : b.name + (b.lock ? "" : `, Stufe ${b.lvl}, ${ZEIT[h.v.a].n}` + (n ? `, Meisterstern ${sternName(n)}` : ""));
+    const h = b.lock ? null : gebaeudeBild(b.id, zeigt, n, x, y, lookVon(b, zeigt)), bau = neu ? ` data-bau="${b.id}:${zeigt}:${zeigt+1}"` : "", hoch = b.lock ? 40 : h.top, wi = n >= 0 && !b.lock && !b.coc && !b.kino ? wimpel(ctx.chronik, b.id, ctx.jahr, n) : -1;
+    const cls = b.coc ? "cocb" : b.kino ? "kinob" : "b" + (selB === b.id ? " sel" : ""), name = b.coc ? "Kriegsfestung: Clash-Zentrale öffnen" : b.kino ? "Kino: neue Filme ansehen" : b.name + (b.lock ? "" : `, Stufe ${b.lvl}, ${LOOK[h.v.a].n}` + (n ? `, Meisterstern ${sternName(n)}` : ""));
     const skin = b.id === "rathaus" && /Obsidian/.test(bskin);
     g += `<g data-y="${y.toFixed(1)}"><g class="${cls} g3" data-id="${b.id}"${bau} tabindex="0" role="button" aria-label="${esc(neu ? b.name + " ausbauen auf Stufe " + (zeigt+1) : name)}" style="cursor:pointer">` +
       (b.coc && coc.hot ? `<ellipse class="gl2" cx="${x}" cy="${y-10}" rx="110" ry="62" fill="#ff5a3c33" pointer-events="none"/>` : "") + (h ? h.hinten : "") + `<ellipse class="gl" cx="${x}" cy="${y}" rx="96" ry="48" fill="#fff6c822" stroke="#ffe08a" stroke-width="3" pointer-events="none"/>` +
@@ -410,10 +412,10 @@ export function renderBase(c){
     g += `</g>`;
     if (ex.s[b.id]) g += schmuck(ex.s[b.id], x, y);
     if (ex.w[b.id]) g += wohnt(ex.w[b.id], x, y);
-    if (h) ((FEUER[ZEIT[h.v.a].id] || {})[b.id + "_" + h.v.nr] || []).forEach(([dx, dy, s], k) => { const f = (b.coc ? .92 : 1) * DORFMASS, X = (x+dx*f).toFixed(1), Y = (y+dy*f-6*s).toFixed(1); glut += `<circle class="flick" style="animation-delay:${(k*.13%.35).toFixed(2)}s" cx="${X}" cy="${Y}" r="${((dunkel ? 42 : 18)*s).toFixed(0)}" fill="url(#${(dunkel ? "schein" : "lamp") + (["", "", "", "N", "S", "", "G"][h.v.a] || "")})"/>`; if (k === 0 && h.v.a === 0 && /^(oper|radio|kino|halle|festung)$/.test(b.id)) glut += rauch(+X, +Y - 14); });
+    if (h) ((FEUER[LOOK[h.v.a].id] || {})[b.id + "_" + h.v.nr] || []).forEach(([dx, dy, s], k) => { const f = (b.coc ? .92 : 1) * DORFMASS, X = (x+dx*f).toFixed(1), Y = (y+dy*f-6*s).toFixed(1); glut += `<circle class="flick" style="animation-delay:${(k*.13%.35).toFixed(2)}s" cx="${X}" cy="${Y}" r="${((dunkel ? 42 : 18)*s).toFixed(0)}" fill="url(#${(dunkel ? "schein" : "lamp") + (["", "", "", "N", "S", "", "G"][h.v.a] || "")})"/>`; if (k === 0 && h.v.a === 0 && /^(oper|radio|kino|halle|festung)$/.test(b.id)) glut += rauch(+X, +Y - 14); });
     if (b.coc) lbl += tags(x, y, "Kriegsfestung", [[coc.free ? "⚒ " + coc.free : "", "#2f8f5a"], [coc.atk ? "⚔ " + Math.min(99, coc.atk) : "", "#e84a3c"]], "cocb");
     else if (b.kino) lbl += tags(x + 60, y - 18, "Kino", kino ? [[kino.neu ? "🎬 " + kino.neu : "", "#d4a017"], [kino.lauft ? "▶ " + kino.lauft : "", "#2f8f5a"]] : [], "kinob");
-    else lbl += plate(x, y + 44, b.name, zeigt, b.lock, selB === b.id, h ? h.v.a : 0);
+    else lbl += plate(x, y + 44, b.name, zeigt, b.lock, selB === b.id, h ? ansicht(zeigt).a : 0);
     if (h && h.oben) lbl += `<g pointer-events="none">${h.oben}</g>`;
     if (neu) bub += `<g data-bau="${b.id}:${zeigt}:${zeigt+1}" style="cursor:pointer">${bauBlase(x, y - hoch - (n ? 26 : 4))}</g>`;
     else if (wartet) bub += warteBlase(x, y - hoch - (n ? 26 : 4));
@@ -427,7 +429,7 @@ export function renderBase(c){
   if (tint[1]) oben += `<rect x="0" y="0" width="1200" height="860" fill="${tint[0]}" opacity="${tint[1]}" pointer-events="none"/>`;
   if (phase === "night"){ const r = rng(5); for (let k = 0; k < 26; k++){ const p = P(-0.5 + r()*4, -0.5 + r()*4); oben += `<circle class="fly" style="animation-delay:${(r()*3).toFixed(1)}s" cx="${p[0].toFixed(0)}" cy="${(p[1]-20-r()*40).toFixed(0)}" r="2.2" fill="#fff6a8" pointer-events="none"/>`; } }
   // v119 (Punkt 9): Umland frei wählen. Zur Wahl steht jedes Zeitalter, das das Umland schon erreicht hat. Das neueste zieht weiter mit dem Dorf mit.
-  const uw = $("#umlW"); if (uw) { uw.hidden = uMax < 1; uw.innerHTML = uMax < 1 ? "" : `<span>Umland</span>${ZEIT.slice(0, uMax + 1).map((z, i) => `<button type="button" data-uml="${i}" class="${i === a ? "an" : ""}" aria-pressed="${i === a}" style="--zl:${z.licht}">${z.n}</button>`).join("")}<small>${a < uMax ? "Fest gewählt. Die Gebäude behalten ihr eigenes Zeitalter." : "Das neueste zieht weiter mit dem Dorf mit."}</small>`; }
+  const uw = $("#umlW"), uL = [...ZEIT.slice(0, uBest + 1).map((_, i) => i), ...WELT.map((w, k) => frei.welt.includes(w.id) ? ZEIT.length + k : -1).filter(k => k >= 0)]; if (uw) { uw.hidden = uL.length < 2; uw.innerHTML = uL.length < 2 ? "" : `<span>Umland</span>${uL.map(i => `<button type="button" data-uml="${i}" class="${i === a ? "an" : ""}" aria-pressed="${i === a}" style="--zl:${LOOK[i].licht}">${LOOK[i].n}</button>`).join("")}<small>${a !== uMax ? "Fest gewählt. Die Gebäude behalten ihr eigenes Aussehen." : "Das neueste zieht weiter mit dem Dorf mit."}</small>`; }
   $("#baseInfo").textContent = (ratNeu && bs.some(b => !b.lock && b.id !== "rathaus" && Math.min(b.lvl, BILDER()) > zeigtVon(b) && offenBis(b) <= zeigtVon(b)) ? "🔒 Erst das Rathaus ausbauen · " : "") + `Umland: ${Z.n}` + (() => { const k = uMax + 1, da = zeiten.filter(z => z >= k).length; return !KOMMT[k] ? "" : !ZEIT[k] || k > WEIT && bs.some(b => b.id === "akad") ? ` · ${KOMMT[k]} ist im Bau` : zieht ? ` · ${KOMMT[k]} wartet in der Dorfmitte` : ` · ${KOMMT[k]} ab ${Math.ceil(zeiten.length / 2)} Gebäuden (jetzt ${da})`; })() + ` · ${{night:"Nacht",dusk:"Abend",dawn:"Morgen",day:"Tag"}[phase]}`;
   // Nur neu zeichnen, wenn sich etwas geändert hat (sonst flackern Bilder und Bewegungen); Gelände bleibt stehen
   const svg = $("#village"), flaeche = n => `<image href="${bildUrl(a, n)}" x="0" y="0" width="1200" height="860" preserveAspectRatio="none" pointer-events="none"/>`;

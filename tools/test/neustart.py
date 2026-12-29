@@ -80,19 +80,21 @@ t='''
     g=at("2027-01-01T10:00:00",gesehen=True);assert wach(g) and "Mit dem Annehmen wandert" in koerper(g) and "Gewähltes Relikt" in koerper(g),koerper(g)[-300:]  # nächstes Öffnen, wieder mit Netz
     annehmen(g,None,lambda:truhe() is not None);D=doc();assert leer(D["inv"]) and truhe()["pets"]==INV["pets"] and len(D["relics"])==1,(D["inv"],D["relics"])
 
-    # 7) v114: Der Neustart gilt an jedem Jahreswechsel. Am 01.01.2028 wandert das Inventar der Saison 2027 ins Archiv, das Archiv des Prologs bleibt unberührt
+    # 7) v121 (Ramsis 29.12.2026): Die Sammlung bleibt. Am 01.01.2028 wird nichts mehr gepackt: Das Inventar der Saison 2027 bleibt liegen, das Archiv des Prologs bleibt unberührt
     truheJ=lambda j:(doc().get("ui",{}).get("truhe") or {}).get(j)
     def spaeter(D):
         D["ui"]={**D.get("ui",{}),"truhe":{"2026":{"d":"2027-01-01","essenz":77,"seelen":1,"titles":[],"skins":[],"deko":[],"pets":["p_eule"],"extras":[],"buys":[],"equip":{},"title":""}}};D["relics"]=[{"id":"joker","year":2027,"from":"2027-01-01"}]
     neu(spaeter);alt=json.dumps(truheJ("2026"),sort_keys=True);g=at("2028-01-01T09:00:00",gesehen=True)
-    assert wach(g) and "Inventar aus der Saison 2027" in koerper(g) and "aus dem Prolog in die Chronik" not in koerper(g),koerper(g)[-400:]
-    assert voll(doc()["inv"]) and truheJ("2027") is None,"vor dem Annehmen bleibt alles liegen"
-    annehmen(g,"gelehrt",lambda:truheJ("2027") is not None);D=doc();T=truheJ("2027");print("Truhe 2027:",json.dumps(T,ensure_ascii=False)[:200])
-    assert leer(D["inv"]) and T["d"]=="2028-01-01" and T["pets"]==INV["pets"] and T["essenz"]>=430 and T["title"]=="Der Sammler",(D["inv"],T)
+    assert wach(g) and "Deine Sammlung bleibt" in koerper(g) and "wandert dein Inventar" not in koerper(g) and "beginnen neu bei 1" in koerper(g),koerper(g)[-500:]
+    assert "Saison 2027 abgeschlossen" in koerper(g) and "Prolog abgeschlossen" not in koerper(g) and "Prestige-Stern 2" in koerper(g) and "Der Erwachte" not in koerper(g),koerper(g)[:300]
+    annehmen(g,"gelehrt",lambda:len(doc().get("relics",[]))==2);D=doc();print("2028 Inventar bleibt:",D["inv"]["pets"],D["inv"]["essenz"],list(D["ui"]["truhe"]))
+    assert voll(D["inv"]) and D["inv"]["essenz"]>=430 and D["inv"]["seelen"]>=12 and truheJ("2027") is None and D["activeTitle"]=="Der Sammler" and D["equip"]["pet"]=="p_ei" and D["dorf"]["s"]=={"bib":"mondlampen"},(D["inv"],D["equip"],D["dorf"])
     assert json.dumps(truheJ("2026"),sort_keys=True)==alt and sorted(r["year"] for r in D["relics"])==[2027,2028],(truheJ("2026"),D["relics"])
+    g=at("2028-01-02T09:00:00",gesehen=True);assert wach(g) and "Gewähltes Relikt" in koerper(g) and "Deine Sammlung bleibt" in koerper(g),koerper(g)[-300:]  # neues Gerät: Das Fenster kommt noch einmal, gepackt wird trotzdem nichts
+    annehmen(g);D=doc();assert voll(D["inv"]) and truheJ("2027") is None and len(D["relics"])==2,(D["inv"],list(D["ui"]["truhe"]))
     g.evaluate("document.querySelector('[data-chronik]').click()");g.clock.run_for(600);g.wait_for_timeout(200)
     g.evaluate("document.querySelector('[data-chrj=\\"2027\\"]').click()");g.clock.run_for(600);g.wait_for_timeout(200);c=g.locator("#chrB").text_content()
-    assert "Sammlung der Saison 2027" in c and "Drachenkind" in c and "die Saison 2028 begann leer" in c and "Sammlung aus dem Prolog" not in c,c[-500:]
+    assert "Sammlung der Saison 2027" not in c and "begann leer" not in c and "Sammlung aus dem Prolog" not in c,c[-500:]
     g.evaluate("document.querySelector('[data-chrj=\\"2026\\"]').click()");g.clock.run_for(600);g.wait_for_timeout(200);c=g.locator("#chrB").text_content();assert "Sammlung aus dem Prolog" in c and "Sammlung der Saison" not in c,c[-400:]
 
     # 8) v114: Ein Event gehört zu dem Jahr, in dem es endet. Das Monatsfinale vom Dezember (bis 31.12.) wird erst am 02.01. abgeholt: Die Essenz wandert ins Archiv.
