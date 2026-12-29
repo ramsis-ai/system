@@ -8,9 +8,9 @@ let k = 0; const e = (d, a, n = 1) => ({id: "e" + (k++), d, a, n});
 const grund = tage("2026-11-02", 56).flatMap(d => [e(d, "Tagesplanung gemacht"), e(d, "Lernblock (30 Min)")]), fleiss = tage("2027-01-01", 28).flatMap(d => [e(d, "Tagesplanung gemacht", 3), e(d, "Lernblock (30 Min)", 4)]);
 const rech = (heute, log) => compute(normalize({log: [...grund, ...log]}), heute), haus = (id, heute, log) => gebaeude(rech(heute, log).extra, "2027-01-01").find(b => b.id === id);
 
-// 1) Kino auf der Stufe des Rathauses: kein Stern in Aussicht, der Balken ist voll. Vorher stand dort "noch … bis Bronze 1"
+// 1) Kino auf der Stufe des Rathauses: kein Stern in Aussicht. Vorher stand dort "noch … bis Bronze 1". Seit v115 zeigt der Balken, was fürs nächste Level aufgespart ist (zum Start nichts)
 { const kino = haus("kino", "2027-01-02", []), fest = festung(rech("2027-01-02", []).extra, "2027-01-01"); console.log("Kino zum Start:", kino.lvl, kino.next, kino.pct);
-  assert(STERNLOS.has("kino") && kino.voll && kino.sterne === 0 && kino.pct === 100, JSON.stringify(kino)); assert(/^Steht auf der Stufe des Rathauses/.test(kino.next) && !/Bronze/.test(kino.next), kino.next); assert.strictEqual(kino.next, fest.next, "Kino und Festung sagen dasselbe"); }
+  assert(STERNLOS.has("kino") && kino.voll && kino.sterne === 0 && kino.pct === 0, JSON.stringify(kino)); assert(/^Steht auf der Stufe des Rathauses/.test(kino.next) && !/Bronze/.test(kino.next), kino.next); assert.strictEqual(kino.next, fest.next, "Kino und Festung sagen dasselbe"); }
 // Ein Gebäude mit Sternen sammelt auf der Stufe des Rathauses weiter auf Bronze 1
 { const dojo = haus("dojo", "2027-01-02", [e("2027-01-01", "Tagesplanung gemacht")]); assert(dojo.voll && /bis Bronze 1$/.test(dojo.next), dojo.next); }
 // Unter der Stufe des Rathauses zählt das Kino auf das nächste Level

@@ -1,18 +1,18 @@
 // Dorf gestalten, Bewohner und Vollmond-Event (v106): Fenster und Karten. Rechnung und Texte in extras.js, gemeinsames Fenster aus alltag.js.
-import { addDays, deOf } from "./engine.js?v=114";
-import { attribute } from "./werte.js?v=114";
-import { SCHMUCK, HAUSSKIN, BEWOHNER, ARTN, extraVon, hatExtra, heim, saetze, vollmonde, MOND0, MSTUFEN, MBOSS, mondlicht, mondLohn, lohnText, phasen, bossLohn, VORBOTE } from "./extras.js?v=114";
-import { PFAD, stufe, wahl, WOCHE, RUECK, fleiss, liga, ligaLohn, LIGEN, AUF, LSTART, LIGAESSENZ } from "./fleiss.js?v=114";
-import { etappe, level, AM_TAG } from "./etappe.js?v=114";
-import { fahrplan, bilanz, systemFuer, monatName, FRAGEN, checkText } from "./fahrplan.js?v=114";
-import { regeln, kampf, plan, lebenNeu, TAGMAX } from "./boss.js?v=114";
-import { termine, saisonStand, saisonLohn } from "./saison.js?v=114";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, tierSelt, heldSzene } from "./begleiter.js?v=114";
-import { zeig, kopf, erweitere, zu, kopiere } from "./alltag.js?v=114";
-import { bildUrl } from "./dorf.js?v=114";
-import { RAR, SKINR, rarChip } from "./rar.js?v=114";
+import { addDays, deOf } from "./engine.js?v=115";
+import { attribute } from "./werte.js?v=115";
+import { SCHMUCK, HAUSSKIN, BEWOHNER, ARTN, extraVon, hatExtra, heim, saetze, vollmonde, MOND0, MSTUFEN, MBOSS, mondlicht, mondLohn, lohnText, phasen, bossLohn, VORBOTE } from "./extras.js?v=115";
+import { PFAD, stufe, wahl, WOCHE, RUECK, fleiss, liga, ligaLohn, LIGEN, AUF, LSTART, LIGAESSENZ } from "./fleiss.js?v=115";
+import { etappe, level, AM_TAG } from "./etappe.js?v=115";
+import { fahrplan, bilanz, systemFuer, monatName, FRAGEN, checkText } from "./fahrplan.js?v=115";
+import { regeln, kampf, plan, lebenNeu, TAGMAX } from "./boss.js?v=115";
+import { termine, saisonStand, saisonLohn } from "./saison.js?v=115";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, tierSelt, heldSzene } from "./begleiter.js?v=115";
+import { zeig, kopf, erweitere, zu, kopiere } from "./alltag.js?v=115";
+import { bildUrl } from "./dorf.js?v=115";
+import { RAR, SKINR, rarChip } from "./rar.js?v=115";
 
-import { nachfolger, AKAD_AB } from "./stand.js?v=114";
+import { nachfolger, AKAD_AB } from "./stand.js?v=115";
 let X; const $ = s => document.querySelector(s);
 const HAUS = [["rathaus", "Rathaus"], ["bib", "Bibliothek"], ["akad", "Akademie"], ["radio", "Radio"], ["oper", "Oper"], ["halle", "Trainingshalle"], ["arena", "Arena"], ["dojo", "Dojo"], ["schatz", "Schatzkammer"], ["farm", "Farm"], ["brunnen", "Brunnen"], ["bank", "Bank"], ["kino", "Kino"], ["festung", "Kriegsfestung"]];
 const hname = id => (HAUS.find(h => h[0] === id) || [0, ""])[1];
@@ -268,26 +268,33 @@ export function ligaHtml(){
   const bild = x => x.riv ? `<img src="img/held/${x.bild}_t.webp?b=2" alt="">` : `<img src="img/held/${X.ruestK()}_t.webp?b=2" alt="">`;
   const tab = (T, saison) => `<ol class="lgtab sr-${L.r}">${T.map(x => `<li class="${x.du ? "du" : x.geist ? "geist" : ""}${saison && x.p <= AUF && oben ? " hoch" : saison && x.p === T.length && l.liga ? " runter" : ""}"><b>${x.p}</b><span class="p">${bild(x)}</span><span><b>${x.n}</b>${x.t ? `<small>${x.t}</small>` : ""}</span><span class="x">${zp(x.xp)}<small>XP</small></span></li>`).join("")}</ol>`;
   // Spieltage der Saison: fertige mit deinem Platz, der laufende hervorgehoben
-  const tage = `<div class="lgs sr-${L.r}" role="list" aria-label="Spieltage der Saison">${l.tage.map((a, i) => { const p = l.P[i]; return `<span role="listitem" class="${i === l.st ? "hier" : p ? "war" : ""}" aria-label="Spieltag ${i + 1}: ${p ? "Platz " + p : i === l.st ? "läuft, gerade Platz " + duW.p : "ab " + deOf(a).slice(0, 6)}"><small>Spieltag ${i + 1}</small><b>${p ? (p <= 3 ? ["🥇", "🥈", "🥉"][p - 1] : "") + ` ${p}.` : i === l.st ? `${duW.p}.` : deOf(a).slice(0, 6)}</b><i>${p ? "Platz" : i === l.st ? "läuft" : "kommt"}</i></span>`; }).join("")}</div>`;
+  const tage = `<div class="lgs sr-${L.r}" role="list" aria-label="Spieltage der Saison">${l.tage.map((a, i) => { const p = l.P[i]; if (l.A[i]) return `<span role="listitem" class="paus${i === l.st ? " hier" : ""}" aria-label="Spieltag ${i + 1}: ausgesetzt"><small>Spieltag ${i + 1}</small><b>⏸</b><i>setzt aus</i></span>`; return `<span role="listitem" class="${i === l.st ? "hier" : p ? "war" : ""}" aria-label="Spieltag ${i + 1}: ${p ? "Platz " + p : i === l.st ? "läuft, gerade Platz " + duW.p : "ab " + deOf(a).slice(0, 6)}"><small>Spieltag ${i + 1}</small><b>${p ? (p <= 3 ? ["🥇", "🥈", "🥉"][p - 1] : "") + ` ${p}.` : i === l.st ? `${duW.p}.` : deOf(a).slice(0, 6)}</b><i>${p ? "Platz" : i === l.st ? "läuft" : "kommt"}</i></span>`; }).join("")}</div>`;
   return `<div class="lgk sr-${L.r}"><span class="lgw">${du.p}</span><div><h3>${L.n}</h3><p>${l.probe ? `Probe-Saison ${mon}. Die erste Wertung beginnt am Montag, ${deOf(LSTART).slice(0, 6)}` : `Saison ${mon}, Spieltag ${l.st + 1} von ${l.tage.length}. Noch ${l.rest} ${l.rest === 1 ? "Tag" : "Tage"}. ${vor ? `${zp(vor.xp - du.xp + 1)} XP bis Platz ${du.p - 1}` : "Du führst"}`}</p></div></div>
     ${off.length ? `<div class="dlb"><button type="button" class="btn main" data-alltag="liga:hol">Belohnung abholen</button></div>` : ""}
     ${tage}
+    ${l.probe || l.st < 0 ? "" : `<div class="lgaus${l.pause ? " an" : ""}"><span>${l.pause ? "Du setzt diese Woche aus. Der Spieltag fällt aus: kein Platz, keine Essenz, keine Punkte für die Arena, und für Auf- und Abstieg zählt die Woche nicht." : "Passt es diese Woche nicht? Dann fällt der Spieltag aus, ohne Folgen."}</span><button type="button" class="btn sm" data-alltag="liga:${l.pause ? "an" : "aus"}">${l.pause ? "Doch mitspielen" : "Diese Woche aussetzen"}</button></div>`}
     ${oben && l.hoch <= l.liga ? `<div class="lgauf sr-${LIGEN[l.liga + 1].r}"><span>Beim ersten Aufstieg in die <b>${LIGEN[l.liga + 1].n}</b></span>${lohnKnoepfe(ligaLohn({p: 9, xp: 0, erst: true, neu: l.liga + 1}, X.D.inv))}</div>` : ""}
     <h3 class="lgsh">Tabelle der Saison <small>alle XP im ${mon}</small></h3>${tab(l.L, true)}
     <p class="pnote">Eine Saison dauert einen Monat, jede Woche ist ein Spieltag. ${oben ? "Die ersten zwei steigen am Monatsende auf" : "Du bist in der höchsten Liga"}${l.liga ? ", der letzte Platz steigt ab" : ""}. Die Geister sind deine echten früheren Monate zum gleichen Zeitpunkt. Kael, Nyra, Torvin und Mirell sind erfunden und richten sich nach deinem Schnitt der vier Wochen vor der Saison: Du misst dich immer an dir selbst.</p>
-    <details class="lgd"><summary>Dieser Spieltag <small>Woche ab ${deOf(l.mo).slice(0, 6)}, Platz ${duW.p} von ${l.W.length}, noch ${l.restW} ${l.restW === 1 ? "Tag" : "Tage"}</small></summary>${tab(l.W, false)}<p class="pnote">Platz 1 bis 3 am Sonntagabend bringen ${LIGAESSENZ.join(", ").replace(/, (\d+)$/, " und $1")} Essenz. Die Geister des Spieltags sind deine früheren Wochen zur gleichen Uhrzeit.</p></details>
+    <details class="lgd"><summary>Dieser Spieltag <small>Woche ab ${deOf(l.mo).slice(0, 6)}, ${l.pause ? "ausgesetzt, die Tabelle zählt nicht" : `Platz ${duW.p} von ${l.W.length}, noch ${l.restW} ${l.restW === 1 ? "Tag" : "Tage"}`}</small></summary>${tab(l.W, false)}<p class="pnote">Platz 1 bis 3 am Sonntagabend bringen ${LIGAESSENZ.join(", ").replace(/, (\d+)$/, " und $1")} Essenz. Die Geister des Spieltags sind deine früheren Wochen zur gleichen Uhrzeit.</p></details>
     ${ligaLeiter(l)}
     ${l.S.length ? `<h3>Letzte Saisons</h3><div class="rug">${l.S.slice(-4).reverse().map(s => `<div><span class="i">${s.auf ? "⬆️" : s.ab ? "⬇️" : "⚔️"}</span><b>Platz ${s.p} von ${s.von}</b><small>${monatName(s.key)}, ${LIGEN[s.liga].n}${s.auf ? ", Aufstieg" : s.ab ? ", Abstieg" : ""}</small><span class="v">${zp(s.xp)} XP</span></div>`).join("")}</div>` : ""}
     ${letzte.length ? `<h3>Letzte Spieltage</h3><div class="rug">${letzte.map(w => `<div><span class="i">${w.p <= 3 ? ["🥇", "🥈", "🥉"][w.p - 1] : "⚔️"}</span><b>Platz ${w.p} von ${w.von}</b><small>Woche ab ${deOf(w.mo).slice(0, 6)}, ${LIGEN[w.liga].n}</small><span class="v">${zp(w.xp)} XP</span></div>`).join("")}</div>` : ""}`;
 }
-export function fleissKarte(){ if (!X || !X.state.extra) return ""; const f = FL(), l = LG(), du = l.L.find(x => x.du), po = pfadOffen(f).length, lo = ligaOffen(l).length; return `<div class="flk"><button type="button" class="sr-${f.next.r}${po ? " hol" : ""}" data-ruhm="pfad"><span class="lgw">${jahrDa() ? f.p : 0}</span><span><b>Fleißpfad</b><small>${po ? "Belohnung wartet" : !jahrDa() ? "beginnt am 1. Januar" : `noch ${f.next.ab - f.p} bis ${RAR[f.next.r]}`}</small></span></button><button type="button" class="sr-${LIGEN[l.liga].r}${lo ? " hol" : ""}" data-ruhm="liga"><span class="lgw">${du.p}</span><span><b>${LIGEN[l.liga].n}</b><small>${lo ? "Belohnung wartet" : `Platz ${du.p} von ${l.L.length}, ${l.probe ? "Probe-Saison" : `Spieltag ${l.st + 1} von ${l.tage.length}`}`}</small></span></button></div>${etpZeile()}`; }
+export function fleissKarte(){ if (!X || !X.state.extra) return ""; const f = FL(), l = LG(), du = l.L.find(x => x.du), po = pfadOffen(f).length, lo = ligaOffen(l).length; return `<div class="flk"><button type="button" class="sr-${f.next.r}${po ? " hol" : ""}" data-ruhm="pfad"><span class="lgw">${jahrDa() ? f.p : 0}</span><span><b>Fleißpfad</b><small>${po ? "Belohnung wartet" : !jahrDa() ? "beginnt am 1. Januar" : `noch ${f.next.ab - f.p} bis ${RAR[f.next.r]}`}</small></span></button><button type="button" class="sr-${LIGEN[l.liga].r}${lo ? " hol" : ""}" data-ruhm="liga"><span class="lgw">${du.p}</span><span><b>${LIGEN[l.liga].n}</b><small>${lo ? "Belohnung wartet" : `Platz ${du.p} von ${l.L.length}, ${l.probe ? "Probe-Saison" : l.pause ? "diese Woche ausgesetzt" : `Spieltag ${l.st + 1} von ${l.tage.length}`}`}</small></span></button></div>${etpZeile()}`; }
 function buchen(L, titel){ const D = X.D, snap = JSON.stringify(D), T = []; L.forEach(([k, f, bis]) => { const I = X.lohnZiel(bis), l = f(I); D.evClaim[k] = {d: X.today, l, ...(l.box ? {box: l.box} : {})}; gib(l, I); T.push(lohnText(l, tn) + (I !== D.inv ? " (liegt im Archiv)" : "")); }); if (!T.length) return; X.save(null); X.ruhmNeu(); X.feiere([[titel, T.filter(Boolean).join(", "), true]]); X.offerUndo("Belohnung abgeholt", snap); }
 function holPfad(v){
   const m = /^n(\d+)\.(\d)$/.exec(v || ""), O = pfadOffen(FL()); if (/^[wv]\d+$/.test(v || "")) { zeigWahl(+v.slice(1), v[0] === "v"); return; }
   if (m) { const i = +m[1], l = O.includes(i) && (wahl(stufe(i), X.D.inv) || [])[+m[2]]; zu(); if (l) buchen([[pfadKey(i), () => l]], "Fleißpfad"); return; }
   buchen(O.filter(i => !stufe(i).w).map(i => [pfadKey(i), stufe(i).l]), "Fleißpfad");
 }
-function holLiga(){ buchen(ligaOffen(LG()), "Liga"); }
+function holLiga(v){
+  if (v === "aus" || v === "an") { // v115: laufende Woche aussetzen oder doch mitspielen. Vermerk je Montag in D.ui.ligaAus
+    const D = X.D, l = LG(); if (l.probe) return; const snap = JSON.stringify(D), A = {...(D.ui.ligaAus || {})}; if (v === "aus") A[l.mo] = 1; else delete A[l.mo]; D.ui.ligaAus = A;
+    X.save(null); X.ruhmNeu(); X.offerUndo(v === "aus" ? "Spieltag ausgesetzt" : "Du spielst wieder mit", snap); return;
+  }
+  buchen(ligaOffen(LG()), "Liga");
+}
 
 // ---------- Monatsboss erklärt sich selbst: womit, wie viel, was fehlt (Rechnung in boss.js) ----------
 export const bossNeu = b => ({v: 2, hp: lebenNeu(b)});

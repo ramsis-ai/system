@@ -12,12 +12,14 @@ Website „System Statusfenster“. Das Repo ist öffentlich. Die Seite ist stat
 6. Antworten kurz und auf Deutsch, mit einem nächsten Schritt, der in unter fünf Minuten startbar ist. Keine Gedankenstriche.
 7. Wird am System gebaut, statt es zu nutzen: ansprechen und die Idee für den Wochenrückblick notieren.
 8. Ist etwas unklar, nicht raten: den Nutzer befragen, bis er sich verstanden fühlt. Bei mehreren Wegen eine einfache Regel vorschlagen und wählen lassen.
+9. Kein Hinweis auf lange Chats und kein Angebot für einen neuen Chat oder eine Zusammenfassung. In Claude Code fasst das System den Verlauf selbst zusammen. Was bleiben soll, gehört in `README.md` oder in diese Datei.
+10. Bilder, Videos und Musik erzeugt Higgsfield. Vorher die Kosten in Credits und das aktuelle Guthaben nennen. Vorlagen wie Screenshots aus Spielen kommen nie ins Repo.
 
 ## Tests
 
 - Gebraucht werden Node 22 und Python mit Playwright (Chromium). Zugänge braucht es nicht, Firebase wird im Test ersetzt.
 - Fehlt das Python-Paket, der Browser ist aber schon da: `pip install playwright==<Version des vorhandenen Node-Playwright>`, kein `playwright install`.
-- Ganze Reihe: `sh tools/test/alle.sh`, 47 Läufe, rund 50 Minuten. Ergebnis in `ergebnis.txt` im Arbeitsordner, jeder Lauf muss mit 0 enden. Das Protokoll je Lauf steht in `log_<name>.txt`.
+- Ganze Reihe: `sh tools/test/alle.sh`, 49 Läufe, rund 55 Minuten. Ergebnis in `ergebnis.txt` im Arbeitsordner, jeder Lauf muss mit 0 enden. Das Protokoll je Lauf steht in `log_<name>.txt`.
 - Nie zwei Läufe gleichzeitig: Die Tests starten einen eigenen Server auf Port 8123.
 - Während der Tests nichts rendern und nichts Rechenintensives nebenher, sonst laufen einzelne Tests in die Zeitgrenze.
 - Feste Pfade: In den Testdateien stehen `/home/claude/system` und `/home/claude/t`. `alle.sh` findet das Repo selbst und schreibt die Pfade beim Kopieren in den Arbeitsordner um (Vorgabe: Ordner `t` neben dem Repo, anders mit `T=/pfad sh tools/test/alle.sh`). Einzelne Tests deshalb aus dem Arbeitsordner starten, nicht aus `tools/test`.
@@ -25,7 +27,7 @@ Website „System Statusfenster“. Das Repo ist öffentlich. Die Seite ist stat
 
 ## Aufspielen
 
-1. Nur nach ausdrücklichem Ja (Regel 1) und nach der ganzen Testreihe auf genau diesem Stand (Regel 4).
+1. Nur nach ausdrücklichem Ja (Regel 1) und nach der ganzen Testreihe auf genau diesem Stand (Regel 4). Vor dem Ja sieht der Nutzer Vorschaubilder für Handy und Laptop, erzeugt mit erfundenen Daten.
 2. Version erhöhen heißt: `VERSION` in `app.js`, `version.txt` und alle `?v=NNN` in den Imports und in `index.html`.
 3. Der Zweig baut auf `main` auf, dann nach `main` schieben.
 4. Veröffentlichung prüfen: `gh api repos/ramsis-ai/system/deployments`, dann `…/deployments/<id>/statuses`.

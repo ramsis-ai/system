@@ -2,25 +2,26 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=114";
-import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=114";
-import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=114";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=114";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, ruestAn, RK, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=114";
-import { makeKeys, fetchSync } from "./sync.js?v=114";
-import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=114";
-import "./aufstieg.js?v=114";
-import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=114";
-import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=114";
-import { woche, monat, bestwerte, montag } from "./ruhm.js?v=114";
-import * as alltag from "./alltag.js?v=114";
-import * as dorfui from "./dorfui.js?v=114";
-import * as studium from "./studium.js?v=114";
-import { extraVon } from "./extras.js?v=114";
-import { boxFleiss } from "./fleiss.js?v=114";
-import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=114";
-import { REIHEN } from "./reihen.js?v=114";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=114";
+import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=115";
+import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=115";
+import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=115";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=115";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, ruestAn, RK, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=115";
+import { makeKeys, fetchSync } from "./sync.js?v=115";
+import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=115";
+import "./aufstieg.js?v=115";
+import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=115";
+import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=115";
+import { woche, monat, bestwerte, montag } from "./ruhm.js?v=115";
+import * as alltag from "./alltag.js?v=115";
+import * as dorfui from "./dorfui.js?v=115";
+import * as studium from "./studium.js?v=115";
+import { extraVon } from "./extras.js?v=115";
+import { boxFleiss } from "./fleiss.js?v=115";
+import { termine } from "./saison.js?v=115";
+import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=115";
+import { REIHEN } from "./reihen.js?v=115";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=115";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -372,7 +373,7 @@ function truheHtml(j){
   const t = (D.ui.truhe || {})[j]; if (!t) return "";
   const nm = n => String(n).replace(/^[^:]*:\s*/, ""), zahl = {}; (t.deko || []).forEach(n => { zahl[n] = (zahl[n] || 0) + 1; });
   const G = [["Tiere und Reittiere", (t.pets || []).map(id => (ware(id) || {}).n || id)], ["Kleidung und Skins", (t.skins || []).map(nm)], ["Dorf", [...(t.extras || []).map(k => (extraVon(k) || {}).n || k), ...Object.keys(zahl).map(n => nm(n) + (zahl[n] > 1 ? " ×" + zahl[n] : ""))]], ["Titel", t.titles || []]].filter(g => g[1].length);
-  return `<div class="truhe"><h4>${+j === 2026 ? "Sammlung aus dem Prolog" : "Sammlung der Saison " + j}</h4><p class="chrk">${muenze("essenz", t.essenz || 0)} <small>Essenz</small> ${muenze("seele", t.seelen || 0)} <small>Seelensteine</small> · <span>seit dem ${deOf(t.d)} im Archiv, die Saison ${j + 1} begann leer</span></p>${G.map(([l, L]) => `<p><b>${l} (${L.length})</b> ${L.map(esc).join(", ")}</p>`).join("") || `<p class="chrk"><span>Das Inventar war leer.</span></p>`}</div>`;
+  return `<div class="truhe"><h4>${+j === 2026 ? "Sammlung aus dem Prolog" : "Sammlung der Saison " + j}</h4><p class="chrk">${muenze("essenz", t.essenz || 0)} <small>Essenz</small> ${muenze("seele", t.seelen || 0)} <small>Seelensteine</small> · <span>seit dem ${deOf(t.d)} im Archiv, die Saison ${j + 1} begann leer</span></p>${t.mit ? `<p class="chrk"><span>In die Saison ${j + 1} mitgenommen, weil das Event erst dort endete: ${esc([t.mit.essenz ? t.mit.essenz + " Essenz" : "", t.mit.seelen ? t.mit.seelen + " Seelensteine" : "", ...t.mit.dinge.map(x => (ware(x) || {}).n || (extraVon(x) || {}).n || nm(x))].filter(Boolean).join(", "))}</span></p>` : ""}${G.map(([l, L]) => `<p><b>${l} (${L.length})</b> ${L.map(esc).join(", ")}</p>`).join("") || `<p class="chrk"><span>Das Inventar war leer.</span></p>`}</div>`;
 }
 function zeigeChronik(j){
   const jahr = now.getFullYear(), C = {...(D.ui.chronik || {})}; C[jahr] = seite(state.extra, jahr, BILDER()); // laufendes Jahr als Vorschau
@@ -615,6 +616,13 @@ function relicLine(){ return (D.relics || []).map(r => RELICS[r.id] ? `${RELICS[
 // v114: Der Neustart gilt an jedem Jahreswechsel (Entscheidung Ramsis). Gepackt wird das Vorjahr, am 01.01.2028 also nach D.ui.truhe[2027].
 const TRUHE_BLEIBT = new Set(["joker", "box"]), TRUHE_PLATZ = ["umhang", "waffe", "aura", "pet", "mount", "bskin"], truheJahr = () => now.getFullYear() - 1;
 const truheOffen = () => now >= SEASON0 && !(D.ui.truhe || {})[truheJahr()], truheBereit = () => truheOffen() && navigator.onLine !== false;
+// v115 (Ramsis 29.12.2026): Ein Event zählt in das Jahr, in dem es endet. Läuft ein großes Event über den Jahreswechsel (die Prüfungsphase), bleibt in der neuen Saison,
+// was davon schon abgeholt wurde. Rückgabe: die Belohnungen dieser Stufen, so wie sie gebucht wurden (D.evClaim)
+function ueberJahr(){
+  const j = todayIso.slice(0, 4) + "-01-01", L = [];
+  try { termine(todayIso, D.termine).forEach(ev => { if (ev.von < j && ev.bis >= j) ev.ab.forEach((_, i) => { const c = D.evClaim[`${ev.key}:${i + 1}`]; if (c && c.l) L.push(c.l); }); }); } catch (e) {}
+  return L;
+}
 function packTruhe(){
   if (!truheBereit()) return false;
   const I = D.inv, eigen = I.titles.includes(D.activeTitle);
@@ -622,6 +630,13 @@ function packTruhe(){
   D.inv = {...I, essenz: 0, seelen: 0, titles: [], skins: [], deko: [], pets: [], extras: []};
   D.buys = D.buys.filter(b => TRUHE_BLEIBT.has(b.id));
   TRUHE_PLATZ.forEach(k => { D.equip[k] = ""; }); D.dorf = {...D.dorf, s: {}, k: {}, w: {}}; // auch die Plätze von Schmuck, Haus-Skins und Tieren im Dorf
+  const T = D.ui.truhe[truheJahr()], N = D.inv, mit = {essenz: 0, seelen: 0, dinge: []}; // v115: Belohnungen aus einem Event über den Jahreswechsel bleiben in der neuen Saison
+  ueberJahr().forEach(l => {
+    ["essenz", "seelen"].forEach(k => { const n = Math.min(l[k] || 0, T[k] || 0); if (n > 0) { T[k] -= n; N[k] = (N[k] || 0) + n; mit[k] += n; } });
+    [["skin", "skins"], ["extra", "extras"], ["titel", "titles"], ["tier", "pets"]].forEach(([k, liste]) => { const x = l[k]; if (!x || !T[liste].includes(x)) return; T[liste] = T[liste].filter(y => y !== x); N[liste].push(x); mit.dinge.push(x); TRUHE_PLATZ.forEach(p => { if (T.equip[p] === x) D.equip[p] = x; }); });
+    if (l.tier) { D.buys.push(...T.buys.filter(b => b.id === l.tier)); T.buys = T.buys.filter(b => b.id !== l.tier); }
+  });
+  if (mit.essenz || mit.seelen || mit.dinge.length) T.mit = mit;
   if (eigen) D.activeTitle = "";
   return true;
 }
@@ -631,7 +646,7 @@ function showAwake(s, key){
   let pick = null;
   $("#awBody").innerHTML = `<p class="sys" style="color:var(--ice);font-size:20px">[System] Saison ${year} beginnt.</p><p>Prolog abgeschlossen: <b>Level ${s.prologLv}</b>.</p><p>Belohnung: <b style="color:var(--gold)">Prestige-Stern ${s.n}</b> und der Titel <b>„Der Erwachte“</b>.</p>` +
     (has ? `<p>Gewähltes Relikt: <b>${esc(relicLine())}</b></p>` : `<p><b>Wähle ein Relikt.</b> Es wirkt dauerhaft; mit jedem Erwachen kommt eins dazu.</p><div class="relics">${offer.map(id => `<button type="button" class="relic" data-relic="${id}"><span class="ri">${RELICS[id][1]}</span><b>${RELICS[id][0]}</b><small>${RELICS[id][2]}${relicN(id) ? " · hast du schon " + relicN(id) + "x" : ""}</small></button>`).join("")}</div>${key ? "" : `<p style="color:var(--dim)">Vorschau: Die Wahl wird erst am 01.01. gespeichert.</p>`}`) +
-    (!(D.ui.truhe || {})[year - 1] ? key && navigator.onLine === false ? `<p style="color:var(--dim)"><b>Neustart:</b> Du bist gerade offline. Dein Inventar ${woher} bleibt liegen, bis die App wieder verbunden ist. Dann kommt dieses Fenster noch einmal.</p>` : `<p style="color:var(--dim)"><b>Neustart:</b> Mit dem Annehmen wandert dein Inventar ${woher} in die Chronik (Tiere, Kleidung, Dorf-Extras, Deko, gekaufte und gewonnene Titel, Essenz, Seelensteine). Die Saison beginnt leer, nichts wird gelöscht. Offene Belohnungen und ungeöffnete Lootboxen bleiben.</p>` : "") +
+    (!(D.ui.truhe || {})[year - 1] ? key && navigator.onLine === false ? `<p style="color:var(--dim)"><b>Neustart:</b> Du bist gerade offline. Dein Inventar ${woher} bleibt liegen, bis die App wieder verbunden ist. Dann kommt dieses Fenster noch einmal.</p>` : `<p style="color:var(--dim)"><b>Neustart:</b> Mit dem Annehmen wandert dein Inventar ${woher} in die Chronik (Tiere, Kleidung, Dorf-Extras, Deko, gekaufte und gewonnene Titel, Essenz, Seelensteine). Die Saison beginnt leer, nichts wird gelöscht. Offene Belohnungen und ungeöffnete Lootboxen bleiben.${ueberJahr().length ? " Was du in der laufenden Prüfungsphase schon abgeholt hast, bleibt auch: Sie endet erst im neuen Jahr und zählt deshalb zur neuen Saison." : ""}</p>` : "") +
     `<p style="color:var(--dim)">Rathaus, Gebäude und Meistersterne beginnen neu bei 1. Dein altes Dorf steht in der Chronik im Rathaus. Gewohnheitstage, Errungenschaften, dein Gesamtlevel und dein Rang bleiben erhalten: Sie zählen über alle Jahre.</p>`;
   const ok = $("#awOk");
   ok.disabled = !has && !!key;
@@ -698,6 +713,7 @@ function render(){
   now = new Date(); todayIso = isoOf(now); today = deOf(todayIso);
   const r = compute(D, todayIso);
   Object.assign(state, {ch: r.ch, wo: r.wo, he: r.he, lo: r.lo, ta: r.ta, au: r.au, extra: r.extra});
+  state.extra.bosstage = bossTage(); // v115: besiegte Monatsbosse zählen in der Arena
   const ch = state.ch;
   const lv = find(ch,"Gesamtlevel"), xp = find(ch,"Gesamt-XP"), nx = find(ch,"Bis zum nächsten Level");
   const level = parseInt(lv[1]) || 0;
@@ -777,6 +793,7 @@ function render(){
   studium.seite();
   renderTrig();
   renderWoop();
+  renderHbar();
   renderYG();
   renderCoc();
   applyLayout();
@@ -1480,6 +1497,22 @@ function woTick(){
   if (done > (act.rung || 0)) { act.rung = done; toast(done === 1 ? "30 Minuten geschafft! Pause oder weiter?" : `${done * 30} Minuten am Stück. Stark!`); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch(e) {} }
 }
 setInterval(woTick, 20000);
+// ---------- v115 (Ramsis 29.12.2026): Leiste ganz oben. Tagesplan, Tägliche Quest und Session auf einen Blick, Antippen springt zum Bereich. Bewusst ohne Belohnung ----------
+function renderHbar(){
+  const el = $("#hbar"); if (!el || !state.extra) return;
+  const P = D.plans[todayIso], tk = P && !P.noPlan ? P.ids.map(id => state.extra.tasks.find(t => t.id === id)).filter(Boolean) : [], nd = tk.filter(t => t.done).length;
+  const lauf = D.woop.find(w => !w.res && w.d === todayIso), fertig = D.woop.filter(w => w.d === todayIso && w.res && w.res !== "ab").length, dq = state.dDone || 0;
+  const F = [["dayplan", "Tagesplan", !P ? "offen" : P.closed ? "✓ fertig" : tk.length ? `${nd} von ${tk.length}` : "geplant", !P ? "" : P.closed || tk.length && nd === tk.length ? "ok" : "teil", !P ? "noch nicht geplant" : P.closed ? "Tag abgeschlossen" : `${nd} von ${tk.length} Prioritäten erledigt`],
+    ["quests", "Tägliche Quest", (dq === DAILY_N ? "✓ " : "") + `${dq} von ${DAILY_N}`, dq === DAILY_N ? "ok" : dq ? "teil" : "", `${dq} von ${DAILY_N} erledigt`],
+    ["woop", "Session", lauf ? "läuft" : fertig ? `✓ ${fertig} heute` : "keine", lauf ? "teil" : fertig ? "ok" : "", lauf ? "läuft gerade" : fertig ? `${fertig} heute geschafft` : "heute noch keine"]];
+  el.innerHTML = F.map(([z, n, t, k, lang]) => `<button type="button" class="hbf${k ? " " + k : ""}" data-hziel="${z}" aria-label="${n}: ${lang}. Antippen springt hin"><small>${n}</small><b>${t}</b></button>`).join("");
+}
+$("#hbar").addEventListener("click", e => {
+  const b = e.target.closest("[data-hziel]"); if (!b) return;
+  const z = b.dataset.hziel, U = layUnits(), u = U.find(x => x.unit.id === z) || U.find(x => x.sec.id === z), el = u ? u.unit : $("#" + z); if (!el) return;
+  if (u && D.ui.col[u.key]) { layOpen(u.key, true); save(null); }
+  el.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"});
+});
 function renderWoop(){
   if (!state.extra) return;
   const act = D.woop.find(w => !w.res && w.d === todayIso);
@@ -2821,7 +2854,7 @@ const AREAS = {
   finanz: ["Finanzen", "🪙", 10, null],
   frei: ["Freizeit", "🎲", 6, a => /^(Podcast|Parfum|Cardistry|KI- oder|Marvel|Mentalist|Neues Brett)/.test(a)]
 };
-const BOSS_AREA = {Parfum: "frei", Cardistry: "frei", KI: "frei", Marvel: "frei", Mentalist: "frei", Brettspiel: "frei", Energizer: "auftritt", Gewicht: "koerper"};
+const BOSS_AREA = {Parfum: "frei", Cardistry: "frei", KI: "frei", Marvel: "frei", Mentalist: "frei", Mentalism: "frei", Brettspiel: "frei", Energizer: "auftritt", Gewicht: "koerper"};
 const AREA_OF = {"Körper": "koerper", "Studium": "studium", "Auftreten": "auftritt", "Disziplin": "diszi", "Finanzen": "finanz", "Freizeit": "frei"};
 const profActive = () => (D.profile || []).filter(p => p.thema && !/geparkt/i.test(p.status || ""));
 const typeArea = () => Object.fromEntries(profActive().filter(p => p.type).map(p => [p.type, AREA_OF[p.bereich] || "frei"]));
@@ -2964,8 +2997,8 @@ const IB_POOL = [
 // Gewicht: Wochenschnitt von Renpho. 1 Lebenspunkt = 0,5 kg, höchstens 1 pro angefangener Woche (gesundes Tempo).
 const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
 function weightAvg(from, to){ return avg(D.body.weights.filter(w => w.d >= from && w.d <= to).map(w => w.kg)); }
-function weightDamage(b){
-  const m0 = b.month + "-01", start = weightAvg(addDays(m0, -7), addDays(m0, 6)), endD = todayIso.slice(0, 7) === b.month ? todayIso : addDays(addDays(m0, 32).slice(0, 7) + "-01", -1);
+function weightDamage(b, heute = todayIso){
+  const m0 = b.month + "-01", start = weightAvg(addDays(m0, -7), addDays(m0, 6)), endD = heute.slice(0, 7) === b.month ? heute : addDays(addDays(m0, 32).slice(0, 7) + "-01", -1);
   const end = weightAvg(addDays(endD, -6), endD);
   if (start === null || end === null) return 0;
   const weeks = Math.ceil((Math.min(new Date(endD), new Date(endD)) - new Date(m0)) / 864e5 / 7) || 1;
@@ -2973,6 +3006,16 @@ function weightDamage(b){
 }
 const ibDamage = b => b.kind === "gewicht" ? weightDamage(b) : b.v === 2 ? (state.extra ? dorfui.bossKampf(b).dmg : 0) : (state.extra ? state.extra.log : []).filter(x => x.d.slice(0, 7) === b.month && x.type === b.type).reduce((s, x) => s + x.qty, 0);
 const ibossWon = () => D.ibosses.filter(b => ibDamage(b) >= b.hp);
+// v115 (Ramsis 29.12.2026): Tag, an dem ein Monatsboss fiel. Er bringt 4 Punkte in der Arena (ARENA_MONAT in stand.js). Aus dem Log gerechnet, damit es auf jedem Gerät gleich ist
+function bossTag(b){
+  if (ibDamage(b) < b.hp) return "";
+  const ende = addDays(addDays(b.month + "-01", 32).slice(0, 7) + "-01", -1), letzter = todayIso < ende ? todayIso : ende;
+  if (b.kind === "gewicht") { for (let d = b.month + "-01"; d <= letzter; d = addDays(d, 1)) if (weightDamage(b, d) >= b.hp) return d; return letzter; }
+  const L = b.v === 2 ? dorfui.bossKampf(b).L.map(x => [x.d, x.s]) : state.extra.log.filter(x => x.d.slice(0, 7) === b.month && x.type === b.type).map(x => [x.d, x.qty]);
+  let n = 0; for (const [d, x] of L.sort((a, c) => a[0] < c[0] ? -1 : a[0] > c[0] ? 1 : 0)) { n += x; if (n >= b.hp) return d; }
+  return letzter;
+}
+const bossTage = () => { try { return D.ibosses.map(bossTag).filter(Boolean); } catch (e) { return []; } };
 // Vorschläge: 3 Bosse mit Begründung, aus Zielbalance, letzter Aktivität, Profil-Priorität und bisherigen Kämpfen
 const MNAME = ym => new Date(ym + "-15").toLocaleDateString("de-DE", {month: "long"});
 function ibSuggest(ym){
@@ -3579,7 +3622,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "114";
+const VERSION = "115";
 $("#ver").textContent = "Version " + VERSION;
 async function checkUpdate(){
   try {

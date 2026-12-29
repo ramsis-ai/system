@@ -114,6 +114,21 @@ t='''
     while n<40 and doc().get("activeTitle"): g.clock.run_for(300);g.wait_for_timeout(80);n+=1
     tt=g.locator("#title").text_content();assert doc().get("activeTitle")=="" and tt in ("Anwärter","Lehrling","Geselle","Meister","Großmeister","Legende"),(doc().get("activeTitle"),tt)
     L=g.evaluate("[...document.querySelectorAll('#titles [data-title]')].map(b=>b.dataset.title)");assert not any(x in L for x in ("Novize","Abenteurer","Meister","Legende")),L
+
+    # 10) v115: Ein großes Event zählt in das Jahr, in dem es endet. Die Prüfungsphase läuft über den Jahreswechsel: Was davon schon abgeholt ist, bleibt in der neuen Saison
+    def pruef(D):
+        D["termine"]={"pruef":[{"id":"p1","n":"Fach A","d":"2027-01-08"},{"id":"p2","n":"Fach B","d":"2027-01-20"}],"ab":""}
+        D["evClaim"]={**D.get("evClaim",{}),"sai:pruef:2027-1:1":{"d":"2026-12-27","l":{"essenz":60}},"sai:pruef:2027-1:2":{"d":"2026-12-30","l":{"skin":"Umhang: Gelehrtenrobe"}}}
+        D["inv"]["skins"].append("Umhang: Gelehrtenrobe");D["equip"]["umhang"]="Umhang: Gelehrtenrobe"
+    neu(pruef);g=at("2027-01-01T09:00:00");assert wach(g) and "laufenden Prüfungsphase" in koerper(g),koerper(g)[-500:]
+    annehmen(g,"joker",lambda:truhe() is not None);D=doc();T=truhe();I=D["inv"];print("Mitgenommen:",T.get("mit"),"| Inventar",I["essenz"],I["skins"],"| Archiv",T["essenz"],T["skins"])
+    assert I["essenz"]==60 and I["seelen"]==0 and I["skins"]==["Umhang: Gelehrtenrobe"] and D["equip"]["umhang"]=="Umhang: Gelehrtenrobe" and not I["pets"] and not I["titles"] and not I["extras"],(I,D["equip"])
+    assert T["essenz"]>=370 and T["skins"]==["Umhang: Purpurnacht","Aura: Eisblau"] and T["mit"]=={"essenz":60,"seelen":0,"dinge":["Umhang: Gelehrtenrobe"]} and D["equip"]["pet"]=="",T
+    g.evaluate("document.querySelector('[data-chronik]').click()");g.clock.run_for(600);g.wait_for_timeout(200)
+    g.evaluate("document.querySelector('[data-chrj=\\"2026\\"]').click()");g.clock.run_for(600);g.wait_for_timeout(200);c=g.locator("#chrB").text_content()
+    assert "mitgenommen" in c and "60 Essenz" in c and "Gelehrtenrobe" in c and "Purpurnacht" in c,c[-600:]
+    # Ohne laufende Prüfungsphase steht der Satz nicht im Fenster
+    neu();g=at("2027-01-01T09:00:00");assert wach(g) and "Prüfungsphase" not in koerper(g),koerper(g)[-400:]
     print("errs",errs);assert not errs;b.close();print("NEUSTART OK")
 '''
 exec(pre+t)

@@ -56,6 +56,11 @@ export const DEFAULT_ACTIONS = [
   ["Schlafziel erreicht", "Körper", "Schlafziel", 10, 0, "Mindestens deine Ziel-Schlafdauer (Standard 8 Stunden)"],
   ["Handyfrei vor dem Schlafen (30 Min)", "Disziplin", "Handy", 10, 0, "Letzte 30 Min vor dem Schlafen ohne Handy"],
   ["Neue Strategie ausprobiert", "Geist", "Strategie", 15, 0, "Neue Lern-, Vortrags- oder Gewohnheitsstrategie getestet"],
+  // v115 (Ramsis 29.12.2026): Hobbys zum Eintragen. Üben zählt je 30 Minuten, Testen und Spielen je Mal. Die Kategorien passen zu den Monatsbossen, das Haus dafür folgt
+  ["Cardistry geübt (30 Min)", "Geist", "Cardistry", 15, 0, "Hobby. Pro 30 Minuten Üben, Anzahl = wie oft 30 Minuten"],
+  ["Mentalism geübt (30 Min)", "Geist", "Mentalism", 15, 0, "Hobby. Pro 30 Minuten Üben, Anzahl = wie oft 30 Minuten"],
+  ["Parfüm getestet", "Geist", "Parfum", 15, 0, "Hobby. Pro Mal, egal wie lange: riechen, vergleichen, dazulernen"],
+  ["Brettspiel gespielt", "Geist", "Brettspiel", 15, 0, "Hobby. Pro Spiel, egal wie lange"],
   ["Podcast gehört", "Geist", "Podcast", 10, 0, "Pro Folge. Baut das Radio aus"],
   ["Hörbuch gehört (15 Min)", "Geist", "Hoerbuch", 10, 0, "Pro 15 Minuten, Anzahl = wie oft 15 Minuten. Baut das Radio aus"], // v111, Ramsis 28.12.2026: Das Radio zählt alles zum Hören, gemessen an der Hörzeit (10 XP je 15 Minuten)
   ["Einfach angefangen", "Disziplin", "Start", 5, 0, "Mindestens 5 Minuten an etwas gesessen, das du vor dir hergeschoben hast (Schnellstart der Session)"],
@@ -364,7 +369,7 @@ export function compute(Din, todayIso) {
   const ta = days.map(x => { const r = new Array(15).fill(""); r[0] = deOf(x.d); r[14] = fmt(x.kxp); return r; });
   const au = tasks.map(t => [t.t, deOf(t.due), t.frog ? "x" : "", String(t.moved || ""), deOf(t.done), fmt(t.xp), t.status]);
 
-  return { ch, wo, he, lo, ta, au, extra: { konto, carryIn, carryLeft: debt, budgetSerie, carryOn, log, tasks, spend, days, weeks, badges, chestsAvail, boxEarned, bossWon: m.bossWon, totalXP, level: L, today, taskSub: T.sub ?? 5, coctage: Object.keys((D.coc || {}).tage || {}) } };
+  return { ch, wo, he, lo, ta, au, extra: { konto, carryIn, carryLeft: debt, budgetSerie, carryOn, log, tasks, spend, days, weeks, badges, chestsAvail, boxEarned, bossWon: m.bossWon, totalXP, level: L, today, taskSub: T.sub ?? 5, coctage: Object.keys((D.coc || {}).tage || {}), ligaAus: Object.keys((D.ui || {}).ligaAus || {}) } };
 }
 
 // Punkte eines Zeitraums [von, bis) für Rathaus, Gebäude und Chronik. extra = compute(...).extra

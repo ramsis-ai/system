@@ -1242,3 +1242,17 @@ body:has(#dlg.on) #toast{bottom:auto;top:max(12px,env(safe-area-inset-top));z-in
 @media(max-width:480px){.txz{flex-wrap:wrap}.txz .btn{flex:1 1 100%}}
 /* v113: Sammlung aus dem Prolog in der Chronik */
 .truhe{margin-top:14px;padding:10px 12px;background:#06101f;border:1px solid #143763;border-radius:6px}.truhe h4{margin:0 0 4px;font:700 18px/1.2 Rajdhani,sans-serif;color:var(--ice)}.truhe p{margin:6px 0;color:var(--dim);font-size:14px;line-height:1.5}.truhe p b{color:var(--ice);font-weight:600;margin-right:6px}
+
+/* v115: Leiste ganz oben mit Tagesplan, Täglicher Quest und Session (Ramsis 29.12.2026) */
+#hbar{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding-block:6px;background:#04070ef5;border-bottom:1px solid #12305a}
+#hbar:empty{display:none}
+.hbf{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:5px 9px;border:1px solid var(--line);border-radius:5px;background:#0a1a33;cursor:pointer;text-align:left;line-height:1.2}
+.hbf small{font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.hbf b{font:700 16px Rajdhani,sans-serif;color:var(--ink);white-space:nowrap}
+.hbf.teil{border-color:var(--gold)}.hbf.teil b{color:var(--gold)}.hbf.ok{border-color:var(--ok)}.hbf.ok b{color:var(--ok)}
+.hbf:hover,.hbf:focus-visible{border-color:var(--ice);outline:none}
+section.band,section.band .panel{scroll-margin-top:64px}
+/* v115: Liga-Spieltag aussetzen */
+.lgaus{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:8px 0;padding:8px 11px;border-radius:9px;border:1px dashed #1f4f8a;font-size:13.5px;color:var(--dim)}
+.lgaus.an{border-style:solid;border-color:var(--gold);color:var(--ink)}.lgaus span{flex:1 1 220px;white-space:normal}
+.lgs .paus{opacity:.7;border-style:dashed}.lgs .paus b{color:var(--dim)}

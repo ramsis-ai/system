@@ -1,7 +1,7 @@
 // Fleißpfad, Fleiß-Bonus der Lootbox und Jäger-Liga (Wunsch Ramsis 26.12.2026: Seltenes durch Fleiß, dazu Ranglisten). Reine Rechnung, nichts wird gespeichert.
-import { addDays } from "./engine.js?v=114";
-import { naechstes } from "./extras.js?v=114";
-import { montag } from "./ruhm.js?v=114";
+import { addDays } from "./engine.js?v=115";
+import { naechstes } from "./extras.js?v=115";
+import { montag } from "./ruhm.js?v=115";
 
 // ---------- Fleißpfad: 1 Punkt je aktivem Tag (mindestens 3 Tagesquests), 2 bei allen fünf, dazu Wochen- und Rückkehr-Bonus. Beginnt am 01.01. jedes Jahres neu ----------
 const S = (inv, name, sonst = null) => inv.skins.includes(name) ? sonst : {skin: name}, E = (inv, art, sonst = null) => { const x = naechstes(inv, art); return x ? {extra: x} : sonst; };
@@ -65,8 +65,8 @@ export function tabelle(T, mo, liga, n, teil, erster){
 // Tabelle einer Saison: alle XP der Spieltage bis jetzt. Die Geister sind deine früheren Monate, Spieltag für Spieltag zum gleichen Zeitpunkt.
 // Hatte der alte Monat weniger Spieltage, zählt für den Rest sein Wochenschnitt. mo = laufende Woche (oder der Montag nach dem letzten Spieltag)
 const MON = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
-export function saisonTabelle(T, key, liga, mo, n, teil, erster, ab = ""){
-  const lauf = spieltage(key, ab).filter(a => a <= mo), stand = a => a < mo ? [7, 0] : [n, teil], alt = [];
+export function saisonTabelle(T, key, liga, mo, n, teil, erster, ab = "", aus = null){ // aus = Spieltage, die ausgesetzt wurden (v115)
+  const lauf = spieltage(key, ab).filter(a => a <= mo && !(aus && aus.has(a))), stand = a => a < mo ? [7, 0] : [n, teil], alt = [];
   const geist = G => lauf.reduce((s, a, i) => { const [m, t] = stand(a); return s + (G[i] ? wo(T, G[i], m, t) : G.reduce((x, g) => x + wo(T, g), 0) / G.length * (m + t) / 7); }, 0);
   for (let k = vorMonat(key); alt.length < 12; k = vorMonat(k)) { const G = spieltage(k); if (G[0] < erster) break; alt.push({k, G, schnitt: G.reduce((x, g) => x + wo(T, g), 0) / G.length}); }
   const best = alt.reduce((b, x) => !b || x.schnitt > b.schnitt ? x : b, null), drei = alt.slice(0, 3), im = k => `du, im ${MON[+k.slice(5) - 1]}`;
@@ -77,18 +77,20 @@ export function saisonTabelle(T, key, liga, mo, n, teil, erster, ab = ""){
   return ordne(L);
 }
 export const AUF = 2; // Plätze 1 und 2 der Saison steigen auf, der letzte Platz steigt ab
+// v115 (Ramsis 29.12.2026): Liga von Hand pausieren. extra.ligaAus = Montage der ausgesetzten Wochen. Der Spieltag fällt aus: kein Platz, keine Essenz, keine Arena-Punkte,
+// und für Auf- und Abstieg zählt die Woche bei niemandem. A = ausgesetzt je Spieltag dieser Saison, pause = die laufende Woche ist ausgesetzt
 // V = fertige Spieltage (Essenz für Platz 1 bis 3), S = fertige Saisons (Auf- und Abstieg), L = Tabelle der laufenden Saison, W = Tabelle des laufenden Spieltags, P = dein Platz je Spieltag dieser Saison
 export function liga(extra, stunde){
-  const heute = extra.today, mo = montag(heute), T = tagesXP(extra), erster = montag((extra.days[0] || {}).d || heute), V = [], SA = [], key = saisonVon(mo), probe = mo < LSTART; let l = 0, hoch = 0;
+  const heute = extra.today, mo = montag(heute), T = tagesXP(extra), erster = montag((extra.days[0] || {}).d || heute), V = [], SA = [], key = saisonVon(mo), probe = mo < LSTART, aus = new Set(extra.ligaAus || []); let l = 0, hoch = 0;
   const tag = (a, k) => { const L = tabelle(T, a, l, 7, 0, erster), du = L.find(x => x.du); return {mo: a, liga: l, p: du.p, von: L.length, xp: du.xp, s: k}; };
   for (let k = saisonVon(LSTART); k < key; k = nachMonat(k)) {
-    const G = spieltage(k, LSTART); G.forEach(a => V.push(tag(a, k)));
-    const L = saisonTabelle(T, k, l, addDays(G[G.length - 1], 7), 0, 0, erster, LSTART), du = L.find(x => x.du), auf = du.p <= AUF && du.xp > 0 && l < LIGEN.length - 1, ab = du.p === L.length && l > 0, neu = l + (auf ? 1 : ab ? -1 : 0);
-    SA.push({key: k, liga: l, p: du.p, von: L.length, xp: du.xp, auf, ab, neu, erst: neu > hoch, tage: G.length}); hoch = Math.max(hoch, neu); l = neu;
+    const G = spieltage(k, LSTART); G.forEach(a => { if (!aus.has(a)) V.push(tag(a, k)); });
+    const L = saisonTabelle(T, k, l, addDays(G[G.length - 1], 7), 0, 0, erster, LSTART, aus), du = L.find(x => x.du), auf = du.p <= AUF && du.xp > 0 && l < LIGEN.length - 1, ab = du.p === L.length && l > 0, neu = l + (auf ? 1 : ab ? -1 : 0);
+    SA.push({key: k, liga: l, p: du.p, von: L.length, xp: du.xp, auf, ab, neu, erst: neu > hoch, tage: G.filter(a => !aus.has(a)).length}); hoch = Math.max(hoch, neu); l = neu;
   }
-  const tage = spieltage(key, probe ? "" : LSTART), n = Math.round((Date.parse(heute) - Date.parse(mo)) / 864e5), teil = Math.min(1, stunde / 24), P = tage.map(a => a < mo ? tag(a, key) : null);
+  const tage = spieltage(key, probe ? "" : LSTART), n = Math.round((Date.parse(heute) - Date.parse(mo)) / 864e5), teil = Math.min(1, stunde / 24), P = tage.map(a => a < mo && !aus.has(a) ? tag(a, key) : null);
   if (!probe) P.forEach(w => { if (w) V.push(w); });
-  return {mo, key, liga: l, hoch, probe, tage, st: tage.indexOf(mo), P: P.map(w => w ? w.p : 0), L: saisonTabelle(T, key, l, mo, n, teil, erster, probe ? "" : LSTART), W: tabelle(T, mo, l, n, teil, erster), restW: 7 - n, rest: Math.round((Date.parse(tage[tage.length - 1]) - Date.parse(heute)) / 864e5) + 7, V, S: SA};
+  return {mo, key, liga: l, hoch, probe, tage, st: tage.indexOf(mo), P: P.map(w => w ? w.p : 0), A: tage.map(a => !probe && aus.has(a)), pause: !probe && aus.has(mo), L: saisonTabelle(T, key, l, mo, n, teil, erster, probe ? "" : LSTART, probe ? null : aus), W: tabelle(T, mo, l, n, teil, erster), restW: 7 - n, rest: Math.round((Date.parse(tage[tage.length - 1]) - Date.parse(heute)) / 864e5) + 7, V, S: SA};
 }
 export const LIGAESSENZ = [40, 25, 15]; // bewusst klein: Es gibt sie an jedem Spieltag, und Essenz kommt schon aus vielen Quellen
 // Lohn eines fertigen Spieltags: Platz 1 bis 3. Lohn einer fertigen Saison (erst, neu): einmalig für jede neu erreichte Liga

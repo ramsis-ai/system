@@ -16,7 +16,7 @@ for (const a of ["Sachbuch gelesen (30 Min)", "Manga-Kapitel gelesen", "Finanzen
 // Radio: Podcasts und Hörbücher, sonst nichts
 for (const a of ["Podcast gehört", "Hörbuch gehört (15 Min)"]) { const G = nur(a, 3); assert(!by(G, "radio").lock && waechst(by(G, "radio")), a); assert(andere(G, "radio"), a + " zählt doppelt"); }
 // Kino: alles zum Schauen, eigene Punkte, keine Sterne
-{ const G = nur("Anime-Folge geschaut", 4), ki = by(G, "kino"); assert(!ki.lock && ki.lvl > 1 && ki.sterne === 0 && (ki.voll ? /^Steht auf der Stufe des Rathauses/ : /XP bis Level/).test(ki.next) && !/Bronze/.test(ki.next) && ki.area === "Filme und Serien", JSON.stringify(ki)); assert(andere(G, "kino")); assert(STERNLOS.has("kino"));
+{ const G = nur("Anime-Folge geschaut", 4), ki = by(G, "kino"); assert(!ki.lock && ki.lvl > 1 && ki.sterne === 0 && (ki.voll ? /Rathaus/ : /XP bis Level/).test(ki.next) && !/Bronze/.test(ki.next) && ki.area === "Filme und Serien", JSON.stringify(ki)); assert(andere(G, "kino")); assert(STERNLOS.has("kino"));
   const r = by(G, "rathaus"); assert(ki.lvl <= r.lvl); const V = nur("Im Kino gewesen", 30), kv = by(V, "kino"); assert(kv.lvl === by(V, "rathaus").lvl && kv.sterne === 0, "Kino bleibt am Rathaus stehen, ohne Sterne"); }
 // Prolog 2026: Das Kino bleibt, wie es war
 { const D = normalize({log: grund}); assert(by(gebaeude(compute(D, "2026-12-28").extra, ""), "kino").lock, "Kino im Prolog"); }
@@ -32,7 +32,7 @@ for (const a of ["Krafttraining", "Ausdauertraining", "Sport gemacht", "Dehnen (
 { const G = lauf([]), sch = by(G, "schatz"); assert(sch.area === "Sparen" && /Spar-Aktion/.test(sch.how)); assert(by(nur("Budget-Check gemacht", 1), "bank").area === "Finanzen im Blick"); }
 // Bank: nur Finanzen, das Gelernte nicht
 { const G = nur("Budget-Check gemacht", 1); assert(!by(G, "bank").lock && waechst(by(G, "bank"))); const L = nur("Finanzen gelernt (30 Min)", 1), b = by(L, "bank"); assert(b.lock || steht(b), "Finanzen gelernt zählt nicht in die Bank"); }
-// Parfum und andere Hobby-Sessions zählen vorerst nur ins Rathaus (offen, Ramsis entscheidet)
+// Parfum und andere Hobby-Sessions zählen vorerst nur ins Rathaus (v115: eigene Aktionen, das Haus dafür folgt)
 { const G = nur("Parfum-Session (riechen, lernen, vergleichen)"); assert(andere(G), "Parfum"); }
 // Arena: Liga und Bosskämpfe. Ohne Boss und Spieltag steht sie
 { const G = lauf([]), a = by(G, "arena"); assert(a.area === "Liga und Bosskämpfe" && /Bosskampf/.test(a.how)); assert(ARENA_BOSS === 2 && String(ARENA_LIGA) === "3,2,1");
