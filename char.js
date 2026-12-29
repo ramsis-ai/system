@@ -1,6 +1,6 @@
 // Charakter: Schattenjäger im Stil von Solo Leveling. Rüstung wächst mit dem Level, Skins für Umhang, Waffe und Aura.
 
-import { MOUNTS } from "./tiere.js?v=121";
+import { MOUNTS } from "./tiere.js?v=122";
 
 export const ARMOR = [
   {n: "Lederrüstung", from: 1, c: "#6b4a2e", d: "#4a3220", t: "#a87a4a"},
@@ -21,7 +21,7 @@ const KNOWN = {
   "Aura: Eisblau": {slot: "aura", c: "#7fdcff"},
   "Aura: Höllenfeuer": {slot: "aura", c: "#ff5a2a"},
   // aus Vollmond-Events und von Monatsbossen (v106)
-  "Umhang: Mondsilber": {slot: "umhang", c: "#c3cbe4", d: "#6a7398", trim: "#ffffff"}, "Umhang: Nachtblau": {slot: "umhang", c: "#1f2f86", d: "#0c1340", trim: "#cfd8ff"}, "Umhang: Samurai-Haori": {slot: "umhang", c: "#a01428", d: "#40060f", trim: "#e0b03a"}, "Rüstung: Samurai": {slot: "ruest", c: "#8f1f24", d: "#3a0a0c", trim: "#e0b03a"},
+  "Umhang: Mondsilber": {slot: "umhang", c: "#c3cbe4", d: "#6a7398", trim: "#ffffff"}, "Umhang: Nachtblau": {slot: "umhang", c: "#1f2f86", d: "#0c1340", trim: "#cfd8ff"}, "Umhang: Samurai-Haori": {slot: "umhang", c: "#a01428", d: "#40060f", trim: "#e0b03a"}, "Rüstung: Samurai": {slot: "ruest", c: "#8f1f24", d: "#3a0a0c", trim: "#e0b03a"}, "Rüstung: Wolfsjäger": {slot: "ruest", c: "#6f7a5a", d: "#2c3324", trim: "#d9cfb4"}, "Rüstung: Löwengarde": {slot: "ruest", c: "#e9e4d6", d: "#1f3f9a", trim: "#e0b03a"}, "Rüstung: Luftkapitän": {slot: "ruest", c: "#6b4a2f", d: "#1b2440", trim: "#c9973f"}, "Rüstung: Neonläufer": {slot: "ruest", c: "#16181f", d: "#e040c8", trim: "#3fe0ff"}, "Rüstung: Mondschatten": {slot: "ruest", c: "#2a2140", d: "#120d20", trim: "#c9cfe6"}, "Rüstung: Blutritter": {slot: "ruest", c: "#1a1216", d: "#7a0f1c", trim: "#c9cfd6"}, "Rüstung: Seelenwächter": {slot: "ruest", c: "#5f7a62", d: "#27352c", trim: "#8dffb4"}, "Rüstung: Vulkanschmied": {slot: "ruest", c: "#3a2a22", d: "#17100d", trim: "#ff7a2a"}, "Rüstung: Nordlichtwächter": {slot: "ruest", c: "#1f6f78", d: "#0d3340", trim: "#cfe9f2"},
   "Waffe: Mondklinge": {slot: "waffe", kind: "long", c: "#fff6d0", glow: "#fff0b0"}, "Waffe: Sternenstahl": {slot: "waffe", kind: "long", c: "#d8c8ff", glow: "#b8a0ff"}, "Waffe: Katana": {slot: "waffe", kind: "long", c: "#f4f7ff", glow: "#ff6a78"},
   "Umhang: Moosgrün": {slot: "umhang", c: "#3c7a38", d: "#17361a"}, "Umhang: Phönixfeder": {slot: "umhang", c: "#e0601a", d: "#6a1c06", trim: "#ffd166"}, "Umhang: Sternenmantel": {slot: "umhang", c: "#2e1f6e", d: "#0d0830", trim: "#ffe99a"},
   "Waffe: Donnerklinge": {slot: "waffe", kind: "long", c: "#ffe680", glow: "#ffd23f"}, "Waffe: Drachenzahn": {slot: "waffe", kind: "long", c: "#fff0dc", glow: "#ff5a2a"},

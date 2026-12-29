@@ -2,27 +2,27 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=121";
-import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=121";
-import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=121";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=121";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, setzeBest, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, DENKUMHANG, ruestAn, RK, RSET, ruestNr, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=121";
-import { makeKeys, fetchSync } from "./sync.js?v=121";
-import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=121";
-import "./aufstieg.js?v=121";
-import { ton, tonAn, tonSchalte, tonHoert } from "./ton.js?v=121";
-import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen, LOOK, WELT, lookNr, aussehen, lookWahl } from "./dorf.js?v=121";
-import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=121";
-import { woche, monat, bestwerte, montag } from "./ruhm.js?v=121";
-import * as alltag from "./alltag.js?v=121";
-import * as dorfui from "./dorfui.js?v=121";
-import * as studium from "./studium.js?v=121";
-import { extraVon, SET } from "./extras.js?v=121";
-import { boxFleiss } from "./fleiss.js?v=121";
-import { termine } from "./saison.js?v=121";
-import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=121";
-import { REIHEN } from "./reihen.js?v=121";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=121";
+import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=122";
+import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=122";
+import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=122";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=122";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, setzeBest, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, DENKUMHANG, ruestAn, RK, RSET, RKAUF, ruestNr, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=122";
+import { makeKeys, fetchSync } from "./sync.js?v=122";
+import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=122";
+import "./aufstieg.js?v=122";
+import { ton, tonAn, tonSchalte, tonHoert } from "./ton.js?v=122";
+import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen, LOOK, WELT, lookNr, aussehen, lookWahl } from "./dorf.js?v=122";
+import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=122";
+import { woche, monat, bestwerte, montag } from "./ruhm.js?v=122";
+import * as alltag from "./alltag.js?v=122";
+import * as dorfui from "./dorfui.js?v=122";
+import * as studium from "./studium.js?v=122";
+import { extraVon, SET } from "./extras.js?v=122";
+import { boxFleiss } from "./fleiss.js?v=122";
+import { termine } from "./saison.js?v=122";
+import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=122";
+import { REIHEN } from "./reihen.js?v=122";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=122";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -2633,10 +2633,12 @@ const SHOP = [
   {id: "p_drache", grp: "alt", cur: "seelen", p: 10, ic: "🐉", n: "Babydrache", kind: "pet"},
   {id: "m_pferd", grp: "alt", cur: "seelen", p: 6, ic: "🐎", n: "Schattenross", kind: "mount"},
   {id: "m_wolf", grp: "alt", cur: "seelen", p: 9, ic: "🐺", n: "Riesenwolf", kind: "mount"},
-  {id: "m_greif", grp: "alt", cur: "seelen", p: 12, ic: "🦅", n: "Greif", kind: "mount"}
+  {id: "m_greif", grp: "alt", cur: "seelen", p: 12, ic: "🦅", n: "Greif", kind: "mount"},
+  // v122: zweite Rüstung je Zeitalter. Sie kostet so viel wie das Reittier des Zeitalters (Entscheidung Ramsis 29.12.2026) und steht im Shop bei den Tieren
+  ...RK.slice(RKAUF).map((k, i) => ({id: "r_" + k, grp: "ruest", cur: "seelen", p: TIERE.find(t => t.z === i && t.kind === "mount").p, z: i, ic: "🛡️", n: RUEST[RKAUF + i], skin: RSET[RKAUF + i]}))
 ];
 const CUR = {essenz: "✦", seelen: "◆"};
-const ware = id => SHOP.find(x => x.id === id) || tierVon(id);
+const ware = id => SHOP.find(x => x.id === id) || tierVon(id), ruestWare = z => SHOP.find(x => x.grp === "ruest" && x.z === z);
 // Zeitalter, das dein Rathaus schon erreicht hat (ab Saison 2027, auch in früheren Jahren). Danach richten sich Tiere und Rüstung.
 const ratZeit = () => zeitVon(((state.geb || []).find(b => b.id === "rathaus") || {lvl: 1}).lvl);
 function tierZeit(){
@@ -2674,13 +2676,15 @@ const shopKarte = it => { const bl = shopBlock(it), own = bl === "hast du"; retu
 function shopTiere(){
   const z = tierZeit(), karte = t => { const bl = shopBlock(t), own = bl === "hast du", zu = t.z > z; return `<button type="button" class="tk${own ? " own" : ""}${zu ? " zu" : ""}" data-tier="${t.id}"${zu ? " disabled" : ""}><span class="tr">${t.kind === "mount" ? "Reittier" : "Begleiter"}</span>${tierBild(t, zu ? "umriss" : "i")}<b>${zu ? "???" : esc(t.n)}</b>${rarChip(tierSelt(t))}<small>${own ? "✓ hast du" : zu ? `ab Rathaus ${t.z * 3 + 1}` : `${t.alt ? `<s>${t.alt}</s> ` : ""}<span class="pr">${t.p} ◆</span>${t.alt ? " Startpreis" : ""}${bl ? " · " + esc(bl) : ""}`}</small></button>`; };
   const da = TIERE.filter(tierFertig), reihe = a => da.filter(t => t.z === a), jetzt = [...Array(z + 1)].map((_, i) => z - i).filter(a => reihe(a).length), kommt = reihe(z + 1);
-  return jetzt.map((a, i) => `<div class="sgrp zt" style="--zl:${ZEIT[a].licht}"><h4>${ZEIT[a].n}${i ? "" : ` <small>${season().on ? "dein Zeitalter" : "dein Zeitalter ab 01.01."}</small>`}</h4><div class="tkr">${reihe(a).map(karte).join("")}</div></div>`).join("")
-    + (kommt.length ? `<div class="sgrp zt kommt" style="--zl:${ZEIT[z + 1].licht}"><h4>Als Nächstes: ${ZEIT[z + 1].n}</h4><div class="tkr">${kommt.map(karte).join("")}</div></div>` : "");
+  const rk = a => { const it = ruestWare(a); if (!it) return ""; const bl = shopBlock(it), own = bl === "hast du", zu = a > z; return `<button type="button" class="tk rkt${own ? " own" : ""}${zu ? " zu" : ""}" data-rshop="${it.id}" data-buy="${it.id}"${zu ? " disabled" : ""}><span class="tr">Rüstung</span><img class="tb${zu ? " umriss" : ""}" src="img/held/${RK[RKAUF + a]}_s.webp?b=1" alt="${zu ? "Umriss" : esc(it.n)}" loading="lazy" decoding="async"><b>${zu ? "???" : esc(it.n)}</b>${rarChip(rarityOf(it.skin))}<small>${own ? "✓ hast du" : zu ? `ab Rathaus ${a * 3 + 1}` : `<span class="pr">${it.p} ◆</span>${bl ? " · " + esc(bl) : ""}`}</small></button>`; };
+  const zeile = (a, T) => `<div class="tkr${rk(a) ? " tkr3" : ""}">${T.map(karte).join("")}${rk(a)}</div>`;
+  return jetzt.map((a, i) => `<div class="sgrp zt" style="--zl:${ZEIT[a].licht}"><h4>${ZEIT[a].n}${i ? "" : ` <small>${season().on ? "dein Zeitalter" : "dein Zeitalter ab 01.01."}</small>`}</h4>${zeile(a, reihe(a))}</div>`).join("")
+    + (kommt.length ? `<div class="sgrp zt kommt" style="--zl:${ZEIT[z + 1].licht}"><h4>Als Nächstes: ${ZEIT[z + 1].n}</h4>${zeile(z + 1, kommt)}</div>` : "");
 }
 function renderShop(){
   $("#shopInfo").innerHTML = `${muenze("essenz", D.inv.essenz)} ${muenze("seele", D.inv.seelen)}`;
-  const grps = [...new Set(SHOP.map(x => x.grp))].filter(g => g !== "alt");
-  $("#shop").innerHTML = shopTiere() + `<p class="pnote">◆ Seelensteine gibt es für deine Jahresziele: 1 je geschaffter Zielwoche, 3 je Monats-Etappe. Neue Tiere erscheinen, wenn dein Rathaus ein neues Zeitalter erreicht. Besondere Tiere gibt es nur bei Events und Bossen.</p>`
+  const grps = [...new Set(SHOP.map(x => x.grp))].filter(g => g !== "alt" && g !== "ruest");
+  $("#shop").innerHTML = shopTiere() + `<p class="pnote">◆ Seelensteine gibt es für deine Jahresziele: 1 je geschaffter Zielwoche, 3 je Monats-Etappe. Neue Tiere und eine zweite Rüstung erscheinen, wenn dein Rathaus ein neues Zeitalter erreicht. Besondere Tiere gibt es nur bei Events und Bossen.</p>`
     + grps.map(g => `<div class="sgrp"><h4>${g}</h4><div class="sgrid">${SHOP.filter(x => x.grp === g).map(shopKarte).join("")}</div></div>`).join("")
     + `<p class="pnote">Echte Belohnungen (Filmabend, Gaming) gibt es nur aus Lootboxen, damit Essenz kein echtes Geld wird. Deko erscheint im Dorf.</p>`;
 }
@@ -2696,6 +2700,22 @@ function zeigeTier(id){
     <div class="hebtn">${own ? `<button type="button" class="btn main" data-tv="an">${an ? "Ablegen" : "Anlegen"}</button>${document.querySelector(`#village [data-dtier="${t.id}"]`) ? `<button type="button" class="btn" data-tv="dorf">Im Dorf zeigen</button>` : ""}` : t.ev ? "" : `<button type="button" class="btn main" data-tv="kauf"${bl ? " disabled" : ""}>Kaufen für ${t.p} ◆</button>`}<button type="button" class="btn" data-tv="zu">Schließen</button></div>`;
   $("#tierV").classList.add("on"); $("#tvB [data-tv=zu]").focus({preventScroll: true});
 }
+// v122: Große Vorschau einer Rüstung aus dem Shop, im selben Fenster wie die Tiere
+function zeigeRuest(id){
+  const it = ware(id); if (!it || it.grp !== "ruest") return;
+  const nr = ruestNr(it.skin), own = D.inv.skins.includes(it.skin), an = D.equip.ruest === nr, bl = own ? "" : shopBlock(it), rest = D.inv.seelen - it.p, z = ZEIT[it.z];
+  $("#tvB").style.setProperty("--zl", z.licht); $("#tvB").dataset.id = it.id;
+  $("#tvB").innerHTML = `<div class="tvbild"><img class="tb" src="img/held/${RK[+nr]}.webp?b=2" alt="${esc(it.n)}" decoding="async"></div><h2 id="tvN">${esc(it.n)}</h2><p class="tva">Rüstung · ${z.n} ${rarChip(rarityOf(it.skin))}</p>
+    <p>Eine zweite Rüstung für deine Figur im Charakterfenster. Umhang und Klinge färbst du weiter mit deinen Skins.</p>
+    ${own ? "" : `<p class="pnote">Du hast ${muenze("seele", D.inv.seelen)}. ${rest >= 0 ? `Danach bleiben ${rest}.` : `Es fehlen noch ${-rest}: 1 je geschaffter Zielwoche, 3 je Monats-Etappe.`}</p>`}
+    <div class="hebtn">${own ? `<button type="button" class="btn main" data-rv="an">${an ? "Ablegen" : "Anlegen"}</button>` : `<button type="button" class="btn main" data-rv="kauf"${bl ? " disabled" : ""}>Kaufen für ${it.p} ◆</button>`}<button type="button" class="btn" data-rv="zu">Schließen</button></div>`;
+  $("#tierV").classList.add("on"); $("#tvB [data-rv=zu]").focus({preventScroll: true});
+}
+$("#tierV").addEventListener("click", e => {
+  const b = e.target.closest("[data-rv]"); if (!b) return; const it = ware($("#tvB").dataset.id), was = b.dataset.rv; $("#tierV").classList.remove("on"); if (!it || it.grp !== "ruest") return;
+  if (was === "kauf" && !shopBlock(it)) kaufe(it);
+  if (was === "an") { const nr = ruestNr(it.skin); D.equip.ruest = D.equip.ruest === nr ? "" : nr; save(D.equip.ruest ? "Angelegt: " + it.n : "Rüstung: immer die neueste"); }
+});
 $("#tierV").addEventListener("click", e => {
   const b = e.target.closest("[data-tv]"), zu = () => $("#tierV").classList.remove("on"); if (!b) { if (e.target.id === "tierV") zu(); return; }
   const t = tierVon($("#tvB").dataset.id), was = b.dataset.tv; zu(); if (was === "kauf" && !shopBlock(t)) kaufe(t);
@@ -2709,12 +2729,14 @@ function kaufe(it){
   D.buys.push({id: it.id, d: todayIso, p: it.p, cur: it.cur});
   if (it.deko) D.inv.deko.push(it.deko);
   if (it.skin) D.inv.skins.push(it.skin);
+  if (it.grp === "ruest") D.equip.ruest = ruestNr(it.skin);
   if (it.title) D.inv.titles.push(it.title);
   if (it.kind) { D.inv.pets.push(it.id); if (!D.equip[it.kind]) D.equip[it.kind] = it.id; }
   save(null); offerUndo(`Gekauft: ${it.n}`, snap);
 }
 $("#shop").addEventListener("click", e => {
   const tk = e.target.closest("[data-tier]"); if (tk) { if (!tk.disabled) zeigeTier(tk.dataset.tier); return; }
+  const rs = e.target.closest("[data-rshop]"); if (rs) { if (!rs.disabled) zeigeRuest(rs.dataset.rshop); return; }
   const b = e.target.closest("[data-buy]"); if (!b || b.disabled) return;
   const it = ware(b.dataset.buy); if (!it || shopBlock(it)) return;
   if (confirm(`${it.n} für ${it.p} ${CUR[it.cur]} kaufen?`)) kaufe(it);
@@ -2748,7 +2770,7 @@ function renderLoot(){
   // Charakter: 3D-Bild je Zeitalter, sonst (ohne Netz oder mit altem Reittier) die Zeichnung
   const ex = state.extra, L = ex ? ex.level : 1, z = ratZeit(), altesTier = !!MOUNTS[D.equip.mount], held = altesTier ? "" : heldSzene(z, D.equip);
   const altPet = PETS[D.equip.pet] && D.equip.zpet !== "0" ? `<button type="button" class="pet${PETS[D.equip.pet].fly ? " fly" : ""}" aria-label="${PETS[D.equip.pet].n} streicheln">${petSvg(D.equip.pet)}</button>` : "", bild = (held || drawChar(L, D.equip)) + altPet, box = $("#chrBox");
-  if (box.dataset.b !== bild) { box.dataset.b = bild; box.innerHTML = bild; box.style.setProperty("--zl", (ZEIT[Math.max(0, ruestAn(z, D.equip))] || {licht: "#e0b03a"}).licht); box.classList.toggle("d3", !!held); }
+  if (box.dataset.b !== bild) { box.dataset.b = bild; box.innerHTML = bild; box.style.setProperty("--zl", (ZEIT[(i => i >= RKAUF ? i - RKAUF : i)(Math.max(0, ruestAn(z, D.equip)))] || {licht: "#e0b03a"}).licht); box.classList.toggle("d3", !!held); }
   const hb = $("#chrBox .h3-k img"); if (hb) hb.onerror = () => { box.classList.remove("d3"); box.innerHTML = drawChar(L, {...D.equip, mount: ""}) + altPet; };
   const rank = RANKS[Math.min(5, Math.floor(L / 10))], name = n => n.replace(/^[^:]*:\s*/, "");
   $("#chrName").innerHTML = `<div class="nm">Ramsis</div><div class="tl">${esc(D.activeTitle || "")}</div><div class="rk">${rank} · Level ${L}${alltag.klasse() ? ` · <b class="kl">${alltag.klasse()}</b>` : ""}</div>${alltag.attrHtml()}`; $("#skills").innerHTML = alltag.skillHtml();
@@ -2794,8 +2816,8 @@ function renderInv(){
     const kauf = SHOP.filter(x => x.skin && !D.inv.skins.includes(x.skin)), box = D.loot.filter(x => x.kind === "skin" && !D.inv.skins.includes(x.name) && !kauf.some(k => k.skin === x.name)).map(x => x.name);
     const dku = Object.keys(DENKUMHANG).filter(a => !D.inv.skins.includes(DENKUMHANG[a])); // v118: die drei Umhänge der Denkmäler
     const sset = SET.filter(n => !D.inv.skins.includes(n)); // v120: was vom Samurai-Set noch fehlt
-    if (kauf.length + box.length + dku.length + sset.length) h += `<h4 class="sb">Noch zu holen</h4>` + dku.map(a => `<div class="it tier3 zu">${kachel(DENKUMHANG[a])}<small>${DENKNAME[a]}: 12 von 12 Etappen</small></div>`).join("") + sset.map(n => `<div class="it tier3 zu">${kachel(n)}<small>Samurai-Set, Teil ${SET.indexOf(n) + 1} von ${SET.length}: vom Monatsboss</small></div>`).join("") + kauf.sort((x, y) => sort(x.skin, y.skin)).map(x => `<div class="it tier3 zu shop" data-zeig="${x.id}" role="button" tabindex="0">${kachel(x.skin)}<small>im Shop, ${x.p} ◆</small></div>`).join("") + box.sort(sort).map(n => `<div class="it tier3 zu">${kachel(n)}<small>aus der Lootbox</small></div>`).join("");
-    note = "Skins färben Umhang und Klinge deiner Rüstung, Auren leuchten um die Figur. Die Rüstung selbst kommt mit dem Zeitalter deines Rathauses, die Samurai-Rüstung als viertes Teil des Sets vom Monatsboss.";
+    if (kauf.length + box.length + dku.length + sset.length) h += `<h4 class="sb">Noch zu holen</h4>` + dku.map(a => `<div class="it tier3 zu">${kachel(DENKUMHANG[a])}<small>${DENKNAME[a]}: 12 von 12 Etappen</small></div>`).join("") + sset.map(n => `<div class="it tier3 zu">${kachel(n)}<small>Samurai-Set, Teil ${SET.indexOf(n) + 1} von ${SET.length}: vom Monatsboss</small></div>`).join("") + kauf.sort((x, y) => ORD.indexOf(slot(x.skin)) - ORD.indexOf(slot(y.skin)) || (x.z || 0) - (y.z || 0) || x.skin.localeCompare(y.skin, "de")).map(x => x.z > tierZeit() ? `<div class="it tier3 zu"><span class="ic um">${ding(x.skin)}</span><span class="nm">???</span><small>ab Rathaus ${x.z * 3 + 1}</small></div>` : `<div class="it tier3 zu shop" data-zeig="${x.id}" role="button" tabindex="0">${kachel(x.skin)}<small>im Shop, ${x.p} ◆</small></div>`).join("") + box.sort(sort).map(n => `<div class="it tier3 zu">${kachel(n)}<small>aus der Lootbox</small></div>`).join("");
+    note = "Skins färben Umhang und Klinge deiner Rüstung, Auren leuchten um die Figur. Die Rüstung selbst kommt mit dem Zeitalter deines Rathauses, eine zweite je Zeitalter gibt es im Shop, die Samurai-Rüstung als viertes Teil des Sets vom Monatsboss.";
   } else if (invTab === "deko") {
     h = Object.entries(dk).map(([n, c]) => `<button type="button" class="it ${rarityOf(n)}" data-deko="${esc(n)}"><span class="ic">${ding(n)}</span><span class="nm">${esc(name(n))}</span>${c > 1 ? `<span class="ct">${c}</span>` : ""}</button>`).join("") || `<p class="pnote leer">Noch keine Deko. Sie kostet Essenz und steht danach an den Wegen in deinem Dorf.</p>`;
     note = "Deko steht automatisch im Dorf. Antippen springt hin und zeigt dir, wo.";
@@ -2807,7 +2829,7 @@ function renderInv(){
   }
   const el = $("#invGrid"); if (el.dataset.b !== h) { el.dataset.b = h; el.innerHTML = h; } $("#invNote").textContent = note;
 }
-document.addEventListener("click", e => { const t = e.target.closest("[data-zeig]"); if (!t) return; const [k, v] = t.dataset.zeig.split(":"); D.equip[k] = v; save(null); });
+document.addEventListener("click", e => { const t = e.target.closest("[data-zeig]"); if (!t || !t.dataset.zeig.includes(":")) return; const [k, v] = t.dataset.zeig.split(":"); D.equip[k] = v; save(null); });
 document.addEventListener("click", e => { const t = e.target.closest("[data-ruest]"); if (!t || t.disabled) return; D.equip.ruest = t.dataset.ruest; save(t.dataset.ruest === "" ? "Rüstung: immer die neueste" : "Angelegt: " + RUEST[+t.dataset.ruest]); });
 document.addEventListener("click", e => { const t = e.target.closest("[data-fach]"); if (!t) return; invTab = t.dataset.fach; renderInv(); if (t.classList.contains("gslot")) $("#invTabs").scrollIntoView({behavior: "smooth", block: "start"}); else $(`#invTabs [data-fach="${invTab}"]`).focus({preventScroll: true}); });
 $("#invGrid").addEventListener("click", e => {
@@ -3702,7 +3724,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "121";
+const VERSION = "122";
 $("#ver").textContent = "Version " + VERSION;
 async function checkUpdate(){
   try {

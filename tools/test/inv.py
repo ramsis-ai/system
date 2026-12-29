@@ -13,7 +13,7 @@ src=open('/home/claude/t/zeitalter.py').read();i=src.index('    # 1) heute');src
     g.locator("#heute details summary").click();g.evaluate("document.querySelector('#heute [data-hd=w1]').click()");g.wait_for_timeout(1300);T=[t for t in data()["tasks"] if t["t"]=="Wäsche waschen"];assert [t["due"] for t in T if not t["done"]]==["2026-12-26"],T
     assert "Wäsche waschen" in g.inner_text("#heB");g.evaluate("document.querySelector('#heute [data-hd=w3]').click()");g.wait_for_timeout(1300);T=[t for t in data()["tasks"] if t["t"]=="Pflanzen gießen"];assert [t["due"] for t in T if not t["done"]]==["2026-12-27"],T
     heuteZu(g);assert [x["kind"] for x in data()["loot"]]==["essenz","echt","echt"] and data()["lootV"]==4 and data()["loot"][1]["name"].startswith("Marvel-Abend"),data()["loot"]  # Gold fliegt heraus (Stand 3), Serien und Filme kommen als Gewinne dazu (Stand 4)
-    sh=g.evaluate("[...document.querySelectorAll('#shop .tk:not(.zu) b')].map(e=>e.textContent)");print("Shop",sh);assert sh==["Kriegsechse","Drachenkind"];assert "Schattenkater" not in g.inner_text("#shop") and "Greif" not in g.inner_text("#shop")
+    sh=g.evaluate("[...document.querySelectorAll('#shop .tk:not(.zu) b')].map(e=>e.textContent)");print("Shop",sh);assert sh==["Kriegsechse","Drachenkind","Wolfsjäger"];assert "Schattenkater" not in g.inner_text("#shop") and "Greif" not in g.inner_text("#shop")
     g.evaluate("document.querySelector('#hq').scrollIntoView()");g.wait_for_timeout(900);g.screenshot(path=O+"i_held_handy.png");assert breit(g)
     # kaufen: Begleiter geht (6), Reittier noch nicht (12)
     TV=lambda i:(g.evaluate("i=>document.querySelector('#shop [data-tier='+i+']').click()",i),g.wait_for_timeout(400))
