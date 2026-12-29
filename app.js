@@ -1687,13 +1687,13 @@ function seelenGutschreiben(){
   celeQ.push([`+${n} ◆ Seelensteine`, `Aus deinen Jahreszielen: ${[w ? `${w} ${w === 1 ? "Zielwoche" : "Zielwochen"}` : "", m ? `${m} ${m === 1 ? "Etappe" : "Etappen"}` : ""].filter(Boolean).join(" und ")}. Damit kaufst du Begleiter und Reittiere.`, true]);
   return true;
 }
-// v118, Punkt 3 der Liste (Ramsis 29.12.2026): Begleiter und Reittier desselben Zeitalters sind ein Paar. Jedes volle Paar gibt einmal je Saison 3 Seelensteine.
+// v118, Punkt 3 der Liste (Ramsis 29.12.2026): Begleiter und Reittier desselben Zeitalters sind ein Paar. Jedes volle Paar gibt einmal 3 Seelensteine (bis v120 je Saison, seit v121 einmal im Prolog und einmal in der Sammlung ab 2027).
 // Gemerkt in D.ui.seelen = {"2027:paar:3": 3}. Solange das Vorjahr noch nicht gepackt ist, zählt nichts: Sonst gäbe es die Tiere von gestern am 01.01. doppelt.
 const PAAR = 3;
 function paare(){ const hab = new Set(D.inv.pets), Z = {}; TIERE.filter(tierFertig).forEach(t => { (Z[t.z] = Z[t.z] || []).push(t); }); return Object.keys(Z).map(Number).sort((a, b) => a - b).map(z => ({z, L: Z[z], voll: Z[z].every(t => hab.has(t.id))})).filter(p => p.L.some(t => t.kind === "pet") && p.L.some(t => t.kind === "mount")); }
 function paarGutschreiben(){
   if (!loaded || state.preview || truheOffen()) return false;
-  const Y = todayIso.slice(0, 4), da = D.ui.seelen || {}, schon = new Set(Object.keys(da).filter(k => /:paar:/.test(k)).map(k => k.split(":paar:")[1])), neu = paare().filter(p => p.voll && !schon.has(String(p.z))); if (!neu.length) return false; // v121: jedes Paar zählt einmal, nicht mehr je Saison
+  const Y = todayIso.slice(0, 4), da = D.ui.seelen || {}, seit = k => +k.slice(0, 4) > truheJahr(), schon = new Set(Object.keys(da).filter(k => /:paar:/.test(k) && seit(k) === seit(Y)).map(k => k.split(":paar:")[1])), neu = paare().filter(p => p.voll && !schon.has(String(p.z))); if (!neu.length) return false; // v121: jedes Paar zählt einmal, nicht mehr je Saison. Der Prolog zählt für sich, seine Tiere und Seelensteine liegen in der Truhe
   D.ui.seelen = {...da, ...Object.fromEntries(neu.map(p => [`${Y}:paar:${p.z}`, PAAR]))}; D.inv.seelen += PAAR * neu.length;
   celeQ.push([`+${PAAR * neu.length} ◆ Seelensteine`, `Sammelbuch: ${neu.map(p => p.L.map(t => t.n).join(" und ")).join(", ")} ${neu.length === 1 ? "sind ein volles Paar" : "sind volle Paare"}.`, true]);
   return true;
