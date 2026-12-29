@@ -37,7 +37,7 @@ src=open('/home/claude/t/zeitalter.py').read();i=src.index('    # 1) heute');src
             for k in range(5 if w!=2 else 1):x["log"].append({"id":f"S{w}{k}","d":"2027-01-%02d"%(4+7*w+k),"a":"Schrittziel erreicht","n":1})
         x["log"].append({"id":"V1","d":"2027-01-12","a":"Vortrag geübt + aufgenommen","n":1});x["inv"]["seelen"]=0
     setz(f);g=seite("2027-02-02T11:00:00");g.wait_for_timeout(2500);heuteZu(g);d=data();z=g.evaluate("[...document.querySelectorAll('#ygBody .ygc')].map(e=>[...e.querySelectorAll('.yggrid .ygw')].slice(0,5).map(q=>q.className.replace('ygw','').trim()))");print("Wochen",z)
-    assert "jk" in z[0][1] and "miss" in z[0][2] and "on" in z[0][0];print("Seelen",d["inv"]["seelen"],d["ui"]["seelen"]);assert d["inv"]["seelen"]==3+9+1,d["inv"]["seelen"]
+    assert "jk" in z[0][1] and "miss" in z[0][2] and "on" in z[0][0];print("Seelen",d["inv"]["seelen"],d["ui"]["seelen"]);assert d["inv"]["seelen"]==3+9+1+3 and d["ui"]["seelen"]["2027:paar:0"]==3,d["inv"]["seelen"]
     g.evaluate("document.querySelectorAll('#cele.on').forEach(e=>e.click())");g.wait_for_timeout(600);b_=[x for x in pf(g).split() if x.startswith("denk")];print("Pfeile",b_);assert b_==["denk-g1:0:1"]
     g.locator("#ygsec").screenshot(path=O+"i_ziele.png")
     for n in range(3):

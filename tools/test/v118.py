@@ -50,16 +50,17 @@ src=open('/home/claude/t/zeitalter.py').read();src=src[:src.index('    # 1) heut
     ok(len(B)==3 and all(x[1] for x in B),B);ok(any("img/denk/gipfel_" in x[0] and "Berg · 2027" in x[2] and "Fit" in x[2] for x in B) and any("img/denk/baum_" in x[0] and "Goldbaum · 2027" in x[2] for x in B) and any("img/denk/redner_0" in x[0] for x in B),B)
     g.locator("#ruB .rudk").first.scroll_into_view_if_needed();g.wait_for_timeout(400);g.screenshot(path=O+"v118_ruhm.png");ok(g.evaluate("document.documentElement.scrollWidth<=innerWidth"))
     # Wächter-Sammlung (Punkt 6): alle neun Bosstypen, ohne Sieg nur Umrisse
-    W=g.evaluate("[...document.querySelectorAll('#ruB .ruw')].map(i=>[i.getAttribute('src'),i.complete&&i.naturalWidth>0,i.classList.contains('ruwz'),i.closest('div').textContent])");print("Wächter:",[w[3] for w in W][:3]);ok(len(W)==9 and all(w[1] for w in W),W);ok("Wächter-Sammlung" in g.inner_text("#ruB"))
+    W=g.evaluate("[...document.querySelectorAll('#ruB .ruwr figure')].map(f=>[f.querySelector('img').getAttribute('src'),f.querySelector('img').complete&&f.querySelector('img').naturalWidth>0,f.classList.contains('zu'),f.textContent])");print("Wächter:",[w[3] for w in W][:3]);ok(len(W)==9 and all(w[1] and w[2] and "???" in w[3] for w in W),W);ok("Wächter-Sammlung 0 von 9" in g.inner_text("#ruB").replace("\n"," "),g.inner_text("#ruB")[:200])
     g=seite(HEUTE+"T10:30:00",reduced_motion="reduce",**HAND);weg(g);feiern(g);tu(g,"#fleissK [data-ruhm=pfad]");tu(g,'#ruB [data-ruhm="siege"]');ok(g.locator("#ruB .rudk").count()==3 and g.evaluate("document.documentElement.scrollWidth<=innerWidth"));g.locator("#ruB .rudk").first.scroll_into_view_if_needed();g.wait_for_timeout(400);g.screenshot(path=O+"v118_ruhm_handy.png")
 
     # 5b) Ein besiegter Monatsboss steht in Farbe und mit Namen in der Sammlung, die anderen bleiben Umrisse
     def bossweg(x):
         x["ibosses"]=[{"id":"b1","month":"2026-11","name":"Der Kartenmagier","ic":"🃏","type":"Vortrag","act":"Vortrag geübt + aufgenommen","hp":3,"xp":30,"kind":"log"}]
     setz(bossweg);g=seite(HEUTE+"T10:40:00",reduced_motion="reduce");weg(g);feiern(g);tu(g,"#fleissK [data-ruhm=pfad]");tu(g,'#ruB [data-ruhm="siege"]')
-    W=g.evaluate("[...document.querySelectorAll('#ruB .ruw')].map(i=>[i.getAttribute('src'),i.classList.contains('ruwz'),i.closest('div').textContent])");print("Wächter nach Sieg:",[w for w in W if not w[1]]);ok(len(W)==9,W)
-    if any(not w[1] for w in W): ok(sum(1 for w in W if not w[1])==1 and any((not w[1]) and "gaukler" in w[0] and "Kartengaukler" in w[2] and "1× besiegt" in w[2] and "November 2026" in w[2] for w in W) and sum(1 for w in W if "???" in w[2])==8,W)
-    else: ok(False,"der besiegte Boss fehlt in der Sammlung",W,g.inner_text("#ruB")[:600])
+    W=g.evaluate("[...document.querySelectorAll('#ruB .ruwr figure')].map(f=>[f.querySelector('img').getAttribute('src'),f.classList.contains('zu'),f.textContent,f.title])");print("Wächter nach Sieg:",[w for w in W if not w[1]]);ok(len(W)==9,W)
+    ok(sum(1 for w in W if not w[1])==1 and any((not w[1]) and "gaukler" in w[0] and "Kartengaukler" in w[2] and "1× besiegt" in w[2] and "November 2026" in w[3] for w in W) and sum(1 for w in W if "???" in w[2])==8,W,g.inner_text("#ruB")[:400])
+    ok("Wächter-Sammlung 1 von 9" in g.inner_text("#ruB").replace("\n"," "));g.locator("#ruB .ruwr").scroll_into_view_if_needed();g.wait_for_timeout(400);g.screenshot(path=O+"v118_waechter.png")
+    g=seite(HEUTE+"T10:45:00",reduced_motion="reduce",**HAND);weg(g);feiern(g);tu(g,"#fleissK [data-ruhm=pfad]");tu(g,'#ruB [data-ruhm="siege"]');ok(g.locator("#ruB .ruwr figure").count()==9 and g.evaluate("document.documentElement.scrollWidth<=innerWidth"));g.locator("#ruB .ruwr").scroll_into_view_if_needed();g.wait_for_timeout(400);g.screenshot(path=O+"v118_waechter_handy.png")
 
     # 6) Jahreswechsel: Vor dem Packen zählt kein Paar für das neue Jahr. Der Umhang bleibt, auch angelegt, alles andere wandert ins Archiv
     setz(lambda x:x["equip"].update(umhang=GS));g=seite("2028-01-02T10:00:00",aw=False,reduced_motion="reduce");D=data()

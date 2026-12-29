@@ -52,11 +52,11 @@ src=open('/home/claude/t/zeitalter.py').read();src=src[:src.index('    # 1) heut
 
     # 8) Töne (erzeugt mit Higgsfield): Vorgabe aus, der Schalter im Kopf gilt für dieses Gerät. Einschalten, Haken und Tagesabschluss spielen den passenden Ton, Zurücknehmen keinen.
     #    Fehlt eine Datei in snd/, landet sie über die Antwort 404 in errs
-    sp=lambda g:g.evaluate("import('./ton.js?v=117').then(m=>[...m.gespielt])")
+    sp=lambda g:g.evaluate("import('./ton.js?v='+document.querySelector('script[src^=\"app.js\"]').getAttribute('src').split('v=')[1]).then(m=>[...m.gespielt])")
     setz(zwei);g=seite(HEUTE+"T18:00:00",reduced_motion="reduce");weg(g)
     ok(g.inner_text("#tonBtn")=="🔕 Ton aus" and g.get_attribute("#tonBtn","aria-pressed")=="false");tu(g,'#dpBody [data-ab="a2"]');ok(sp(g)==[] and plan()["ab"][1]["ok"],sp(g))
     tu(g,"#tonBtn");g.wait_for_timeout(1500);ok(g.inner_text("#tonBtn")=="🔔 Ton an" and g.get_attribute("#tonBtn","aria-pressed")=="true" and g.evaluate("localStorage.getItem('sys_ton')")=="1")
-    G=g.evaluate("import('./ton.js?v=117').then(m=>m.geladen().sort())");print("geladen:",G);ok(len(G)==9,G);ok(sp(g)==["eintrag"],sp(g))
+    G=g.evaluate("import('./ton.js?v='+document.querySelector('script[src^=\"app.js\"]').getAttribute('src').split('v=')[1]).then(m=>m.geladen().sort())");print("geladen:",G);ok(len(G)==9,G);ok(sp(g)==["eintrag"],sp(g))
     tu(g,'#dpBody [data-ab="a3"]');ok(sp(g)==["eintrag","haken"],sp(g));tu(g,'#dpBody [data-ab="a3"]');ok(sp(g)==["eintrag","haken"],sp(g))
     tu(g,"#dpClose");tu(g,"#dpEnd");g.wait_for_timeout(600);T=sp(g);print("gespielt:",T);ok(T[2]=="abend" and (len(T)==3 or T[3]!="eintrag"),T)
     g.reload();g.wait_for_timeout(2600);ok(g.inner_text("#tonBtn")=="🔔 Ton an");tu(g,"#tonBtn");ok(g.evaluate("localStorage.getItem('sys_ton')")=="0" and g.inner_text("#tonBtn")=="🔕 Ton aus");g.context.close()
