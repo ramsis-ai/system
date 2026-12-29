@@ -10,6 +10,7 @@ import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ru
 import { makeKeys, fetchSync } from "./sync.js?v=117";
 import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=117";
 import "./aufstieg.js?v=117";
+import { ton, tonAn, tonSchalte, tonHoert } from "./ton.js?v=117";
 import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=117";
 import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=117";
 import { woche, monat, bestwerte, montag } from "./ruhm.js?v=117";
@@ -300,6 +301,7 @@ function snapFx(){
   };
 }
 function fly(text, gold){
+  ton(gold ? "beute" : "eintrag");
   const el = document.createElement("div"); el.className = "xpfly" + (gold ? " gold" : ""); el.textContent = text;
   $("#fx").appendChild(el); setTimeout(() => el.remove(), 1600);
 }
@@ -322,6 +324,7 @@ function nextCele(){
   const c = celeQ.shift(); const el = $("#cele");
   if (!c) { el.classList.remove("on"); return; }
   $("#celeT").textContent = c[0]; $("#celeS").textContent = c[1];
+  ton(c[0] === "Boss besiegt" ? "sieg" : /^LEVEL /.test(c[0]) || c[1] === "Skill-Level aufgestiegen" ? "level" : c[2] ? "beute" : "haken");
   el.classList.toggle("gold", !!c[2]);
   const cols = c[2] ? ["#ffd166","#fff1c2","#ffb300","#7fdcff"] : ["#7fdcff","#3fa9ff","#5dffc2","#e4f2ff"];
   $("#confetti").innerHTML = Array.from({length: 70}, () => `<i style="left:${Math.random()*100}%;--c:${cols[Math.floor(Math.random()*cols.length)]};--d:${(1.6+Math.random()*1.8).toFixed(2)}s;--w:${(Math.random()*.6).toFixed(2)}s;--x:${(Math.random()*160-80).toFixed(0)}px;--r:${(Math.random()*900-450).toFixed(0)}deg"></i>`).join("");
@@ -444,9 +447,9 @@ function bauFenster(){
   const el = document.createElement("div"); el.id = "bau"; el.hidden = true; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Ausbau");
   el.innerHTML = `<canvas></canvas><div class="bk"><div><b id="bauN"></b><span id="bauZ"></span></div><button type="button" id="bauTon" aria-pressed="false">Ton an</button></div><div id="bauS" aria-live="polite"></div><div id="bauF"><div><p>Neues Zeitalter</p><b></b><p></p></div></div><div class="bu"><button type="button" id="bauM" hidden></button><button type="button" id="bauX">Zum Dorf</button></div>`;
   document.body.appendChild(el);
-  klang = klaenge(); let an = false; try { an = localStorage.getItem("sys_ton") === "1"; } catch (e) {}
-  const ton = v => { an = v; klang.schalte(v); $("#bauTon").textContent = v ? "Ton aus" : "Ton an"; $("#bauTon").setAttribute("aria-pressed", v); }; if (an) ton(true);
-  $("#bauTon").onclick = () => { ton(!an); try { localStorage.setItem("sys_ton", an ? "1" : "0"); } catch (e) {} };
+  klang = klaenge();
+  const tonB = v => { klang.schalte(v); $("#bauTon").textContent = v ? "Ton aus" : "Ton an"; $("#bauTon").setAttribute("aria-pressed", v); }; if (tonAn()) tonB(true); tonHoert(tonB);
+  $("#bauTon").onclick = () => tonSchalte(!tonAn());
   $("#bauX").onclick = () => { if (bauLauf) return; el.hidden = true; buehne.aus = true; document.documentElement.classList.remove("bauoffen"); renderBase(); if (celeQ.length) nextCele(); };
   $("#bauM").onclick = () => { if (!bauLauf && bauWeiter) spielBau(bauWeiter); };
   el.addEventListener("keydown", e => { if (e.key === "Escape") $("#bauX").click(); });
@@ -1078,6 +1081,7 @@ function nextOf(t){
   t.rep = "";
 }
 function completeTask(t){
+  ton("haken");
   const snap = JSON.stringify(D);
   t.done = todayIso; nextOf(t);
   save(null); offerUndo("Erledigt: " + t.t, snap);
@@ -1579,13 +1583,13 @@ $("#woBody").addEventListener("click", e => {
     if (!ob || !p) { toast("Hindernis und Plan fehlen noch."); return; }
     const k = woK;
     const snap = JSON.stringify(D), now = new Date();
-    D.woop.push({id: uid(), task: woTask && D.tasks.some(t => t.id === woTask && !t.done) ? woTask : "", ts: now.getTime(), d: todayIso, t: String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0"), k, w, o: $("#woO").value.trim(), ob, p, res: "", ...woTuVon(($("#woTu") || {}).value)});
+    ton("gong"); D.woop.push({id: uid(), task: woTask && D.tasks.some(t => t.id === woTask && !t.done) ? woTask : "", ts: now.getTime(), d: todayIso, t: String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0"), k, w, o: $("#woO").value.trim(), ob, p, res: "", ...woTuVon(($("#woTu") || {}).value)});
     D.log.push({id: uid(), d: todayIso, a: "WOOP-Briefing gemacht", n: 1, note: w});
     woForm = false; woTask = null; woTuHand = false; save(null, 5); offerUndo("Session gestartet. +5 XP", snap); return;
   }
   if (b.dataset.woschnell) { // Schnellstart ohne Briefing (Vorschlag 26.12.2026): Anfangen ist die Hürde, also ein einziger Tipp
     if (D.woop.some(w => !w.res && w.d === todayIso)) return; const snap = JSON.stringify(D), now = new Date(), letzte = [...D.woop].reverse().find(w => WOOP_KIND[w.k] && !WOOP_KIND[w.k][2]);
-    D.woop.push({id: uid(), task: "", ts: now.getTime(), d: todayIso, t: String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0"), k: letzte ? letzte.k : "lern", w: "Nur 5 Minuten anfangen", o: "", ob: "", p: "", res: "", kurz: 1});
+    ton("gong"); D.woop.push({id: uid(), task: "", ts: now.getTime(), d: todayIso, t: String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0"), k: letzte ? letzte.k : "lern", w: "Nur 5 Minuten anfangen", o: "", ob: "", p: "", res: "", kurz: 1});
     save(null); offerUndo("Die Uhr läuft. Nur 5 Minuten.", snap); return;
   }
   const act = D.woop.find(w => !w.res && w.d === todayIso); if (!act) return;
@@ -2194,6 +2198,8 @@ function renderLay(){
     return `<div class="layr"><span>${esc(layName(sec))}</span><span><button type="button" class="x" data-lc="${id}" title="Ein-/Ausklappen">${col ? "▸" : "▾"}</button><button type="button" class="x" data-lu="${i}"${i ? "" : " disabled"}>▲</button><button type="button" class="x" data-ld="${i}"${i < ord.length - 1 ? "" : " disabled"}>▼</button></span></div>`; }).join("");
 }
 $("#layBtn").onclick = () => { $("#layOv").hidden = false; renderLay(); };
+// v117: Ton-Schalter im Kopf. Gilt für dieses Gerät, Vorgabe aus
+{ const b = $("#tonBtn"), zeig = v => { b.textContent = v ? "🔔 Ton an" : "🔕 Ton aus"; b.setAttribute("aria-pressed", v); }; zeig(tonAn()); tonHoert(zeig); b.onclick = () => tonSchalte(!tonAn()); }
 $("#layX").onclick = () => { $("#layOv").hidden = true; };
 $("#layOv").addEventListener("click", e => {
   if (e.target.id === "layOv") { $("#layOv").hidden = true; return; }
@@ -2498,7 +2504,7 @@ $("#dpBody").addEventListener("click", e => {
   if (e.target.dataset.sug) { $("#dpTime").value = e.target.dataset.sug; return; }
   const id = e.target.id, pd = e.target.dataset.pd, abId = e.target.dataset.ab;
   if (pd) { const t = D.tasks.find(x => x.id === pd); if (t) completeTask(t); return; }
-  if (abId) { const a = abVon(D.plans[todayIso]).find(x => x.id === abId); if (a) { a.ok = a.ok ? "" : new Date().toISOString(); save(null); } return; }
+  if (abId) { const a = abVon(D.plans[todayIso]).find(x => x.id === abId); if (a) { a.ok = a.ok ? "" : new Date().toISOString(); if (a.ok) ton("haken"); save(null); } return; }
   if (id === "dpAbV") { const f = $("#dpAb"), day = dpTom ? addDays(todayIso, 1) : todayIso; f.value = abZeilen([f.value, ...abRest(day).map(a => a.t)].join("\n")).join("\n"); e.target.remove(); return; }
   if (id === "dpEditB") { dpEdit = true; renderPlan(); }
   else if (id === "dpCancel") { dpEdit = false; renderPlan(); }
@@ -2814,7 +2820,7 @@ $("#boxBtn").onclick = () => {
 };
 const openChest = () => {
   const ch = $("#chest"); if (!deal || ch.classList.contains("charge") || ch.classList.contains("open")) return;
-  ch.classList.add("charge");
+  ch.classList.add("charge"); ton("truhe");
   try { navigator.vibrate && navigator.vibrate([20, 60, 20, 60, 20]); } catch(e) {}
   setTimeout(() => {
     ch.classList.remove("charge"); ch.classList.add("open");
@@ -2934,9 +2940,9 @@ function renderEvents(){
   if (loaded && serverSeen && D.evClaim.winter2026 && !D.inv.extras.includes("s:schneemann") && !(D.ui.truhe || {})[2026]) { D.inv.extras.push("s:schneemann"); dqDirty = true; } // Winterfest 2026 wurde schon vor v106 abgeholt
   const ev = eventList(), act = ev.filter(e => e.active || (!e.claimed && e.past && e.n >= e.need)), next = ev.filter(e => e.from > todayIso).sort((a, b) => a.from < b.from ? -1 : 1)[0];
   $("#evList").innerHTML = dorfui.saisonKarte() + dorfui.mondKarte() + act.map(e => {
-    const done = e.n >= e.need, left = Math.max(0, Math.round((new Date(e.to) - new Date(todayIso)) / 864e5));
+    const done = e.n >= e.need;
     const rw = [e.reward.box ? `${e.reward.box} Lootbox` : "", e.reward.essenz ? `${e.reward.essenz} ✦ Essenz` : "", e.reward.title ? `Titel „${e.reward.title}“` : "", e.reward.extra ? `${extraVon(e.reward.extra).n} fürs Dorf` : ""].filter(Boolean).join(", ");
-    return `<div class="evc${done ? " done" : ""}"><div class="ei">${e.ic}</div><div><b>${esc(e.name)}</b> <small>${e.active ? (left ? `noch ${left + 1} Tage` : "letzter Tag") : "beendet am " + deOf(e.to).slice(0, 6)} · ${esc(AREAS[e.area][0])}</small><p>${esc(e.desc)}</p><div class="bar"><i style="width:${Math.min(100, e.n / e.need * 100)}%"></i></div><small>${e.n}/${e.need} · Belohnung: ${rw}</small><div class="eb">${e.claimed ? `<small style="color:var(--ok)">Belohnung abgeholt</small>` : done ? `<button class="btn sm main" data-evclaim="${esc(e.id)}">Belohnung abholen</button>` : e.act ? `<button class="btn sm" data-evact="${esc(e.act)}">${esc(e.act)}</button>` : ""}</div></div></div>`;
+    return `<div class="evc${done ? " done" : ""}"><div class="ei">${e.ic}</div><div><b>${esc(e.name)}</b> <small>${e.active ? dorfui.bisText(e.to) : "beendet am " + deOf(e.to).slice(0, 6)} · ${esc(AREAS[e.area][0])}</small><p>${esc(e.desc)}</p><div class="bar"><i style="width:${Math.min(100, e.n / e.need * 100)}%"></i></div><small>${e.n}/${e.need} · Belohnung: ${rw}</small><div class="eb">${e.claimed ? `<small style="color:var(--ok)">Belohnung abgeholt</small>` : done ? `<button class="btn sm main" data-evclaim="${esc(e.id)}">Belohnung abholen</button>` : e.act ? `<button class="btn sm" data-evact="${esc(e.act)}">${esc(e.act)}</button>` : ""}</div></div></div>`;
   }).join("") + (act.length || dorfui.mondEvent().jetzt || dorfui.saisonJetzt() ? "" : `<p class="pnote">Gerade läuft kein anderes Event.</p>`);
   $("#fleissK").innerHTML = dorfui.fleissKarte();
   if (!$("#road").contains(document.activeElement)) { $("#road").innerHTML = dorfui.fahrplanHtml(); $("#roadInfo").textContent = new Date(todayIso + "T12:00:00").toLocaleDateString("de-DE", {month: "long", year: "numeric"}); }
@@ -3087,6 +3093,7 @@ function renderIBoss(){
   }
   const dmg = ibDamage(cur), left = Math.max(0, cur.hp - dmg), dead = left === 0;
   const hit = lastIbDmg !== null && dmg > lastIbDmg; lastIbDmg = dmg;
+  if (hit && !dead) ton("treffer");
   const ph = dorfui.bossAbschnitt(cur, dmg), vor = ph && ph.i < 2 ? ph : null, neu = cur.v === 2, H = ph ? ph.hp : cur.hp, G = Math.min(H, ph ? ph.dmg : dmg); // Vorboten ab Februar 2027
   $("#ibBody").innerHTML = ibAltHtml() + `<div class="ibfight"><div class="ibarena${vor ? " vor v" + (vor.i + 1) : ""}${dead ? " dead" : hit ? " hit" : ""}" style="--w:${(vor ? vor.dmg / vor.hp * .6 : 1 - left / cur.hp).toFixed(2)}"><i class="ibglut"></i><div class="ibmon">${bossBild(cur)}</div>${hit ? `<b class="ibtreff">Treffer!</b>` : ""}${dead ? `<b class="ibsieg">Besiegt</b>` : ""}<span class="ibzei">${cur.ic}</span></div><div><div class="ibname">${esc(vor ? vor.name : cur.name)}</div>${neu ? `<div class="hpb" role="img" aria-label="${H - G} von ${H} Leben"><i style="width:${(H - G) / H * 100}%"></i><b>${H - G} / ${H} Leben</b></div>` : `<div class="hp">${Array.from({length: H}, (_, i) => `<i class="${i < H - G ? "" : "off"}"></i>`).join("")}</div>`}<p class="ibnote">${dead ? `Besiegt. Titel „Bezwinger: ${esc(cur.name)}“ freigeschaltet und eine Lootbox verdient.` : cur.kind === "gewicht" ? `Noch ${left} von ${cur.hp} Leben. Jeder Punkt sind 0,5 kg weniger im Wochenschnitt (Renpho), höchstens ein Punkt pro Woche. Das zählt von selbst. Schneller abnehmen bringt hier nichts extra.` : `${vor ? vor.i ? `Die Leibwache steht noch vor „${esc(cur.name)}“. ` : `Vorbote von „${esc(cur.name)}“. Danach kommen die Leibwache und der Boss. ` : ""}${neu ? "" : `Noch ${left} von ${cur.hp} Leben. Jeder Eintrag „${esc(cur.act)}“ ist von selbst ein Treffer.`}`}</p>${dead || cur.kind === "gewicht" || neu ? "" : `<button class="btn main" data-ibhit="1">Eintragen: ${esc(cur.act)}</button>`}</div></div>${neu ? dorfui.bossErklaert(cur) : ""}${dmg === 0 ? `<button class="btn sm" data-ibswap="1">Anderen Boss wählen</button>` : ""}${dorfui.bossLeiste(cur, dmg)}` + (() => {
     const [y, m] = month.split("-").map(Number), nx = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;

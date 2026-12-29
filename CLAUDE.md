@@ -15,6 +15,15 @@ Website „System Statusfenster“. Das Repo ist öffentlich. Die Seite ist stat
 9. Kein Hinweis auf lange Chats und kein Angebot für einen neuen Chat oder eine Zusammenfassung. In Claude Code fasst das System den Verlauf selbst zusammen. Was bleiben soll, gehört in `README.md` oder in diese Datei.
 10. Bilder, Videos und Musik erzeugt Higgsfield. Vorher die Kosten in Credits und das aktuelle Guthaben nennen. Vorlagen wie Screenshots aus Spielen kommen nie ins Repo.
 
+## Higgsfield
+
+- Verbunden über den Konnektor „Higgsfield MCP“. Vor jeder Erzeugung die Kosten (`estimate_image_cost`, `estimate_audio_cost`, `estimate_video_cost`) und das Guthaben (`balance`) nennen (Regel 10).
+- Preise am 29.12.2026: Bild überarbeiten 1 Credit (`seedream_5_5`), Ton von 2 Sekunden 1 Credit (`mirelo_text_to_sfx_2`), Musik von 60 Sekunden rund 9 Credits (`elevenlabs_music_v2_5`), Animation von 5 Sekunden aus einem Bild 35 Credits (`seedance_2_6`). Preise ändern sich, deshalb immer neu abfragen.
+- Eigene Bilder als Vorlage: `media_upload`, dann die Datei mit `curl -X PUT` an die gelieferte Adresse, dann `media_confirm`. Dafür muss `upload.higgsfield.ai` in der Umgebung erlaubt sein. Ergebnisse liegen auf `d8j0ntlcm91z4.cloudfront.net`.
+- Mehr als sechs Aufträge auf einmal wurden schon mit „Out of credits“ abgewiesen, obwohl Guthaben da war. Die abgewiesenen noch einmal senden.
+- Töne kommen als WAV (48 kHz, mono). Vor dem Einbau Stille abschneiden, Lautstärke angleichen und als MP3 (mono, 96 kbit/s) nach `snd/` legen. Die App lädt sie über `ton.js`.
+- Überarbeitete Bilder brauchen vor dem Einbau einen durchsichtigen Hintergrund und müssen zu den übrigen Bildern passen.
+
 ## Tests
 
 - Gebraucht werden Node 22 und Python mit Playwright (Chromium). Zugänge braucht es nicht, Firebase wird im Test ersetzt.

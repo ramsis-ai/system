@@ -833,7 +833,7 @@ h2.cxt::before{content:"▾";font-size:.7em;color:var(--dim);margin-right:6px;al
 .cxu.cx>.cxh:not(h2)>:not(h2):not(:has(h2)){display:none!important}
 .cxu.cx h2.cxt{margin-bottom:0!important}
 .panel.cx{padding-top:12px;padding-bottom:12px}
-#top #layBtn{margin-left:auto}
+#top #tonBtn{margin-left:auto}#top #tonBtn[aria-pressed="true"]{border-color:var(--ok);color:var(--ok)}
 #layOv{position:fixed;inset:0;background:#000a;z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto}
 #layOv[hidden]{display:none}
 #layOv .box{max-width:460px;width:100%}

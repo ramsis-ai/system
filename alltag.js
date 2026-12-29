@@ -4,6 +4,7 @@
 import { addDays, deOf, ALLTAG } from "./engine.js?v=117";
 import { lage, hebel, sofort, einlesen, textFinanz, proMonat, RH, FIXG, CHF, CHF2 } from "./geld.js?v=117";
 import { zaehle, montag } from "./ruhm.js?v=117";
+import { ton } from "./ton.js?v=117";
 import { attribute, verlauf, beste, fertigkeiten, skillRang, SKILLS0 } from "./werte.js?v=117";
 
 let X, A = null, F = null, offen = "", ort = ""; // ort = "seite": zuletzt im Bereich auf der Seite bedient, sonst im Fenster
@@ -93,7 +94,7 @@ function abendEnde(){
   D.settings.abendFenster = $("#abAuto").checked ? "an" : "aus";
   const P = D.plans[T]; if (P) { P.closed = true; P.review = s; } else D.plans[T] = {ids: [], closed: true, review: s, at: new Date().toISOString(), noPlan: true};
   const erst = !X.hasLog("Tagesabschluss gemacht", T); if (erst) D.log.push({id: X.uid(), d: T, a: "Tagesabschluss gemacht", n: 1, note: s});
-  zu(); X.save(null, erst ? 10 : 0); X.offerUndo("Tag abgeschlossen. Gute Nacht.", snap);
+  ton("abend"); zu(); X.save(null, erst ? 10 : 0); X.offerUndo("Tag abgeschlossen. Gute Nacht.", snap);
 }
 function zeigStolz(){
   zeig(kopf("✨ Stolz-Moment") + `<form id="stF"><p>Was hast du gerade gut gemacht? Es landet in deinem Tagebuch und im Wochenrückblick.</p><input class="in wide" id="stT" maxlength="240" required placeholder="z. B. In der Gruppe etwas gesagt"><div class="dlb"><button class="btn main" type="submit">Festhalten</button></div></form>`, "stolz", "#ffd166"); $("#stT").focus();
