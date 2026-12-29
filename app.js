@@ -2884,9 +2884,10 @@ function areaBalance(){
 let namenC = {}; function namenAm(d) { const L = state.extra ? state.extra.log : null; if (!L) return []; if (namenC.L !== L || namenC.n !== L.length) { const T = {}; L.forEach(x => (T[x.d] = T[x.d] || []).push(x.a)); namenC = {L, n: L.length, T}; } return namenC.T[d] || []; }
 function fullDay(d) { const as = namenAm(d); return dailyFor(d, false).every(([, f]) => as.some(f)); }
 const countIn = (re, a, b) => (state.extra ? state.extra.log : []).filter(x => x.d >= a && x.d <= b && re.test(x.a)).reduce((s, x) => s + x.qty, 0);
+const EV0 = "2026-12"; // ab diesem Monat bleiben verdiente Belohnungen der Kalender-Events abholbar
 function eventList(){
   const ev = [], y = todayIso.slice(0, 4), m = todayIso.slice(0, 7);
-  // Ende des Jahres bzw. Monats: abgelaufene Events bleiben noch 7 Tage zum Abholen in der Liste
+  // v116 (Ramsis 29.12.2026): Verdientes verfällt nicht. Abgelaufene Kalender-Events bleiben ab EV0 in der Liste, gezeigt wird davon nur, was verdient und noch nicht abgeholt ist (vorher 7 Tage)
   const calEv = (y, m) => {
   const ev = [], lastDay = addDays(addDays(m + "-01", 32).slice(0, 7) + "-01", -1);
   ev.push({id: "winter" + y, ic: "🎄", name: "Winterfest", from: y + "-12-24", to: y + "-12-26", area: "diszi",
@@ -2896,8 +2897,9 @@ function eventList(){
   ev.push({id: "finale" + m, ic: "💰", name: "Monatsfinale", from: addDays(lastDay, -2), to: lastDay, area: "finanz",
     desc: "Die letzten 3 Tage des Monats ohne Ausgabe.", need: 3, have: (a, b) => state.extra.days.filter(x => x.d >= a && x.d <= b && x.kons).length, reward: {essenz: 150}});
   return ev; };
-  const pm = addDays(m + "-01", -1).slice(0, 7), ids = new Set();
-  [...calEv(pm.slice(0, 4), pm).filter(e => e.to >= addDays(todayIso, -7)), ...calEv(y, m)].forEach(e => { if (!ids.has(e.id)) { ids.add(e.id); ev.push(e); } });
+  const ids = new Set(), alt = [];
+  for (let mm = addDays(m + "-01", -1).slice(0, 7); mm >= EV0; mm = addDays(mm + "-01", -1).slice(0, 7)) alt.unshift(...calEv(mm.slice(0, 4), mm));
+  [...alt, ...calEv(y, m)].forEach(e => { if (!ids.has(e.id)) { ids.add(e.id); ev.push(e); } });
   // Comeback: 7 Tage kein Training, startet automatisch und läuft 4 Tage
   const lastTrain = (state.extra ? state.extra.log : []).filter(x => /^(Krafttraining|Ausdauertraining|Sport gemacht)/.test(x.a)).map(x => x.d).sort().pop();
   const cbId = "comeback" + (lastTrain || "x");
@@ -2920,7 +2922,7 @@ function renderEvents(){
   $("#evList").innerHTML = dorfui.saisonKarte() + dorfui.mondKarte() + act.map(e => {
     const done = e.n >= e.need, left = Math.max(0, Math.round((new Date(e.to) - new Date(todayIso)) / 864e5));
     const rw = [e.reward.box ? `${e.reward.box} Lootbox` : "", e.reward.essenz ? `${e.reward.essenz} ✦ Essenz` : "", e.reward.title ? `Titel „${e.reward.title}“` : "", e.reward.extra ? `${extraVon(e.reward.extra).n} fürs Dorf` : ""].filter(Boolean).join(", ");
-    return `<div class="evc${done ? " done" : ""}"><div class="ei">${e.ic}</div><div><b>${esc(e.name)}</b> <small>${e.active ? (left ? `noch ${left + 1} Tage` : "letzter Tag") : "beendet"} · ${esc(AREAS[e.area][0])}</small><p>${esc(e.desc)}</p><div class="bar"><i style="width:${Math.min(100, e.n / e.need * 100)}%"></i></div><small>${e.n}/${e.need} · Belohnung: ${rw}</small><div class="eb">${e.claimed ? `<small style="color:var(--ok)">Belohnung abgeholt</small>` : done ? `<button class="btn sm main" data-evclaim="${esc(e.id)}">Belohnung abholen</button>` : e.act ? `<button class="btn sm" data-evact="${esc(e.act)}">${esc(e.act)}</button>` : ""}</div></div></div>`;
+    return `<div class="evc${done ? " done" : ""}"><div class="ei">${e.ic}</div><div><b>${esc(e.name)}</b> <small>${e.active ? (left ? `noch ${left + 1} Tage` : "letzter Tag") : "beendet am " + deOf(e.to).slice(0, 6)} · ${esc(AREAS[e.area][0])}</small><p>${esc(e.desc)}</p><div class="bar"><i style="width:${Math.min(100, e.n / e.need * 100)}%"></i></div><small>${e.n}/${e.need} · Belohnung: ${rw}</small><div class="eb">${e.claimed ? `<small style="color:var(--ok)">Belohnung abgeholt</small>` : done ? `<button class="btn sm main" data-evclaim="${esc(e.id)}">Belohnung abholen</button>` : e.act ? `<button class="btn sm" data-evact="${esc(e.act)}">${esc(e.act)}</button>` : ""}</div></div></div>`;
   }).join("") + (act.length || dorfui.mondEvent().jetzt || dorfui.saisonJetzt() ? "" : `<p class="pnote">Gerade läuft kein anderes Event.</p>`);
   $("#fleissK").innerHTML = dorfui.fleissKarte();
   if (!$("#road").contains(document.activeElement)) { $("#road").innerHTML = dorfui.fahrplanHtml(); $("#roadInfo").textContent = new Date(todayIso + "T12:00:00").toLocaleDateString("de-DE", {month: "long", year: "numeric"}); }
@@ -2986,7 +2988,7 @@ $("#wq").addEventListener("click", e => {
 // ---------- Interessen-Boss des Monats ----------
 const IB_POOL = [
   ["Der Parfumeur", "🧪", "Parfum", "Parfum-Session (riechen, lernen, vergleichen)", "Geist", 15, 5],
-  ["Der Kartenmagier", "🃏", "Cardistry", "Cardistry geübt (15 Min)", "Disziplin", 15, 6],
+  ["Der Kartenmagier", "🃏", "Cardistry", "Cardistry geübt (30 Min)", "Geist", 15, 6], // v116 (Ramsis 29.12.2026): nur noch die neue Regel, 15 XP je 30 Minuten (vorher 15 Minuten)
   ["Der KI-Architekt", "🤖", "KI", "KI- oder Claude-Session (lernen oder bauen)", "Geist", 15, 5],
   ["Der Multiversum-Wächter", "🛡️", "Marvel", "Marvel-Film oder -Folge geschaut", "Geist", 5, 6],
   ["Der Mentalist", "🎩", "Mentalist", "Mentalist-Folge geschaut", "Geist", 5, 6],
@@ -3018,6 +3020,8 @@ function bossTag(b){
 const bossTage = () => { try { return D.ibosses.map(bossTag).filter(Boolean); } catch (e) { return []; } };
 // Vorschläge: 3 Bosse mit Begründung, aus Zielbalance, letzter Aktivität, Profil-Priorität und bisherigen Kämpfen
 const MNAME = ym => new Date(ym + "-15").toLocaleDateString("de-DE", {month: "long"});
+// v116 (Ramsis 29.12.2026): Verdientes verfällt nicht. Beute von Bossen und Vorboten früherer Monate bleibt abholbar (vorher nur im laufenden Monat)
+const ibAltHtml = () => state.extra ? dorfui.bossAlt(D.ibosses, ibDamage).map(b => `<div class="ibalt"><span>${esc(b.ic || "")} <b>${esc(b.name)}</b><small>${MNAME(b.month)} ${b.month.slice(0, 4)}: Deine Beute liegt noch bereit</small></span><button class="btn sm main" type="button" data-ibhol="${b.month}">Abholen</button></div>`).join("") : "";
 function ibSuggest(ym){
   const bal = areaBalance(), log = state.extra ? state.extra.log : [], prevYm = (([y, m]) => m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`)(ym.split("-").map(Number));
   const r = seeded("ib" + ym);
@@ -3062,7 +3066,7 @@ function renderIBoss(){
     const plan = D.sync.plan && D.sync.plan.month === month && D.sync.plan.boss && !istGewinn(D.sync.plan.boss) ? D.sync.plan : null, gw = gewinnBosse();
     const rec = plan ? `<div class="ibrec"><div class="tg">EMPFEHLUNG DES SYSTEMS</div><div class="ibname" style="color:var(--gold)">${esc(plan.boss.ic || "")} ${esc(plan.boss.name)}</div><ul>${(plan.why || []).map(w => `<li>${esc(w)}</li>`).join("")}</ul><button class="btn main" data-ibplan="1">Herausfordern</button></div>` : "";
     const sug = ibSuggest(month), pool = bossPool(), pk = ibPick !== null ? pool[ibPick] : null;
-    $("#ibBody").innerHTML = rec + `<p class="ibnote">Wähle einen Gegner für den Monat. Du kämpfst nicht mit Knöpfen, sondern mit dem, was du tust: Jeder passende Eintrag im Log ist ein Treffer.</p>${gw.length ? `<p class="ibnote ibgw">🎁 ${esc(gw.join(" und "))}: Schauen ist jetzt ein Gewinn aus der Lootbox und kein Gegner mehr.</p>` : ""}<div class="ibsug"><div class="tg">3 VORSCHLÄGE FÜR ${MNAME(month).toUpperCase()}</div>${sug.map(x => `<div class="ibs"><div class="e">${bossBild(x.b, 1)}</div><div><b>${x.b.ic} ${esc(x.b.name)}</b>${ibPreview(x.b)}<ul>${x.why.map(w => `<li>${esc(w)}</li>`).join("")}</ul><button class="btn sm main" data-ib="${x.i}" data-go="1">${esc(x.b.name)} wählen</button></div></div>`).join("")}</div>
+    $("#ibBody").innerHTML = ibAltHtml() + rec + `<p class="ibnote">Wähle einen Gegner für den Monat. Du kämpfst nicht mit Knöpfen, sondern mit dem, was du tust: Jeder passende Eintrag im Log ist ein Treffer.</p>${gw.length ? `<p class="ibnote ibgw">🎁 ${esc(gw.join(" und "))}: Schauen ist jetzt ein Gewinn aus der Lootbox und kein Gegner mehr.</p>` : ""}<div class="ibsug"><div class="tg">3 VORSCHLÄGE FÜR ${MNAME(month).toUpperCase()}</div>${sug.map(x => `<div class="ibs"><div class="e">${bossBild(x.b, 1)}</div><div><b>${x.b.ic} ${esc(x.b.name)}</b>${ibPreview(x.b)}<ul>${x.why.map(w => `<li>${esc(w)}</li>`).join("")}</ul><button class="btn sm main" data-ib="${x.i}" data-go="1">${esc(x.b.name)} wählen</button></div></div>`).join("")}</div>
       <details class="iball"${pk ? " open" : ""}><summary>Alle Bosse ansehen</summary><div class="ibgrid">${pool.map((b, i) => `<div class="ibc${i === ibPick ? " on" : ""}" data-ib="${i}" role="button" tabindex="0"><div class="e">${bossBild(b, 1)}</div><b>${b.ic} ${esc(b.name)}</b><small>${esc(b.type)}</small></div>`).join("")}</div>
       ${pk ? `<div class="ibprev"><b>${pk.ic} ${esc(pk.name)}</b>${ibPreview(pk)}<button class="btn sm main" data-ib="${ibPick}" data-go="1">Herausfordern</button></div>` : `<p class="ibnote">Antippen für eine Vorschau.</p>`}</details>`;
     return;
@@ -3070,14 +3074,14 @@ function renderIBoss(){
   const dmg = ibDamage(cur), left = Math.max(0, cur.hp - dmg), dead = left === 0;
   const hit = lastIbDmg !== null && dmg > lastIbDmg; lastIbDmg = dmg;
   const ph = dorfui.bossAbschnitt(cur, dmg), vor = ph && ph.i < 2 ? ph : null, neu = cur.v === 2, H = ph ? ph.hp : cur.hp, G = Math.min(H, ph ? ph.dmg : dmg); // Vorboten ab Februar 2027
-  $("#ibBody").innerHTML = `<div class="ibfight"><div class="ibarena${vor ? " vor v" + (vor.i + 1) : ""}${dead ? " dead" : hit ? " hit" : ""}" style="--w:${(vor ? vor.dmg / vor.hp * .6 : 1 - left / cur.hp).toFixed(2)}"><i class="ibglut"></i><div class="ibmon">${bossBild(cur)}</div>${hit ? `<b class="ibtreff">Treffer!</b>` : ""}${dead ? `<b class="ibsieg">Besiegt</b>` : ""}<span class="ibzei">${cur.ic}</span></div><div><div class="ibname">${esc(vor ? vor.name : cur.name)}</div>${neu ? `<div class="hpb" role="img" aria-label="${H - G} von ${H} Leben"><i style="width:${(H - G) / H * 100}%"></i><b>${H - G} / ${H} Leben</b></div>` : `<div class="hp">${Array.from({length: H}, (_, i) => `<i class="${i < H - G ? "" : "off"}"></i>`).join("")}</div>`}<p class="ibnote">${dead ? `Besiegt. Titel „Bezwinger: ${esc(cur.name)}“ freigeschaltet und eine Lootbox verdient.` : cur.kind === "gewicht" ? `Noch ${left} von ${cur.hp} Leben. Jeder Punkt sind 0,5 kg weniger im Wochenschnitt (Renpho), höchstens ein Punkt pro Woche. Das zählt von selbst. Schneller abnehmen bringt hier nichts extra.` : `${vor ? vor.i ? `Die Leibwache steht noch vor „${esc(cur.name)}“. ` : `Vorbote von „${esc(cur.name)}“. Danach kommen die Leibwache und der Boss. ` : ""}${neu ? "" : `Noch ${left} von ${cur.hp} Leben. Jeder Eintrag „${esc(cur.act)}“ ist von selbst ein Treffer.`}`}</p>${dead || cur.kind === "gewicht" || neu ? "" : `<button class="btn main" data-ibhit="1">Eintragen: ${esc(cur.act)}</button>`}</div></div>${neu ? dorfui.bossErklaert(cur) : ""}${dmg === 0 ? `<button class="btn sm" data-ibswap="1">Anderen Boss wählen</button>` : ""}${dorfui.bossLeiste(cur, dmg)}` + (() => {
+  $("#ibBody").innerHTML = ibAltHtml() + `<div class="ibfight"><div class="ibarena${vor ? " vor v" + (vor.i + 1) : ""}${dead ? " dead" : hit ? " hit" : ""}" style="--w:${(vor ? vor.dmg / vor.hp * .6 : 1 - left / cur.hp).toFixed(2)}"><i class="ibglut"></i><div class="ibmon">${bossBild(cur)}</div>${hit ? `<b class="ibtreff">Treffer!</b>` : ""}${dead ? `<b class="ibsieg">Besiegt</b>` : ""}<span class="ibzei">${cur.ic}</span></div><div><div class="ibname">${esc(vor ? vor.name : cur.name)}</div>${neu ? `<div class="hpb" role="img" aria-label="${H - G} von ${H} Leben"><i style="width:${(H - G) / H * 100}%"></i><b>${H - G} / ${H} Leben</b></div>` : `<div class="hp">${Array.from({length: H}, (_, i) => `<i class="${i < H - G ? "" : "off"}"></i>`).join("")}</div>`}<p class="ibnote">${dead ? `Besiegt. Titel „Bezwinger: ${esc(cur.name)}“ freigeschaltet und eine Lootbox verdient.` : cur.kind === "gewicht" ? `Noch ${left} von ${cur.hp} Leben. Jeder Punkt sind 0,5 kg weniger im Wochenschnitt (Renpho), höchstens ein Punkt pro Woche. Das zählt von selbst. Schneller abnehmen bringt hier nichts extra.` : `${vor ? vor.i ? `Die Leibwache steht noch vor „${esc(cur.name)}“. ` : `Vorbote von „${esc(cur.name)}“. Danach kommen die Leibwache und der Boss. ` : ""}${neu ? "" : `Noch ${left} von ${cur.hp} Leben. Jeder Eintrag „${esc(cur.act)}“ ist von selbst ein Treffer.`}`}</p>${dead || cur.kind === "gewicht" || neu ? "" : `<button class="btn main" data-ibhit="1">Eintragen: ${esc(cur.act)}</button>`}</div></div>${neu ? dorfui.bossErklaert(cur) : ""}${dmg === 0 ? `<button class="btn sm" data-ibswap="1">Anderen Boss wählen</button>` : ""}${dorfui.bossLeiste(cur, dmg)}` + (() => {
     const [y, m] = month.split("-").map(Number), nx = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
     if (todayIso < addDays(nx + "-01", -5)) return "";
     return `<div class="ibsug small"><div class="tg">VORSCHAU ${MNAME(nx).toUpperCase()}</div>${ibSuggest(nx).map(x => `<div class="ibs"><div class="e">${bossBild(x.b, 1)}</div><div><b>${x.b.ic} ${esc(x.b.name)}</b><small>${esc(x.why[0] || "")}</small></div></div>`).join("")}<p class="ibnote">Am 1. wählst du aus diesen Vorschlägen (Stand der Daten von heute).</p></div>`;
   })();
 }
 $("#ibBody").addEventListener("click", e => {
-  if (e.target.closest("[data-ibhol]")) { const c = D.ibosses.find(x => x.month === todayIso.slice(0, 7)); if (c) dorfui.bossHolen(c, ibDamage(c)); return; }
+  if (e.target.closest("[data-ibhol]")) { const mo = e.target.closest("[data-ibhol]").dataset.ibhol, c = D.ibosses.find(x => x.month === (mo.length === 7 ? mo : todayIso.slice(0, 7))); if (c) dorfui.bossHolen(c, ibDamage(c)); return; }
   const c = e.target.closest("[data-ib]"), pl = e.target.closest("[data-ibplan]");
   if (e.target.closest("[data-ibswap]")) {
     const cur = D.ibosses.find(x => x.month === todayIso.slice(0, 7)); if (!cur || ibDamage(cur) > 0) return;

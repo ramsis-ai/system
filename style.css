@@ -1251,7 +1251,14 @@ body:has(#dlg.on) #toast{bottom:auto;top:max(12px,env(safe-area-inset-top));z-in
 .hbf b{font:700 16px Rajdhani,sans-serif;color:var(--ink);white-space:nowrap}
 .hbf.teil{border-color:var(--gold)}.hbf.teil b{color:var(--gold)}.hbf.ok{border-color:var(--ok)}.hbf.ok b{color:var(--ok)}
 .hbf:hover,.hbf:focus-visible{border-color:var(--ice);outline:none}
-section.band,section.band .panel,#libKino{scroll-margin-top:calc(64px + env(safe-area-inset-top,0px))}
+/* v116: Alles, was die Seite von selbst ins Bild rückt, bleibt unter der festen Leiste (vorher nur Bereiche und Kästen) */
+html{scroll-padding-top:calc(64px + env(safe-area-inset-top,0px))}
+/* v116 (Ramsis 29.12.2026): Als App vom Home-Bildschirm liegt die Seite auf dem iPhone unter der Statusleiste. Der Kopf rückt darunter, ein fester Streifen deckt den Bereich hinter der Uhr ab */
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:19;pointer-events:none}
+#top{padding-top:calc(14px + env(safe-area-inset-top,0px))}
+/* v116: Beute früherer Monate beim Monatsboss */
+.ibalt{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:9px 12px;border-radius:10px;background:#1a0a14;border:1px solid var(--gold)}
+.ibalt span{flex:1 1 200px;min-width:0}.ibalt small{display:block;color:var(--dim);font-size:13px}
 /* v115: Liga-Spieltag aussetzen */
 .lgaus{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:8px 0;padding:8px 11px;border-radius:9px;border:1px dashed #1f4f8a;font-size:13.5px;color:var(--dim)}
 .lgaus-an{border-style:solid;border-color:var(--gold);color:var(--ink)}.lgaus span{flex:1 1 220px;white-space:normal}

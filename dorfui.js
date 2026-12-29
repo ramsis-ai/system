@@ -119,7 +119,10 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-lohn
 
 // ---------- Vollmond ----------
 const mondNr = ev => Math.round((Date.parse(ev.voll) - Date.parse("2027-01-22")) / 864e5 / 29.53);
-export const mondEvent = () => { const v = vollmonde(addDays(X.today, -7), 3).filter(e => e.voll >= MOND0), a = v.find(e => e.von <= X.today && X.today <= addDays(e.bis, 7) && (X.today <= e.bis || offen(e))); return {jetzt: a || null, next: v.find(e => e.von > X.today) || null}; };
+// v116 (Ramsis 29.12.2026): Verdientes verfällt nicht. Ein vergangener Vollmond bleibt, solange eine verdiente Stufe noch nicht abgeholt ist (vorher 7 Tage). Der laufende geht vor, danach kommt der älteste offene
+const mondFertig = ev => MSTUFEN.every((m, i) => hatSt(ev, i + 1)) && hatSt(ev, "b");
+const mondAlt = () => einmal("mAlt" + X.today, () => { const n = Math.ceil((Date.parse(X.today) - Date.parse(MOND0)) / 864e5 / 29.5) + 2; return n > 0 ? vollmonde(MOND0, n).filter(e => e.voll >= MOND0 && e.bis < X.today && !mondFertig(e) && offen(e)) : []; });
+export const mondEvent = () => { const v = vollmonde(X.today, 3).filter(e => e.voll >= MOND0), a = v.find(e => e.von <= X.today && X.today <= e.bis) || mondAlt()[0]; return {jetzt: a || null, next: v.find(e => e.von > X.today) || null}; };
 const stand = ev => einmal("m" + ev.key, () => mondlicht(ev, X.state.extra, X.questsAm)), hatSt = (ev, i) => !!X.D.evClaim[`mond:${ev.key}:${i}`];
 const offen = ev => { const s = stand(ev); return MSTUFEN.some((m, i) => s.n >= m && !hatSt(ev, i + 1)) || s.tot && !hatSt(ev, "b"); };
 // Vorschau der noch offenen Stufen: Schmuck und Bewohner werden der Reihe nach vergeben
@@ -141,16 +144,17 @@ function zeigMond(v){
     <h3>So sammelst du</h3><p>1 Mondlicht je erledigter Tagesquest. 2 je Training, höchstens zwei am Tag. 2 je Tat in dem Bereich, der zuletzt am wenigsten bekommen hat, höchstens drei am Tag. Sie treffen auch den Mondschatten.</p>${jetzt && offen(ev) ? `<div class="dlb"><button type="button" class="btn main" data-do="mondhol">Belohnung abholen</button></div>` : ""}`, "mond", "#cfd8ff");
 }
 function holMond(){
-  const {jetzt: ev} = mondEvent(); if (!ev) return; const D = X.D, s = stand(ev), snap = JSON.stringify(D), T = [];
-  const nimm = (i, l) => { D.evClaim[`mond:${ev.key}:${i}`] = {d: X.today, l, ...(l.box ? {box: l.box} : {})}; gib(l); T.push(lohnText(l, tn)); };
-  MSTUFEN.forEach((m, i) => { if (s.n >= m && !hatSt(ev, i + 1)) nimm(i + 1, mondLohn(i + 1, mondNr(ev), D.inv)); }); if (s.tot && !hatSt(ev, "b")) nimm("b", {seelen: 1, essenz: 50});
+  const {jetzt: ev} = mondEvent(); if (!ev) return; const D = X.D, s = stand(ev), snap = JSON.stringify(D), T = [], I = X.lohnZiel(ev.bis); // ein Vollmond aus dem alten Jahr wandert nach dem Neustart ins Archiv
+  const nimm = (i, l) => { D.evClaim[`mond:${ev.key}:${i}`] = {d: X.today, l, ...(l.box ? {box: l.box} : {})}; gib(l, I); T.push(lohnText(l, tn)); };
+  MSTUFEN.forEach((m, i) => { if (s.n >= m && !hatSt(ev, i + 1)) nimm(i + 1, mondLohn(i + 1, mondNr(ev), I)); }); if (s.tot && !hatSt(ev, "b")) nimm("b", {seelen: 1, essenz: 50});
   if (!T.length) return; zu(); X.save(null); X.feiere([["Vollmond", T.join(", "), true]]); X.offerUndo("Belohnung abgeholt", snap);
 }
 
 // ---------- Große Events (Rechnung in saison.js) ----------
 const saiHat = (ev, i) => X.D.evClaim[`${ev.key}:${i}`], saiSt = ev => einmal(ev.key, () => saisonStand(ev, X.state.extra, X.questsAm)), saiOffen = ev => { const s = saiSt(ev); return ev.ab.some((a, i) => s.n >= a && !saiHat(ev, i + 1)); };
-// Läuft gerade, oder ist seit höchstens 14 Tagen vorbei und es liegt noch etwas bereit
-export const saisonAlle = () => termine(X.today, X.D.termine).filter(e => e.von <= X.today && (X.today <= e.bis || X.today <= addDays(e.bis, 14) && saiOffen(e))), saisonJetzt = () => saisonAlle()[0] || null;
+// Läuft gerade, oder ist vorbei und es liegt noch etwas Verdientes bereit. v116 (Ramsis 29.12.2026): ohne Frist, vorher 14 Tage. Laufende Events stehen vorn
+const saiFertig = ev => ev.ab.every((a, i) => saiHat(ev, i + 1));
+export const saisonAlle = () => { const T = termine(X.today, X.D.termine).filter(e => e.von <= X.today); return [...T.filter(e => X.today <= e.bis), ...T.filter(e => X.today > e.bis && !saiFertig(e) && saiOffen(e))]; }, saisonJetzt = () => saisonAlle()[0] || null;
 const saisonNext = () => termine(X.today, X.D.termine).find(e => e.von > X.today) || null, spanne = e => `${deOf(e.von).slice(0, 6)} bis ${deOf(e.bis).slice(0, 6)}`;
 const saiTier = (ev, gross) => { const t = tierVon(ev.tier); return `<button type="button" class="saib${tierFertig(t) ? "" : " leer"}" data-lohn="${X.esc(JSON.stringify({tier: ev.tier}))}" aria-label="${X.esc(t.n)} ansehen">${tierFertig(t) ? tierBild(t, gross ? "i" : "s", 1) : ev.ic}</button>`; };
 const kurz = s => s.replace(/(Schmuck|Gebäude-Skin|Bewohner|Umhang|Waffe|Aura): /g, "");
@@ -197,9 +201,11 @@ export function bossLeiste(b, dmg){
   const a = bossAbschnitt(b, dmg), offen = ibOffen(b, dmg), l = b.month >= "2027-01" ? (X.D.evClaim[ibKey(b, "b")] || {}).l || bossLohn(X.D.inv) : null, teil = (n, k, t, da) => `<span class="${ibHat(b, k) ? "hat" : da ? "da" : ""}"><b>${n}</b><small>${X.esc(t)}${ibHat(b, k) ? " ✓" : ""}</small></span>`;
   return (a ? `<div class="ibst">${teil("Kundschafter", 1, lohnText(VORBOTE), a.i >= 1) + teil("Leibwache", 2, lohnText(VORBOTE), a.i >= 2) + teil("Boss", "b", "die ganze Beute", dmg >= b.hp)}</div>` : "") + `<h3 class="ibh">Das bekommst du</h3><div class="ibbeute">${lohnKnoepfe({box: 1, titel: "Bezwinger: " + b.name, ...(l || {})})}</div><small class="dimm">Antippen zeigt die Beute groß.</small>` + (offen.length ? `<button class="btn main" type="button" data-ibhol="1">Belohnung abholen</button>` : "");
 }
+// v116: Beute aus früheren Monaten bleibt abholbar. bosse = D.ibosses, dmgF = Schaden je Boss (app.js)
+export const bossAlt = (bosse, dmgF) => einmal("ibAlt" + X.today, () => bosse.filter(b => b.month < X.today.slice(0, 7) && !["b", 1, 2].every(k => ibHat(b, k)) && ibOffen(b, dmgF(b)).length));
 export function bossHolen(b, dmg){
-  const L = ibOffen(b, dmg); if (!L.length) return; const D = X.D, snap = JSON.stringify(D), T = [];
-  L.forEach(k => { const l = k === "b" ? bossLohn(D.inv) : VORBOTE; D.evClaim[ibKey(b, k)] = {d: X.today, l}; gib(l); T.push(lohnText(l, tn)); }); X.save(null); X.feiere([[L.includes("b") ? "Beute" : "Vorbote besiegt", T.join(", "), true]]); X.offerUndo("Belohnung abgeholt", snap);
+  const L = ibOffen(b, dmg); if (!L.length) return; const D = X.D, snap = JSON.stringify(D), T = [], I = X.lohnZiel(b.month + "-28"); // Beute aus dem alten Jahr wandert nach dem Neustart ins Archiv
+  L.forEach(k => { const l = k === "b" ? bossLohn(I) : VORBOTE; D.evClaim[ibKey(b, k)] = {d: X.today, l}; gib(l, I); T.push(lohnText(l, tn)); }); X.save(null); X.feiere([[L.includes("b") ? "Beute" : "Vorbote besiegt", T.join(", "), true]]); X.offerUndo("Belohnung abgeholt", snap);
 }
 
 // ---------- Fleißpfad und Liga (Rechnung in fleiss.js) ----------

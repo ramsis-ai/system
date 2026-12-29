@@ -52,7 +52,7 @@ function zeigNeu(){
   zeig(kopf("Neue Fertigkeit") + `<form id="skF"><p>Was willst du lernen oder üben? Jede Übung zählt 1, Stufe 5 brauchst du nach 25 Übungen.</p>
     <div class="dlz"><input class="in" id="skI" maxlength="4" value="✨" aria-label="Symbol" style="width:64px;text-align:center"><input class="in" id="skN" maxlength="24" placeholder="Name, z. B. Cardistry" required style="flex:1"></div>
     <label class="dll">Was zählt als Übung?<select class="in" id="skA"><option value="">Neue Übung anlegen</option>${Object.entries(G).map(([k, L]) => `<optgroup label="${X.esc(k)}">${L.map(n => `<option>${X.esc(n)}</option>`).join("")}</optgroup>`).join("")}</select></label>
-    <div id="skNeu" class="dlz"><input class="in" id="skU" maxlength="50" placeholder="z. B. Cardistry geübt (15 Min)" style="flex:1"><select class="in" id="skS" aria-label="Bereich"><option>Geist</option><option>Körper</option><option>Auftreten</option><option>Disziplin</option></select></div>
+    <div id="skNeu" class="dlz"><input class="in" id="skU" maxlength="50" placeholder="z. B. Jonglieren geübt (30 Min)" style="flex:1"><select class="in" id="skS" aria-label="Bereich"><option>Geist</option><option>Körper</option><option>Auftreten</option><option>Disziplin</option></select></div>
     <p class="pnote">Eine neue Übung bringt 10 XP und steht danach auch unter „Eintragen“.</p>
     <div class="dlb"><button class="btn main" type="submit">Anlegen</button></div></form>`, "neu");
   $("#skA").onchange = () => { $("#skNeu").hidden = !!$("#skA").value; };

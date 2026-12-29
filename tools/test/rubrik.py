@@ -12,7 +12,7 @@ src=open('/home/claude/t/zeitalter.py').read();src=src[:src.index('    # 1) heut
         hin(g,"#village");g.wait_for_timeout(500);bx=g.locator('#village .b[data-id="%s"] .bd'%id).bounding_box();x,y=bx["x"]+bx["width"]/2,bx["y"]+bx["height"]*.6
         (g.touchscreen.tap if tipp else g.mouse.click)(x,y);g.wait_for_timeout(1500);return x,y
     def nah(g,s,was):
-        t=oben(g,s);assert -20<=t<=260,(was,s,t)
+        t=oben(g,s);assert -20<=t<=330,(was,s,t) # v115: unter der festen Leiste (64 px) statt am oberen Rand
 
     # ---------- Handy ----------
     g=seite("2026-12-23T12:00:00",**HAND);g.wait_for_timeout(1200);g.add_style_tag(content=weg)
