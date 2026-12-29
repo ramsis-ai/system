@@ -2,27 +2,27 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=118";
-import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=118";
-import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=118";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=118";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, DENKUMHANG, ruestAn, RK, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=118";
-import { makeKeys, fetchSync } from "./sync.js?v=118";
-import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=118";
-import "./aufstieg.js?v=118";
-import { ton, tonAn, tonSchalte, tonHoert } from "./ton.js?v=118";
-import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=118";
-import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=118";
-import { woche, monat, bestwerte, montag } from "./ruhm.js?v=118";
-import * as alltag from "./alltag.js?v=118";
-import * as dorfui from "./dorfui.js?v=118";
-import * as studium from "./studium.js?v=118";
-import { extraVon } from "./extras.js?v=118";
-import { boxFleiss } from "./fleiss.js?v=118";
-import { termine } from "./saison.js?v=118";
-import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=118";
-import { REIHEN } from "./reihen.js?v=118";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=118";
+import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=119";
+import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=119";
+import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=119";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=119";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, DENKUMHANG, ruestAn, RK, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=119";
+import { makeKeys, fetchSync } from "./sync.js?v=119";
+import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=119";
+import "./aufstieg.js?v=119";
+import { ton, tonAn, tonSchalte, tonHoert } from "./ton.js?v=119";
+import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=119";
+import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=119";
+import { woche, monat, bestwerte, montag } from "./ruhm.js?v=119";
+import * as alltag from "./alltag.js?v=119";
+import * as dorfui from "./dorfui.js?v=119";
+import * as studium from "./studium.js?v=119";
+import { extraVon } from "./extras.js?v=119";
+import { boxFleiss } from "./fleiss.js?v=119";
+import { termine } from "./saison.js?v=119";
+import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=119";
+import { REIHEN } from "./reihen.js?v=119";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=119";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -312,17 +312,17 @@ function celebrate(a, b, xp){
   for (const k in b.skills) if (b.skills[k] > a.skills[k]) celeQ.push([`${k} ${b.skills[k]}`, `Skill-Level aufgestiegen`, false]);
   if (!state.preview) for (const k in b.geb) { const x = rekord(D.ui.chronik, k, dorfK()); if (x && a.geb[k] <= x.wert && b.geb[k] > x.wert) celeQ.push(["Neuer Rekord", `${DORFN[k]}: Du bist weiter als ${x.jahr} (Stufe ${x.stufe}${x.sterne ? ", " + sternName(x.sterne) : ""}).`, true]); }
   b.badges.filter(n => !a.badges.includes(n)).forEach(n => celeQ.push(["Abzeichen", `„${n}“ freigeschaltet. +1 Truhe`, true]));
-  if (b.dDone === DAILY_N && a.dDone < DAILY_N) celeQ.push(["Quest erfüllt", "Alle täglichen Aufgaben geschafft.", false]);
-  b.ib.filter(n => !a.ib.includes(n)).forEach(n => celeQ.push(["Boss besiegt", `${n} ist gefallen. +1 Lootbox und Titel „Bezwinger“.`, true]));
+  if (b.dDone === DAILY_N && a.dDone < DAILY_N) { celeQ.push(["Quest erfüllt", "Alle täglichen Aufgaben geschafft.", false]); gesteWart = gesteWart || "jubel"; }
+  b.ib.filter(n => !a.ib.includes(n)).forEach(n => { celeQ.push(["Boss besiegt", `${n} ist gefallen. +1 Lootbox und Titel „Bezwinger“.`, true]); gesteWart = "knie"; });
   if (b.wqDone && !a.wqDone) celeQ.push(["Zusatzquest", "Wochen-Zusatzquest geschafft. Hol dir die Essenz ab.", false]);
-  if (b.met === 4 && a.met < 4) celeQ.push(["Boss besiegt", `Bosskampf der Woche bestanden. +${D.settings.baseGold} € Gold`, true]);
+  if (b.met === 4 && a.met < 4) { celeQ.push(["Boss besiegt", `Bosskampf der Woche bestanden. +${D.settings.baseGold} € Gold`, true]); gesteWart = "knie"; }
   for (const k in b.tiere) if (a.tiere[k] && b.tiere[k] > a.tiere[k]) celeQ.push([`${tierVon(k).n}: Stufe ${b.tiere[k]}`, b.tiere[k] === 3 ? "Höchste Stufe erreicht. Das hast du dir erarbeitet." : "Dein Tier ist stärker geworden, durch deine Taten.", true]);
   for (const k in b.habits) if (b.habits[k] > a.habits[k] && b.habits[k] >= 0) celeQ.push([STAGES[b.habits[k]][0], `Gewohnheit „${k}“ erreicht eine neue Stufe.`, false]);
   if (!$("#cele").classList.contains("on") && !document.documentElement.classList.contains("bauoffen")) nextCele();
 }
 function nextCele(){
   const c = celeQ.shift(); const el = $("#cele");
-  if (!c) { el.classList.remove("on"); return; }
+  if (!c) { el.classList.remove("on"); gesteZeig(); return; }
   $("#celeT").textContent = c[0]; $("#celeS").textContent = c[1];
   ton(c[0] === "Boss besiegt" ? "sieg" : /^LEVEL /.test(c[0]) || c[1] === "Skill-Level aufgestiegen" ? "level" : c[2] ? "beute" : "haken");
   el.classList.toggle("gold", !!c[2]);
@@ -333,6 +333,13 @@ function nextCele(){
   clearTimeout(nextCele.t); nextCele.t = setTimeout(nextCele, 3200);
 }
 $("#cele").addEventListener("click", () => { clearTimeout(nextCele.t); nextCele(); });
+// v119 (Punkt 8): Gesten der Figur, reine Bewegung der vorhandenen Bilder. Jubel nach der vollen Tagesquest, Verbeugung nach einem Bosssieg.
+// Gespielt wird, sobald die Figur zu sehen ist: gleich nach der Feier oder beim nächsten Hinscrollen. An einem vollen Tag jubelt sie beim Hinsehen noch einmal.
+let gesteWart = "", gesteZuletzt = 0;
+const gesteSicht = () => { const b = $("#chrBox"), r = b && b.getBoundingClientRect(); return !!r && r.height > 0 && r.top < innerHeight * .8 && r.bottom > innerHeight * .2; };
+function geste(art){ const el = $("#chrBox .held3d"); if (!el) return false; el.classList.remove("jubel", "knie"); void el.offsetWidth; el.classList.add(art); gesteZuletzt = Date.now(); clearTimeout(geste.t); geste.t = setTimeout(() => el.classList.remove("jubel", "knie"), 2900); return true; }
+function gesteZeig(){ if ($("#cele").classList.contains("on") || !gesteSicht()) return; const art = gesteWart || (state.dDone >= DAILY_N && Date.now() - gesteZuletzt > 20000 ? "jubel" : ""); if (art && geste(art)) gesteWart = ""; }
+if ("IntersectionObserver" in window) new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) gesteZeig(); }, {threshold: .6}).observe($("#chrBox"));
 
 // ---------- Dorf: Ausbau antippen, Animation ansehen ----------
 // D.ui.geb = {k: Saison, u: Zeitalter des Umlands, s: {Gebäude: gezeigte Stufe}}. Jede Saison beginnt wieder bei Stufe 1. In der Vorschau wird nichts gespeichert.
@@ -344,6 +351,9 @@ function dorfStand(){
   dorfVor = null; const k = dorfK(), d = D.ui.geb, alt = D.ui.dorf; if (d && d.k === k) return d;
   return (!d && (k === 0 || alt && alt.k === k)) ? umgestellt(k) : {k, u: 0, s: {}};
 }
+// v119 (Punkt 9): D.ui.geb.uw = fest gewähltes Umland (Zeitalter), -1 oder leer = das neueste. Neu erreichte Zeitalter stellen die Wahl zurück.
+const umlandJetzt = () => { const d = dorfStand(), u = Math.min(d.u || 0, ZEIT.length - 1); return d.uw >= 0 ? Math.min(d.uw, u) : u; };
+document.addEventListener("dorf-umland", e => { const d = dorfStand(), u = Math.min(d.u || 0, ZEIT.length - 1), z = +e.detail, x = {...d, uw: z >= 0 && z < u ? z : -1}; if ((d.uw >= 0 ? d.uw : -1) === x.uw) return; if (dorfVor) { dorfVor = x; render(); } else { D.ui.geb = x; save(null); } });
 // Umstellung von v92: Jedes Gebäude zeigt sofort sein eigenes Zeitalter, ohne eine Flut von Pfeilen
 function umgestellt(k){
   const s = {}, m = BILDER(), rat = state.geb.find(b => b.id === "rathaus").lvl; state.geb.forEach(b => { if (!b.lock) s[b.id] = Math.min(b.lvl, m); });
@@ -465,7 +475,7 @@ const blinke = (el, t) => { el.textContent = t; el.classList.remove("an"); void 
 async function spielBau({id, von, bis}){ // Gebäude: von/bis = Stufen, id "land": von/bis = Zeitalter des Umlands
   if (bauLauf || !loaded) return; bauLauf = true; bauWeiter = null;
   if (id.startsWith("denk-")) return spielDenk(id.slice(5), von, bis);
-  const land = id === "land", geb = land ? "rathaus" : id, d0 = dorfStand(), u0 = Math.min(d0.u || 0, ZEIT.length - 1), u1 = land ? bis : u0;
+  const land = id === "land", geb = land ? "rathaus" : id, d0 = dorfStand(), u0 = umlandJetzt(), u1 = land ? bis : u0;
   const A = ansicht(land ? d0.s.rathaus || 1 : von), B = land ? A : ansicht(bis), wechsel = A.a !== B.a;
   try {
     const nA = geb + "_" + A.nr, nB = geb + "_" + B.nr;
@@ -482,7 +492,7 @@ async function spielBau({id, von, bis}){ // Gebäude: von/bis = Stufen, id "land
       else blinke($("#bauS"), "Stufe " + bis);
       zeile(z, bis);
       // Gezeigte Stufe merken: Stand frisch holen, falls inzwischen ein anderes Gerät gespeichert hat
-      const d = dorfStand(), x = land ? {...d, u: Math.max(bis, d.u || 0)} : {...d, s: {...d.s, [id]: Math.max(bis, d.s[id] || 1)}};
+      const d = dorfStand(), x = land ? {...d, u: Math.max(bis, d.u || 0), uw: -1} : {...d, s: {...d.s, [id]: Math.max(bis, d.s[id] || 1)}};
       if (dorfVor) { dorfVor = x; render(); } else { D.ui.geb = x; save(null); }
     };
     await new Promise(ok => setTimeout(ok, 350));
@@ -494,7 +504,7 @@ async function spielBau({id, von, bis}){ // Gebäude: von/bis = Stufen, id "land
 }
 // Denkmal: je geschaffter Monats-Etappe ein Bauabschnitt, gleiche Bühne wie bei den Gebäuden
 async function spielDenk(gid, von, bis){
-  const x = denkJetzt().find(q => q.gid === gid), u0 = Math.min(dorfStand().u || 0, ZEIT.length - 1), hol = n => dorfBild(denkBild(x.art, n, true)).catch(() => dorfBild(denkBild(x.art, n)));
+  const x = denkJetzt().find(q => q.gid === gid), u0 = umlandJetzt(), hol = n => dorfBild(denkBild(x.art, n, true)).catch(() => dorfBild(denkBild(x.art, n)));
   try {
     const [alt, neu, u] = await Promise.all([hol(von), hol(bis), ladeUmwelt(u0)]);
     bauFenster(); const el = $("#bau"), k = ZEIT[u0].id; el.hidden = false; document.documentElement.classList.add("bauoffen"); el.classList.add("lauf"); $("#bauM").hidden = true;
@@ -3102,6 +3112,8 @@ const BOSSNAME = {koloss: "Eisenkoloss", wyrm: "Tintenwyrm", maske: "Maskenfürs
 const bossArea = b => b.area || typeArea()[b.type] || BOSS_AREA[b.type] || "frei";
 const bossFigur = b => (BOSSTYP.find(([re]) => re.test(b.type || "") || re.test(b.name || "")) || [0, BOSSBILD[bossArea(b)] || "gaukler"])[1];
 const bossBild = (b, klein) => { const f = bossFigur(b); return `<img class="ibimg${klein ? " klein" : ""}" src="img/boss/${f}${klein ? "_k" : ""}.webp?b=1" width="${klein ? 160 : 720}" height="${klein ? 160 : 720}" alt="${klein ? "" : BOSSNAME[f]}" decoding="async"${klein ? ` loading="lazy"` : ""}>`; };
+// v119 (Punkt 11): Kundschafter und Leibwache haben eigene Bilder (Higgsfield, im Stil der Bosse). Die Leibwache steht zu zweit da.
+const vorBild = (b, zwei) => { const f = bossFigur(b), bild = k => `<img class="ibimg ibbote${k ? " ibduo" : ""}" src="img/boss/${f}_v.webp?b=1" width="560" height="560" alt="${k ? "" : (zwei ? "Leibwache von " : "Kundschafter von ") + BOSSNAME[f]}" decoding="async">`; return bild(0) + (zwei ? bild(1) : ""); };
 let ibPick = null;
 let lastIbDmg = null;
 function renderIBoss(){
@@ -3122,7 +3134,7 @@ function renderIBoss(){
   const hit = lastIbDmg !== null && dmg > lastIbDmg; lastIbDmg = dmg;
   if (hit && !dead) ton("treffer");
   const ph = dorfui.bossAbschnitt(cur, dmg), vor = ph && ph.i < 2 ? ph : null, neu = cur.v === 2, H = ph ? ph.hp : cur.hp, G = Math.min(H, ph ? ph.dmg : dmg); // Vorboten ab Februar 2027
-  $("#ibBody").innerHTML = ibAltHtml() + `<div class="ibfight"><div class="ibarena${vor ? " vor v" + (vor.i + 1) : ""}${dead ? " dead" : hit ? " hit" : ""}" style="--w:${(vor ? vor.dmg / vor.hp * .6 : 1 - left / cur.hp).toFixed(2)}"><i class="ibglut"></i><div class="ibmon">${bossBild(cur)}</div>${hit ? `<b class="ibtreff">Treffer!</b>` : ""}${dead ? `<b class="ibsieg">Besiegt</b>` : ""}<span class="ibzei">${cur.ic}</span></div><div><div class="ibname">${esc(vor ? vor.name : cur.name)}</div>${neu ? `<div class="hpb" role="img" aria-label="${H - G} von ${H} Leben"><i style="width:${(H - G) / H * 100}%"></i><b>${H - G} / ${H} Leben</b></div>` : `<div class="hp">${Array.from({length: H}, (_, i) => `<i class="${i < H - G ? "" : "off"}"></i>`).join("")}</div>`}<p class="ibnote">${dead ? `Besiegt. Titel „Bezwinger: ${esc(cur.name)}“ freigeschaltet und eine Lootbox verdient.` : cur.kind === "gewicht" ? `Noch ${left} von ${cur.hp} Leben. Jeder Punkt sind 0,5 kg weniger im Wochenschnitt (Renpho), höchstens ein Punkt pro Woche. Das zählt von selbst. Schneller abnehmen bringt hier nichts extra.` : `${vor ? vor.i ? `Die Leibwache steht noch vor „${esc(cur.name)}“. ` : `Vorbote von „${esc(cur.name)}“. Danach kommen die Leibwache und der Boss. ` : ""}${neu ? "" : `Noch ${left} von ${cur.hp} Leben. Jeder Eintrag „${esc(cur.act)}“ ist von selbst ein Treffer.`}`}</p>${dead || cur.kind === "gewicht" || neu ? "" : `<button class="btn main" data-ibhit="1">Eintragen: ${esc(cur.act)}</button>`}</div></div>${neu ? dorfui.bossErklaert(cur) : ""}${dmg === 0 ? `<button class="btn sm" data-ibswap="1">Anderen Boss wählen</button>` : ""}${dorfui.bossLeiste(cur, dmg)}` + (() => {
+  $("#ibBody").innerHTML = ibAltHtml() + `<div class="ibfight"><div class="ibarena${vor ? " vor v" + (vor.i + 1) : ""}${dead ? " dead" : hit ? " hit" : ""}" style="--w:${(vor ? vor.dmg / vor.hp * .6 : 1 - left / cur.hp).toFixed(2)}"><i class="ibglut"></i><div class="ibmon">${vor ? vorBild(cur, vor.i === 1) : bossBild(cur)}</div>${hit ? `<b class="ibtreff">Treffer!</b>` : ""}${dead ? `<b class="ibsieg">Besiegt</b>` : ""}<span class="ibzei">${cur.ic}</span></div><div><div class="ibname">${esc(vor ? vor.name : cur.name)}</div>${neu ? `<div class="hpb" role="img" aria-label="${H - G} von ${H} Leben"><i style="width:${(H - G) / H * 100}%"></i><b>${H - G} / ${H} Leben</b></div>` : `<div class="hp">${Array.from({length: H}, (_, i) => `<i class="${i < H - G ? "" : "off"}"></i>`).join("")}</div>`}<p class="ibnote">${dead ? `Besiegt. Titel „Bezwinger: ${esc(cur.name)}“ freigeschaltet und eine Lootbox verdient.` : cur.kind === "gewicht" ? `Noch ${left} von ${cur.hp} Leben. Jeder Punkt sind 0,5 kg weniger im Wochenschnitt (Renpho), höchstens ein Punkt pro Woche. Das zählt von selbst. Schneller abnehmen bringt hier nichts extra.` : `${vor ? vor.i ? `Die Leibwache steht noch vor „${esc(cur.name)}“. ` : `Vorbote von „${esc(cur.name)}“. Danach kommen die Leibwache und der Boss. ` : ""}${neu ? "" : `Noch ${left} von ${cur.hp} Leben. Jeder Eintrag „${esc(cur.act)}“ ist von selbst ein Treffer.`}`}</p>${dead || cur.kind === "gewicht" || neu ? "" : `<button class="btn main" data-ibhit="1">Eintragen: ${esc(cur.act)}</button>`}</div></div>${neu ? dorfui.bossErklaert(cur) : ""}${dmg === 0 ? `<button class="btn sm" data-ibswap="1">Anderen Boss wählen</button>` : ""}${dorfui.bossLeiste(cur, dmg, bossFigur(cur))}` + (() => {
     const [y, m] = month.split("-").map(Number), nx = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
     if (todayIso < addDays(nx + "-01", -5)) return "";
     return `<div class="ibsug small"><div class="tg">VORSCHAU ${MNAME(nx).toUpperCase()}</div>${ibSuggest(nx).map(x => `<div class="ibs"><div class="e">${bossBild(x.b, 1)}</div><div><b>${x.b.ic} ${esc(x.b.name)}</b><small>${esc(x.why[0] || "")}</small></div></div>`).join("")}<p class="ibnote">Am 1. wählst du aus diesen Vorschlägen (Stand der Daten von heute).</p></div>`;
@@ -3674,7 +3686,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "118";
+const VERSION = "119";
 $("#ver").textContent = "Version " + VERSION;
 async function checkUpdate(){
   try {
@@ -3689,7 +3701,7 @@ setInterval(checkUpdate, 5 * 60000);
 initBase($);
 dorfui.start({ding, imDorf: zeigeImDorf, ratZeit, ruestK: () => RK[Math.max(0, ruestAn(ratZeit(), D.equip))], zahl: x => ruZ(x, "xp"), ruhmNeu: () => { if ($("#ruhm").classList.contains("on")) zeigeRuhm(); }, get D(){ return D; }, state, get today(){ return todayIso; }, save, toast, offerUndo, esc, uid, addEssenz, lohnZiel, zeigeTier,
   questsAm: d => { const as = namenAm(d); return as.length ? dailyFor(d, false).filter(([, f]) => as.some(f)).length : 0; },
-  umland: () => Math.min(dorfStand().u || 0, ZEIT.length - 1), baubar: b => !b.lock && Math.min(b.lvl, BILDER()) > ((dorfStand().s || {})[b.id] || 1),
+  umland: umlandJetzt, baubar: b => !b.lock && Math.min(b.lvl, BILDER()) > ((dorfStand().s || {})[b.id] || 1),
   hausUrl: h => { const s = dorfStand().s || {}, v = ansicht(Math.max(1, s[h] || s.rathaus || 1)); return bildUrl(v.a, h + "_" + v.nr); },
   feiere: L => { celeQ.push(...L); if (!$("#cele").classList.contains("on") && !document.documentElement.classList.contains("bauoffen")) nextCele(); }});
 alltag.start({get D(){ return D; }, state, get today(){ return todayIso; }, save, addLog, toast, offerUndo, esc, uid, hasLog, season, find, num, woWeek, woRevText, zielWoche, ygKlemmt: () => (D.yg[+todayIso.slice(0, 4)] || {goals: []}).goals.map(g => [g, ygKlemmt(g, ygCells(g, +todayIso.slice(0, 4)))]).filter(x => x[1])});

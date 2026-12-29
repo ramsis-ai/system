@@ -18,17 +18,17 @@ Website „System Statusfenster“. Das Repo ist öffentlich. Die Seite ist stat
 ## Higgsfield
 
 - Verbunden über den Konnektor „Higgsfield MCP“. Vor jeder Erzeugung die Kosten (`estimate_image_cost`, `estimate_audio_cost`, `estimate_video_cost`) und das Guthaben (`balance`) nennen (Regel 10).
-- Preise am 29.12.2026: Bild überarbeiten 1 Credit (`seedream_5_5`), Ton von 2 Sekunden 1 Credit (`mirelo_text_to_sfx_2`), Musik von 60 Sekunden rund 9 Credits (`elevenlabs_music_v2_5`), Animation von 5 Sekunden aus einem Bild 35 Credits (`seedance_2_6`). Preise ändern sich, deshalb immer neu abfragen.
+- Preise am 29.12.2026: Bild überarbeiten 1 Credit, neues Bild mit Stilvorlage 1,5 Credits (beides `seedream_5_5`), Ton von 2 Sekunden 1 Credit (`mirelo_text_to_sfx_2`), Musik von 60 Sekunden rund 9 Credits (`elevenlabs_music_v2_5`), Animation von 5 Sekunden aus einem Bild 35 Credits (`seedance_2_6`). Preise ändern sich, deshalb immer neu abfragen.
 - Eigene Bilder als Vorlage: `media_upload`, dann die Datei mit `curl -X PUT` an die gelieferte Adresse, dann `media_confirm`. Dafür muss `upload.higgsfield.ai` in der Umgebung erlaubt sein. Ergebnisse liegen auf `d8j0ntlcm91z4.cloudfront.net`.
 - Mehr als sechs Aufträge auf einmal wurden schon mit „Out of credits“ abgewiesen, obwohl Guthaben da war. Die abgewiesenen noch einmal senden.
 - Töne kommen als WAV (48 kHz, mono). Vor dem Einbau Stille abschneiden, Lautstärke angleichen und als MP3 (mono, 96 kbit/s) nach `snd/` legen. Die App lädt sie über `ton.js`.
-- Überarbeitete Bilder brauchen vor dem Einbau einen durchsichtigen Hintergrund und müssen zu den übrigen Bildern passen.
+- Überarbeitete Bilder brauchen vor dem Einbau einen durchsichtigen Hintergrund und müssen zu den übrigen Bildern passen. Bewährt: das vorhandene Bild als Stilvorlage mitgeben, einen glatten grauen Hintergrund verlangen und hier mit `rembg` (Modell `isnet-general-use`) freistellen, das kostet keine Credits.
 
 ## Tests
 
 - Gebraucht werden Node 22 und Python mit Playwright (Chromium). Zugänge braucht es nicht, Firebase wird im Test ersetzt.
 - Fehlt das Python-Paket, der Browser ist aber schon da: `pip install playwright==<Version des vorhandenen Node-Playwright>`, kein `playwright install`.
-- Ganze Reihe: `sh tools/test/alle.sh`, 53 Läufe, rund 55 Minuten. Ergebnis in `ergebnis.txt` im Arbeitsordner, jeder Lauf muss mit 0 enden. Das Protokoll je Lauf steht in `log_<name>.txt`.
+- Ganze Reihe: `sh tools/test/alle.sh`, 54 Läufe, rund 55 Minuten. Ergebnis in `ergebnis.txt` im Arbeitsordner, jeder Lauf muss mit 0 enden. Das Protokoll je Lauf steht in `log_<name>.txt`.
 - Nie zwei Läufe gleichzeitig: Die Tests starten einen eigenen Server auf Port 8123.
 - Während der Tests nichts rendern und nichts Rechenintensives nebenher, sonst laufen einzelne Tests in die Zeitgrenze.
 - Feste Pfade: In den Testdateien stehen `/home/claude/system` und `/home/claude/t`. `alle.sh` findet das Repo selbst und schreibt die Pfade beim Kopieren in den Arbeitsordner um (Vorgabe: Ordner `t` neben dem Repo, anders mit `T=/pfad sh tools/test/alle.sh`). Einzelne Tests deshalb aus dem Arbeitsordner starten, nicht aus `tools/test`.

@@ -1,11 +1,11 @@
 // Basis (isometrisches Dorf). Übernommen aus dem Artefakt „System Statusfenster“ (Basis v3).
-import { WEIT, ZEIT, KOMMT, JE, BILDER, abLevel, zeitVon, ansicht, abzeichen, bild, bildUrl, hoeheVon, FEUER, DORFMASS } from "./dorf.js?v=118";
-import { denkBild, DENKNAME, stufenBild } from "./begleiter.js?v=118";
-import { skinFilter } from "./extras.js?v=118";
-import { RCOL, RSTUFE } from "./rar.js?v=118";
+import { WEIT, ZEIT, KOMMT, JE, BILDER, abLevel, zeitVon, ansicht, abzeichen, bild, bildUrl, hoeheVon, FEUER, DORFMASS } from "./dorf.js?v=119";
+import { denkBild, DENKNAME, stufenBild } from "./begleiter.js?v=119";
+import { skinFilter } from "./extras.js?v=119";
+import { RCOL, RSTUFE } from "./rar.js?v=119";
 // Ring unter den Füßen in der Farbe der Seltenheit, je seltener, desto mehr Licht
 const leuteRing = s => { const n = RSTUFE.indexOf(s), c = RCOL[s]; return `<g pointer-events="none"><ellipse cx="0" cy="1" rx="${12 + n}" ry="${5.4 + n * .5}" fill="${c}" fill-opacity="${(.16 + n * .07).toFixed(2)}" stroke="${c}" stroke-width="${(1.6 + n * .2).toFixed(1)}"/>${n > 2 ? `<ellipse class="flick" cx="0" cy="1" rx="${17 + n}" ry="${7.5 + n * .5}" fill="none" stroke="${c}" stroke-width="1" stroke-dasharray="4 5"/>` : ""}${n > 3 ? [-9, 0, 9].map((x, i) => `<circle class="flick" style="animation-delay:${i * .3}s" cx="${x}" cy="${-30 - i % 2 * 9}" r="1.7" fill="${c}"/>`).join("") : ""}</g>`; };
-import { BUILD, imJahr, FARBEN, STERNLOS, sterneAus, farbeVon, sternName, sternTeile, umlandZiel, rekord, wimpel } from "./stand.js?v=118";
+import { BUILD, imJahr, FARBEN, STERNLOS, sterneAus, farbeVon, sternName, sternTeile, umlandZiel, rekord, wimpel } from "./stand.js?v=119";
 let ctx = null;
 let state, find, num, blocks, season, esc, $, deko = [], bskin = "", coc = null, kino = null, pet = "", denk = [], ex = {s: {}, k: {}, w: {}, b: []};
 const use = c => { ctx = c; ({state, find, num, blocks, season, esc, $} = c); deko = c.deko || []; bskin = c.bskin || ""; coc = c.coc || null; kino = c.kino || null; pet = c.pet || ""; denk = c.denk || []; ex = c.ex || {s: {}, k: {}, w: {}, b: []}; };
@@ -302,6 +302,7 @@ const abzSvg = (a, z) => `<svg class="abz" viewBox="-26 -33 52 61" aria-hidden="
 
 // v108 (Wunsch Ramsis 27.12.2026): Zeitalter in der Legende antippen zeigt nur die Gebäude dieses Zeitalters, nochmal antippen zeigt wieder alle
 let zeitF = -1;
+document.addEventListener("click", e => { const b = e.target.closest("[data-uml]"); if (b) document.dispatchEvent(new CustomEvent("dorf-umland", {detail: +b.dataset.uml})); });
 document.addEventListener("click", e => { const b = e.target.closest("[data-zf]"); if (!b || !ctx) return; const a = +b.dataset.zf; zeitF = a < 0 || a === zeitF ? -1 : a; cards(baseData().filter(x => x.id !== "kino")); });
 function cards(bs){
   const rat = bs.find(b => b.id === "rathaus"), town = rat.lvl, C = ctx.chronik || {}, J = ctx.jahr;
@@ -372,11 +373,11 @@ export function renderBase(c){
   const bs = baseData().filter(b => b.id !== "kino"), town = cards(bs), phase = dayPhase(), dunkel = phase === "night" || phase === "dusk";
   // Handy (28.12.2026): Mit der Akademie reicht der Start-Ausschnitt etwas weiter nach rechts, sonst wäre sie am Rand angeschnitten. Nur solange niemand selbst verschoben hat
   if (svgEl && window.innerWidth < 700 && V.x === 116 && V.w === 968 && bs.some(b => b.id === "akad")) { V = {x: 116, y: 104, w: 1004, h: 0}; applyV(); }
-  const st = ctx.dorf.s || {}, a = Math.min(ctx.dorf.u || 0, ZEIT.length - 1, bs.some(b => b.id === "akad") ? WEIT : 99), Z = ZEIT[a], zeigtVon = b => Math.min(b.lvl, BILDER(), st[b.id] || 1);
+  const st = ctx.dorf.s || {}, uMax = Math.min(ctx.dorf.u || 0, ZEIT.length - 1, bs.some(b => b.id === "akad") ? WEIT : 99), a = ctx.dorf.uw >= 0 ? Math.min(ctx.dorf.uw, uMax) : uMax, Z = ZEIT[a], zeigtVon = b => Math.min(b.lvl, BILDER(), st[b.id] || 1);
   // Reihenfolge (Ramsis 23.12.): Erst das Rathaus sichtbar ausbauen, dann dürfen die anderen Gebäude auf dieselbe Stufe
   const ratB = bs.find(b => b.id === "rathaus"), ratZ = zeigtVon(ratB), offenBis = b => Math.min(b.lvl, BILDER(), b.id === "rathaus" ? 99 : ratZ), ratNeu = Math.min(ratB.lvl, BILDER()) > ratZ;
   // Umland zieht nach, sobald die Hälfte der Gebäude sichtbar so weit ist
-  const zeiten = bs.filter(b => !b.lock).map(b => zeitVon(zeigtVon(b))), zieht = Math.min(umlandZiel(zeiten), ZEIT.length - 1, bs.some(b => b.id === "akad") ? WEIT : 99) > a;
+  const zeiten = bs.filter(b => !b.lock).map(b => zeitVon(zeigtVon(b))), zieht = Math.min(umlandZiel(zeiten), ZEIT.length - 1, bs.some(b => b.id === "akad") ? WEIT : 99) > uMax;
   // Kino und Festung wachsen im Prolog mit dem Rathaus, ab 2027 haben sie eine eigene Stufe (v111, v112)
   const items = [...bs, {id: "kino", ij: [2,0], name: "Kino", lvl: ((ctx.geb || []).find(b => b.id === "kino" && b.tempo) || {lvl: town}).lvl, kino: 1}, {id: "festung", ij: [3,2], name: "Kriegsfestung", lvl: (ctx.fest || {lvl: town}).lvl, coc: 1}, ...deko.slice(0, DEKO_SPOTS.length).map((n, k) => ({dk: n, ij: DEKO_SPOTS[k]}))]
     .filter(b => !b.coc || coc).sort((p, q) => (p.ij[0]+p.ij[1]) - (q.ij[0]+q.ij[1]) || p.ij[0]-q.ij[0]);
@@ -417,7 +418,7 @@ export function renderBase(c){
     if (neu) bub += `<g data-bau="${b.id}:${zeigt}:${zeigt+1}" style="cursor:pointer">${bauBlase(x, y - hoch - (n ? 26 : 4))}</g>`;
     else if (wartet) bub += warteBlase(x, y - hoch - (n ? 26 : 4));
   });
-  if (zieht) { const [x, y] = P(1.5, 1.5); bub += `<g data-bau="land:${a}:${a+1}" role="button" tabindex="0" aria-label="Neues Zeitalter fürs Umland" style="cursor:pointer">${bauBlase(x, y + 6, "Neues Zeitalter")}</g>`; }
+  if (zieht) { const [x, y] = P(1.5, 1.5); bub += `<g data-bau="land:${uMax}:${uMax+1}" role="button" tabindex="0" aria-label="Neues Zeitalter fürs Umland" style="cursor:pointer">${bauBlase(x, y + 6, "Neues Zeitalter")}</g>`; }
   const ball = (x, y, rx, ry) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#wk)"/>`;
   const wolkeN = (k, y, o) => `<g class="cloud ${k}"><ellipse cx="0" cy="${y + 310}" rx="180" ry="62" fill="url(#wks)"/><g class="wkk" opacity="${o}">${ball(-62, y + 10, 78, 34)}${ball(64, y + 8, 84, 34)}${ball(-18, y - 10, 70, 44)}${ball(34, y - 16, 62, 42)}${ball(0, y + 16, 124, 26)}</g></g>`;
   const wolke = wolkeN("", 110, 1) + wolkeN("c2", 40, .8);
@@ -425,7 +426,9 @@ export function renderBase(c){
   const tint = {night:["#0a1a4f",.5], dusk:["#ff7a3c",.16], dawn:["#ffb36b",.12], day:["#000",0]}[phase]; let oben = "";
   if (tint[1]) oben += `<rect x="0" y="0" width="1200" height="860" fill="${tint[0]}" opacity="${tint[1]}" pointer-events="none"/>`;
   if (phase === "night"){ const r = rng(5); for (let k = 0; k < 26; k++){ const p = P(-0.5 + r()*4, -0.5 + r()*4); oben += `<circle class="fly" style="animation-delay:${(r()*3).toFixed(1)}s" cx="${p[0].toFixed(0)}" cy="${(p[1]-20-r()*40).toFixed(0)}" r="2.2" fill="#fff6a8" pointer-events="none"/>`; } }
-  $("#baseInfo").textContent = (ratNeu && bs.some(b => !b.lock && b.id !== "rathaus" && Math.min(b.lvl, BILDER()) > zeigtVon(b) && offenBis(b) <= zeigtVon(b)) ? "🔒 Erst das Rathaus ausbauen · " : "") + `Umland: ${Z.n}` + (() => { const k = a + 1, da = zeiten.filter(z => z >= k).length; return !KOMMT[k] ? "" : !ZEIT[k] || k > WEIT && bs.some(b => b.id === "akad") ? ` · ${KOMMT[k]} ist im Bau` : zieht ? ` · ${KOMMT[k]} wartet in der Dorfmitte` : ` · ${KOMMT[k]} ab ${Math.ceil(zeiten.length / 2)} Gebäuden (jetzt ${da})`; })() + ` · ${{night:"Nacht",dusk:"Abend",dawn:"Morgen",day:"Tag"}[phase]}`;
+  // v119 (Punkt 9): Umland frei wählen. Zur Wahl steht jedes Zeitalter, das das Umland schon erreicht hat. Das neueste zieht weiter mit dem Dorf mit.
+  const uw = $("#umlW"); if (uw) { uw.hidden = uMax < 1; uw.innerHTML = uMax < 1 ? "" : `<span>Umland</span>${ZEIT.slice(0, uMax + 1).map((z, i) => `<button type="button" data-uml="${i}" class="${i === a ? "an" : ""}" aria-pressed="${i === a}" style="--zl:${z.licht}">${z.n}</button>`).join("")}<small>${a < uMax ? "Fest gewählt. Die Gebäude behalten ihr eigenes Zeitalter." : "Das neueste zieht weiter mit dem Dorf mit."}</small>`; }
+  $("#baseInfo").textContent = (ratNeu && bs.some(b => !b.lock && b.id !== "rathaus" && Math.min(b.lvl, BILDER()) > zeigtVon(b) && offenBis(b) <= zeigtVon(b)) ? "🔒 Erst das Rathaus ausbauen · " : "") + `Umland: ${Z.n}` + (() => { const k = uMax + 1, da = zeiten.filter(z => z >= k).length; return !KOMMT[k] ? "" : !ZEIT[k] || k > WEIT && bs.some(b => b.id === "akad") ? ` · ${KOMMT[k]} ist im Bau` : zieht ? ` · ${KOMMT[k]} wartet in der Dorfmitte` : ` · ${KOMMT[k]} ab ${Math.ceil(zeiten.length / 2)} Gebäuden (jetzt ${da})`; })() + ` · ${{night:"Nacht",dusk:"Abend",dawn:"Morgen",day:"Tag"}[phase]}`;
   // Nur neu zeichnen, wenn sich etwas geändert hat (sonst flackern Bilder und Bewegungen); Gelände bleibt stehen
   const svg = $("#village"), flaeche = n => `<image href="${bildUrl(a, n)}" x="0" y="0" width="1200" height="860" preserveAspectRatio="none" pointer-events="none"/>`;
   if (svg.dataset.zeit !== Z.id || !svg.querySelector("#v3a")) { svg.dataset.zeit = Z.id; letztes = ""; svg.innerHTML = VDEFS + `<defs>${skinFilter()}</defs>` + `<g>${flaeche("gelaende")}</g><g id="v3a"></g><g>${flaeche("vorn")}</g><g id="v3b"></g><g>${vogel}${wolke}</g><g id="v3c"></g>`; }

@@ -934,6 +934,7 @@ html.bauoffen{overflow:hidden}
 .abz{width:34px;height:40px;flex:none;overflow:visible}
 .bc .t{flex-wrap:wrap;gap:4px 6px}.bc .t .abz{align-self:center;width:30px;height:35px;margin:-6px 2px -4px -6px}.bc .t b{flex:1 0 auto;font-size:19px}.bc .t .s{font-size:16.5px}.sts{width:1.05em;height:1.05em;vertical-align:-.14em}.bc .st{white-space:nowrap}
 .bc .rek{color:var(--gold)}.bkn{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#umlW{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:10px;font-size:13px;color:var(--dim)}#umlW>span{font:700 15px Rajdhani,sans-serif;color:var(--ink);margin-right:2px}#umlW>button{font:inherit;color:var(--ink);background:#081a36;border:1px solid #1b4479;border-radius:999px;padding:5px 12px;min-height:32px;cursor:pointer}#umlW>button.an{border-color:var(--zl,var(--ice));box-shadow:0 0 0 1px var(--zl,var(--ice)) inset;background:#0b1f3f}#umlW>small{flex-basis:100%}
 #zeitL{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px}
 #zeitL>button{display:grid;grid-template-columns:auto auto;column-gap:7px;align-items:center;font:inherit;font-size:12.5px;color:var(--dim);background:none;border:1px solid transparent;border-radius:10px;padding:4px 8px;margin:-4px -8px;text-align:left;cursor:pointer}#zeitL>button:disabled{cursor:default}#zeitL>button:not(:disabled):hover{border-color:#1b4479}#zeitL>button.an{border-color:var(--ice);background:#0b1f3f}
 .zfil{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:8px 12px;border-radius:10px;border:1px solid #1b4479;background:#07132a}
@@ -1064,7 +1065,14 @@ button.gslot .gi .tier,button.gslot .gi img{width:42px;height:42px;object-fit:co
 #heute .hk{width:32px;height:32px;border-radius:8px;border:2px solid var(--gold);background:none;cursor:pointer}#heute .od .hk{border-color:var(--red)}#heute .hk:hover,#heute .hk:focus-visible{background:#ffd16633}
 #heute .hev li{grid-template-columns:52px 1fr;min-height:36px;border-color:#143763;background:#06101f;font-size:15px}#heute .hev b{font:700 16px Rajdhani,sans-serif;color:var(--ice)}
 #heute .hebtn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}#heute .hebtn .btn{min-height:46px;font-size:17px}#heute .hesel{display:flex;gap:8px;align-items:center;margin-top:14px;font-size:13px;color:var(--dim)}#heute .hesel select{flex:1}#heute .heok{margin:6px 0;font-size:16px}
-@media (prefers-reduced-motion:reduce){.held3d *,.h3-f{animation:none!important}#heute .box{animation:none}}
+/* v119 (Punkt 8): Gesten der Figur. jubel = zwei Hüpfer mit Lichtwelle, knie = Verbeugung */
+.held3d.jubel .h3-k{animation:h3jubel 1.7s cubic-bezier(.3,.7,.4,1)}.held3d.knie .h3-k{animation:h3knie 2.8s ease-in-out}
+.held3d.jubel .h3-licht{animation:h3blitz 1.7s ease-out}.held3d.knie .h3-licht{animation:h3blitz 2.8s ease-in-out}.held3d.jubel .h3-boden{animation:h3schatten 1.7s cubic-bezier(.3,.7,.4,1)}
+.held3d.jubel:after{content:"";position:absolute;left:50%;top:48%;width:12%;aspect-ratio:1;border-radius:50%;border:2px solid var(--zl,var(--au));transform:translate(-50%,-50%);opacity:0;animation:h3welle 1.2s ease-out .1s;pointer-events:none}
+@keyframes h3jubel{0%,100%{transform:translateX(-50%)}10%{transform:translateX(-50%) scale(1.04,.94)}28%{transform:translateX(-50%) translateY(-4.5%) scale(.99,1.02)}44%{transform:translateX(-50%) scale(1.04,.95)}60%{transform:translateX(-50%) translateY(-3%) scale(.99,1.02)}76%{transform:translateX(-50%) scale(1.03,.97)}}
+@keyframes h3knie{0%,100%{transform:translateX(-50%)}22%,72%{transform:translateX(-50%) translateY(1%) scale(1.02,.86) rotate(3deg)}}
+@keyframes h3blitz{30%{opacity:1;filter:brightness(1.9)}}@keyframes h3schatten{28%{transform:scale(.8);opacity:.6}60%{transform:scale(.88);opacity:.75}}@keyframes h3welle{0%{opacity:.9;width:12%}100%{opacity:0;width:120%}}
+@media (prefers-reduced-motion:reduce){.held3d *,.h3-f{animation:none!important}.held3d:after{animation:none!important}#heute .box{animation:none}}
 
 /* ---------- v106: gemeinsames Fenster, Attribute, Fertigkeiten, Tagesabschluss, Tagebuch ---------- */
 #dlg{position:fixed;inset:0;background:#02050cd9;display:none;place-items:center;z-index:46;padding:14px;overflow:auto}#dlg.on{display:grid}
@@ -1144,7 +1152,9 @@ body:has(#dlg.on) #toast{bottom:auto;top:max(12px,env(safe-area-inset-top));z-in
 .ml span>i[class^=sr-]{border-color:color-mix(in srgb,var(--rc) 75%,#38458c)}.mst .rch{margin:2px 0 0 6px}.tk .rch{margin:1px 0}#invGrid .it .rch{display:none}@media (prefers-reduced-motion:reduce){.sr-divine,.it.divine{animation:none!important}}
 /* v106: Vorboten, Boss-Beute, Auren aus Events */
 .ibst{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:7px;margin:12px 0}.ibst span{padding:7px 10px;border-radius:10px;background:#1a0a14;border:1px solid #4a1626}.ibst b{display:block;font:700 16px Rajdhani,sans-serif}.ibst small{color:var(--dim);font-size:13px;line-height:1.25;display:block}.ibst .da{border-color:var(--gold)}.ibst .hat{border-color:#2f7d4f}.ibst .hat small{color:#7dffb0}
-.ibarena.vor .ibmon{transform:scale(.62);transform-origin:50% 86%;filter:drop-shadow(0 0 14px #ff547066) hue-rotate(28deg) brightness(.82)}.ibarena.vor.v2 .ibmon{transform:scale(.8);filter:drop-shadow(0 0 14px #ff547066) hue-rotate(-24deg) brightness(.9)}
+.ibarena.vor .ibbote{position:absolute;left:22%;bottom:8%;width:56%;height:auto}.ibarena.vor.v2 .ibbote{left:3%;width:54%}.ibarena.vor.v2 .ibbote.ibduo{left:auto;right:3%;bottom:5%;transform:scaleX(-1)}
+.ibst.ibsf span{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:8px;align-items:center}.ibst .ibsb{grid-row:1/3;width:40px;height:40px;object-fit:contain}.ibst.ibsf span:not(.hat):not(.da) .ibsb{filter:grayscale(.7) brightness(.75)}
+@media(max-width:560px){.ibst.ibsf span{grid-template-columns:30px minmax(0,1fr);column-gap:6px;padding:7px 8px}.ibst .ibsb{width:30px;height:30px}.ibst.ibsf b{font-size:15px}}
 .held3d.bluete .h3-funke{width:9px;height:7px;border-radius:80% 10% 70% 20%;background:linear-gradient(140deg,#ffe0ec,#ff8fb8);box-shadow:none}.held3d.stern .h3-funke{width:9px;height:9px;border-radius:0;background:#fff;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}
 @media(max-width:560px){.ibst span:last-child:nth-child(3){grid-column:1/-1}}
 .rkammer button:disabled{cursor:default}.rkammer .auto{display:grid;align-content:center;gap:3px}.rkammer .auto b{font:700 17px Rajdhani,sans-serif;color:var(--ice)}

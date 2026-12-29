@@ -1,18 +1,18 @@
 // Dorf gestalten, Bewohner und Vollmond-Event (v106): Fenster und Karten. Rechnung und Texte in extras.js, gemeinsames Fenster aus alltag.js.
-import { addDays, deOf } from "./engine.js?v=118";
-import { attribute } from "./werte.js?v=118";
-import { SCHMUCK, HAUSSKIN, BEWOHNER, ARTN, extraVon, hatExtra, heim, saetze, vollmonde, MOND0, MSTUFEN, MBOSS, mondlicht, mondLohn, lohnText, phasen, bossLohn, VORBOTE } from "./extras.js?v=118";
-import { PFAD, stufe, wahl, WOCHE, RUECK, fleiss, liga, ligaLohn, LIGEN, AUF, LSTART, LIGAESSENZ } from "./fleiss.js?v=118";
-import { etappe, level, AM_TAG } from "./etappe.js?v=118";
-import { fahrplan, bilanz, systemFuer, monatName, FRAGEN, checkText } from "./fahrplan.js?v=118";
-import { regeln, kampf, plan, lebenNeu, TAGMAX } from "./boss.js?v=118";
-import { termine, saisonStand, saisonLohn } from "./saison.js?v=118";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, tierSelt, heldSzene } from "./begleiter.js?v=118";
-import { zeig, kopf, erweitere, zu, kopiere } from "./alltag.js?v=118";
-import { bildUrl } from "./dorf.js?v=118";
-import { RAR, SKINR, rarChip } from "./rar.js?v=118";
+import { addDays, deOf } from "./engine.js?v=119";
+import { attribute } from "./werte.js?v=119";
+import { SCHMUCK, HAUSSKIN, BEWOHNER, ARTN, extraVon, hatExtra, heim, saetze, vollmonde, MOND0, MSTUFEN, MBOSS, mondlicht, mondLohn, lohnText, phasen, bossLohn, VORBOTE } from "./extras.js?v=119";
+import { PFAD, stufe, wahl, WOCHE, RUECK, fleiss, liga, ligaLohn, LIGEN, AUF, LSTART, LIGAESSENZ } from "./fleiss.js?v=119";
+import { etappe, level, AM_TAG } from "./etappe.js?v=119";
+import { fahrplan, bilanz, systemFuer, monatName, FRAGEN, checkText } from "./fahrplan.js?v=119";
+import { regeln, kampf, plan, lebenNeu, TAGMAX } from "./boss.js?v=119";
+import { termine, saisonStand, saisonLohn } from "./saison.js?v=119";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, tierSelt, heldSzene } from "./begleiter.js?v=119";
+import { zeig, kopf, erweitere, zu, kopiere } from "./alltag.js?v=119";
+import { bildUrl } from "./dorf.js?v=119";
+import { RAR, SKINR, rarChip } from "./rar.js?v=119";
 
-import { nachfolger, AKAD_AB } from "./stand.js?v=118";
+import { nachfolger, AKAD_AB } from "./stand.js?v=119";
 let X; const $ = s => document.querySelector(s);
 const HAUS = [["rathaus", "Rathaus"], ["bib", "Bibliothek"], ["akad", "Akademie"], ["wunder", "Wunderkammer"], ["radio", "Radio"], ["oper", "Oper"], ["halle", "Trainingshalle"], ["arena", "Arena"], ["dojo", "Dojo"], ["schatz", "Schatzkammer"], ["farm", "Farm"], ["brunnen", "Brunnen"], ["bank", "Bank"], ["kino", "Kino"], ["festung", "Kriegsfestung"]];
 const hname = id => (HAUS.find(h => h[0] === id) || [0, ""])[1];
@@ -199,9 +199,9 @@ const ibKey = (b, k) => `ib:${b.month}:${k}`, ibHat = (b, k) => !!X.D.evClaim[ib
 // Aktueller Abschnitt des Kampfes: {i, name, hp, dmg, P}
 export function bossAbschnitt(b, dmg){ const P = phasen(b); if (!P) return null; let r = dmg, i = 0; while (i < 2 && r >= P[i][1]) r -= P[i++][1]; return {i, name: P[i][0] ? `Der ${P[i][0]}`.replace("Der Leib", "Die Leib") : b.name, hp: P[i][1], dmg: Math.min(P[i][1], r), P}; }
 const ibOffen = (b, dmg) => { const a = bossAbschnitt(b, dmg), L = []; if (a) [1, 2].forEach(k => { if ((a.i >= k) && !ibHat(b, k)) L.push(k); }); if (b.month >= "2027-01" && dmg >= b.hp && !ibHat(b, "b")) L.push("b"); return L; };
-export function bossLeiste(b, dmg){
-  const a = bossAbschnitt(b, dmg), offen = ibOffen(b, dmg), l = b.month >= "2027-01" ? (X.D.evClaim[ibKey(b, "b")] || {}).l || bossLohn(X.D.inv) : null, teil = (n, k, t, da) => `<span class="${ibHat(b, k) ? "hat" : da ? "da" : ""}"><b>${n}</b><small>${X.esc(t)}${ibHat(b, k) ? " ✓" : ""}</small></span>`;
-  return (a ? `<div class="ibst">${teil("Kundschafter", 1, lohnText(VORBOTE), a.i >= 1) + teil("Leibwache", 2, lohnText(VORBOTE), a.i >= 2) + teil("Boss", "b", "die ganze Beute", dmg >= b.hp)}</div>` : "") + `<h3 class="ibh">Das bekommst du</h3><div class="ibbeute">${lohnKnoepfe({box: 1, titel: "Bezwinger: " + b.name, ...(l || {})})}</div><small class="dimm">Antippen zeigt die Beute groß.</small>` + (offen.length ? `<button class="btn main" type="button" data-ibhol="1">Belohnung abholen</button>` : "");
+export function bossLeiste(b, dmg, fig){
+  const a = bossAbschnitt(b, dmg), offen = ibOffen(b, dmg), l = b.month >= "2027-01" ? (X.D.evClaim[ibKey(b, "b")] || {}).l || bossLohn(X.D.inv) : null, teil = (n, k, t, da) => `<span class="${ibHat(b, k) ? "hat" : da ? "da" : ""}">${fig ? `<img class="ibsb" src="img/boss/${fig}_${k === "b" ? "k" : "vk"}.webp?b=1" alt="" width="40" height="40" loading="lazy">` : ""}<b>${n}</b><small>${X.esc(t)}${ibHat(b, k) ? " ✓" : ""}</small></span>`;
+  return (a ? `<div class="ibst${fig ? " ibsf" : ""}">${teil("Kundschafter", 1, lohnText(VORBOTE), a.i >= 1) + teil("Leibwache", 2, lohnText(VORBOTE), a.i >= 2) + teil("Boss", "b", "die ganze Beute", dmg >= b.hp)}</div>` : "") + `<h3 class="ibh">Das bekommst du</h3><div class="ibbeute">${lohnKnoepfe({box: 1, titel: "Bezwinger: " + b.name, ...(l || {})})}</div><small class="dimm">Antippen zeigt die Beute groß.</small>` + (offen.length ? ` <button class="btn main" type="button" data-ibhol="1">Belohnung abholen</button>` : "");
 }
 // v116: Beute aus früheren Monaten bleibt abholbar. bosse = D.ibosses, dmgF = Schaden je Boss (app.js)
 export const bossAlt = (bosse, dmgF) => einmal("ibAlt" + X.today, () => bosse.filter(b => b.month < X.today.slice(0, 7) && !["b", 1, 2].every(k => ibHat(b, k)) && ibOffen(b, dmgF(b)).length));
