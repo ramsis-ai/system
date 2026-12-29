@@ -1,6 +1,6 @@
 // Charakter: Schattenjäger im Stil von Solo Leveling. Rüstung wächst mit dem Level, Skins für Umhang, Waffe und Aura.
 
-import { MOUNTS } from "./tiere.js?v=117";
+import { MOUNTS } from "./tiere.js?v=118";
 
 export const ARMOR = [
   {n: "Lederrüstung", from: 1, c: "#6b4a2e", d: "#4a3220", t: "#a87a4a"},
@@ -29,6 +29,8 @@ const KNOWN = {
   // aus den großen Events (v106)
   "Umhang: Gelehrtenrobe": {slot: "umhang", c: "#243a7a", d: "#0e1838", trim: "#d8b35a"}, "Umhang: Sommerwind": {slot: "umhang", c: "#ffb347", d: "#a04a10", trim: "#fff0b0"}, "Umhang: Winterpelz": {slot: "umhang", c: "#e8f0f8", d: "#8fa0b8", trim: "#bfe6ff"},
   "Waffe: Tintenklinge": {slot: "waffe", kind: "long", c: "#3a3a7a", glow: "#7a8aff"}, "Aura: Nordlicht": {slot: "aura", c: "#7dffd0"},
+  // v118: je Denkmal ein Umhang für 12 von 12 Etappen eines Jahresziels. Sie überstehen den Neustart am Jahreswechsel (Ramsis 29.12.2026)
+  "Umhang: Gipfelsturm": {slot: "umhang", c: "#5d7391", d: "#27364d", trim: "#ffffff"}, "Umhang: Goldlaub": {slot: "umhang", c: "#d4a418", d: "#6e4c06", trim: "#2f8f4e"}, "Umhang: Rampenlicht": {slot: "umhang", c: "#0e6a73", d: "#06303a", trim: "#ffe08a"},
   "Aura: Mondlicht": {slot: "aura", c: "#e4e9ff"}, "Aura: Sternenstaub": {slot: "aura", c: "#b8a0ff"}, "Aura: Kirschblüten": {slot: "aura", c: "#ff9ec4"}
 };
 const hashCol = s => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return `hsl(${h % 360} 70% 55%)`; };

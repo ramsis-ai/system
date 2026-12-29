@@ -2,27 +2,27 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=117";
-import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=117";
-import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=117";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=117";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, ruestAn, RK, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=117";
-import { makeKeys, fetchSync } from "./sync.js?v=117";
-import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=117";
-import "./aufstieg.js?v=117";
-import { ton, tonAn, tonSchalte, tonHoert } from "./ton.js?v=117";
-import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=117";
-import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=117";
-import { woche, monat, bestwerte, montag } from "./ruhm.js?v=117";
-import * as alltag from "./alltag.js?v=117";
-import * as dorfui from "./dorfui.js?v=117";
-import * as studium from "./studium.js?v=117";
-import { extraVon } from "./extras.js?v=117";
-import { boxFleiss } from "./fleiss.js?v=117";
-import { termine } from "./saison.js?v=117";
-import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=117";
-import { REIHEN } from "./reihen.js?v=117";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=117";
+import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=118";
+import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=118";
+import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=118";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=118";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, DENKUMHANG, ruestAn, RK, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=118";
+import { makeKeys, fetchSync } from "./sync.js?v=118";
+import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=118";
+import "./aufstieg.js?v=118";
+import { ton, tonAn, tonSchalte, tonHoert } from "./ton.js?v=118";
+import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen } from "./dorf.js?v=118";
+import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=118";
+import { woche, monat, bestwerte, montag } from "./ruhm.js?v=118";
+import * as alltag from "./alltag.js?v=118";
+import * as dorfui from "./dorfui.js?v=118";
+import * as studium from "./studium.js?v=118";
+import { extraVon } from "./extras.js?v=118";
+import { boxFleiss } from "./fleiss.js?v=118";
+import { termine } from "./saison.js?v=118";
+import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=118";
+import { REIHEN } from "./reihen.js?v=118";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=118";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -368,6 +368,8 @@ function pflegeBasis(){
   if (!D.ui.sterne) { D.ui.sterne = [{id: "start", e: 0, d: todayIso}, ...(k === 0 ? sterneJetzt().map(x => ({id: x.id, e: 0, d: todayIso})) : [])]; neu = true; } // vorhandene Sterne aus dem Prolog: ohne nachträgliche Essenz
   for (let j = JAHR0; j < now.getFullYear(); j++) { const C = D.ui.chronik || {}; if (C[j] && todayIso >= `${j + 1}-01-15`) continue; const s = seite(state.extra, j, (C[j] || {}).mb || BILDER()); if (!sameData(s, C[j])) { D.ui.chronik = {...C, [j]: s}; neu = true; } }
   if (seelenGutschreiben()) neu = true;
+  if (paarGutschreiben()) neu = true;
+  if (umhangGutschreiben()) neu = true;
   if (neu) dqDirty = true;
 }
 let chrJahr = null;
@@ -414,8 +416,11 @@ function ruSiege(){
   // v118, Punkt 5 der Liste: Das Denkmal des Jahresziels steht als Bild bei seinen Etappen, im Bauabschnitt, den auch das Dorf zeigt
   const dkm = {}; Object.keys(D.yg || {}).forEach(y => denkJetzt(+y).forEach(x => { dkm[y + ":" + x.gid] = x; }));
   const C = D.ui.chronik || {}, sa = Object.keys(C).map(Number).filter(j => j < now.getFullYear()).sort((a, b) => b - a);
+  // v118, Punkt 6 der Liste: Jeder besiegte Monatsboss steht als kleine Figur in der Sammlung, die übrigen als Umriss. sieg ist nach Monat absteigend sortiert
+  const wAlle9 = Object.keys(BOSSNAME), wHat = new Map(); sieg.forEach(b => { const k = bossFigur(b); wHat.set(k, [...(wHat.get(k) || []), b]); });
   const teil = (t, k, inhalt, leer) => `<h3>${t}${k ? ` <small>${k}</small>` : ""}</h3>${inhalt ? `<div class="rug">${inhalt}</div>` : `<p class="pnote">${leer}</p>`}`;
   return teil("Monatsbosse", sieg.length ? `${sieg.length} besiegt` : "", (lauf ? karte(lauf.ic, lauf.name, "Kampf läuft", `${ruZ(lauf.dmg)}/${lauf.hp}`, 1) : "") + sieg.map(b => karte(b.ic, b.name, "besiegt im " + mj(b), "🏆")).join("") + rev.map(b => karte(b.ic, b.name, "Revanche möglich, " + mj(b), `${ruZ(b.dmg)}/${b.hp}`, 1)).join(""), "Noch kein Monatsboss gewählt. Den Kampf startest du unter Interessen-Boss.")
+    + teil("Wächter-Sammlung", `${wHat.size} von ${wAlle9.length}`, wAlle9.map(k => { const L = wHat.get(k); return `<div class="${L ? "" : "aus"}"><span class="i"><img class="ruw${L ? "" : " ruwz"}" src="img/boss/${k}_k.webp?b=1" width="56" height="56" alt="" loading="lazy"></span><b>${L ? esc(BOSSNAME[k][0].toUpperCase() + BOSSNAME[k].slice(1)) : "???"}</b><small>${L ? `${L.length}× besiegt, zuletzt im ${mj(L[0])}` : "noch nicht besiegt"}</small><span class="v">${L ? "🏆" : ""}</span></div>`; }).join(""), "")
     + teil("Wochenbosse", wAlle ? `${wb.length} von ${wAlle} Wochen` : "", wb.slice(0, 8).map(w => karte("⚔️", `Woche ab ${deOf(w.a)}`, `${ruZ(w.xp, "xp")} XP, alle 4 Ziele`, "✓")).join(""), "Der erste Sieg kommt mit einer Woche, in der alle 4 Wochenziele stehen.") + (wb.length > 8 ? `<p class="rul">und ${wb.length - 8} weitere davor</p>` : "")
     + teil("Events", ev.length ? `${ev.reduce((s, e) => s + e.z, 0)} geschafft` : "", ev.map(e => karte(e.ic, e.n, e.d ? "zuletzt " + deOf(e.d) : "geschafft", e.z + "×")).join(""), "Noch kein Event abgeholt.")
     + (et.length ? teil("Etappen der Jahresziele", "", et.map(x => { const m = dkm[x.y + ":" + x.g.id]; return karte(m ? `<img class="rudk" src="${denkBild(m.art, m.zeigt)}" width="56" height="56" alt="" loading="lazy">` : x.g.ic || "🎯", x.g.title, m ? `${DENKNAME[m.art]} · ${x.y}` : String(x.y), `${x.d}/${x.n}`, !x.d); }).join(""), "") : "")
@@ -630,11 +635,11 @@ function ueberJahr(){
 }
 function packTruhe(){
   if (!truheBereit()) return false;
-  const I = D.inv, eigen = I.titles.includes(D.activeTitle);
-  D.ui.truhe = {...(D.ui.truhe || {}), [truheJahr()]: {d: todayIso, essenz: I.essenz, seelen: I.seelen, titles: I.titles, skins: I.skins, deko: I.deko, pets: I.pets, extras: I.extras, buys: D.buys.filter(b => !TRUHE_BLEIBT.has(b.id)), equip: Object.fromEntries(TRUHE_PLATZ.map(k => [k, D.equip[k] || ""])), dorf: {s: D.dorf.s, k: D.dorf.k, w: D.dorf.w}, title: eigen ? D.activeTitle : ""}};
-  D.inv = {...I, essenz: 0, seelen: 0, titles: [], skins: [], deko: [], pets: [], extras: []};
+  const I = D.inv, eigen = I.titles.includes(D.activeTitle), fest = new Set(Object.values(DENKUMHANG)), bleibt = I.skins.filter(s => fest.has(s)); // v118: Denkmal-Umhänge bleiben
+  D.ui.truhe = {...(D.ui.truhe || {}), [truheJahr()]: {d: todayIso, essenz: I.essenz, seelen: I.seelen, titles: I.titles, skins: I.skins.filter(s => !fest.has(s)), deko: I.deko, pets: I.pets, extras: I.extras, buys: D.buys.filter(b => !TRUHE_BLEIBT.has(b.id)), equip: Object.fromEntries(TRUHE_PLATZ.map(k => [k, fest.has(D.equip[k]) ? "" : D.equip[k] || ""])), dorf: {s: D.dorf.s, k: D.dorf.k, w: D.dorf.w}, title: eigen ? D.activeTitle : ""}};
+  D.inv = {...I, essenz: 0, seelen: 0, titles: [], skins: bleibt, deko: [], pets: [], extras: []};
   D.buys = D.buys.filter(b => TRUHE_BLEIBT.has(b.id));
-  TRUHE_PLATZ.forEach(k => { D.equip[k] = ""; }); D.dorf = {...D.dorf, s: {}, k: {}, w: {}}; // auch die Plätze von Schmuck, Haus-Skins und Tieren im Dorf
+  TRUHE_PLATZ.forEach(k => { if (!fest.has(D.equip[k])) D.equip[k] = ""; }); D.dorf = {...D.dorf, s: {}, k: {}, w: {}}; // auch die Plätze von Schmuck, Haus-Skins und Tieren im Dorf
   const T = D.ui.truhe[truheJahr()], N = D.inv, mit = {essenz: 0, seelen: 0, dinge: []}; // v115: Belohnungen aus einem Event über den Jahreswechsel bleiben in der neuen Saison
   ueberJahr().forEach(l => {
     ["essenz", "seelen"].forEach(k => { const n = Math.min(l[k] || 0, T[k] || 0); if (n > 0) { T[k] -= n; N[k] = (N[k] || 0) + n; mit[k] += n; } });
@@ -1661,6 +1666,25 @@ function seelenGutschreiben(){
   celeQ.push([`+${n} ◆ Seelensteine`, `Aus deinen Jahreszielen: ${[w ? `${w} ${w === 1 ? "Zielwoche" : "Zielwochen"}` : "", m ? `${m} ${m === 1 ? "Etappe" : "Etappen"}` : ""].filter(Boolean).join(" und ")}. Damit kaufst du Begleiter und Reittiere.`, true]);
   return true;
 }
+// v118, Punkt 3 der Liste (Ramsis 29.12.2026): Begleiter und Reittier desselben Zeitalters sind ein Paar. Jedes volle Paar gibt einmal je Saison 3 Seelensteine.
+// Gemerkt in D.ui.seelen = {"2027:paar:3": 3}. Solange das Vorjahr noch nicht gepackt ist, zählt nichts: Sonst gäbe es die Tiere von gestern am 01.01. doppelt.
+const PAAR = 3;
+function paare(){ const hab = new Set(D.inv.pets), Z = {}; TIERE.filter(tierFertig).forEach(t => { (Z[t.z] = Z[t.z] || []).push(t); }); return Object.keys(Z).map(Number).sort((a, b) => a - b).map(z => ({z, L: Z[z], voll: Z[z].every(t => hab.has(t.id))})).filter(p => p.L.some(t => t.kind === "pet") && p.L.some(t => t.kind === "mount")); }
+function paarGutschreiben(){
+  if (!loaded || state.preview || truheOffen()) return false;
+  const Y = todayIso.slice(0, 4), da = D.ui.seelen || {}, neu = paare().filter(p => p.voll && !da[`${Y}:paar:${p.z}`]); if (!neu.length) return false;
+  D.ui.seelen = {...da, ...Object.fromEntries(neu.map(p => [`${Y}:paar:${p.z}`, PAAR]))}; D.inv.seelen += PAAR * neu.length;
+  celeQ.push([`+${PAAR * neu.length} ◆ Seelensteine`, `Sammelbuch: ${neu.map(p => p.L.map(t => t.n).join(" und ")).join(", ")} ${neu.length === 1 ? "sind ein volles Paar" : "sind volle Paare"}.`, true]);
+  return true;
+}
+// v118, Punkt 4 der Liste (Ramsis 29.12.2026): 12 von 12 Etappen eines Jahresziels geben den Umhang seines Denkmals, er bleibt für immer. Gemerkt in D.ui.dku = {"2027:gipfel": "2027-12-20"}
+function umhangGutschreiben(){
+  if (!loaded || state.preview) return false;
+  const da = D.ui.dku || {}, neu = []; Object.keys(D.yg || {}).forEach(y => denkJetzt(+y).forEach(x => { if (x.n >= 12 && DENKUMHANG[x.art] && !da[`${y}:${x.art}`]) neu.push([`${y}:${x.art}`, x]); })); if (!neu.length) return false;
+  D.ui.dku = {...da, ...Object.fromEntries(neu.map(([id]) => [id, todayIso]))};
+  neu.forEach(([, x]) => { const u = DENKUMHANG[x.art], n = u.replace(/^[^:]*:\s*/, ""), hat = D.inv.skins.includes(u); if (!hat) D.inv.skins.push(u); celeQ.push([hat ? "12 von 12, wieder geschafft" : "Neuer Umhang: " + n, `${DENKNAME[x.art]} vollendet, alle 12 Etappen von „${x.titel}“. ${hat ? `Der Umhang ${n} gehört dir schon.` : `Der Umhang ${n} liegt bei deiner Rüstung und bleibt für immer.`}`, true]); });
+  return true;
+}
 // Denkmäler im Dorf: gezeigter Bauabschnitt in D.ui.denk = {2027: {zielId: n}}
 const denkJahr = () => ((D.yg[+todayIso.slice(0, 4)] || {}).goals || []).length ? +todayIso.slice(0, 4) : ygYear();
 function denkJetzt(jahr = denkJahr()){
@@ -1729,7 +1753,7 @@ function renderYG(){
   } else if (!G.length) {
     h = `<p class="pnote">Höchstens 3 Ziele fürs Jahr ${Y}. Jedes bekommt 52 Wochen-Kästchen, die sich aus deinen Einträgen füllen (z. B. 2 Trainings pro Woche), und 12 Monats-Etappen. Bis Juni siehst du, was du geschafft hast, ab Juli, was noch übrig ist. Neustart-Wochen (Monatsanfang) sind markiert: Eine verpasste Woche ist nur ein Kästchen.</p><div class="trb"><button class="btn sm main" data-ygnew="1">🎯 Erstes Ziel festlegen</button></div>`;
   } else {
-    const half = todayIso >= `${Y}-07-01`;
+    const half = todayIso >= `${Y}-07-01`, dkA = Object.fromEntries(denkJetzt(+Y).map(x => [x.gid, x.art])), uName = g => (DENKUMHANG[dkA[g.id]] || "").replace(/^[^:]*:\s*/, "");
     h = G.map(g => {
       const C = ygCells(g, Y), past = C.filter(c => !c.fut), done = C.filter(c => c.done).length, cur = C.find(c => c.cur);
       const msDone = (g.ms || []).filter(m => m.t && m.d).length, msAll = (g.ms || []).filter(m => m.t).length;
@@ -1741,7 +1765,7 @@ function renderYG(){
         <div class="yggrid">${C.map(c => `<button type="button" class="ygw${c.joker ? " jk" : c.done ? " on" : c.fut ? " fut" : c.cur ? "" : " miss"}${c.cur ? " cur" : ""}${c.restart ? " rs" : ""}${c.ov !== undefined ? " ov" : ""}" data-ygw="${g.id}:${c.k}" title="Woche ${c.k} (${deOf(c.a)}–${deOf(c.b)})${ygConds(g).length ? ": " + ygConds(g).map((x, i) => `${c.cnt[i]}/${x.target}`).join(" + ") : ""}${c.joker ? " · Joker-Woche: 2 von 3 Bedingungen" : ""}${c.restart ? " · Neustart" : ""}"${c.fut ? " disabled" : ""}></button>`).join("")}</div>
         ${ygConds(g).length === 3 ? `<small class="pnote ygjk"><i class="ygw jk"></i> Joker-Woche: Einmal im Monat reichen 2 von 3 Bedingungen.${jk ? ` Bisher ${jk}.` : ""}</small>` : ""}${klemmt ? `<small class="pnote ygkl">„${esc(klemmt)}“ hat in 3 der letzten 4 Wochen gefehlt. Vorschlag: im Monatsrückblick anpassen, statt dich zu quälen.</small>` : ""}
         <div class="ygmonths">${months}</div>
-        ${sm ? `<div class="ygmsd"><b>${MON[ygSel.i]}:</b> ${esc(sm.t || "keine Etappe eingetragen")}${sm.t ? ` <button class="btn sm${sm.d ? "" : " main"}" data-ygmsdone="${g.id}:${ygSel.i}">${sm.d ? "↺ Wieder offen" : "✓ Etappe geschafft +25 XP, +3 ◆"}</button>` : ` <button class="btn sm" data-ygedit="${g.id}">Etappe eintragen</button>`}</div>` : msAll ? `<small class="pnote">Etappen: ${msDone}/${msAll} · Monat antippen für Details</small>` : ""}
+        ${sm ? `<div class="ygmsd"><b>${MON[ygSel.i]}:</b> ${esc(sm.t || "keine Etappe eingetragen")}${sm.t ? ` <button class="btn sm${sm.d ? "" : " main"}" data-ygmsdone="${g.id}:${ygSel.i}">${sm.d ? "↺ Wieder offen" : "✓ Etappe geschafft +25 XP, +3 ◆"}</button>` : ` <button class="btn sm" data-ygedit="${g.id}">Etappe eintragen</button>`}</div>` : msAll ? `<small class="pnote">Etappen: ${msDone}/${msAll} · Monat antippen für Details${uName(g) ? (D.ui.dku || {})[`${Y}:${dkA[g.id]}`] ? ` · Umhang ${uName(g)} verdient` : ` · 12 von 12 geben den Umhang ${uName(g)}` : ""}</small>` : ""}
       </div>`;
     }).join("") + `<div class="trb">${G.length < 3 ? `<button class="btn sm" data-ygnew="1">+ Ziel hinzufügen (${G.length}/3)</button>` : ""}</div><p class="pnote">Kästchen: gefüllt = Woche geschafft, gold = Joker-Woche, rot umrandet = verpasst, heller Strich = Neustart-Woche. Antippen setzt eine Woche von Hand (z. B. Training ohne Uhr).</p>`;
   }
@@ -2738,13 +2762,14 @@ function renderInv(){
     // Sammelbuch: alles, was noch fehlt, als Umriss mit dem Weg dorthin
     const fehlt = [...TIERE, ...BESONDERE].filter(t => t.kind === kind && tierFertig(t) && !hab.has(t.id)), im = t => !t.ev && t.z <= z;
     h = (eigen || `<p class="pnote leer">Noch ${kind === "pet" ? "kein Begleiter" : "kein Reittier"}. ${kind === "pet" ? "Der erste wartet" : "Das erste wartet"} unten im Shop.</p>`) + (fehlt.length ? `<h4 class="sb">Sammelbuch <small>${da.filter(x => tierVon(x.id)).length} von ${[...TIERE, ...BESONDERE].filter(t => t.kind === kind && tierFertig(t)).length}</small></h4>` + fehlt.map(t => `<div class="it tier3 zu ${tierSelt(t)}${im(t) ? " shop" : ""}"${im(t) ? ` data-zeig="${t.id}" role="button" tabindex="0"` : ""}><span class="ic">${tierBild(t, im(t) ? "s" : "umriss")}</span><span class="nm">${im(t) ? esc(t.n) : "???"}</span><small>${im(t) ? `im Shop, ${t.p} ◆` : t.ev ? esc(t.von) : `ab Rathaus ${t.z * 3 + 1}`}</small></div>`).join("") : "");
-    note = "Antippen zum Ansehen und Anlegen. Deine Tiere steigen durch passende Taten auf. Umrisse zeigen, was es noch gibt und wie du es bekommst.";
+    const P = paare(); note = `Antippen zum Ansehen und Anlegen. Deine Tiere steigen durch passende Taten auf. Umrisse zeigen, was es noch gibt und wie du es bekommst.${P.length ? ` Begleiter und Reittier desselben Zeitalters sind ein Paar: Jedes volle Paar gibt ${PAAR} ◆. Bisher ${P.filter(p => p.voll).length} von ${P.length}.` : ""}`;
   } else if (invTab === "ruest") {
     const ORD = ["umhang", "waffe", "aura", "sonst"], ART = {umhang: "Umhang", waffe: "Waffe", aura: "Aura", sonst: "Dorf"}, slot = n => skinInfo(n).slot, sort = (a, b) => ORD.indexOf(slot(a)) - ORD.indexOf(slot(b)) || a.localeCompare(b, "de"), kachel = n => `<span class="ic">${ding(n)}</span><span class="nm">${esc(name(n))}</span>`;
     h = [...D.inv.skins].sort(sort).map(n => { const eq = slot(n) !== "sonst" ? D.equip[slot(n)] === n : D.equip.bskin === n; return `<button type="button" class="it tier3 ${rarityOf(n)}${eq ? " eq" : ""}" data-skin="${esc(n)}" aria-pressed="${eq}">${kachel(n)}<small>${ART[slot(n)]}</small></button>`; }).join("") || `<p class="pnote leer">Noch keine Skins. Es gibt sie im Shop, aus Lootboxen und später bei Events.</p>`;
     // Was es noch gibt: Shop und Lootbox
     const kauf = SHOP.filter(x => x.skin && !D.inv.skins.includes(x.skin)), box = D.loot.filter(x => x.kind === "skin" && !D.inv.skins.includes(x.name) && !kauf.some(k => k.skin === x.name)).map(x => x.name);
-    if (kauf.length + box.length) h += `<h4 class="sb">Noch zu holen</h4>` + kauf.sort((x, y) => sort(x.skin, y.skin)).map(x => `<div class="it tier3 zu shop" data-zeig="${x.id}" role="button" tabindex="0">${kachel(x.skin)}<small>im Shop, ${x.p} ◆</small></div>`).join("") + box.sort(sort).map(n => `<div class="it tier3 zu">${kachel(n)}<small>aus der Lootbox</small></div>`).join("");
+    const dku = Object.keys(DENKUMHANG).filter(a => !D.inv.skins.includes(DENKUMHANG[a])); // v118: die drei Umhänge der Denkmäler
+    if (kauf.length + box.length + dku.length) h += `<h4 class="sb">Noch zu holen</h4>` + dku.map(a => `<div class="it tier3 zu">${kachel(DENKUMHANG[a])}<small>${DENKNAME[a]}: 12 von 12 Etappen</small></div>`).join("") + kauf.sort((x, y) => sort(x.skin, y.skin)).map(x => `<div class="it tier3 zu shop" data-zeig="${x.id}" role="button" tabindex="0">${kachel(x.skin)}<small>im Shop, ${x.p} ◆</small></div>`).join("") + box.sort(sort).map(n => `<div class="it tier3 zu">${kachel(n)}<small>aus der Lootbox</small></div>`).join("");
     note = "Skins färben Umhang und Klinge deiner Rüstung, Auren leuchten um die Figur. Die Rüstung selbst kommt mit dem Zeitalter deines Rathauses.";
   } else if (invTab === "deko") {
     h = Object.entries(dk).map(([n, c]) => `<button type="button" class="it ${rarityOf(n)}" data-deko="${esc(n)}"><span class="ic">${ding(n)}</span><span class="nm">${esc(name(n))}</span>${c > 1 ? `<span class="ct">${c}</span>` : ""}</button>`).join("") || `<p class="pnote leer">Noch keine Deko. Sie kostet Essenz und steht danach an den Wegen in deinem Dorf.</p>`;
@@ -3649,7 +3674,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "117";
+const VERSION = "118";
 $("#ver").textContent = "Version " + VERSION;
 async function checkUpdate(){
   try {

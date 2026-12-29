@@ -1,7 +1,7 @@
 // Begleiter und Reittiere in 3D, dazu der Schattenjäger im Charakterfenster. Bilder: tools/3d/blender (regung4.py, held4.py, app_tiere.py).
 // Regel (Ramsis 25. und 26.12.2026): Je Zeitalter ein Reittier und ein Begleiter. Sie erscheinen im Shop, sobald das Rathaus das Zeitalter erreicht, und bleiben danach kaufbar.
 // Besondere Tiere gibt es nur über Events und Bosse. Bilder: img/tiere/<b>.webp groß und bewegt, <b>_i.webp bewegtes Icon, <b>_s.webp Standbild (auch für den Umriss).
-import { skinInfo } from "./char.js?v=117";
+import { skinInfo } from "./char.js?v=118";
 
 export const PREIS = {pet: 6, mount: 12}; // Seelensteine
 // Startrabatt (Ramsis 26.12.2026): Die beiden Tiere der Wildnis kosten die Hälfte, damit der erste Kauf schnell klappt. alt = regulärer Preis
@@ -92,6 +92,8 @@ export const ruestkammer = (z, equip = {}) => { const da = RK.map((k, i) => [k, 
 export const DENKPLATZ = [[1, 3], [2, 3], [3, 3]];
 const DART = {koerper: "gipfel", finanz: "baum", auftritt: "redner"};
 export const DENKNAME = {gipfel: "Berg", baum: "Goldbaum", redner: "Rednerbühne"};
+// v118: 12 von 12 Etappen eines Jahresziels geben den Umhang seines Denkmals. Diese drei bleiben für immer, auch über den Jahreswechsel
+export const DENKUMHANG = {gipfel: "Umhang: Gipfelsturm", baum: "Umhang: Goldlaub", redner: "Umhang: Rampenlicht"};
 export function denkmaeler(ziele, wochen){ // ziele = D.yg[Jahr].goals, wochen(g) = Anzahl geschaffter Wochen und alle Wochen
   const frei = ["gipfel", "baum", "redner"], art = new Map(); ziele.slice(0, 3).forEach(g => { const a = DART[g.area]; if (a && frei.includes(a)) { art.set(g, a); frei.splice(frei.indexOf(a), 1); } });
   return ziele.slice(0, 3).map(g => { if (!art.has(g)) art.set(g, frei.shift()); const w = wochen(g); return {gid: g.id, art: art.get(g), n: Math.min(12, (g.ms || []).filter(m => m.t && m.d).length), titel: g.title, ic: g.ic || "🎯", wo: w.da, von: w.alle}; })
