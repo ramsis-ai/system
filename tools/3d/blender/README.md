@@ -85,3 +85,9 @@ und `gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC sdf.c -o sdf.so -l
 - **Monatsbosse (v106):** `bosse.py` (koloss, schlund, stunde, wyrm, maske, gaukler, flakon, kern, waechter), `bossein.py <repo>` (nach img/boss). Zuordnung in app.js: BOSSTYP nach Thema, sonst BOSSBILD nach Bereich.
 - **Entwürfe, nicht in der App:** `tiere4.py` (spinne, knochen, tiger, phoenix), `reiter2.py` (Schattenjäger im Sattel).
 - Tests: `tools/test/held.py`, `boss.py`, `klick.py`, `hoch.py 8`.
+
+## Wunderkammer (v116, 29.12.2026)
+- `wk.py`: gemeinsamer Baukörper für alle Zeitalter (Sockel, Wand, Kuppel, Schaufenster, Wahrzeichen Kartenfächer mit Auge und Kristallkugel, Flakon, Würfel, Schachtisch, Laternen). `kammer(g, a, P)` baut ihn in die Gruppe `g`, `a` = Ausbau 0 bis 2, `P = pal(...)` ist die Palette mit den Materialien des Zeitalters.
+- In jedem Zeitalter-Skript steht ein Adapter `wunder(st)`: Er legt den Sockel des Zeitalters und ruft `wk.kammer` mit dessen Materialien. Aufruf wie jedes Gebäude: `python koenig.py wunder 1,3,5 14 960 t`, Wildnis `python wild.py wunder 4 14 960 t` (eine Stufe je Aufruf).
+- `wunder.sh` rendert alle 27 Bilder in Endqualität. `wkpunkte.py <aus.json>` schreibt die Lichtpunkte der Laternen für `FEUER` in `dorf.js`.
+

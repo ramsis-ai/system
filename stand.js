@@ -1,7 +1,7 @@
 // Stand der Gebäude: eigene Level, Zeitalter, Meistersterne, Chronik. Reine Rechnung ohne DOM (Konzept vom 23.12.2026).
 // Grundlage ist immer ein Zeitraum: ab 01.01. zählen nur Punkte der Saison. Das eigene Level (raw) läuft weiter, die Stufe (lvl) ist durchs Rathaus begrenzt.
-import { zeitraum } from "./engine.js?v=115";
-import { liga } from "./fleiss.js?v=115";
+import { zeitraum } from "./engine.js?v=116";
+import { liga } from "./fleiss.js?v=116";
 
 const triLvl = p => Math.floor((Math.sqrt(8 * Math.max(0, p) + 1) - 1) / 2) + 1, tri = n => n * (n + 1) / 2;
 const skillLvl = x => Math.floor((1 + Math.sqrt(1 + .16 * Math.max(0, x))) / 2), skillXp = l => 25 * l * (l - 1);
@@ -18,7 +18,7 @@ export const AKAD_AB = "2027-01-01", AKAD = /^(Lernblock|Probefragen|Vorlesung b
 // Arena = Liga und Bosskämpfe, Dojo = Disziplin und Routinen (auch Abendroutine und pünktlich ins Bett), Brunnen = Gesundheit (active365, Schrittziel, Schlafziel),
 // Schatzkammer = Sparen (konsumfreie Tage und Spar-Aktionen), Bank = Überblick (Budget-Check, Ausgaben eintragen) ohne das Gelernte.
 // Zugeordnet wird über die Kategorie der Aktion (type), damit auch eigene Aktionen passen. Der Prolog 2026 zählt weiter wie bisher (pts und skill in BUILD).
-const LESEN = new Set(["Lesen", "Manga", "News", "Buch", "Sachbuch"]), HOEREN = new Set(["Podcast", "Hoerbuch", "Hörbuch"]), SCHAUEN = new Set(["Kino", "Anime", "Mentalist", "Marvel", "Film", "Serie"]), ROUTINE = new Set(["Pflege", "Schlaf"]); // das Schlafziel zählt in den Brunnen (Gesundheit)
+const LESEN = new Set(["Lesen", "Manga", "News", "Buch", "Sachbuch"]), HOEREN = new Set(["Podcast", "Hoerbuch", "Hörbuch"]), SCHAUEN = new Set(["Kino", "Anime", "Mentalist", "Marvel", "Film", "Serie"]), ROUTINE = new Set(["Pflege", "Schlaf"]), HOBBY = new Set(["Cardistry", "Mentalism", "Parfum", "Brettspiel"]), HOBBYNAME = /^(Cardistry|Mentalism|Parf[uü]m|Brettspiel)/; // HOBBYNAME: auch eigene Fertigkeiten wie „Cardistry geübt“ (Kategorie „Fertigkeit“) // das Schlafziel zählt in den Brunnen (Gesundheit)
 export const ARENA_BOSS = 2, ARENA_MONAT = 4, ARENA_LIGA = [3, 2, 1]; // Punkte: bestandener Bosskampf der Woche, Platz 1 bis 3 am Spieltag der Liga (Annahme Claude, Ramsis prüft)
 const LV = new WeakMap(), ligaV = e => { let v = LV.get(e); if (!v) { try { v = liga(e, 24).V; } catch (_) { v = []; } LV.set(e, v); } return v; };
 const AREA27 = {bib: "Bücher und Wissen", radio: "Podcasts und Hörbücher", kino: "Filme und Serien", halle: "Sport", arena: "Liga und Bosskämpfe", dojo: "Disziplin und Routine", bank: "Finanzen im Blick", schatz: "Sparen", brunnen: "Gesundheit"};
@@ -30,6 +30,9 @@ export const gibt = (b, von) => (!b.ab || (von || "") >= b.ab) && (!b.bis || (vo
 export const imJahr = (b, G) => b.ab ? !!G[b.id] : !BUILD.some(x => x.ab && G[x.id] && String(x.ij) === String(b.ij));
 // Was heute auf dem Feld eines Gebäudes steht, das es in dieser Saison nicht gibt (Tiere und Schmuck ziehen dann mit um). Zurzeit teilt sich niemand ein Feld
 export const nachfolger = (id, von) => { const b = BUILD.find(x => x.id === id); return !b || gibt(b, von) ? id : (BUILD.find(x => gibt(x, von) && String(x.ij) === String(b.ij)) || {id}).id; };
+// Wunderkammer (v116, Ramsis 29.12.2026): eigenes Gebäude für die Hobbys Cardistry, Mentalism, Parfüm und Brettspiele, ab der Saison 2027 auf dem Feld (4,2) im neuen Viertel.
+// Sie zählt die XP aller Einträge dieser vier Kategorien (HOBBY), mit Meistersternen. Startwert 2 Einheiten zu 15 XP je Woche. Filme und Serien bleiben im Kino.
+export const WUNDER_AB = "2027-01-01";
 export const BUILD = [
   {id:"bib", ij:[1,0], name:"Bibliothek", area:"Geist und Lernen", skill:"Geist", how:"Lernblöcke, Probefragen, Schritte fürs Auslandssemester"},
   {id:"akad", ij:[4,1], ab:AKAD_AB, name:"Akademie", area:"Studium und Karriere", pts:()=>0, how:"Lernblöcke, Probefragen, Vorlesungen, Prüfungen, Abgaben, Schritte fürs Auslandssemester"},
@@ -43,6 +46,7 @@ export const BUILD = [
   {id:"schatz", ij:[1,1], name:"Schatzkammer", area:"Gold und Konsum", pts:(c,z)=>z.konsum, how:"Dein Rekord an konsumfreien Tagen in dieser Saison"},
   {id:"farm", ij:[0,3], name:"Farm", area:"Ernährung", pts:c=>c("Ernährungsgewohnheit"), how:"Jeder Tag mit gehaltener Ernährungsgewohnheit"},
   {id:"brunnen", ij:[2,2], name:"Brunnen", area:"Gesundheit (active365)", lock:"Trag deine erste active365-Einheit ein", unlock:c=>c("active365")>0, pts:c=>c("active365"), how:"Einheiten in der active365-App (höchstens 1 am Tag)"},
+  {id:"wunder", ij:[4,2], ab:WUNDER_AB, name:"Wunderkammer", area:"Hobbys", pts:()=>0, how:"Cardistry und Mentalism üben (je 30 Minuten), Parfüm testen, Brettspiele spielen"},
   {id:"bank", ij:[3,0], name:"Bank", area:"Vermögen", lock:"Trag deine erste Ausgabe ein oder mach einen Budget-Check", unlock:c=>c("Budget-Check")+c("Spar-")+c("Finanzen gelernt")+c("Ausgaben eingetragen")>0, pts:c=>c("Budget-Check")+c("Spar-")+c("Finanzen gelernt")+c("Ausgaben eingetragen")/5, how:"Budget-Check, Sparschritt, Finanzen gelernt oder 5 Tage Ausgaben eingetragen"}
 ];
 
@@ -53,15 +57,16 @@ export const LEVEL_WO = .5, STERN_WO = [1, 2, 4, 6, 8];
 // Startwerte je Woche, falls es noch zu wenig eigene Daten gibt. Grenzen fürs eigene Tempo: 0,5- bis 2,5-mal so viel.
 // Akademie und Bibliothek teilen sich die bisherigen 220 XP der Bibliothek (Annahme Claude, beim System-Check am 01.02. prüfen). Das eigene Tempo der letzten Wochen geht ohnehin vor
 // v111: neue Zählweise, alle Startwerte unten sind Schätzungen von Claude (Bibliothek nur noch Lesen und Gelerntes, Kino neu, Dojo mit Routinen, Halle mit allem Sport, Arena aus Boss und Liga)
-const NORMAL = {bib: 45, akad: 130, kino: 20, oper: 30, dojo: 260, halle: 3, arena: 3, farm: 5, radio: 2 / 3, schatz: 4, brunnen: 6, bank: 2, festung: 5};
+const NORMAL = {bib: 45, akad: 130, wunder: 30, kino: 20, oper: 30, dojo: 260, halle: 3, arena: 3, farm: 5, radio: 2 / 3, schatz: 4, brunnen: 6, bank: 2, festung: 5};
 // v115 (Ramsis 29.12.2026): Der besiegte Monatsboss bringt 4 Punkte in der Arena, ihr Startwert steigt dafür von 2,5 auf 3 (wieder die Hälfte des Möglichen)
 const HOCH = 1.1, RUNTER = .8; // Anpassung je Vierteljahr: höchstens 10 % schwerer oder 20 % leichter
 const tagPlus = (iso, n) => { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 // Punkte je Tag und Gebäude aus Log, Aufgaben und konsumfreien Tagen
+// wu = XP der Hobbys (Wunderkammer), hob = dieselben XP je Fähigkeit, damit sie in Dojo und Oper nicht doppelt zählen
 function tagwerk(extra){
-  const T = new Map(), tag = d => { let t = T.get(d); if (!t) T.set(d, t = {xp: 0, skill: {}, sums: {}, kons: 0, ak: 0, bib: 0, hoer: 0, ki: 0, dfin: 0, rou: 0, ar: 0, fe: 0}); return t; }, plus = (d, k, x) => { const t = tag(d); t.xp += x; t.skill[k] = (t.skill[k] || 0) + x; }, sub = extra.taskSub ?? 5;
+  const T = new Map(), tag = d => { let t = T.get(d); if (!t) T.set(d, t = {xp: 0, skill: {}, sums: {}, kons: 0, ak: 0, bib: 0, hoer: 0, ki: 0, dfin: 0, rou: 0, ar: 0, fe: 0, wu: 0, hob: {}}); return t; }, plus = (d, k, x) => { const t = tag(d); t.xp += x; t.skill[k] = (t.skill[k] || 0) + x; }, sub = extra.taskSub ?? 5;
   extra.log.forEach(r => { if (!r.d) return; plus(r.d, r.skill, r.xp); const t = tag(r.d), s = t.sums; s[r.a] = (s[r.a] || 0) + r.qty; if (AKAD.test(r.a)) t.ak += r.xp; else if (LESEN.has(r.type) || r.type === "Finanzen" && r.skill === "Geist") t.bib += r.xp;
-    if (HOEREN.has(r.type)) t.hoer += r.qty; if (SCHAUEN.has(r.type)) t.ki += r.xp; if (ROUTINE.has(r.type)) t.rou += r.xp; if (r.type === "Finanzen" && r.skill === "Disziplin") t.dfin += r.xp; }); // ak = XP fürs Studium, dfin = Disziplin-XP der Finanz-Aktionen (zählen in die Bank), rou = Routinen aus „Körper“ (zählen ins Dojo)
+    if (HOEREN.has(r.type)) t.hoer += r.qty; if (SCHAUEN.has(r.type)) t.ki += r.xp; if (ROUTINE.has(r.type)) t.rou += r.xp; if (r.type === "Finanzen" && r.skill === "Disziplin") t.dfin += r.xp; if (HOBBY.has(r.type) || HOBBYNAME.test(r.a)) { t.wu += r.xp; t.hob[r.skill] = (t.hob[r.skill] || 0) + r.xp; } }); // ak = XP fürs Studium, dfin = Disziplin-XP der Finanz-Aktionen (zählen in die Bank), rou = Routinen aus „Körper“ (zählen ins Dojo)
   (extra.weeks || []).forEach(w => { if (w.boss === "✅" && w.b) tag(w.b > extra.today ? extra.today : w.b).ar += ARENA_BOSS; });
   (extra.bosstage || []).forEach(d => { if (d <= extra.today) tag(d).ar += ARENA_MONAT; }); // v115: Tag, an dem ein Monatsboss fiel (bossTag in app.js)
   ligaV(extra).forEach(w => { const n = w.xp > 0 ? ARENA_LIGA[w.p - 1] || 0 : 0; if (n) tag(tagPlus(w.mo, 6)).ar += n; });
@@ -69,9 +74,9 @@ function tagwerk(extra){
   extra.days.forEach(x => { plus(x.d, "Körper", x.kxp); if (x.kons && x.d !== extra.today) tag(x.d).kons = 1; });
   (extra.coctage || []).forEach(d => { if (d <= extra.today) tag(d).fe = 1; }); // v112: Clash-Tage für die Kriegsfestung, den Vermerk setzt die Clash-Zentrale (cocTag in app.js)
   const pre = q => p => Object.keys(q).filter(k => k.startsWith(p)).reduce((s, k) => s + q[k], 0);
-  return [...T].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([d, t]) => { const c = pre(t.sums), p = {}; BUILD.forEach(b => { if (NORMAL[b.id]) p[b.id] = b.id === "schatz" ? t.kons + c("Spar-") : b.id === "brunnen" ? b.pts(c) + .5 * c("Schrittziel") + .5 * c("Schlafziel") : b.id === "akad" ? t.ak : b.id === "bib" ? t.bib : b.id === "radio" ? t.hoer / 3 : b.id === "kino" ? t.ki : b.id === "arena" ? t.ar
-      : b.id === "dojo" ? Math.max(0, (t.skill.Disziplin || 0) - t.dfin) + t.rou : b.id === "halle" ? c("Krafttraining") + c("Ausdauertraining") + c("Sport gemacht") + .5 * c("Dehnen") + .5 * c("Beckenboden") + c("Treppe") / 20
-      : b.id === "bank" ? c("Budget-Check") + c("Ausgaben eingetragen") / 5 : b.skill ? t.skill[b.skill] || 0 : b.pts(c); }); p.festung = t.fe; return {d, xp: t.xp, p}; });
+  return [...T].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([d, t]) => { const c = pre(t.sums), p = {}; BUILD.forEach(b => { if (NORMAL[b.id]) p[b.id] = b.id === "schatz" ? t.kons + c("Spar-") : b.id === "brunnen" ? b.pts(c) + .5 * c("Schrittziel") + .5 * c("Schlafziel") : b.id === "akad" ? t.ak : b.id === "wunder" ? t.wu : b.id === "bib" ? t.bib : b.id === "radio" ? t.hoer / 3 : b.id === "kino" ? t.ki : b.id === "arena" ? t.ar
+      : b.id === "dojo" ? Math.max(0, (t.skill.Disziplin || 0) - t.dfin - (t.hob.Disziplin || 0)) + t.rou : b.id === "halle" ? c("Krafttraining") + c("Ausdauertraining") + c("Sport gemacht") + .5 * c("Dehnen") + .5 * c("Beckenboden") + c("Treppe") / 20
+      : b.id === "bank" ? c("Budget-Check") + c("Ausgaben eingetragen") / 5 : b.skill ? Math.max(0, (t.skill[b.skill] || 0) - (t.hob[b.skill] || 0)) : b.pts(c); }); p.festung = t.fe; return {d, xp: t.xp, p}; });
 }
 // Eigenes Normaltempo je Vierteljahr: [{ab, w: {Gebäude: Punkte je Woche}}]
 export function tempo(extra, jahr, T = tagwerk(extra)){
@@ -79,7 +84,7 @@ export function tempo(extra, jahr, T = tagwerk(extra)){
   const V = ["01-01", "04-01", "07-01", "10-01"].map(x => jahr + "-" + x), L = [];
   V.forEach((ab, i) => { const w = {}; Object.keys(NORMAL).forEach(id => {
     const n = NORMAL[id], alt = i ? L[i - 1].w[id] : 0, s = ab > extra.today && i ? null : schnitt(id, tagPlus(ab, i ? -91 : -56), ab), eng = x => Math.max(n * .5, Math.min(n * 2.5, x));
-    w[id] = !i ? (id === "arena" || id === "festung" && jahr <= "2027" ? n : eng(s ?? n)) : s === null ? alt : eng(Math.min(alt * HOCH, Math.max(alt * RUNTER, s))); // Arena: vor dem 04.01.2027 gab es keine Liga, sie startet mit dem Startwert statt mit dem eigenen Tempo aus 2026
+    w[id] = !i ? (id === "arena" || (id === "festung" || id === "wunder") && jahr <= "2027" ? n : eng(s ?? n)) : s === null ? alt : eng(Math.min(alt * HOCH, Math.max(alt * RUNTER, s))); // Arena: vor dem 04.01.2027 gab es keine Liga, sie startet mit dem Startwert statt mit dem eigenen Tempo aus 2026
   }); L.push({ab, w}); });
   return L;
 }
@@ -96,7 +101,7 @@ function saison(extra, von, bis, offen){
 const AM_RATHAUS = "Steht auf der Stufe des Rathauses, weiter geht es mit dem nächsten Rathaus-Level";
 // v115 (Ramsis 29.12.2026): Kino und Festung sparen auf, was über die Stufe des Rathauses hinausgeht, höchstens für ein Level. Es zählt, sobald das Rathaus steigt (saison())
 const gespart = (p, w, id) => p >= LEVEL_WO - 1e-9 ? "Das nächste Level ist aufgespart, es kommt mit dem nächsten Rathaus-Level" : p > 1e-9 ? `Steht auf der Stufe des Rathauses. Fürs nächste Level wird aufgespart: noch ${menge((LEVEL_WO - p) * w, id)}` : AM_RATHAUS + ". Was du jetzt sammelst, wird dafür aufgespart";
-const WORT = {bib: "XP", akad: "XP", kino: "XP", oper: "XP", dojo: "XP", schatz: "Tage", festung: "Tage"}, menge = (x, id) => { const w = WORT[id] || "Punkte", z = w === "XP" ? String(Math.ceil(x - 1e-6)) : zahl(Math.max(.1, Math.ceil(x * 10 - 1e-6) / 10)); return `${z} ${z === "1" ? {Tage: "Tag", Punkte: "Punkt"}[w] || w : w}`; };
+const WORT = {bib: "XP", akad: "XP", wunder: "XP", kino: "XP", oper: "XP", dojo: "XP", schatz: "Tage", festung: "Tage"}, menge = (x, id) => { const w = WORT[id] || "Punkte", z = w === "XP" ? String(Math.ceil(x - 1e-6)) : zahl(Math.max(.1, Math.ceil(x * 10 - 1e-6) / 10)); return `${z} ${z === "1" ? {Tage: "Tag", Punkte: "Punkt"}[w] || w : w}`; };
 // Alle Gebäude für einen Zeitraum [von, bis). Freigeschaltet bleibt freigeschaltet (ganzes Log bis „bis“), nur die Punkte beginnen neu.
 export function gebaeude(extra, von = "", bis = "9999"){
   const z = zeitraum(extra, von, bis), summe = q => pre => Object.keys(q).filter(k => k.startsWith(pre)).reduce((s, k) => s + q[k], 0);

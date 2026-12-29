@@ -321,6 +321,9 @@ def bauplatz(st):# eingezäunter Bauplatz mit Holzkran und Quadern
     S(131);hof(2.35,1);e=leer(VIERTEL);Q=[(-1.6,-1.4),(1.6,-1.4),(1.6,1.4),(-1.6,1.4)];[drehk([(.09,0),(.07,.6)],quad,10,.01,e,T(x,y,0)) for x,y in Q];[rohr([(*a,.5),((a[0]+b[0])/2,(a[1]+b[1])/2,.38),(*b,.5)],.025,rot,6,e) for a,b in zip(Q,Q[1:]+Q[:1])]
     n=Netz();[mauer(n,(-1.1,y),(.2,y),.05,h,.26,.24,.4) for y,h in((.9,.75),(-.35,.35))];mauer(n,(-1.1,.9),(-1.1,-.35),.05,.55,.26,.24,.4);n.ob(quad,.02,2,True,e)
     rohr([(.85,.6,0),(.85,.6,2.0)],.08,eiche,8,e,None,1);rohr([(.1,.35,2.05),(1.35,.78,1.85)],.06,eiche,8,e,None,1);rohr([(.85,.6,1.3),(.4,.45,1.95)],.045,eiche,7,e,None,1);rohr([(.15,.37,2.0),(.15,.37,1.25)],.018,seil,5,e,None,1);Netz().box((.15,.37,1.05),(.42,.36,.34)).ob(quad,.04,2,True,e);[Netz().box((0,0,0),(.4,.34,.28),T(x,y,z,0,0,i*.3)).ob(quad,.04,2,True,e) for i,(x,y,z) in enumerate(((.95,-.75,.18),(1.35,-.65,.18),(1.13,-.7,.47)))]
+@geb
+def wunder(st):# Wunderkammer (Hobbys), Wahrzeichen: Kartenfächer mit Kristallkugel
+    import wk;S(121);hof(2.5,st);g=leer(VIERTEL);S(122);wk.kammer(g,wk.ph(st),wk.pal(wandart='stein',wand=quad,wand2=quadd,dach=purpur,dachart='zwiebel',rand=gold,holz=eiche,tuer=eiche,licht=licht,z0=.12))
 def setze(f,st,M=None):
     sk={('rathaus',5):.9,('oper',5):.92,('bank',5):.94,('bib',5):.94,('schatz',5):.96,('radio',5):.93}.get((f.__name__,st))
     if sk:M=(M or Matrix.Identity(4))@T(s=sk)

@@ -444,6 +444,9 @@ SK={('radio',5):.93,('radio',3):.97,('oper',5):.97}
 def geisterlicht():
     def sun(dv,e,c,w):l=bpy.data.lights.new('s','SUN');l.energy=e;l.color=lin(c);l.angle=w;o=bpy.data.objects.new('s',l);o.visible_glossy=False;bpy.context.scene.collection.objects.link(o);o.rotation_euler=(-V(dv)).to_track_quat('-Z','Y').to_euler()
     sun((-1.0,1.0,.4),2.0,'#7affc0',.2);sun((1,.2,.5),1.0,'#8ad8d0',.3)
+@geb
+def wunder(st):# Wunderkammer (Hobbys), Wahrzeichen: Kartenfächer mit Kristallkugel. Baukörper in wk.py
+    import wk;S(121);g=plateau(2.55,st);a=PH(st);S(122);wk.kammer(g,a,wk.pal(gross=0.94,wandart='stein',wand=gst,wand2=gst2,rahmen=bronze6,rand=altgold,dach=patina7,fenster=dunkelh if a==0 else gl,tuer=totholz,holz=totholz,stoff=dkl7,licht=glf,kugel=mat('#5cf0a4',0,.05,0,5,0,None,0,var=0,coat=1,emi='#5cf0a4',es=0.9),auge=glf,ring=glf,wf=fahl,z0=0))
 def setze(f,st,M=None):
     allein=M is None;sk=SK.get((f.__name__,st))
     if sk:M=(M or Matrix.Identity(4))@T(s=sk)

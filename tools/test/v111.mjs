@@ -32,8 +32,8 @@ for (const a of ["Krafttraining", "Ausdauertraining", "Sport gemacht", "Dehnen (
 { const G = lauf([]), sch = by(G, "schatz"); assert(sch.area === "Sparen" && /Spar-Aktion/.test(sch.how)); assert(by(nur("Budget-Check gemacht", 1), "bank").area === "Finanzen im Blick"); }
 // Bank: nur Finanzen, das Gelernte nicht
 { const G = nur("Budget-Check gemacht", 1); assert(!by(G, "bank").lock && waechst(by(G, "bank"))); const L = nur("Finanzen gelernt (30 Min)", 1), b = by(L, "bank"); assert(b.lock || steht(b), "Finanzen gelernt zählt nicht in die Bank"); }
-// Parfum und andere Hobby-Sessions zählen vorerst nur ins Rathaus (v115: eigene Aktionen, das Haus dafür folgt)
-{ const G = nur("Parfum-Session (riechen, lernen, vergleichen)"); assert(andere(G), "Parfum"); }
+// Parfum und andere Hobby-Sessions zählen seit v116 in die Wunderkammer und sonst nur ins Rathaus
+{ const G = nur("Parfum-Session (riechen, lernen, vergleichen)"); assert(waechst(by(G, "wunder")), "Parfum zählt in die Wunderkammer"); assert(andere(G, "wunder"), "Parfum zählt doppelt"); }
 // Arena: Liga und Bosskämpfe. Ohne Boss und Spieltag steht sie
 { const G = lauf([]), a = by(G, "arena"); assert(a.area === "Liga und Bosskämpfe" && /Bosskampf/.test(a.how)); assert(ARENA_BOSS === 2 && String(ARENA_LIGA) === "3,2,1");
   const viel = lauf(tage("2027-01-04", 14).flatMap(d => [e(d, "Lernblock (30 Min)", 12), e(d, "Krafttraining", 1)])), av = by(viel, "arena"); console.log("Arena nach zwei starken Wochen:", av.lvl, av.sterne, Math.round(av.pct), "| ohne:", a.lvl, Math.round(a.pct));

@@ -292,6 +292,9 @@ def bauplatz(st):
     S(131);g=see(2.35,1);S(132);N=Netz();[N.box((0,0,0),(.42,.34,.26),T(-.75+.45*i+U(-.02,.02),.55+U(-.04,.04),.13+.27*j,0,0,U(-.08,.08)),grau(.1),.01) for j in range(3) for i in range(4-j)];N.ob(eis,.03,2,True,g);e=leer(T(.95,-.35,0,0,0,-.4),g);[rohr([(k*.28,-.7,.06),(k*.28,.45,.06),(k*.28,.68,.2)],.035,holz9,7,e) for k in(-1,1)];[Netz().box((0,-.5+.3*i,.16),(.64,.16,.05)).ob(holz9,.01,1,True,e) for i in range(4)];Netz().box((0,-.1,.34),(.42,.46,.3)).ob(eish,.03,2,True,e);tanne9(g,-1.55,.1,.9);tanne9(g,-1.2,.85,.7);haufen(g,[(-.4,-.8,.42,.24),(.2,-.95,.3,.16),(1.4,.7,.5,.34)]);rohr([(-.4,-.8,.15),(-.2,-.85,.85)],.03,holz9,7,g,None,1);platte2d([(-.12,-.16),(-.14,.1),(.14,.1),(.12,-.16),(0,-.24)],.04,silbd,.01,g,T(-.42,-.8,.32,0,-.27+pi,0));laterne9(g,-.95,-1.45,.72)
 SK={}
 def eislicht():pass
+@geb
+def wunder(st):# Wunderkammer (Hobbys), Wahrzeichen: Kartenfächer mit Kristallkugel. Baukörper in wk.py
+    import wk;S(121);g=see(2.55,st);a=PH(st);S(122);wk.kammer(g,a,wk.pal(gross=0.93,wandart='stein',wand=eis,wand2=eisd_,rahmen=silb,rand=silb,dach=schn,fenster=warmg,tuer=holz9,holz=holz9,stoff=stoff9,licht=warmg,kugel=mat('#6ad0ff',0,.05,0,5,0,None,0,var=0,coat=1,emi='#5ac8ff',es=1.0),auge=eisgl,ring=eisgl,z0=0))
 def setze(f,st,M=None):
     sk=SK.get((f.__name__,st))
     if sk:M=(M or Matrix.Identity(4))@T(s=sk)

@@ -61,11 +61,11 @@ const haus = (id, heute, log, mehr) => by(gebaeude(rech(heute, log, mehr), "2027
   const riv = l => l.W.filter(x => x.riv).reduce((s, x) => s + x.xp, 0), c = liga(rech("2027-02-03", log), 12), d = liga(rech("2027-02-03", log, P), 12); console.log("Jäger im Februar ohne/mit Pause im Januar:", riv(c), riv(d), "| Liga", c.liga, d.liga);
   assert(c.liga !== d.liga || riv(d) > riv(c), "die ausgesetzte schwache Woche macht die Jäger nicht leichter"); }
 
-// 4) Hobby-Aktionen: Üben je 30 Minuten, Testen und Spielen je Mal, alle 15 XP. Sie zählen vorerst nur ins Rathaus
+// 4) Hobby-Aktionen: Üben je 30 Minuten, Testen und Spielen je Mal, alle 15 XP. Sie zählen ins Rathaus und seit v116 in die Wunderkammer, sonst nirgends
 { const H = [["Cardistry geübt (30 Min)", "Cardistry"], ["Mentalism geübt (30 Min)", "Mentalism"], ["Parfüm getestet", "Parfum"], ["Brettspiel gespielt", "Brettspiel"]];
   H.forEach(([n, t]) => { const a = DEFAULT_ACTIONS.find(x => x.name === n); assert(a && a.xp === 15 && a.type === t && a.skill === "Geist", n); });
   const X = rech("2027-01-03", H.map(([n]) => e("2027-01-02", n, 2))), L = X.log.filter(r => r.d === "2027-01-02"); assert(L.length === 4 && L.every(r => r.xp === 30), JSON.stringify(L.map(r => r.xp)));
-  const G = gebaeude(X, "2027-01-01"), o = gebaeude(rech("2027-01-03", []), "2027-01-01"); G.forEach(b => { if (b.id !== "rathaus") assert(Math.abs(wert(b) - wert(by(o, b.id))) < 1e-6, b.id + " zählt Hobbys mit"); }); assert(wert(by(G, "rathaus")) > wert(by(o, "rathaus")));
+  const G = gebaeude(X, "2027-01-01"), o = gebaeude(rech("2027-01-03", []), "2027-01-01"); G.forEach(b => { if (b.id !== "rathaus" && b.id !== "wunder") assert(Math.abs(wert(b) - wert(by(o, b.id))) < 1e-6, b.id + " zählt Hobbys mit"); }); assert(wert(by(G, "rathaus")) > wert(by(o, "rathaus")) && wert(by(G, "wunder")) > wert(by(o, "wunder")));
   // Attribut Geist: Üben zählt, Parfüm und Brettspiel sind Freizeit wie die alte Parfum-Session und zählen dort nicht
   const A = punkte(X).filter(p => p.d === "2027-01-02" && p.id === "geist").map(p => p.a).sort(); assert.deepStrictEqual(A, ["Cardistry geübt", "Mentalism geübt"], JSON.stringify(A)); }
 

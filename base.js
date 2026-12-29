@@ -1,11 +1,11 @@
 // Basis (isometrisches Dorf). Übernommen aus dem Artefakt „System Statusfenster“ (Basis v3).
-import { WEIT, ZEIT, KOMMT, JE, BILDER, abLevel, zeitVon, ansicht, abzeichen, bild, bildUrl, hoeheVon, FEUER, DORFMASS } from "./dorf.js?v=115";
-import { denkBild, DENKNAME, stufenBild } from "./begleiter.js?v=115";
-import { skinFilter } from "./extras.js?v=115";
-import { RCOL, RSTUFE } from "./rar.js?v=115";
+import { WEIT, ZEIT, KOMMT, JE, BILDER, abLevel, zeitVon, ansicht, abzeichen, bild, bildUrl, hoeheVon, FEUER, DORFMASS } from "./dorf.js?v=116";
+import { denkBild, DENKNAME, stufenBild } from "./begleiter.js?v=116";
+import { skinFilter } from "./extras.js?v=116";
+import { RCOL, RSTUFE } from "./rar.js?v=116";
 // Ring unter den Füßen in der Farbe der Seltenheit, je seltener, desto mehr Licht
 const leuteRing = s => { const n = RSTUFE.indexOf(s), c = RCOL[s]; return `<g pointer-events="none"><ellipse cx="0" cy="1" rx="${12 + n}" ry="${5.4 + n * .5}" fill="${c}" fill-opacity="${(.16 + n * .07).toFixed(2)}" stroke="${c}" stroke-width="${(1.6 + n * .2).toFixed(1)}"/>${n > 2 ? `<ellipse class="flick" cx="0" cy="1" rx="${17 + n}" ry="${7.5 + n * .5}" fill="none" stroke="${c}" stroke-width="1" stroke-dasharray="4 5"/>` : ""}${n > 3 ? [-9, 0, 9].map((x, i) => `<circle class="flick" style="animation-delay:${i * .3}s" cx="${x}" cy="${-30 - i % 2 * 9}" r="1.7" fill="${c}"/>`).join("") : ""}</g>`; };
-import { BUILD, imJahr, FARBEN, STERNLOS, sterneAus, farbeVon, sternName, sternTeile, umlandZiel, rekord, wimpel } from "./stand.js?v=115";
+import { BUILD, imJahr, FARBEN, STERNLOS, sterneAus, farbeVon, sternName, sternTeile, umlandZiel, rekord, wimpel } from "./stand.js?v=116";
 let ctx = null;
 let state, find, num, blocks, season, esc, $, deko = [], bskin = "", coc = null, kino = null, pet = "", denk = [], ex = {s: {}, k: {}, w: {}, b: []};
 const use = c => { ctx = c; ({state, find, num, blocks, season, esc, $} = c); deko = c.deko || []; bskin = c.bskin || ""; coc = c.coc || null; kino = c.kino || null; pet = c.pet || ""; denk = c.denk || []; ex = c.ex || {s: {}, k: {}, w: {}, b: []}; };
@@ -193,7 +193,7 @@ function scaffold(x,y){
 
 let selB = null, selT = 0;
 // Vom Gebäude zur Rubrik (Ramsis 28.12.2026): Der erste Tipp wählt das Gebäude, es leuchtet. Der zweite Tipp aufs Gebäude oder auf seine Karte springt dorthin, wo man dafür einträgt.
-export const RUBRIK = {rathaus: "Eintragen", bib: "Bibliothek", akad: "Studium", radio: "Podcast eintragen", oper: "Auftritt eintragen", halle: "Krafttraining eintragen", arena: "Ausdauer eintragen", dojo: "Tagesplan", schatz: "Gold", farm: "Ernährung eintragen", brunnen: "Brunnen", bank: "Bank", kino: "Kinoliste", festung: "Clash-Zentrale"};
+export const RUBRIK = {rathaus: "Eintragen", bib: "Bibliothek", akad: "Studium", wunder: "Hobby eintragen", radio: "Podcast eintragen", oper: "Auftritt eintragen", halle: "Krafttraining eintragen", arena: "Ausdauer eintragen", dojo: "Tagesplan", schatz: "Gold", farm: "Ernährung eintragen", brunnen: "Brunnen", bank: "Bank", kino: "Kinoliste", festung: "Clash-Zentrale"};
 const zurRubrik = id => document.dispatchEvent(new CustomEvent("rubrik", {detail: id}));
 
 const baseData = () => ctx.geb;

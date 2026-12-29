@@ -1,7 +1,7 @@
 # Höhe jedes Gebäudebilds über seinem Standplatz (Einheiten der Dorfkarte), für Sterne und Pfeile: python hoehen.py <repo>  schreibt HOEHE in dorf.js
 import glob,os,re,sys,json
 from PIL import Image
-R=sys.argv[1];Z={};G='rathaus bib oper halle arena dojo schatz farm brunnen bank radio kino festung'.split()
+R=sys.argv[1];Z={};G='rathaus bib akad wunder oper halle arena dojo schatz farm brunnen bank radio kino festung'.split()
 for z in sorted(os.listdir(R+'/img')):
     for f in sorted(glob.glob(f'{R}/img/{z}/*_[1-5].webp')):
         n=os.path.basename(f)[:-5];i=Image.open(f)

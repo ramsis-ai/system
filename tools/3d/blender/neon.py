@@ -262,6 +262,9 @@ def bauplatz(st):
     gt=holo('#28b4ff',1.3,.1);[neon(e,p,cyan,.018) for p in([(-.9,-.3,.2),(-.9,-.3,1.7),(.5,-.3,1.7),(.5,-.3,.2)],[(-.9,.9,.2),(-.9,.9,1.7),(.5,.9,1.7),(.5,.9,.2)],[(-.9,-.3,1.7),(-.9,.9,1.7)],[(.5,-.3,1.7),(.5,.9,1.7)],[(-.9,-.3,.95),(.5,-.3,.95)])];Netz().box((-.2,.3,.95),(1.36,1.16,1.46)).ob(gt,0,1,True,e);Netz().box((-.2,.3,.38),(1.4,1.2,.42)).ob(nacht,.04,2,True,e);[Netz().box((x,y_,z),(.42,.3,.2)).ob(m,.03,2,True,e) for x,y_,z,m in((1.0,-.8,.27,weiss),(1.05,-.4,.27,violett),(1.0,-.62,.47,weiss))]
     p=(-.3,-.1,2.35);drohne(leer(T(*p,0,0,0,2.0),e),(0,0,0));[neon(e,[(p[0]+x*.25,p[1],p[2]-.1),(p[0]+x*.3,p[1],1.98)],weissn,.01) for x in(-1,1)];Netz().box((p[0],p[1],1.9),(.8,.35,.16)).ob(weiss,.03,2,True,e);r=leer(T(1.0,.55,.12),e);drehk([(.24,0),(.2,.2),(.1,.26)],gelbm,18,.01,r);rohr([(0,0,.2),(.05,0,1.0),(-.35,-.1,1.35),(-.62,-.15,1.05)],.06,gelbm,10,r,None,1);kugel((-.62,-.15,1.0),.09,weissn,r,n=12)
 SK={('dojo',5):.95,('radio',5):.96,('bank',5):.97,('dojo',4):.98}
+@geb
+def wunder(st):# Wunderkammer (Hobbys), Wahrzeichen: Kartenfächer mit Kristallkugel. Baukörper in wk.py
+    import wk;S(121);platz4(2.5,st,lila,pink);g=leer(VIERTEL);S(122);wk.kammer(g,wk.ph(st),wk.pal(wand=nacht,wand2=schwarz,rahmen=pink,rand=cyan,dach=violett,fenster=cyanf,tuer=schwarz,holz=schwarz,stoff=violett,licht=weissn,kugel=mat('#12c4ff',0,.05,0,5,0,None,0,var=0,coat=1,emi='#12c4ff',es=1.1),auge=cyan,ring=cyan,z0=.135))
 def setze(f,st,M=None):
     sk=SK.get((f.__name__,st))
     if sk:M=(M or Matrix.Identity(4))@T(s=sk)

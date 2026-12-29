@@ -287,7 +287,10 @@ def festung(st):# Zitadelle des Schattenschwerts
 def bauplatz(st):
     S(131);e=insel(2.35,1);runen(e,T(0,.1,.05),1.35,vio,20,.024);runen(e,T(0,.1,.05),.8,eisl,14,.018);[horn_((x,y,0),(x*1.12,y*1.12,.45),(x,y,.95),.09,e) for x,y in((-1.5,-1.1),(1.5,-1.1),(1.5,1.3),(-1.5,1.3))];[kette(e,a,b) for a,b in(((-1.5,-1.1,.6),(1.5,-1.1,.6)),((1.5,-1.1,.6),(1.5,1.3,.6)),((-1.5,-1.1,.6),(-1.5,1.3,.6)))]
     [Netz().box((0,0,0),(.55,.4,.3),T(*p,*q),grau(.1)).ob(m,.04,2,True,e) for p,q,m in(((-.4,.2,.18),(0,0,.1),obs),((.25,.25,.18),(0,0,-.1),obsd),((-.08,.2,.55),(.1,.2,.3),obs),((.35,.1,1.05),(.4,.3,.6),obsd),((-.45,.25,1.3),(-.3,.4,.2),obs),((.05,.3,1.7),(.6,.2,1),obsd))];strahl(e,0,.2,.06,.5,.75,1.8,holo(Q['v'],.9,.06));krieger(leer(T(1.0,-.55,0,0,0,-.4),e),.85,False);kristgr(-1.05,-.6,.05,.6,vio,.2,e)
-SK={('dojo',5):.92,('dojo',4):.95,('radio',5):.94,('radio',4):.97,('bank',5):.93,('bib',5):.95,('rathaus',5):.97,('kino',5):.96}
+SK={('wunder',5):.93,('wunder',3):.97,('dojo',5):.92,('dojo',4):.95,('radio',5):.94,('radio',4):.97,('bank',5):.93,('bib',5):.95,('rathaus',5):.97,('kino',5):.96}
+@geb
+def wunder(st):# Wunderkammer (Hobbys), Wahrzeichen: Kartenfächer mit Kristallkugel. Baukörper in wk.py
+    import wk;S(121);g=insel(2.5,st,mag,vio);S(122);wk.kammer(g,wk.ph(st),wk.pal(gross=0.93,wand=obs,wand2=obsd,rahmen=dgold,rand=dgold,dach=samt,fenster=violf,tuer=obsd,holz=obsd,stoff=blutr,licht=eisl,kugel=mat(Q['m'],0,.05,0,5,0,None,0,var=0,coat=1,emi=Q['m'],es=1.0),auge=mag,ring=mag,wf=bein,z0=0))
 def setze(f,st,M=None):
     sk=SK.get((f.__name__,st))
     if sk:M=(M or Matrix.Identity(4))@T(s=sk)

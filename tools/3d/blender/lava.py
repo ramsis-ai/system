@@ -326,6 +326,9 @@ SK={}
 def lavalicht():
     def sun(dv,e,c,w):l=bpy.data.lights.new('s','SUN');l.energy=e;l.color=lin(c);l.angle=w;o=bpy.data.objects.new('s',l);o.visible_glossy=False;bpy.context.scene.collection.objects.link(o);o.rotation_euler=(-V(dv)).to_track_quat('-Z','Y').to_euler()
     sun((-1.0,1.0,.35),2.3,'#ff7a30',.2);sun((1,-.1,.2),1.0,'#ff6a20',.3)
+@geb
+def wunder(st):# Wunderkammer (Hobbys), Wahrzeichen: Kartenfächer mit Kristallkugel. Baukörper in wk.py
+    import wk;S(121);g=kruste(2.55,st);a=PH(st);S(122);wk.kammer(g,a,wk.pal(gross=0.93,wandart='stein',wand=bas,wand2=basd,rahmen=lgold,rand=lgold,dach=obsi,fenster=gluth,tuer=geisd,holz=geisd,stoff=leder8,licht=glut,kugel=mat('#ff7a18',0,.05,0,5,0,None,0,var=0,coat=1,emi='#ff6a10',es=1.2),auge=glut,ring=glut,wf=sinter,z0=0))
 def setze(f,st,M=None):
     allein=M is None;sk=SK.get((f.__name__,st))
     if sk:M=(M or Matrix.Identity(4))@T(s=sk)

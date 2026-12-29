@@ -5,7 +5,7 @@ import { compute, normalize } from "/home/claude/system/engine.js";
 import { WEIT, ZEIT } from "/home/claude/system/dorf.js";
 const ids = von => BUILD.filter(b => gibt(b, von)).map(b => b.id);
 assert(ids("").includes("radio") && !ids("").includes("akad")); assert(ids("2027-01-01").includes("akad") && ids("2027-01-01").includes("radio")); // das Radio bleibt, die Akademie kommt dazu
-assert.equal(ids("").length, 12); assert.equal(ids("2027-01-01").length, 13);
+assert.equal(ids("").length, 12); assert.equal(ids("2027-01-01").length, 14); // v116: dazu die Wunderkammer
 { const F = BUILD.map(b => String(b.ij)); assert.equal(new Set(F).size, F.length, "Feld doppelt"); assert(!F.includes("3,2") && !F.includes("1,3") && !F.includes("2,3") && !F.includes("3,3"), "Festung und Denkmäler bleiben frei"); assert.equal(String(BUILD.find(b => b.id === "akad").ij), "4,1"); }
 assert.equal(nachfolger("radio", "2027-01-01"), "radio"); assert.equal(nachfolger("akad", "2027-01-01"), "akad"); assert.equal(nachfolger("akad", ""), "akad"); assert.equal(nachfolger("gibtsnicht", ""), "gibtsnicht");
 assert(AKAD.test("Lernblock (30 Min)") && AKAD.test("Probefragen / Karteikarten") && AKAD.test("Vorlesung besucht") && AKAD.test("Prüfung geschrieben") && AKAD.test("Abgabe eingereicht") && AKAD.test("Schritt Auslandssemester"));

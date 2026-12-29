@@ -484,6 +484,9 @@ SK={('radio',5):.93,('radio',3):.97}
 def rotlicht():# Gegenlicht vom Mond und warmes Licht von vorn links
     def sun(dv,e,c,w):l=bpy.data.lights.new('s','SUN');l.energy=e;l.color=lin(c);l.angle=w;o=bpy.data.objects.new('s',l);o.visible_glossy=False;bpy.context.scene.collection.objects.link(o);o.rotation_euler=(-V(dv)).to_track_quat('-Z','Y').to_euler()
     sun((-1.0,1.0,.32),2.6,'#ff3a40',.15);sun((-1.2,-.5,.5),.8,'#ffd0b0',.3);sun((.9,-.3,.6),.8,'#d8c8e0',.3)
+@geb
+def wunder(st):# Wunderkammer (Hobbys), Wahrzeichen: Kartenfächer mit Kristallkugel. Baukörper in wk.py
+    import wk;S(121);g=teich(2.55,st);S(122);wk.kammer(g,PH(st),wk.pal(gross=.88,wand=smarm,wand2=dmarm,rahmen=bgold,rand=bgold,dach=dachr,fenster=panel,tuer=eiche6,holz=eiche6,stoff=rosed,licht=kerze,kugel=rubin,auge=rotg,ring=rotg,wf=porz,z0=0))
 def setze(f,st,M=None):
     allein=M is None;sk=SK.get((f.__name__,st))
     if sk:M=(M or Matrix.Identity(4))@T(s=sk)

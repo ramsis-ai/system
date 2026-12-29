@@ -1,20 +1,20 @@
 // Dorf gestalten, Bewohner und Vollmond-Event (v106): Fenster und Karten. Rechnung und Texte in extras.js, gemeinsames Fenster aus alltag.js.
-import { addDays, deOf } from "./engine.js?v=115";
-import { attribute } from "./werte.js?v=115";
-import { SCHMUCK, HAUSSKIN, BEWOHNER, ARTN, extraVon, hatExtra, heim, saetze, vollmonde, MOND0, MSTUFEN, MBOSS, mondlicht, mondLohn, lohnText, phasen, bossLohn, VORBOTE } from "./extras.js?v=115";
-import { PFAD, stufe, wahl, WOCHE, RUECK, fleiss, liga, ligaLohn, LIGEN, AUF, LSTART, LIGAESSENZ } from "./fleiss.js?v=115";
-import { etappe, level, AM_TAG } from "./etappe.js?v=115";
-import { fahrplan, bilanz, systemFuer, monatName, FRAGEN, checkText } from "./fahrplan.js?v=115";
-import { regeln, kampf, plan, lebenNeu, TAGMAX } from "./boss.js?v=115";
-import { termine, saisonStand, saisonLohn } from "./saison.js?v=115";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, tierSelt, heldSzene } from "./begleiter.js?v=115";
-import { zeig, kopf, erweitere, zu, kopiere } from "./alltag.js?v=115";
-import { bildUrl } from "./dorf.js?v=115";
-import { RAR, SKINR, rarChip } from "./rar.js?v=115";
+import { addDays, deOf } from "./engine.js?v=116";
+import { attribute } from "./werte.js?v=116";
+import { SCHMUCK, HAUSSKIN, BEWOHNER, ARTN, extraVon, hatExtra, heim, saetze, vollmonde, MOND0, MSTUFEN, MBOSS, mondlicht, mondLohn, lohnText, phasen, bossLohn, VORBOTE } from "./extras.js?v=116";
+import { PFAD, stufe, wahl, WOCHE, RUECK, fleiss, liga, ligaLohn, LIGEN, AUF, LSTART, LIGAESSENZ } from "./fleiss.js?v=116";
+import { etappe, level, AM_TAG } from "./etappe.js?v=116";
+import { fahrplan, bilanz, systemFuer, monatName, FRAGEN, checkText } from "./fahrplan.js?v=116";
+import { regeln, kampf, plan, lebenNeu, TAGMAX } from "./boss.js?v=116";
+import { termine, saisonStand, saisonLohn } from "./saison.js?v=116";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, tierSelt, heldSzene } from "./begleiter.js?v=116";
+import { zeig, kopf, erweitere, zu, kopiere } from "./alltag.js?v=116";
+import { bildUrl } from "./dorf.js?v=116";
+import { RAR, SKINR, rarChip } from "./rar.js?v=116";
 
-import { nachfolger, AKAD_AB } from "./stand.js?v=115";
+import { nachfolger, AKAD_AB } from "./stand.js?v=116";
 let X; const $ = s => document.querySelector(s);
-const HAUS = [["rathaus", "Rathaus"], ["bib", "Bibliothek"], ["akad", "Akademie"], ["radio", "Radio"], ["oper", "Oper"], ["halle", "Trainingshalle"], ["arena", "Arena"], ["dojo", "Dojo"], ["schatz", "Schatzkammer"], ["farm", "Farm"], ["brunnen", "Brunnen"], ["bank", "Bank"], ["kino", "Kino"], ["festung", "Kriegsfestung"]];
+const HAUS = [["rathaus", "Rathaus"], ["bib", "Bibliothek"], ["akad", "Akademie"], ["wunder", "Wunderkammer"], ["radio", "Radio"], ["oper", "Oper"], ["halle", "Trainingshalle"], ["arena", "Arena"], ["dojo", "Dojo"], ["schatz", "Schatzkammer"], ["farm", "Farm"], ["brunnen", "Brunnen"], ["bank", "Bank"], ["kino", "Kino"], ["festung", "Kriegsfestung"]];
 const hname = id => (HAUS.find(h => h[0] === id) || [0, ""])[1];
 // Zur Wahl stehen nur Gebäude, die es in dieser Saison gibt (ab 2027 die Akademie statt des Radios). Was am alten Feld hing, zieht mit um (nachfolger)
 const haeuser = () => { const G = X.state && X.state.geb; return G ? HAUS.filter(([h]) => h === "festung" || G.some(b => b.id === h)) : HAUS; }, jetzt = id => X.state && X.state.geb && id ? nachfolger(id, X.state.geb.some(b => b.id === "akad") ? AKAD_AB : "") : id;

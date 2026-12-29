@@ -421,6 +421,9 @@ def bauplatz(st):
     for i,(x,y,z) in enumerate(((.55,-.6,.17),(.98,-.55,.17),(.76,-.58,.48))):Netz().box((0,0,0),(.4,.36,.3),T(x,y,z,0,0,i*.3)).ob(fels_,.05,2,True,e)
     stamm((-.1,-.95,0),(-.1,-.95,.85),.05,e);platte2d([(-.42,.0),(-.38,.42),(.4,.45),(.36,.02)],.07,spitze,.02,e,T(-.1,-1.02,.62,0,.04,0));q=leer(T(-.1,-1.08,.83,0,.75,0,.62),e);rohr([(0,0,-.28),(0,0,.2)],.035,roh,6,q,None,1);Netz().box((0,0,.2),(.26,.08,.14)).ob(stein2,.02,2,True,q)
     return 0,0
+@geb
+def wunder(st):# Wunderkammer (Hobbys), Wahrzeichen: Kartenfächer mit Kristallkugel. Baukörper in wk.py
+    import wk;S(121);platz(2.5);e=leer(T(rz=pi/4));S(122);wk.kammer(e,wk.ph(st,4),wk.pal(gross=0.96,wandart='stamm',wand=roh,wand2=fels_,band=seil,rahmen=knochen,rand=roh,dach=stroh_,tuer=leder,stoff=rot,wf=knochen,z0=.06,flamme=flamme,glas=[ocker,mat('#c8503a',0,.6,.3,8,.4,'#ffb090',.6,'#2a0a04',.12),tuerk],dachf=lambda par,x,y,z,r,h:(stroh(par,x,y,z-.1,r*1.22,h*1.32,5),z-.1+h*1.29)[1]))
 def setze(f,st,M=None):
     vor=set(bpy.context.scene.collection.objects);kit._st.__init__();r=f(st);kit._st.ob(fels_,.02) if kit._st.n else 0
     if M is not None:
