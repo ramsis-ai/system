@@ -1,0 +1,73 @@
+# Rezept: ein Zeitalter oder eine Welt im neuen Look bauen
+
+Erprobt an der Wildnis (v123, 30.12.2026). Erzeugt wird mit Higgsfield (`seedream_5_5`, 1,5 Credits je Bild, auch beim Überarbeiten). Vorher Kosten und Guthaben nennen (Regel 10 in `CLAUDE.md`).
+
+## Was zu einem Zeitalter gehört
+
+- 15 Gebäude: `rathaus akad arena bank bib brunnen dojo farm festung halle kino oper radio schatz wunder`
+- Stufen wie im alten Ordner des Zeitalters (`ls img/<zeit>`): Wildnis 1 bis 4 (`akad` und `wunder` ohne 2), Königreich und Maschinenzeit 1 bis 5, Neonstadt und Schattenreich 1, 3, 5. Welche Stufen das Dorf zeigt, steht in `ZEIT[..].st` in `dorf.js`.
+- `bauplatz_1` und ein Licht für die Nacht (Wildnis: Fackel)
+- Gelände, Bühne, Bewohner bleiben, solange sie zum neuen Look passen. Das Gelände muss aufs Raster passen und wird deshalb nicht neu erzeugt.
+
+## Ablauf
+
+1. **Erst die Probe.** Vier Gebäude in der höchsten Stufe erzeugen, einpassen und ins echte Dorf setzen, Vorschau in Handygröße. Sind sie dort nicht auf einen Blick zu unterscheiden, den Text ändern, nicht in Menge erzeugen. Jede neue Welt gegen die bestehenden Zeitalter halten: Sie muss sich in Farbe und Umriss klar unterscheiden (Wolkeninsel gegen Götterreich, Wildnis gegen Urzeit).
+2. **Höchste Stufe aller Gebäude** mit der Vorlage unten. Stilvorlage: das Rathaus des Königreichs in der höchsten Stufe (große Fassung aus `img/koenig/hd/`), einmal mit `media_upload` hochladen.
+3. **Frühere Stufen** als `use_case: edit`, Vorlage ist die Auftragsnummer (`job_id`) der höchsten Stufe desselben Gebäudes. `medias[].value` nimmt die Auftragsnummer direkt, ein Upload ist nicht nötig.
+4. Höchstens 6 Aufträge je Paket, zwischen den Paketen 30 bis 60 Sekunden. Die Listen als JSON in der Higgsfield-Sandbox ablegen und mit `requests: {"ref": "sandbox:~/<ordner>/<datei>.json#/requests"}` senden.
+5. `jobs_wait` in Gruppen zu 12, dann `python3 -I hol.py <liste> <roh> <Sitzungsprotokoll.jsonl>`.
+6. Freistellen: `python3 -I frei_haus.py <roh> <frei> ""` (rembg, Modell `isnet-general-use`, kostet keine Credits).
+7. Einpassen: `python3 -I fit_alle.py <frei> <aus> 0.70`. Die Platte kommt mittig auf den Standplatz, je Gebäude gilt ein Maßstab für alle Stufen. Danach `python3 -I ordnung.py <aus>`: Higgsfield liefert die Stufen nicht immer in der bestellten Größe. Stimmt die Reihenfolge nicht, die Dateien tauschen (auch in `hd/`, `frei/`, `roh/` und in `masse.json`). Bei der Wildnis war das bei fünf Gebäuden nötig.
+8. Lichter: `python3 -I fackeln.py <aus> <licht_frei.png> <fertig>` setzt ein Licht (Stufe 1 und 2) oder zwei (ab Stufe 3) an den Plattenrand und schreibt `feuer.json`. Dessen Inhalt kommt als `FEUER.<zeit>` nach `dorf.js`.
+9. Übersicht aller Stufen ansehen (`blatt.py`), Fehlgriffe neu erzeugen.
+10. Einbau: Bilder nach `img/<zeit>/` und `img/<zeit>/hd/`, den Zähler `?b=N` in `bildUrl` (`dorf.js`) erhöhen, `python3 tools/3d/blender/hoehen.py <repo>` misst `HOEHE` neu. Dann Vorschau, ganze Testreihe, Go.
+
+## Maße
+
+- Kachel 480 x 480 (groß 960 x 960), durchsichtiger Hintergrund.
+- Standplatz bei 50 % der Breite und 71,93 % der Höhe, Festung 75,34 % (aus `bild` in `dorf.js`).
+- Die Platte ist 0,70 Kachelbreiten breit. Hohe Gebäude werden kleiner, damit oben nichts abgeschnitten wird (Funkturm 0,60).
+
+## Text für die höchste Stufe
+
+> Isometric 3D game building asset for a mobile game, must be instantly recognisable at tiny thumbnail size. Same three-quarter camera angle from above, same stylized hand-crafted look as the reference image, but do not copy its castle architecture. **[Stil der Welt in einem Satz: Materialien, was nicht vorkommen darf]**. The building: **[Gebäude in einem Satz]**. COMPOSITION: one single big chunky building with a bold simple silhouette that covers almost the whole round base plate; the base plate is a low disc of **[Boden der Welt]** with only a narrow visible rim; no fence around the plate, no scattered small huts, at most two small props. COLOUR: saturated, cheerful colours with strong contrast, **[Grundfarbe der Welt]**, and one dominant signature colour: **[Erkennungsfarbe]**. EMBLEM: **[ein riesiges Symbol]**, oversized, about a third of the building's size, clearly readable. Rich materials, soft ambient occlusion, clear contact shadows, warm key light from the upper left. Centered, fully visible with margin, plain flat mid-grey background, no text, no people.
+
+`use_case: places`, `aspect_ratio: 1:1`, Stilvorlage als `image_references`.
+
+Was nicht funktioniert hat: kleine Hütten mit Zaun, Nebenhütten und Lagerfeuern. In Handygröße waren die 15 Gebäude dann nicht zu unterscheiden.
+
+## Text für frühere Stufen
+
+> Keep the exact same camera angle, the same round base plate at exactly the same size and position in the frame, the same lighting, the same stylized 3D art style and the same plain flat mid-grey background as the reference image. Replace the building by an EARLIER, SMALLER construction stage of the same **[Gebäude]** in the same **[Stil]**. **[Stufe]** The emblem stays big and clearly readable. Same signature colour (**[Farbe]**) and the same emblem: **[Symbol]**. Saturated cheerful colours. No fence, no extra huts, no text, no people.
+
+- Stufe 1 von 4: `STAGE 1 of 4, the humble beginning: a tiny, very simple one-room version, only about one third as wide and one third as tall as in the reference, most of the plate is bare ground. The emblem is almost as big as the little building itself.`
+- Stufe 2 von 4: `STAGE 2 of 4: a modest version, about half the size of the reference, simple shapes, few decorations.`
+- Stufe 3 von 4: `STAGE 3 of 4: almost finished, about three quarters of the size of the reference, most parts present but fewer decorations and no upper storey or extra towers yet. The emblem is nearly full size.`
+
+Bauplatz: dieselbe Vorlage, Gebäude und Symbol entfernen, stattdessen Pfosten, ein niedriges Gerüst, Stapel Baumaterial. Licht: ein einzelnes Teil (Fackel, Laterne) groß im Bild, ohne Platte, grauer Grund.
+
+## Wildnis: Farbe und Symbol je Gebäude
+
+| Gebäude | Erkennungsfarbe | Symbol |
+|---|---|---|
+| rathaus | Türkisgrün | Stierschädel mit Stoßzähnen, Kristall auf der Spitze |
+| akad | Königsblau | Schriftrolle mit Feder |
+| arena | rote Wimpel | goldener Pokal |
+| bank | Smaragdgrün | Goldmünze |
+| bib | Cyan-Runen | Steinbuch |
+| brunnen | türkises Wasser | Holzfisch |
+| dojo | rotes Dach | Sonnenuhr |
+| farm | Apfelrot und Grün | roter Apfel |
+| festung | dunkelrote Banner | Schädel mit gekreuzten Schwertern |
+| halle | Orange | Steinhantel |
+| kino | Violett | Filmrolle, Leinwand mit Höhlenmalerei |
+| oper | Rot und Grün | drei Masken |
+| radio | gelbe Wimpel | zwei Hörner als Lautsprecher |
+| schatz | Purpur | offene Schatztruhe |
+| wunder | Blattgrün, Magenta-Kristalle | Baumhaus mit Fernrohr |
+
+Die Symbole bleiben in jeder Welt dieselben Gegenstände (Apfel, Münze, Hantel, Buch), nur im Material der Welt. So findet man jedes Gebäude in jedem Zeitalter wieder.
+
+## Was die Wildnis gekostet hat
+
+60 verwendete Bilder (58 Gebäude, Bauplatz, Fackel) zu 1,5 Credits sind 90 Credits. Dazu 15 Bilder der ersten, verworfenen Probe: 22,5 Credits. Zusammen 112,5 Credits.

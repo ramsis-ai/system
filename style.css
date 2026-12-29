@@ -1024,6 +1024,8 @@ button.gslot{display:grid;grid-template-columns:46px minmax(0,1fr);grid-template
 button.gslot .gi{grid-area:i;width:46px;height:46px;display:grid;place-items:center;font-size:24px;border-radius:6px;background:radial-gradient(circle at 50% 40%,#17335f,#081222)}button.gslot:not(.on) .gi{opacity:.45}
 button.gslot .k{grid-area:k;align-self:end}button.gslot .v{grid-area:v;align-self:start;overflow:hidden;text-overflow:ellipsis}button.gslot:not(.on) .v{color:var(--dim)}
 button.gslot .gi .tier,button.gslot .gi img{width:42px;height:42px;object-fit:contain}
+.rktitel{grid-column:1/-1;margin:8px 0 0;font-size:13px;font-weight:700;letter-spacing:.04em;color:var(--ice)}
+.rktitel small{font-weight:400;letter-spacing:0;color:var(--dim);margin-left:6px}
 .rkammer{grid-column:1/-1;display:flex;gap:6px;overflow-x:auto;padding:4px 1px 6px;scrollbar-width:thin}
 .rkammer button{font:inherit;color:inherit;cursor:pointer;flex:0 0 66px;text-align:center;border:1px solid #143763;border-radius:6px;background:#050d1c;padding:3px 2px;min-width:0}
 .rkammer img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:contain}.rkammer .zu img{filter:brightness(0) drop-shadow(0 0 1px #3fa9ff)}.rkammer .jetzt{border-color:var(--ice);box-shadow:0 0 10px #3fa9ff55}
