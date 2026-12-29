@@ -1,7 +1,7 @@
 // Stand der Gebäude: eigene Level, Zeitalter, Meistersterne, Chronik. Reine Rechnung ohne DOM (Konzept vom 23.12.2026).
 // Grundlage ist immer ein Zeitraum: ab 01.01. zählen nur Punkte der Saison. Das eigene Level (raw) läuft weiter, die Stufe (lvl) ist durchs Rathaus begrenzt.
-import { zeitraum } from "./engine.js?v=113";
-import { liga } from "./fleiss.js?v=113";
+import { zeitraum } from "./engine.js?v=114";
+import { liga } from "./fleiss.js?v=114";
 
 const triLvl = p => Math.floor((Math.sqrt(8 * Math.max(0, p) + 1) - 1) / 2) + 1, tri = n => n * (n + 1) / 2;
 const skillLvl = x => Math.floor((1 + Math.sqrt(1 + .16 * Math.max(0, x))) / 2), skillXp = l => 25 * l * (l - 1);
@@ -89,6 +89,8 @@ function saison(extra, von, bis, offen){
       while (x > 1e-9) { const st = b.l >= town; if (st && (b.s >= 15 || STERNLOS.has(id))) break; const k = st ? "q" : "p", preis = st ? STERN_WO[Math.floor(b.s / 3)] : LEVEL_WO, n = Math.min(preis - b[k], x); b[k] += n; x -= n; if (b[k] >= preis - 1e-9) { b[k] = 0; st ? b.s++ : b.l++; } } }); });
   return {S, town, w};
 }
+// v114: Kino und Festung sammeln keine Sterne. Auf der Stufe des Rathauses stand beim Kino trotzdem "noch … bis Bronze 1"
+const AM_RATHAUS = "Steht auf der Stufe des Rathauses, weiter geht es mit dem nächsten Rathaus-Level";
 const WORT = {bib: "XP", akad: "XP", kino: "XP", oper: "XP", dojo: "XP", schatz: "Tage", festung: "Tage"}, menge = (x, id) => { const w = WORT[id] || "Punkte", z = w === "XP" ? String(Math.ceil(x - 1e-6)) : zahl(Math.max(.1, Math.ceil(x * 10 - 1e-6) / 10)); return `${z} ${z === "1" ? {Tage: "Tag", Punkte: "Punkt"}[w] || w : w}`; };
 // Alle Gebäude für einen Zeitraum [von, bis). Freigeschaltet bleibt freigeschaltet (ganzes Log bis „bis“), nur die Punkte beginnen neu.
 export function gebaeude(extra, von = "", bis = "9999"){
@@ -101,8 +103,8 @@ export function gebaeude(extra, von = "", bis = "9999"){
     if (neu && b.id !== "rathaus") {
       const q = N.S[b.id], voll = q.l >= town, w = N.w[b.id], preis = voll ? STERN_WO[Math.min(4, Math.floor(q.s / 3))] : LEVEL_WO, da = voll ? q.q : q.p;
       if (AREA27[b.id]) b = {...b, area: AREA27[b.id], how: HOW27[b.id]};
-      return {...b, lvl: q.l, raw: q.l, sterne: q.s, voll, tempo: menge(w, b.id), pct: q.s >= 15 && voll ? 100 : da / preis * 100,
-        next: voll ? q.s >= 15 ? "Alle Meistersterne gesammelt" : `noch ${menge((preis - da) * w, b.id)} bis ${sternName(q.s + 1)}` : `noch ${menge((preis - da) * w, b.id)} bis Level ${q.l + 1}`};
+      return {...b, lvl: q.l, raw: q.l, sterne: q.s, voll, tempo: menge(w, b.id), pct: voll && (q.s >= 15 || STERNLOS.has(b.id)) ? 100 : da / preis * 100,
+        next: voll ? STERNLOS.has(b.id) ? AM_RATHAUS : q.s >= 15 ? "Alle Meistersterne gesammelt" : `noch ${menge((preis - da) * w, b.id)} bis ${sternName(q.s + 1)}` : `noch ${menge((preis - da) * w, b.id)} bis Level ${q.l + 1}`};
     }
     let raw, lo, hi, x, wort;
     if (b.id === "rathaus") { x = z.xp; raw = town; lo = townXp(raw); hi = townXp(raw + 1); wort = "XP"; }
@@ -120,7 +122,7 @@ export function festung(extra, von = "", bis = "9999"){
   if (von < "2027") return null;
   const N = saison(extra, von, bis, id => id === "festung"), q = N.S.festung, voll = q.l >= N.town, w = N.w.festung;
   return {id: "festung", name: "Kriegsfestung", area: "Clash of Clans", how: "Tage, an denen du Clash-Aufgaben abhakst und nichts verfallen lässt", lvl: q.l, raw: q.l, sterne: 0, voll, tempo: menge(w, "festung"), pct: voll ? 100 : q.p / LEVEL_WO * 100,
-    next: voll ? "Steht auf der Stufe des Rathauses, weiter geht es mit dem nächsten Rathaus-Level" : `noch ${menge((LEVEL_WO - q.p) * w, "festung")} bis Level ${q.l + 1}`};
+    next: voll ? AM_RATHAUS : `noch ${menge((LEVEL_WO - q.p) * w, "festung")} bis Level ${q.l + 1}`};
 }
 
 // ---------- Meistersterne: höchstens 15 (5 Farben mal 3). Im Prolog 2026 gab es 1 Stern je 2 eigene Level, ab 2027 siehe saison() ----------

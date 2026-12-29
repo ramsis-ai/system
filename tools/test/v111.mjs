@@ -16,7 +16,7 @@ for (const a of ["Sachbuch gelesen (30 Min)", "Manga-Kapitel gelesen", "Finanzen
 // Radio: Podcasts und Hörbücher, sonst nichts
 for (const a of ["Podcast gehört", "Hörbuch gehört (15 Min)"]) { const G = nur(a, 3); assert(!by(G, "radio").lock && waechst(by(G, "radio")), a); assert(andere(G, "radio"), a + " zählt doppelt"); }
 // Kino: alles zum Schauen, eigene Punkte, keine Sterne
-{ const G = nur("Anime-Folge geschaut", 4), ki = by(G, "kino"); assert(!ki.lock && ki.lvl > 1 && ki.sterne === 0 && /XP/.test(ki.next) && ki.area === "Filme und Serien", JSON.stringify(ki)); assert(andere(G, "kino")); assert(STERNLOS.has("kino"));
+{ const G = nur("Anime-Folge geschaut", 4), ki = by(G, "kino"); assert(!ki.lock && ki.lvl > 1 && ki.sterne === 0 && (ki.voll ? /^Steht auf der Stufe des Rathauses/ : /XP bis Level/).test(ki.next) && !/Bronze/.test(ki.next) && ki.area === "Filme und Serien", JSON.stringify(ki)); assert(andere(G, "kino")); assert(STERNLOS.has("kino"));
   const r = by(G, "rathaus"); assert(ki.lvl <= r.lvl); const V = nur("Im Kino gewesen", 30), kv = by(V, "kino"); assert(kv.lvl === by(V, "rathaus").lvl && kv.sterne === 0, "Kino bleibt am Rathaus stehen, ohne Sterne"); }
 // Prolog 2026: Das Kino bleibt, wie es war
 { const D = normalize({log: grund}); assert(by(gebaeude(compute(D, "2026-12-28").extra, ""), "kino").lock, "Kino im Prolog"); }

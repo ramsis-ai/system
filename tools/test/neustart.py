@@ -79,6 +79,41 @@ t='''
     g.clock.run_for(61000);g.wait_for_timeout(300);assert not wach(g),"ohne Netz kommt das Fenster nicht wieder"
     g=at("2027-01-01T10:00:00",gesehen=True);assert wach(g) and "Mit dem Annehmen wandert" in koerper(g) and "Gewähltes Relikt" in koerper(g),koerper(g)[-300:]  # nächstes Öffnen, wieder mit Netz
     annehmen(g,None,lambda:truhe() is not None);D=doc();assert leer(D["inv"]) and truhe()["pets"]==INV["pets"] and len(D["relics"])==1,(D["inv"],D["relics"])
+
+    # 7) v114: Der Neustart gilt an jedem Jahreswechsel. Am 01.01.2028 wandert das Inventar der Saison 2027 ins Archiv, das Archiv des Prologs bleibt unberührt
+    truheJ=lambda j:(doc().get("ui",{}).get("truhe") or {}).get(j)
+    def spaeter(D):
+        D["ui"]={**D.get("ui",{}),"truhe":{"2026":{"d":"2027-01-01","essenz":77,"seelen":1,"titles":[],"skins":[],"deko":[],"pets":["p_eule"],"extras":[],"buys":[],"equip":{},"title":""}}};D["relics"]=[{"id":"joker","year":2027,"from":"2027-01-01"}]
+    neu(spaeter);alt=json.dumps(truheJ("2026"),sort_keys=True);g=at("2028-01-01T09:00:00",gesehen=True)
+    assert wach(g) and "Inventar aus der Saison 2027" in koerper(g) and "aus dem Prolog in die Chronik" not in koerper(g),koerper(g)[-400:]
+    assert voll(doc()["inv"]) and truheJ("2027") is None,"vor dem Annehmen bleibt alles liegen"
+    annehmen(g,"gelehrt",lambda:truheJ("2027") is not None);D=doc();T=truheJ("2027");print("Truhe 2027:",json.dumps(T,ensure_ascii=False)[:200])
+    assert leer(D["inv"]) and T["d"]=="2028-01-01" and T["pets"]==INV["pets"] and T["essenz"]>=430 and T["title"]=="Der Sammler",(D["inv"],T)
+    assert json.dumps(truheJ("2026"),sort_keys=True)==alt and sorted(r["year"] for r in D["relics"])==[2027,2028],(truheJ("2026"),D["relics"])
+    g.evaluate("document.querySelector('[data-chronik]').click()");g.clock.run_for(600);g.wait_for_timeout(200)
+    g.evaluate("document.querySelector('[data-chrj=\\"2027\\"]').click()");g.clock.run_for(600);g.wait_for_timeout(200);c=g.locator("#chrB").text_content()
+    assert "Sammlung der Saison 2027" in c and "Drachenkind" in c and "die Saison 2028 begann leer" in c and "Sammlung aus dem Prolog" not in c,c[-500:]
+    g.evaluate("document.querySelector('[data-chrj=\\"2026\\"]').click()");g.clock.run_for(600);g.wait_for_timeout(200);c=g.locator("#chrB").text_content();assert "Sammlung aus dem Prolog" in c and "Sammlung der Saison" not in c,c[-400:]
+
+    # 8) v114: Ein Event gehört zu dem Jahr, in dem es endet. Das Monatsfinale vom Dezember (bis 31.12.) wird erst am 02.01. abgeholt: Die Essenz wandert ins Archiv.
+    #    Die Jahreswende endet am 01.01. und zählt zur neuen Saison: Titel und Lichterkette liegen im neuen Inventar
+    neu(lambda D:D["log"].append({"id":"jz1","d":"2026-12-30","a":"Jahresziele festgelegt","n":1}));g=at("2027-01-01T09:00:00");annehmen(g,"joker",lambda:truhe() is not None);vor=truhe()["essenz"];assert leer(doc()["inv"])
+    g=at("2027-01-02T09:00:00",gesehen=True);assert not wach(g);e0=doc()["inv"]["essenz"]
+    def hol(i):
+        assert g.locator('[data-evclaim="%s"]'%i).count()==1,(i,g.locator("#evList").text_content()[:500])
+        g.evaluate("i=>document.querySelector('[data-evclaim=\\"'+i+'\\"]').click()",i);n=0
+        while n<50 and i not in doc().get("evClaim",{}): g.clock.run_for(200);g.wait_for_timeout(80);n+=1
+        assert i in doc().get("evClaim",{}),i
+    hol("finale2026-12");D=doc();print("Monatsfinale:",D["evClaim"]["finale2026-12"],"| Archiv",truhe()["essenz"],"| Inventar",D["inv"]["essenz"])
+    assert D["inv"]["essenz"]==e0 and truhe()["essenz"]==vor+150,(D["inv"]["essenz"],e0,truhe()["essenz"],vor)
+    assert "liegt im Archiv" in g.locator("#cele").text_content(),g.locator("#cele").text_content()[:300]
+    hol("wende2026");D=doc();assert "Visionär" in D["inv"]["titles"] and "s:lichterkette" in D["inv"]["extras"] and "Visionär" not in truhe()["titles"] and "s:lichterkette" not in truhe()["extras"],(D["inv"],truhe())
+
+    # 9) v114: Die fünf Level-Titel sind gestrichen. Ein noch gewählter fällt weg, der Rang steht allein im Kopf
+    neu(lambda D:D.update(activeTitle="Novize"));g=at("2026-12-31T12:00:00");n=0
+    while n<40 and doc().get("activeTitle"): g.clock.run_for(300);g.wait_for_timeout(80);n+=1
+    tt=g.locator("#title").text_content();assert doc().get("activeTitle")=="" and tt in ("Anwärter","Lehrling","Geselle","Meister","Großmeister","Legende"),(doc().get("activeTitle"),tt)
+    L=g.evaluate("[...document.querySelectorAll('#titles [data-title]')].map(b=>b.dataset.title)");assert not any(x in L for x in ("Novize","Abenteurer","Meister","Legende")),L
     print("errs",errs);assert not errs;b.close();print("NEUSTART OK")
 '''
 exec(pre+t)

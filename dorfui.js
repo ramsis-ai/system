@@ -1,18 +1,18 @@
 // Dorf gestalten, Bewohner und Vollmond-Event (v106): Fenster und Karten. Rechnung und Texte in extras.js, gemeinsames Fenster aus alltag.js.
-import { addDays, deOf } from "./engine.js?v=113";
-import { attribute } from "./werte.js?v=113";
-import { SCHMUCK, HAUSSKIN, BEWOHNER, ARTN, extraVon, hatExtra, heim, saetze, vollmonde, MOND0, MSTUFEN, MBOSS, mondlicht, mondLohn, lohnText, phasen, bossLohn, VORBOTE } from "./extras.js?v=113";
-import { PFAD, stufe, wahl, WOCHE, RUECK, fleiss, liga, ligaLohn, LIGEN, AUF, LSTART, LIGAESSENZ } from "./fleiss.js?v=113";
-import { etappe, level, AM_TAG } from "./etappe.js?v=113";
-import { fahrplan, bilanz, systemFuer, monatName, FRAGEN, checkText } from "./fahrplan.js?v=113";
-import { regeln, kampf, plan, lebenNeu, TAGMAX } from "./boss.js?v=113";
-import { termine, saisonStand, saisonLohn } from "./saison.js?v=113";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, tierSelt, heldSzene } from "./begleiter.js?v=113";
-import { zeig, kopf, erweitere, zu, kopiere } from "./alltag.js?v=113";
-import { bildUrl } from "./dorf.js?v=113";
-import { RAR, SKINR, rarChip } from "./rar.js?v=113";
+import { addDays, deOf } from "./engine.js?v=114";
+import { attribute } from "./werte.js?v=114";
+import { SCHMUCK, HAUSSKIN, BEWOHNER, ARTN, extraVon, hatExtra, heim, saetze, vollmonde, MOND0, MSTUFEN, MBOSS, mondlicht, mondLohn, lohnText, phasen, bossLohn, VORBOTE } from "./extras.js?v=114";
+import { PFAD, stufe, wahl, WOCHE, RUECK, fleiss, liga, ligaLohn, LIGEN, AUF, LSTART, LIGAESSENZ } from "./fleiss.js?v=114";
+import { etappe, level, AM_TAG } from "./etappe.js?v=114";
+import { fahrplan, bilanz, systemFuer, monatName, FRAGEN, checkText } from "./fahrplan.js?v=114";
+import { regeln, kampf, plan, lebenNeu, TAGMAX } from "./boss.js?v=114";
+import { termine, saisonStand, saisonLohn } from "./saison.js?v=114";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, tierSelt, heldSzene } from "./begleiter.js?v=114";
+import { zeig, kopf, erweitere, zu, kopiere } from "./alltag.js?v=114";
+import { bildUrl } from "./dorf.js?v=114";
+import { RAR, SKINR, rarChip } from "./rar.js?v=114";
 
-import { nachfolger, AKAD_AB } from "./stand.js?v=113";
+import { nachfolger, AKAD_AB } from "./stand.js?v=114";
 let X; const $ = s => document.querySelector(s);
 const HAUS = [["rathaus", "Rathaus"], ["bib", "Bibliothek"], ["akad", "Akademie"], ["radio", "Radio"], ["oper", "Oper"], ["halle", "Trainingshalle"], ["arena", "Arena"], ["dojo", "Dojo"], ["schatz", "Schatzkammer"], ["farm", "Farm"], ["brunnen", "Brunnen"], ["bank", "Bank"], ["kino", "Kino"], ["festung", "Kriegsfestung"]];
 const hname = id => (HAUS.find(h => h[0] === id) || [0, ""])[1];
@@ -87,11 +87,11 @@ document.addEventListener("change", e => { const t = e.target.dataset && e.targe
 // Teure Rechnungen nur einmal je Stand der Daten (state.extra ist nach jeder Änderung neu)
 const EC = new WeakMap(); function einmal(k, f){ const e = X.state.extra; let m = EC.get(e); if (!m) EC.set(e, m = {}); return k in m ? m[k] : (m[k] = f()); }
 // ---------- Belohnungen gutschreiben ----------
-export function gib(l){
-  const D = X.D; if (l.essenz) X.addEssenz(l.essenz); if (l.seelen) D.inv.seelen += l.seelen;
-  if (l.extra && !D.inv.extras.includes(l.extra)) D.inv.extras.push(l.extra); if (l.skin && !D.inv.skins.includes(l.skin)) D.inv.skins.push(l.skin);
-  if (l.titel && !D.inv.titles.includes(l.titel)) D.inv.titles.push(l.titel);
-  if (l.tier && !D.inv.pets.includes(l.tier)) { D.inv.pets.push(l.tier); D.buys.push({id: l.tier, d: X.today, p: 0, cur: "seelen"}); const t = tierVon(l.tier); if (t && !D.equip[t.kind]) D.equip[t.kind] = l.tier; }
+export function gib(l, I = X.D.inv){ // v114: I ist das Archiv des Vorjahres, wenn das Event vor dem Jahreswechsel zu Ende war (lohnZiel in app.js)
+  const D = X.D, alt = I !== D.inv; if (l.essenz) X.addEssenz(l.essenz, I); if (l.seelen) I.seelen = (I.seelen || 0) + l.seelen;
+  if (l.extra && !I.extras.includes(l.extra)) I.extras.push(l.extra); if (l.skin && !I.skins.includes(l.skin)) I.skins.push(l.skin);
+  if (l.titel && !I.titles.includes(l.titel)) I.titles.push(l.titel);
+  if (l.tier && !I.pets.includes(l.tier)) { I.pets.push(l.tier); if (alt) I.buys = [...(I.buys || []), {id: l.tier, d: X.today, p: 0, cur: "seelen"}]; else { D.buys.push({id: l.tier, d: X.today, p: 0, cur: "seelen"}); const t = tierVon(l.tier); if (t && !D.equip[t.kind]) D.equip[t.kind] = l.tier; } }
 }
 const tn = id => (tierVon(id) || {n: id}).n;
 
@@ -181,7 +181,7 @@ function zeigPruef(){
 document.addEventListener("change", e => { if (e.target.id !== "prAb" || !X) return; X.D.termine.ab = e.target.value; X.save(null); zeigPruef(); });
 function holSaison(v){
   const A = saisonAlle().filter(saiOffen); if (v !== "hol" || !A.length) { zeigSaison(); return; } zu();
-  buchen(A.flatMap(ev => { const s = saiSt(ev); return ev.ab.map((a, i) => [a, i + 1]).filter(([a, i]) => s.n >= a && !saiHat(ev, i)).map(([, i]) => [`${ev.key}:${i}`, inv => saisonLohn(ev, i, inv)]); }), A[0].n);
+  buchen(A.flatMap(ev => { const s = saiSt(ev); return ev.ab.map((a, i) => [a, i + 1]).filter(([a, i]) => s.n >= a && !saiHat(ev, i)).map(([, i]) => [`${ev.key}:${i}`, inv => saisonLohn(ev, i, inv), ev.bis]); }), A[0].n);
 }
 function zeigSaison(){
   const A = termine(X.today, X.D.termine).filter(e => e.bis >= X.today && e.von < addDays(X.today, 372)), L = A.filter((e, i) => A.findIndex(x => x.id === e.id) === i), wann = e => A.filter(x => x.id === e.id).map(spanne).join(" und ");
@@ -281,7 +281,7 @@ export function ligaHtml(){
     ${letzte.length ? `<h3>Letzte Spieltage</h3><div class="rug">${letzte.map(w => `<div><span class="i">${w.p <= 3 ? ["🥇", "🥈", "🥉"][w.p - 1] : "⚔️"}</span><b>Platz ${w.p} von ${w.von}</b><small>Woche ab ${deOf(w.mo).slice(0, 6)}, ${LIGEN[w.liga].n}</small><span class="v">${zp(w.xp)} XP</span></div>`).join("")}</div>` : ""}`;
 }
 export function fleissKarte(){ if (!X || !X.state.extra) return ""; const f = FL(), l = LG(), du = l.L.find(x => x.du), po = pfadOffen(f).length, lo = ligaOffen(l).length; return `<div class="flk"><button type="button" class="sr-${f.next.r}${po ? " hol" : ""}" data-ruhm="pfad"><span class="lgw">${jahrDa() ? f.p : 0}</span><span><b>Fleißpfad</b><small>${po ? "Belohnung wartet" : !jahrDa() ? "beginnt am 1. Januar" : `noch ${f.next.ab - f.p} bis ${RAR[f.next.r]}`}</small></span></button><button type="button" class="sr-${LIGEN[l.liga].r}${lo ? " hol" : ""}" data-ruhm="liga"><span class="lgw">${du.p}</span><span><b>${LIGEN[l.liga].n}</b><small>${lo ? "Belohnung wartet" : `Platz ${du.p} von ${l.L.length}, ${l.probe ? "Probe-Saison" : `Spieltag ${l.st + 1} von ${l.tage.length}`}`}</small></span></button></div>${etpZeile()}`; }
-function buchen(L, titel){ const D = X.D, snap = JSON.stringify(D), T = []; L.forEach(([k, f]) => { const l = f(D.inv); D.evClaim[k] = {d: X.today, l, ...(l.box ? {box: l.box} : {})}; gib(l); T.push(lohnText(l, tn)); }); if (!T.length) return; X.save(null); X.ruhmNeu(); X.feiere([[titel, T.filter(Boolean).join(", "), true]]); X.offerUndo("Belohnung abgeholt", snap); }
+function buchen(L, titel){ const D = X.D, snap = JSON.stringify(D), T = []; L.forEach(([k, f, bis]) => { const I = X.lohnZiel(bis), l = f(I); D.evClaim[k] = {d: X.today, l, ...(l.box ? {box: l.box} : {})}; gib(l, I); T.push(lohnText(l, tn) + (I !== D.inv ? " (liegt im Archiv)" : "")); }); if (!T.length) return; X.save(null); X.ruhmNeu(); X.feiere([[titel, T.filter(Boolean).join(", "), true]]); X.offerUndo("Belohnung abgeholt", snap); }
 function holPfad(v){
   const m = /^n(\d+)\.(\d)$/.exec(v || ""), O = pfadOffen(FL()); if (/^[wv]\d+$/.test(v || "")) { zeigWahl(+v.slice(1), v[0] === "v"); return; }
   if (m) { const i = +m[1], l = O.includes(i) && (wahl(stufe(i), X.D.inv) || [])[+m[2]]; zu(); if (l) buchen([[pfadKey(i), () => l]], "Fleißpfad"); return; }

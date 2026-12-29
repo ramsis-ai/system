@@ -186,6 +186,8 @@ export function normalize(D) {
   };
 }
 
+// v113: Laufbahn statt E bis S, je 10 Level ein Rang
+export const RANKS = ["Anwärter", "Lehrling", "Geselle", "Meister", "Großmeister", "Legende"];
 export function compute(Din, todayIso) {
   const D = normalize(Din), S = D.settings, T = S.task;
   const today = todayIso || isoOf(new Date());
@@ -266,7 +268,7 @@ export function compute(Din, todayIso) {
   const kombiXP = days.reduce((s, x) => s + x.kxp, 0), taskXP = tasks.reduce((s, t) => s + t.xp + t.subxp, 0);
   const totalXP = log.reduce((s, r) => s + r.xp, 0) + kombiXP + taskXP;
   const L = Math.floor((1 + Math.sqrt(1 + 0.08 * totalXP)) / 2);
-  const title = L >= 20 ? "Legende" : L >= 15 ? "Meister" : L >= 10 ? "Veteran" : L >= 5 ? "Abenteurer" : "Novize";
+  const title = RANKS[Math.min(5, Math.floor(L / 10))]; // v114: Der Rang ersetzt die fünf Level-Titel (Novize bis Legende)
   const cur = totalXP - 50 * L * (L - 1), need = 100 * L;
   const skillXP = k => log.filter(r => r.skill === k).reduce((s, r) => s + r.xp, 0) + (k === "Körper" ? kombiXP : 0) + (k === "Disziplin" ? taskXP : 0);
   const skillRow = k => { const x = skillXP(k), l = Math.floor((1 + Math.sqrt(1 + 0.16 * x)) / 2); return [k, String(Math.round(x)), String(l), bar10((x - 25 * l * (l - 1)) / (50 * l))]; };

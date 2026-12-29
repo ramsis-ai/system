@@ -118,11 +118,12 @@ const descOf = (k, b) => {
 
 // v113: Neustart am ersten Erwachen (app.js, packTruhe). Haben zwei Geräte unabhängig gepackt (eines war offline und hatte einen alten Stand), gilt das Archiv des anderen Stands.
 // Guthaben werden sonst als Differenzen verrechnet und fielen dabei auf 0: Beide Seiten zählen seit ihrem Packen von 0, also zusammenzählen. Dasselbe gilt für die Listen des Inventars.
-const TRUHE = "2026", truheVon = x => (((x || {}).ui || {}).truhe || {})[TRUHE];
+// v114: Der Neustart gilt an jedem Jahreswechsel. truheNeu: das jüngste Jahr, das in neu gepackt ist und in alt noch nicht
+const truhen = x => ((x || {}).ui || {}).truhe || {}, truheNeu = (alt, neu) => Object.keys(truhen(neu)).filter(j => !truhen(alt)[j]).sort().pop();
 export function truheAusgleich(b, l, r, m){
-  const L = truheVon(l), R = truheVon(r);
-  if (truheVon(b) || !L || !R || !m.ui || !m.inv) return m;
-  m.ui.truhe = {...(m.ui.truhe || {}), [TRUHE]: clone(R)};
+  const J = truheNeu(b, l), R = truhen(r)[J];
+  if (!J || !R || !m.ui || !m.inv) return m;
+  m.ui.truhe = {...(m.ui.truhe || {}), [J]: clone(R)};
   const von = (x, k) => (x.inv || {})[k] || [];
   ["essenz", "seelen"].forEach(k => { m.inv[k] = ((l.inv || {})[k] || 0) + ((r.inv || {})[k] || 0); });
   ["titles", "skins", "pets", "extras"].forEach(k => { m.inv[k] = [...new Set([...von(r, k), ...von(l, k)])]; }); m.inv.deko = [...von(r, "deko"), ...von(l, "deko")]; // was seit dem Packen neu verdient wurde, sähe für merge3 wie ein alter, entfernter Eintrag aus
@@ -130,7 +131,7 @@ export function truheAusgleich(b, l, r, m){
 }
 // Sicherung von vor dem Neustart: Ihr altes Inventar liegt im Archiv des aktuellen Stands und gilt deshalb nicht als fehlend
 function ohneAltesInventar(cur, bak){
-  const T = truheVon(cur); if (!T || truheVon(bak)) return bak;
+  const T = truhen(cur)[truheNeu(bak, cur)]; if (!T) return bak;
   const n = clone(bak); n.inv = {...(n.inv || {}), essenz: 0, seelen: 0, titles: [], skins: [], deko: [], pets: [], extras: []};
   n.buys = (n.buys || []).filter(x => x.id === "joker" || x.id === "box"); n.equip = {...(n.equip || {}), umhang: "", waffe: "", aura: "", pet: "", mount: "", bskin: ""}; n.dorf = {...(n.dorf || {}), s: {}, k: {}, w: {}};
   if (T.title && n.activeTitle === T.title) n.activeTitle = "";

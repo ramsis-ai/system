@@ -1,7 +1,7 @@
 // Dorf-Extras und Vollmond-Event (v106), reiner Rechen- und Textteil. Alles kommt aus Events und von Bossen, nichts davon gibt es im Shop (Ramsis 26.12.2026).
 // D.inv.extras = ["s:mondlampen", "k:gold", "b:runa"], D.dorf = {s: {Gebäude: Schmuck}, k: {Gebäude: Skin}, w: {Tier-Id: Gebäude}}
-import { addDays } from "./engine.js?v=113";
-import { ATTR, punkte } from "./werte.js?v=113";
+import { addDays } from "./engine.js?v=114";
+import { ATTR, punkte } from "./werte.js?v=114";
 
 export const SCHMUCK = [ // Reihenfolge = Reihenfolge beim Vollmond, hinten wird es seltener; b = Breite im Dorf, r = Seltenheit
   {id: "mondlampen", n: "Mondlampen", b: 126, r: "rare"},
