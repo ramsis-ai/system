@@ -12,7 +12,7 @@
 <title>System Statusfenster</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=130">
+<link rel="stylesheet" href="style.css?v=131">
 </head>
 <body>
 
@@ -288,6 +288,14 @@
 <div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
   <div class="panel box" id="dlgB"></div>
 </div>
+<!-- Regale der Wunderkammer (v131) -->
+<div id="regal" role="dialog" aria-modal="true" aria-labelledby="regTi" aria-hidden="true">
+  <div class="regh"><header><h2 id="regTi">Wunderkammer</h2><button type="button" class="regx" id="regX" aria-label="Schließen">✕</button></header>
+    <div id="regT"></div><input class="in" id="regQ" type="search" placeholder="🔍 Marke, Name oder Duftnote" aria-label="Im Regal suchen" autocomplete="off"><div id="regFa"></div></div>
+  <div id="regW"><div id="regB"></div><div id="regU"></div></div>
+  <div id="regS" role="dialog" aria-modal="true" aria-labelledby="regH" hidden><div class="regka"><div class="regnav"><button type="button" class="regx" id="regL" aria-label="Voriges Stück">‹</button><button type="button" class="regx" id="regR" aria-label="Nächstes Stück">›</button><span id="regWeg"></span><button type="button" class="regx" id="regZ" aria-label="Zurück zum Regal">✕</button></div><div id="regSk"></div></div></div>
+  <input type="file" id="regF" accept=".json,application/json" hidden>
+</div>
 <div id="tierV" role="dialog" aria-modal="true" aria-labelledby="tvN">
   <div class="panel box" id="tvB"></div>
 </div>
@@ -348,6 +356,7 @@
 <section class="band" id="wishsec">
   <div class="panel">
     <h2>Wunschliste <small id="wishInfo"></small></h2>
+    <p class="regan"><button type="button" class="btn sm" data-regal="par">🌸 Parfüm-Regal ansehen</button> <button type="button" class="btn sm" data-regal="spi">🎲 Spiele-Regal ansehen</button></p>
     <div id="wishKonto"></div>
     <div id="wishTabs" class="ltabs"></div>
     <div class="wctl"><input class="in" id="wishQ" type="search" placeholder="🔍 In dieser Liste suchen" aria-label="Wunschliste durchsuchen" autocomplete="off"><select class="in" id="wishSort" aria-label="Sortieren"></select></div>
@@ -394,7 +403,7 @@
   </details>
   <details class="panel" style="margin:10px 0;padding:12px 14px"><summary style="cursor:pointer;color:var(--ice);font:600 16px Rajdhani,sans-serif">Sicherungen</summary><p class="pnote">Täglich automatisch im Konto (2 Tage zurück) und auf jedem Gerät. Ändern zwei Geräte gleichzeitig etwas, führt die App beides zusammen.</p><div id="restore"></div></details>
   <p id="who2"></p>
-  <p>Alle Einträge laufen hier. Das <a href="https://docs.google.com/spreadsheets/d/1x2q8nGDRjizThQgcL6rRicgbyx2JonelLp4ENC_VOL0/edit" target="_blank" rel="noopener">Sheet „Fortschritt“</a> bleibt nur noch Backup. Rang aus dem Level (Anwärter bis Legende, je 10 Level ein Rang).</p>
+  <p>Alle Einträge laufen hier. Rang aus dem Level (Anwärter bis Legende, je 10 Level ein Rang).</p>
   <p id="ver" style="margin:14px 0 0"></p>
   <p style="margin:10px 0 0"><button class="btn sm" type="button" id="nachOben">↑ Nach oben</button></p>
 </footer>
@@ -419,6 +428,6 @@
 </div>
 <div id="cele" role="dialog" aria-modal="true"><div class="rays"></div><div class="cbox"><div class="ck">[ SYSTEM ]</div><div class="ct" id="celeT"></div><div class="cs" id="celeS"></div><div class="tap">Antippen zum Schließen</div></div><div id="confetti"></div></div>
 
-<script type="module" src="app.js?v=130"></script>
+<script type="module" src="app.js?v=131"></script>
 </body>
 </html>

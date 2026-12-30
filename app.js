@@ -2,27 +2,28 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=130";
-import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=130";
-import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=130";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=130";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, setzeBest, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, DENKUMHANG, ruestAn, RK, RSET, RKAUF, ruestNr, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=130";
-import { makeKeys, fetchSync } from "./sync.js?v=130";
-import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=130";
-import "./aufstieg.js?v=130";
-import { ton, tonAn, tonSchalte, tonHoert } from "./ton.js?v=130";
-import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen, LOOK, WELT, lookNr, aussehen, lookWahl } from "./dorf.js?v=130";
-import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=130";
-import { woche, monat, bestwerte, montag } from "./ruhm.js?v=130";
-import * as alltag from "./alltag.js?v=130";
-import * as dorfui from "./dorfui.js?v=130";
-import * as studium from "./studium.js?v=130";
-import { extraVon, SET } from "./extras.js?v=130";
-import { boxFleiss } from "./fleiss.js?v=130";
-import { termine } from "./saison.js?v=130";
-import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=130";
-import { REIHEN } from "./reihen.js?v=130";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=130";
+import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=131";
+import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=131";
+import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=131";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=131";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, setzeBest, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, DENKUMHANG, ruestAn, RK, RSET, RKAUF, ruestNr, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=131";
+import { makeKeys, fetchSync } from "./sync.js?v=131";
+import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=131";
+import "./aufstieg.js?v=131";
+import { ton, tonAn, tonSchalte, tonHoert } from "./ton.js?v=131";
+import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen, LOOK, WELT, lookNr, aussehen, lookWahl } from "./dorf.js?v=131";
+import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=131";
+import { woche, monat, bestwerte, montag } from "./ruhm.js?v=131";
+import * as alltag from "./alltag.js?v=131";
+import * as dorfui from "./dorfui.js?v=131";
+import * as studium from "./studium.js?v=131";
+import * as regal from "./regal.js?v=131";
+import { extraVon, SET } from "./extras.js?v=131";
+import { boxFleiss } from "./fleiss.js?v=131";
+import { termine } from "./saison.js?v=131";
+import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=131";
+import { REIHEN } from "./reihen.js?v=131";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=131";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -818,7 +819,7 @@ function render(){
   renderEntry();
   renderPlan();
   renderTasks();
-  renderWish();
+  renderWish(); regal.frisch();
   renderSpend();
   alltag.seite();
   studium.seite();
@@ -2335,6 +2336,12 @@ function wRow(it, extra){
   return `<li class="wi${star && !bought ? " st" : ""}${bought ? " bt" : ""}"><div class="wm${it.of ? " ex" : ""}"><b>${it.of ? "↳ " : ""}${esc(it.n)}</b><small>${esc(sub.filter(Boolean).join(" · "))}</small></div>
     <div class="wa"><span><button type="button" class="pr${p == null ? " none" : ""}" data-w="price" data-id="${id}">${p == null ? "Preis?" : eur2(p)}</button><span class="tier">${t}</span></span>${acts}</div>${extra || ""}</li>`;
 }
+// Aus dem Regal der Wunderkammer zum Eintrag in der Wunschliste
+function zumWunsch(id){
+  const it = wAll()[id], el = $("#wishsec"); if (!it) return;
+  const u = layUnits().find(x => x.sec === el); if (u && D.ui.col[u.key]) { layOpen(u.key, true); save(null); }
+  wishCat = it.cat; wishN = 60; $("#wishQ").value = it.n; renderWish(); el.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"});
+}
 function renderWish(){
   if (!state.extra) return;
   const w = D.wish, all = wAll(), konto = state.extra.konto || 0;
@@ -3742,7 +3749,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "130";
+const VERSION = "131";
 $("#ver").textContent = "Version " + VERSION;
 $("#nachOben").addEventListener("click", () => window.scrollTo({top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}));
 async function checkUpdate(){
@@ -3763,6 +3770,7 @@ dorfui.start({ding, imDorf: zeigeImDorf, ratZeit, ruestK: () => RK[Math.max(0, r
   lookListe: h => { const s = dorfStand().s || {}, F = lookFrei(); return lookWahl(Math.max(1, s[h] || 1), F.g[h], F.welt).map(k => LOOK[k]); }, lookJetzt: h => lookVon(h),
   feiere: L => { celeQ.push(...L); if (!$("#cele").classList.contains("on") && !document.documentElement.classList.contains("bauoffen")) nextCele(); }});
 alltag.start({get D(){ return D; }, state, get today(){ return todayIso; }, save, addLog, toast, offerUndo, esc, uid, hasLog, season, find, num, woWeek, woRevText, zielWoche, ygKlemmt: () => (D.yg[+todayIso.slice(0, 4)] || {goals: []}).goals.map(g => [g, ygKlemmt(g, ygCells(g, +todayIso.slice(0, 4)))]).filter(x => x[1])});
+regal.start({get D(){ return D; }, state, save, toast, offerUndo, esc, uid, wItems, preis: id => { const it = wAll()[id], p = it && wPrice(it); return p != null ? eur2(p) : ""; }, zumWunsch});
 studium.start({get D(){ return D; }, get today(){ return todayIso; }, save, toast, offerUndo, esc, uid});
 // Jahresziele einer Woche (Montag mo) für den Rückblick
 function zielWoche(mo){ const out = []; for (const Y of [+mo.slice(0, 4), +addDays(mo, 6).slice(0, 4)]) for (const g of (D.yg[Y] || {}).goals || []) { const c = ygCells(g, Y).find(x => x.a === mo); if (c && !out.some(o => o.id === g.id)) out.push({id: g.id, ic: g.ic || "🎯", t: g.title, ok: c.done, joker: !!c.joker, text: ygConds(g).map((k, i) => `${c.cnt[i]}/${k.target || 1}`).join(" · ")}); } return out; }
