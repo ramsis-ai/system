@@ -43,8 +43,8 @@ function cocFort(x, y, c){
     <path d="M${x+9},${y-101} l14,10 M${x+23},${y-101} l-14,10" stroke="#ffd166" stroke-width="2.4" stroke-linecap="round"/>
   </g>`;
 }
-// Deko aus Shop und Lootboxen: feste Plätze an den Wegrändern, in Kaufreihenfolge belegt (Rasterkoordinaten i, j)
-const DEKO_SPOTS = [[1.68,1.32],[1.32,1.68],[1.68,0.2],[0.2,1.68],[1.32,2.8],[2.8,1.32],[1.68,3.3],[3.3,1.68],[0.68,0.32],[0.32,0.68],[2.68,2.3],[2.32,3.2],[1.32,0.6],[0.6,1.32],[1.68,2.4],[2.4,1.68]];
+// Deko aus Shop und Lootboxen: feste Plätze an den Wegrändern, in Kaufreihenfolge belegt (Rasterkoordinaten i, j). Seit v127 zuerst die acht Plätze auf den freien Feldern (1,3) bis (3,3), zwischen den hohen Häusern war vieles verdeckt
+const DEKO_SPOTS = [[1.05,2.9],[2.1,2.85],[0.75,3.3],[1.8,3.25],[2.85,3.2],[3.2,2.85],[1.4,3.3],[2.35,3.3],[1.68,1.32],[1.32,1.68],[1.68,0.2],[0.2,1.68],[1.32,2.8],[2.8,1.32],[1.68,3.3],[3.3,1.68],[0.68,0.32],[0.32,0.68],[2.68,2.3],[2.32,3.2],[1.32,0.6],[0.6,1.32],[1.68,2.4],[2.4,1.68]];
 function dekoSprite(n, x, y){
   const sh = (rx, ry) => `<ellipse cx="${x+3}" cy="${y+2}" rx="${rx}" ry="${ry}" fill="#00000050"/>`;
   if (/Laterne/.test(n)) return sh(7,3) + `<rect x="${x-1.5}" y="${y-30}" width="3" height="30" fill="#2a2a2a"/><rect x="${x-6}" y="${y-40}" width="12" height="11" rx="2" fill="#3a3a3a"/><rect x="${x-4}" y="${y-38}" width="8" height="7" fill="#ffd27a" class="flick"/><circle cx="${x}" cy="${y-34}" r="16" fill="url(#lamp)" pointer-events="none"/>`;

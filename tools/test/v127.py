@@ -35,6 +35,9 @@ src=open('/home/claude/t/zeitalter.py').read();src=src[:src.index('    # 1) heut
         g=seite("2027-07-05T10:10:00",**kw);g.wait_for_timeout(2200);weg(g)
         for w,name,preis,bild in WARE:
             e=g.locator("#village [data-dk='Deko: %s'] image"%name);ok(e.count()==1 and e.get_attribute("href")=="img/dinge/dk_%s.webp?b=1"%bild,name,e.count());ok(g.evaluate(LADE,"img/dinge/dk_%s.webp?b=1"%bild)==[320,320],bild);ok(g.evaluate(LADE,"img/dinge/%s.webp?b=1"%bild)==[240,240],bild)
+        # Die ersten acht Plätze liegen auf freien Feldern: Kein Gebäude steht auf demselben Feld
+        BJ=open("/home/claude/system/base.js",encoding="utf-8").read();SP=json.loads(BJ.split("const DEKO_SPOTS = ")[1].split(";")[0]);import re as RE;FE=RE.findall(r"ij: ?[[]([0-9]),([0-9])[]]",BJ+open("/home/claude/system/stand.js",encoding="utf-8").read())
+        ok(len(FE)>=14 and all((str(round(i)),str(round(j))) not in FE for i,j in SP[:8]) and len(set(map(tuple,SP)))==len(SP),"Deko-Plätze frei",SP[:8],FE)
         mitte(g,"#village");g.locator("#village").screenshot(path=O+"v127_dorf_%s.png"%nm)
         g.context.close()
     # 3) Ältere Stücke mit ähnlichem Namen (Jäger-Statue, Banner) behalten ihr eigenes Bild, auch neben den neuen
