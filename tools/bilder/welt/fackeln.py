@@ -1,10 +1,10 @@
 # Setzt Lichtquellen (z. B. Fackeln) an den Rand der Platte und schreibt die Lichtpunkte für FEUER in dorf.js.
-# python3 -I fackeln.py <Ordner mit eingepassten Bildern und masse.json> <Lichtquelle freigestellt.png> <Zielordner>
-# Stufe 1 und 2: ein Licht rechts, ab Stufe 3: zwei. Die Flamme sitzt bei 14 % der Höhe der Lichtquelle.
+# python3 -I fackeln.py <Ordner mit eingepassten Bildern und masse.json> <Lichtquelle freigestellt.png> <Zielordner> [Höhe der Flamme, Vorgabe 0.14]
+# Stufe 1 und 2: ein Licht rechts, ab Stufe 3: zwei. Die Flamme sitzt bei 14 % der Höhe der Lichtquelle (Fackel), bei der Laterne des Königreichs bei 34 %.
 import sys, os, json, glob
 from PIL import Image, ImageDraw, ImageFilter
-A, L, Z = sys.argv[1:4]; os.makedirs(Z + '/hd', exist_ok=True)
-M = json.load(open(A + '/masse.json')); F0 = Image.open(L).convert('RGBA'); H = .15; FL = .14; E = 28.76; KL = .88; FEUER = {}
+A, L, Z = sys.argv[1:4]; FL = float(sys.argv[4]) if len(sys.argv) > 4 else .14; os.makedirs(Z + '/hd', exist_ok=True)
+M = json.load(open(A + '/masse.json')); F0 = Image.open(L).convert('RGBA'); H = .15; E = 28.76; KL = .88; FEUER = {}
 for n, d in sorted(M.items()):
     g, st = n.split('_'); st = int(st); fest = g == 'festung'; AY = .7534 if fest else .7193
     seiten = [] if g == 'bauplatz' else [1] if st < 3 else [-1, 1]

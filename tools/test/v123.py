@@ -11,7 +11,8 @@ src=open('/home/claude/t/zeitalter.py').read();src=src[:src.index('    # 1) heut
     HAEUSER="rathaus akad arena bank bib brunnen dojo farm festung halle kino oper radio schatz wunder".split();STUFEN=lambda h:[1,3,4] if h in ("akad","wunder") else [1,2,3,4]
     NAMEN=[h+"_"+str(s) for h in HAEUSER for s in STUFEN(h)]
     NR=open("/home/claude/system/version.txt").read().strip()
-    BAU="img/wild/bauplatz_1.webp?b=4";stufen=lambda g:g.evaluate("Object.fromEntries([...document.querySelectorAll('#bcards .bc')].map(e=>[e.dataset.id,+((e.querySelector('.s').textContent.match(/Stufe (\\d+)/)||[0,0])[1])]).filter(x=>x[1]))")
+    BZ="?b="+open("/home/claude/system/dorf.js",encoding="utf-8").read().split("}/${name}.webp?b=")[1].split("`")[0]  # Bildzähler der Gebäude, darf steigen
+    BAU="img/wild/bauplatz_1.webp"+BZ;stufen=lambda g:g.evaluate("Object.fromEntries([...document.querySelectorAll('#bcards .bc')].map(e=>[e.dataset.id,+((e.querySelector('.s').textContent.match(/Stufe (\\d+)/)||[0,0])[1])]).filter(x=>x[1]))")
     def start(x):
         x["inv"]={"essenz":40,"seelen":7,"titles":["Der Sammler"],"skins":["Umhang: Purpurnacht"],"deko":["Deko: Laterne"],"rewards":[],"pets":["p_ei"],"extras":[]};x["evClaim"]={};x["buys"]=[]
         x["equip"]={**x.get("equip",{}),"ruest":"","umhang":"Umhang: Purpurnacht","pet":"p_ei"};x["dorf"]={"s":{},"k":{},"w":{}};x["coc"]={"accts":[]}
@@ -41,7 +42,7 @@ src=open('/home/claude/t/zeitalter.py').read();src=src[:src.index('    # 1) heut
     # 3) Nachtlichter: Jedes Gebäudebild der Wildnis hat Fackeln, eine auf Stufe 1 und 2, zwei ab Stufe 3. Die Höhen sind neu gemessen. Die anderen Zeitalter bleiben, wie sie sind
     print("Schritt 3",flush=True)
     F=g.evaluate("import('/dorf.js').then(m=>({f:m.FEUER.wild,h:Object.fromEntries(%s.map(n=>[n,m.hoeheVon(0,n)])),k:m.hoeheVon(1,'rathaus_5'),url:m.bildUrl(0,'rathaus_1'),kf:Object.keys(m.FEUER.koenig||{}).length}))"%json.dumps(NAMEN))
-    ok(sorted(F["f"])==sorted(NAMEN),"Lichter für genau die 58 Bilder",set(NAMEN)^set(F["f"]));ok(F["url"]=="img/wild/rathaus_1.webp?b=4",F["url"]);ok(F["kf"]>0 and F["k"]==125,"Königreich unverändert",F["kf"],F["k"])
+    ok(sorted(F["f"])==sorted(NAMEN),"Lichter für genau die 58 Bilder",set(NAMEN)^set(F["f"]));ok(F["url"]=="img/wild/rathaus_1.webp"+BZ,F["url"]);ok(F["kf"]>0 and F["k"]>0,"Königreich hat Lichter und Höhen",F["kf"],F["k"])
     for n in NAMEN:
         LI=F["f"][n];stufe=int(n[-1]);ok(len(LI)==(1 if stufe<3 else 2),n,LI);ok(all(len(q)==3 and 25<abs(q[0])<95 and -45<q[1]<5 and .5<=q[2]<=1 for q in LI),"Fackel am Rand der Platte",n,LI);ok(40<=F["h"][n]<=160,"Höhe",n,F["h"][n])
     ok(F["h"]["rathaus_4"]>F["h"]["rathaus_1"] and F["h"]["radio_4"]>F["h"]["brunnen_1"],F["h"])
@@ -64,7 +65,7 @@ src=open('/home/claude/t/zeitalter.py').read();src=src[:src.index('    # 1) heut
     print("Schritt 6",flush=True)
     setz(lambda x:(x.update(log=[e for e in x["log"] if e["d"]<"2027"]),x["ui"].pop("geb",None),x["dorf"].update(a={})))
     for nm,kw,zt in (("handy",dict(HAND),"2027-01-04T10:00:00"),("laptop",dict(w=1300,h=900,dpr=1.5),"2027-01-04T10:00:00"),("nacht",dict(HAND),"2027-01-04T23:30:00")):
-        g=seite(zt,**kw);g.wait_for_timeout(2200);weg(g);H=haus(g);print(nm,H);ok(len(H)>=10,H);ok(all((v.startswith("img/wild/"+h+"_") or v==BAU) and v.endswith(".webp?b=4") for h,v in H.items() if v),H);ok(sum(1 for v in H.values() if v and v!=BAU)>=9,"die meisten Gebäude stehen schon",H)
+        g=seite(zt,**kw);g.wait_for_timeout(2200);weg(g);H=haus(g);print(nm,H);ok(len(H)>=10,H);ok(all((v.startswith("img/wild/"+h+"_") or v==BAU) and v.endswith(".webp"+BZ) for h,v in H.items() if v),H);ok(sum(1 for v in H.values() if v and v!=BAU)>=9,"die meisten Gebäude stehen schon",H)
         ok(g.evaluate("Promise.all([...document.querySelectorAll('#village image')].map(i=>fetch(i.getAttribute('href')).then(r=>r.status)))").count(200)>=len(H),"Bilder laden");ok(breit(g),"nichts ragt über den Rand")
         zahl=lichter(g);stehen=sum(1 for v in H.values() if v and v!=BAU);ok(zahl>=stehen,"jedes stehende Gebäude hat mindestens ein Licht",zahl,stehen)
         ok(g.locator(".rkammer").count()==g.locator(".rktitel").count(),"Überschrift nur zusammen mit der Reihe");mitte(g,"#village");g.wait_for_timeout(700);g.locator("#village").screenshot(path=O+"v123_dorf_%s.png"%nm);g.context.close()

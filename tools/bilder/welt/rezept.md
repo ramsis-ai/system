@@ -71,3 +71,15 @@ Die Symbole bleiben in jeder Welt dieselben Gegenstände (Apfel, Münze, Hantel,
 ## Was die Wildnis gekostet hat
 
 60 verwendete Bilder (58 Gebäude, Bauplatz, Fackel) zu 1,5 Credits sind 90 Credits. Dazu 15 Bilder der ersten, verworfenen Probe: 22,5 Credits. Zusammen 112,5 Credits.
+
+## Lehren aus dem Königreich
+
+- Erst in `ZEIT[a].st` (`dorf.js`) nachsehen, welche Stufen das Dorf zeigt. Ab dem Königreich sind das nur 1, 3 und 5. Die Stufen 2 und 4 nicht erzeugen.
+- Der allgemeine Text für frühere Stufen ergab fast gleiche Bilder. Besser je Gebäude aufzählen, was noch fehlt (Türme, Anbau, Kuppel, Stockwerk).
+- Ist die Stufe 3 kleiner als die Stufe 1, die beiden Bilder tauschen (`ordnung.py` meldet das).
+- Eine helle Steinplatte kann beim Freistellen verloren gehen (Arena, Stufe 1). Dann die Ellipse der Platte aus dem Originalbild wieder in die Deckkraft einsetzen.
+- Laternen sind höher als Fackeln: `fackeln.py` bekommt als vierten Wert die Höhe der Flamme (Königreich 0.34).
+
+## Was das Königreich gekostet hat
+
+47 verwendete Bilder (45 Gebäude, Bauplatz, Laterne) zu 1,5 Credits sind 70,5 Credits. Dazu 9 nicht gebrauchte Bilder früherer Stufen: 13,5 Credits. Zusammen 84 Credits.

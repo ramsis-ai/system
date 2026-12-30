@@ -1,18 +1,18 @@
 // Dorf gestalten, Bewohner und Vollmond-Event (v106): Fenster und Karten. Rechnung und Texte in extras.js, gemeinsames Fenster aus alltag.js.
-import { addDays, deOf } from "./engine.js?v=124";
-import { attribute } from "./werte.js?v=124";
-import { SCHMUCK, HAUSSKIN, BEWOHNER, ARTN, extraVon, hatExtra, heim, saetze, vollmonde, MOND0, MSTUFEN, MBOSS, mondlicht, mondLohn, lohnText, phasen, bossLohn, VORBOTE } from "./extras.js?v=124";
-import { PFAD, stufe, wahl, WOCHE, RUECK, fleiss, liga, ligaLohn, LIGEN, AUF, LSTART, LIGAESSENZ } from "./fleiss.js?v=124";
-import { etappe, level, AM_TAG } from "./etappe.js?v=124";
-import { fahrplan, bilanz, systemFuer, monatName, FRAGEN, checkText } from "./fahrplan.js?v=124";
-import { regeln, kampf, plan, lebenNeu, TAGMAX } from "./boss.js?v=124";
-import { termine, saisonStand, saisonLohn } from "./saison.js?v=124";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, tierSelt, heldSzene } from "./begleiter.js?v=124";
-import { zeig, kopf, erweitere, zu, kopiere } from "./alltag.js?v=124";
-import { bildUrl, lookNr } from "./dorf.js?v=124";
-import { RAR, SKINR, rarChip } from "./rar.js?v=124";
+import { addDays, deOf } from "./engine.js?v=125";
+import { attribute } from "./werte.js?v=125";
+import { SCHMUCK, HAUSSKIN, BEWOHNER, ARTN, extraVon, hatExtra, heim, saetze, vollmonde, MOND0, MSTUFEN, MBOSS, mondlicht, mondLohn, lohnText, phasen, bossLohn, VORBOTE } from "./extras.js?v=125";
+import { PFAD, stufe, wahl, WOCHE, RUECK, fleiss, liga, ligaLohn, LIGEN, AUF, LSTART, LIGAESSENZ } from "./fleiss.js?v=125";
+import { etappe, level, AM_TAG } from "./etappe.js?v=125";
+import { fahrplan, bilanz, systemFuer, monatName, FRAGEN, checkText } from "./fahrplan.js?v=125";
+import { regeln, kampf, plan, lebenNeu, TAGMAX } from "./boss.js?v=125";
+import { termine, saisonStand, saisonLohn } from "./saison.js?v=125";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, tierSelt, heldSzene } from "./begleiter.js?v=125";
+import { zeig, kopf, erweitere, zu, kopiere } from "./alltag.js?v=125";
+import { bildUrl, lookNr } from "./dorf.js?v=125";
+import { RAR, SKINR, rarChip } from "./rar.js?v=125";
 
-import { nachfolger, AKAD_AB } from "./stand.js?v=124";
+import { nachfolger, AKAD_AB } from "./stand.js?v=125";
 let X; const $ = s => document.querySelector(s);
 const HAUS = [["rathaus", "Rathaus"], ["bib", "Bibliothek"], ["akad", "Akademie"], ["wunder", "Wunderkammer"], ["radio", "Radio"], ["oper", "Oper"], ["halle", "Trainingshalle"], ["arena", "Arena"], ["dojo", "Dojo"], ["schatz", "Schatzkammer"], ["farm", "Farm"], ["brunnen", "Brunnen"], ["bank", "Bank"], ["kino", "Kino"], ["festung", "Kriegsfestung"]];
 const hname = id => (HAUS.find(h => h[0] === id) || [0, ""])[1];
@@ -247,7 +247,7 @@ export function pfadHtml(){
     <div class="pfw"><span>Diese Woche</span><span class="pft" role="img" aria-label="${Math.min(f.wo, WOCHE.tage)} von ${WOCHE.tage} aktiven Tagen">${tage}</span><b>${f.wo >= WOCHE.tage ? `+${WOCHE.p} geschafft` : `noch ${WOCHE.tage - f.wo} für +${WOCHE.p}`}</b></div>${f.pause >= RUECK.pause && f.aktiv ? `<p class="pfr">Willkommen zurück. Dein nächster aktiver Tag bringt ${RUECK.p} Punkt extra.</p>` : ""}
     ${etpHtml()}
     ${frei.length || off.length ? `<div class="dlb"><button type="button" class="btn main" data-alltag="pfad:${frei.length ? "hol" : "w" + off[0]}">${frei.length ? "Belohnung abholen" : "Belohnung aussuchen"}</button></div>` : ""}
-    <div class="pfk" style="height:${H}px"><svg viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true">${PFAD.map((_, i) => `<path class="w0" d="${svgK(kurve(i))}"/>`).join("")}${PFAD.map((_, i) => `<path class="w1" d="${svgK(kurve(i))}"/>`).join("")}${PFAD.slice(0, n).map((_, i) => `<path class="w2" d="${svgK(kurve(i))}"/>`).join("")}${T && t > 0 ? `<path class="w2" d="${svgK(T)}"/>` : ""}</svg><b class="pfs">Start</b>${knoten}<div class="pfi" style="left:${ich[0]}%;top:${ich[1]}px"><img src="img/held/${X.ruestK()}_t.webp?b=3" alt="Du stehst hier" width="96" height="120"></div></div>
+    <div class="pfk" style="height:${H}px"><svg viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true">${PFAD.map((_, i) => `<path class="w0" d="${svgK(kurve(i))}"/>`).join("")}${PFAD.map((_, i) => `<path class="w1" d="${svgK(kurve(i))}"/>`).join("")}${PFAD.slice(0, n).map((_, i) => `<path class="w2" d="${svgK(kurve(i))}"/>`).join("")}${T && t > 0 ? `<path class="w2" d="${svgK(T)}"/>` : ""}</svg><b class="pfs">Start</b>${knoten}<div class="pfi" style="left:${ich[0]}%;top:${ich[1]}px"><img src="img/held/${X.ruestK()}_t.webp?b=4" alt="Du stehst hier" width="96" height="120"></div></div>
     <p class="pnote">${da ? `${f.aktiv} aktive Tage, davon ${f.voll} volle, ${f.wochen}-mal der Wochenbonus${f.rueck ? `, ${f.rueck}-mal zurückgekommen` : ""}. ` : ""}1 Punkt für einen Tag mit mindestens 3 Tagesquests, 2 Punkte, wenn du alle 5 schaffst. ${WOCHE.tage} aktive Tage in einer Woche bringen ${WOCHE.p} extra, der erste aktive Tag nach ${RUECK.pause} oder mehr Tagen Pause ${RUECK.p} extra. Kein Glück, kein Kauf. Nach der letzten Stufe geht es alle 50 Punkte mit 3 Seelensteinen weiter.</p>`;
 }
 // ---------- Etappen: 4 kurze Level, dann ein Boss-Level (Rechnung in etappe.js) ----------
@@ -286,7 +286,7 @@ export function ligaLeiter(l){
 }
 export function ligaHtml(){
   const l = LG(), L = LIGEN[l.liga], du = l.L.find(x => x.du), duW = l.W.find(x => x.du), off = ligaOffen(l), vor = du.p > 1 ? l.L[du.p - 2] : null, zp = X.zahl, letzte = l.V.slice(-5).reverse(), mon = monatName(l.key).split(" ")[0], oben = l.liga < LIGEN.length - 1, leer = !l.probe && l.st >= 0 && !l.tage.some((a, i) => i <= l.st && !l.A[i]); // leer = bisher ist jeder Spieltag der Saison ausgesetzt
-  const bild = x => x.riv ? `<img src="img/held/${x.bild}_t.webp?b=3" alt="">` : `<img src="img/held/${X.ruestK()}_t.webp?b=3" alt="">`;
+  const bild = x => x.riv ? `<img src="img/held/${x.bild}_t.webp?b=4" alt="">` : `<img src="img/held/${X.ruestK()}_t.webp?b=4" alt="">`;
   const tab = (T, saison) => `<ol class="lgtab sr-${L.r}">${T.map(x => `<li class="${x.du ? "du" : x.geist ? "geist" : ""}${saison && !leer && x.p <= AUF && oben ? " hoch" : saison && !leer && x.p === T.length && l.liga ? " runter" : ""}"><b>${x.p}</b><span class="p">${bild(x)}</span><span><b>${x.n}</b>${x.t ? `<small>${x.t}</small>` : ""}</span><span class="x">${zp(x.xp)}<small>XP</small></span></li>`).join("")}</ol>`;
   // Spieltage der Saison: fertige mit deinem Platz, der laufende hervorgehoben
   const tage = `<div class="lgs sr-${L.r}" role="list" aria-label="Spieltage der Saison">${l.tage.map((a, i) => { const p = l.P[i]; if (l.A[i]) return `<span role="listitem" class="paus${i === l.st ? " hier" : ""}" aria-label="Spieltag ${i + 1}: ausgesetzt"><small>Spieltag ${i + 1}</small><b>⏸</b><i>setzt aus</i></span>`; return `<span role="listitem" class="${i === l.st ? "hier" : p ? "war" : ""}" aria-label="Spieltag ${i + 1}: ${p ? "Platz " + p : i === l.st ? "läuft, gerade Platz " + duW.p : "ab " + deOf(a).slice(0, 6)}"><small>Spieltag ${i + 1}</small><b>${p ? (p <= 3 ? ["🥇", "🥈", "🥉"][p - 1] : "") + ` ${p}.` : i === l.st ? `${duW.p}.` : deOf(a).slice(0, 6)}</b><i>${p ? "Platz" : i === l.st ? "läuft" : "kommt"}</i></span>`; }).join("")}</div>`;

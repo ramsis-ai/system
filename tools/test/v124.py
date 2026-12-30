@@ -7,6 +7,7 @@ src=open('/home/claude/t/zeitalter.py').read();src=src[:src.index('    # 1) heut
     breit=lambda g:g.evaluate("document.documentElement.scrollWidth<=innerWidth")
     LADE="async u=>{const i=new Image();i.src=u;await i.decode();return [i.naturalWidth,i.naturalHeight]}"
     WARE=[("d_trommel","Kriegstrommeln",50,"trommeln"),("d_fell","Fellgestell",50,"fellgestell"),("d_totem","Totempfahl",80,"totem"),("d_kreis","Steinkreis",120,"steinkreis"),("d_tor","Stoßzahn-Tor",200,"tor")]
+    HZ="?b="+open("/home/claude/system/begleiter.js",encoding="utf-8").read().split("`img/held/${n}.webp?b=")[1].split("`")[0]  # Bildzähler der Figur, darf steigen
     def start(x):
         x["inv"]={"essenz":1000,"seelen":7,"titles":[],"skins":[],"deko":[],"rewards":[],"pets":["p_ei"],"extras":[]};x["evClaim"]={};x["buys"]=[]
         x["equip"]={**x.get("equip",{}),"ruest":"","umhang":"","pet":"p_ei"};x["dorf"]={"s":{},"k":{},"w":{}}
@@ -35,9 +36,9 @@ src=open('/home/claude/t/zeitalter.py').read();src=src[:src.index('    # 1) heut
             # 3) Figur: elf Bilder mit neuer Frisur, Maße wie bisher, die Masken für Klinge und Umhang passen weiter (halbe Größe)
             print("Schritt 3",flush=True);MASS={"wild":[886,1100],"wild2":[672,1000],"wild_adler":[834,1100],"wild_baer":[788,1100],"wild_dampfross":[1070,1100],"wild_echse":[1100,814],"wild_eisdrache":[1100,924],"wild_feuerdrache":[1100,986],"wild_flug":[900,1100],"wild_ross":[772,1100],"wild_wolf":[770,1100]}
             for n,m in MASS.items():
-                ok(g.evaluate(LADE,"img/held/%s.webp?b=3"%n)==m,n)
-                for z in "ku":l=g.evaluate(LADE,"img/held/%s_%s.webp?b=3"%(n,z));ok(abs(l[0]*2-m[0])<=2 and abs(l[1]*2-m[1])<=2,n,z,l)
-            ok(g.locator("img[src*='img/held/wild.webp?b=3']").count()>=1,"Charakterfenster zeigt das neue Bild");mitte(g,"img[src*='img/held/wild.webp']");g.wait_for_timeout(700);g.screenshot(path=O+"v124_figur.png")
+                ok(g.evaluate(LADE,("img/held/%s.webp"+HZ)%n)==m,n)
+                for z in "ku":l=g.evaluate(LADE,("img/held/%s_%s.webp"+HZ)%(n,z));ok(abs(l[0]*2-m[0])<=2 and abs(l[1]*2-m[1])<=2,n,z,l)
+            ok(g.locator("img[src*='img/held/wild.webp"+HZ+"']").count()>=1,"Charakterfenster zeigt das neue Bild");mitte(g,"img[src*='img/held/wild.webp']");g.wait_for_timeout(700);g.screenshot(path=O+"v124_figur.png")
             # 4) News-Update baut das Radio aus, der Text sagt es
             print("Schritt 4",flush=True);T=g.evaluate("(document.querySelector('#bcards .bc[data-id=radio]')||{}).textContent||''");print(T);ok("News" in T,"Radio nennt News",T);ok(breit(g),"Rand")
         g.context.close()

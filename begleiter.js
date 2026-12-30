@@ -1,7 +1,7 @@
 // Begleiter und Reittiere in 3D, dazu der Schattenjäger im Charakterfenster. Bilder: tools/3d/blender (regung4.py, held4.py, app_tiere.py).
 // Regel (Ramsis 25. und 26.12.2026): Je Zeitalter ein Reittier und ein Begleiter. Sie erscheinen im Shop, sobald das Rathaus das Zeitalter erreicht, und bleiben danach kaufbar.
 // Besondere Tiere gibt es nur über Events und Bosse. Bilder: img/tiere/<b>.webp groß und bewegt, <b>_i.webp bewegtes Icon, <b>_s.webp Standbild (auch für den Umriss).
-import { skinInfo } from "./char.js?v=124";
+import { skinInfo } from "./char.js?v=125";
 
 export const PREIS = {pet: 6, mount: 12}; // Seelensteine
 // Startrabatt (Ramsis 26.12.2026): Die beiden Tiere der Wildnis kosten die Hälfte, damit der erste Kauf schnell klappt. alt = regulärer Preis
@@ -52,7 +52,7 @@ let stufeVon = () => 1; // app.js trägt hier die echte Stufe ein
 export const setzeStufe = f => { stufeVon = f; };
 // Bild der höchsten Stufe, die schon gezeichnet ist: eule, eule_s2, eule_s3
 export const stufenBild = (t, s = stufeVon(t)) => { for (let i = s; i > 1; i--) if (DA.i.includes(`${t.b}_s${i}`)) return `${t.b}_s${i}`; return t.b; };
-const B = n => `img/tiere/${n}.webp?b=1`;
+const B = n => `img/tiere/${n}.webp?b=2`;
 export const tierFertig = t => DA.i.includes(t.b);
 export function tierBild(t, art = "i", stufe){ // art: gross | i (bewegt) | s (steht) | umriss
   if (!t || !tierFertig(t)) return `<span class="tfehlt" aria-hidden="true">?</span>`;
@@ -67,7 +67,7 @@ export const RK = ["wild", "koenig", "masch", "neon", "schatten", "blut", "geist
 // v122: Ab RKAUF folgt die zweite Rüstung je Zeitalter aus dem Shop (RKAUF + Zeitalter). Auch sie hängt am Inventar
 export const RZ = 9, RKAUF = 10, RSET = {9: "Rüstung: Samurai", 10: "Rüstung: Wolfsjäger", 11: "Rüstung: Löwengarde", 12: "Rüstung: Luftkapitän", 13: "Rüstung: Neonläufer", 14: "Rüstung: Mondschatten", 15: "Rüstung: Blutritter", 16: "Rüstung: Seelenwächter", 17: "Rüstung: Vulkanschmied", 18: "Rüstung: Nordlichtwächter"}, ruestNr = name => Object.keys(RSET).find(i => RSET[i] === name) || "";
 export const HELD = {"blut": 0.596, "blut2": 0.74, "blut_adler": 0.758, "blut_baer": 0.633, "blut_blutross": 0.625, "blut_dampfross": 0.931, "blut_echse": 1.19, "blut_flug": 0.713, "blut_panther": 0.871, "blut_wolf": 0.624, "eis": 0.798, "eis2": 0.813, "eis_tiger": 0.965, "geist": 0.588, "geist2": 0.768, "geist_baer": 0.605, "geist_dampfross": 0.885, "geist_echse": 1.136, "geist_flug": 0.676, "geist_knochen": 1.141, "geist_panther": 0.835, "koenig": 0.754, "koenig2": 0.731, "koenig_adler": 0.758, "koenig_baer": 0.738, "koenig_dampfross": 0.973, "koenig_echse": 1.389, "koenig_eisdrache": 1.19, "koenig_feuerdrache": 1.116, "koenig_flug": 0.847, "koenig_ross": 0.724, "koenig_wolf": 0.72, "lava": 0.688, "lava2": 0.715, "lava_skorpion": 1.267, "masch": 0.614, "masch2": 0.711, "masch_adler": 0.758, "masch_baer": 0.68, "masch_dampfross": 0.973, "masch_echse": 1.273, "masch_eisdrache": 1.19, "masch_feuerdrache": 1.116, "masch_flug": 0.773, "masch_ross": 0.667, "masch_wolf": 0.667, "neon": 0.742, "neon2": 0.759, "neon_adler": 0.758, "neon_baer": 0.707, "neon_dampfross": 0.973, "neon_echse": 1.332, "neon_eisdrache": 1.19, "neon_feuerdrache": 1.116, "neon_flug": 0.807, "neon_ross": 0.693, "neon_wolf": 0.691, "samurai": 0.67, "schatten": 0.884, "schatten2": 0.695, "schatten_adler": 0.793, "schatten_baer": 0.715, "schatten_dampfross": 0.976, "schatten_echse": 1.348, "schatten_flug": 0.876, "schatten_panther": 0.975, "schatten_wolf": 0.698, "wild": 0.805, "wild2": 0.672, "wild_adler": 0.758, "wild_baer": 0.716, "wild_dampfross": 0.973, "wild_echse": 1.351, "wild_eisdrache": 1.19, "wild_feuerdrache": 1.116, "wild_flug": 0.818, "wild_ross": 0.702, "wild_wolf": 0.7}; // vorhandene Bilder mit Seitenverhältnis (Breite durch Höhe): "wild" = stehend, "wild_echse" = im Sattel
-const H = n => `img/held/${n}.webp?b=3`;
+const H = n => `img/held/${n}.webp?b=4`;
 export const ruestDa = z => { for (let i = Math.min(z, RZ - 1); i >= 0; i--) if (HELD[RK[i]]) return i; return -1; }; // neueste fertige Rüstung bis zu diesem Zeitalter
 // Gewählte Rüstung: jede freigeschaltete geht, ohne Wahl trägt er die neueste (Wunsch Ramsis 26.12.2026)
 // v121: Die Sammlung bleibt. BEST = höchstes Zeitalter, das das Rathaus je erreicht hat (auch in früheren Saisons). Bis dahin bleibt jede Rüstung wählbar, ohne Wahl trägt er die der laufenden Saison
