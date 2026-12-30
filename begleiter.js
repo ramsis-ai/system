@@ -1,7 +1,7 @@
 // Begleiter und Reittiere in 3D, dazu der Schattenjäger im Charakterfenster. Bilder: tools/3d/blender (regung4.py, held4.py, app_tiere.py).
 // Regel (Ramsis 25. und 26.12.2026): Je Zeitalter ein Reittier und ein Begleiter. Sie erscheinen im Shop, sobald das Rathaus das Zeitalter erreicht, und bleiben danach kaufbar.
 // Besondere Tiere gibt es nur über Events und Bosse. Bilder: img/tiere/<b>.webp groß und bewegt, <b>_i.webp bewegtes Icon, <b>_s.webp Standbild (auch für den Umriss).
-import { skinInfo } from "./char.js?v=129";
+import { skinInfo } from "./char.js?v=130";
 
 export const PREIS = {pet: 6, mount: 12}; // Seelensteine
 // Startrabatt (Ramsis 26.12.2026): Die beiden Tiere der Wildnis kosten die Hälfte, damit der erste Kauf schnell klappt. alt = regulärer Preis
@@ -104,4 +104,4 @@ export function denkmaeler(ziele, wochen){ // ziele = D.yg[Jahr].goals, wochen(g
   return ziele.slice(0, 3).map(g => { if (!art.has(g)) art.set(g, frei.shift()); const w = wochen(g); return {gid: g.id, art: art.get(g), n: Math.min(12, (g.ms || []).filter(m => m.t && m.d).length), titel: g.title, ic: g.ic || "🎯", wo: w.da, von: w.alle}; })
     .sort((a, b) => Object.keys(DENKNAME).indexOf(a.art) - Object.keys(DENKNAME).indexOf(b.art)).map((x, i) => ({...x, ij: DENKPLATZ[i]}));
 }
-export const denkBild = (art, n, gross) => `img/denk/${gross ? "hd/" : ""}${art}_${n}.webp?b=1`;
+export const denkBild = (art, n, gross) => `img/denk/${gross ? "hd/" : ""}${art}_${n}.webp?b=2`;
