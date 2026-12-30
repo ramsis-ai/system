@@ -2,6 +2,7 @@
 # Jeder Teil (Kopf, Schwanz, Flügel) ist starr und dreht sich an seinem Gelenk, der Rumpf und die Beine stehen still. So zieht sich nichts in die Länge (Rückmeldung Ramsis 30.12.2026).
 # python3 -I bewegen.py <frei.png> <Teile.json> <Zielordner> <name>   schreibt <name>.webp (groß, bewegt), <name>_i.webp (Icon, bewegt), <name>_s.webp (Standbild), dazu mit "kreis" die Stufen 2 und 3 (_s2_i, _s2_s, _s3_i, _s3_s) mit Magiekreis und Kristallen
 # Teile.json, alle Orte in Prozent des zugeschnittenen Bilds. Je Teil: "umriss" (Vieleck, rastet an den Bildkanten ein), "augen" (für das Blinzeln) und "dreh": Liste von Drehungen vom Rumpf zur Spitze
+# "kante": Farbe der Lidkante beim Blinzeln
 #   {"um":[x,y], "ab":[x0,y0,x1,y1], "grad":3, "mal":1, "phase":0.2, "art":"halten"}   "ab": am ersten Punkt noch fest, ab dem zweiten voll beweglich. Ohne "ab" dreht der ganze Teil
 import sys, json
 import numpy as np
@@ -23,7 +24,7 @@ def lid(q, zu, ox, oy, w0, h0, augen, haut=None):   # Blinzeln: ein Lid mit weic
             s = np.asarray(voll.convert('RGB').crop((round(ox + haut[0] * w0 / 100), round(oy + haut[1] * h0 / 100), round(ox + haut[2] * w0 / 100), round(oy + haut[3] * h0 / 100))).resize((round(W) + 2, round(H) + 2), Image.BICUBIC)).astype(float); X0, Y0 = round(cx - W / 2) - 1, round(cy - H / 2) - 1
             yy, xx = np.mgrid[0:s.shape[0], 0:s.shape[1]]; rand = np.hypot((xx / s.shape[1] - .5) * 2, (yy / s.shape[0] - .42) * 2)[..., None]; V = V.copy() + np.zeros((h, b, 3)); V[Y0:Y0 + s.shape[0], X0:X0 + s.shape[1]] = s * np.clip(1.08 - .38 * rand ** 2, .55, 1.08)
         L = Image.fromarray(V.clip(0, 255).astype('uint8'), 'RGB').convert('RGBA'); M = Image.new('L', (b * 3, h * 3), 0); ImageDraw.Draw(M).ellipse([3 * (cx - W / 2), 3 * (cy - H / 2), 3 * (cx + W / 2), 3 * u1], fill=255); q.paste(L, (0, 0), M.resize((b, h), Image.LANCZOS).filter(ImageFilter.GaussianBlur(.7)))
-        L = Image.new('RGBA', (b * 3, h * 3), (0, 0, 0, 0)); ImageDraw.Draw(L).arc([3 * (cx - W / 2), 3 * (cy - H / 2), 3 * (cx + W / 2), 3 * u1], 25, 155, fill='#14302bdd', width=max(3, round(H * .2))); q.alpha_composite(L.resize((b, h), Image.LANCZOS))
+        L = Image.new('RGBA', (b * 3, h * 3), (0, 0, 0, 0)); ImageDraw.Draw(L).arc([3 * (cx - W / 2), 3 * (cy - H / 2), 3 * (cx + W / 2), 3 * u1], 25, 155, fill=C.get('kante', '#14302b') + 'dd', width=max(3, round(H * .2))); q.alpha_composite(L.resize((b, h), Image.LANCZOS))
     return q
 vor = lambda i: (lambda a: np.dstack([a[..., :3] * a[..., 3:] / 255, a[..., 3:]]))(np.asarray(i).astype(float))
 def bilder(b, h):

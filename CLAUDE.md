@@ -4,7 +4,7 @@ Website „System Statusfenster“. Das Repo ist öffentlich. Die Seite ist stat
 
 ## Regeln
 
-1. Live nur nach ausdrücklichem Ja des Nutzers. Ein mehrdeutiges „gern“ reicht nicht. Arbeit immer auf einem eigenen Zweig.
+1. Live nur nach ausdrücklichem Ja des Nutzers. Ein mehrdeutiges „gern“ reicht nicht. Arbeit immer auf einem eigenen Zweig. Ausnahme (Nutzer, 30.12.2026): Werden nur vorhandene Bilder verbessert oder detaillierter und ändert sich sonst nichts Großes, darf die Version nach voll grüner Testreihe ohne Rückfrage live. Regeln, Punkte, Texte, Daten und Neues (auch neue Deko im Shop) warten immer auf sein Ja.
 2. Keine persönlichen Daten ins Repo: keine Prüfungstermine, keine Geldbeträge, keine Ziele im Klartext. Solche Werte trägt der Nutzer in der App ein.
 3. Termine, Beträge und Zahlen nie raten. Fehlt etwas, nachfragen oder als offen markieren.
 4. Vor jedem Aufspielen die ganze Testreihe auf genau dem Stand, der live gehen soll.
@@ -36,7 +36,7 @@ Website „System Statusfenster“. Das Repo ist öffentlich. Die Seite ist stat
 
 - Gebraucht werden Node 22 und Python mit Playwright (Chromium). Zugänge braucht es nicht, Firebase wird im Test ersetzt.
 - Fehlt das Python-Paket, der Browser ist aber schon da: `pip install playwright==<Version des vorhandenen Node-Playwright>`, kein `playwright install`.
-- Ganze Reihe: `sh tools/test/alle.sh`, 61 Läufe, rund 55 Minuten. Ergebnis in `ergebnis.txt` im Arbeitsordner, jeder Lauf muss mit 0 enden. Das Protokoll je Lauf steht in `log_<name>.txt`.
+- Ganze Reihe: `sh tools/test/alle.sh`, 62 Läufe, rund 55 Minuten. Ergebnis in `ergebnis.txt` im Arbeitsordner, jeder Lauf muss mit 0 enden. Das Protokoll je Lauf steht in `log_<name>.txt`.
 - Nie zwei Läufe gleichzeitig: Die Tests starten einen eigenen Server auf Port 8123.
 - Während der Tests nichts rendern und nichts Rechenintensives nebenher, sonst laufen einzelne Tests in die Zeitgrenze.
 - Feste Pfade: In den Testdateien stehen `/home/claude/system` und `/home/claude/t`. `alle.sh` findet das Repo selbst und schreibt die Pfade beim Kopieren in den Arbeitsordner um (Vorgabe: Ordner `t` neben dem Repo, anders mit `T=/pfad sh tools/test/alle.sh`). Einzelne Tests deshalb aus dem Arbeitsordner starten, nicht aus `tools/test`.
@@ -44,7 +44,7 @@ Website „System Statusfenster“. Das Repo ist öffentlich. Die Seite ist stat
 
 ## Aufspielen
 
-1. Nur nach ausdrücklichem Ja (Regel 1) und nach der ganzen Testreihe auf genau diesem Stand (Regel 4). Vor dem Ja sieht der Nutzer Vorschaubilder für Handy und Laptop, erzeugt mit erfundenen Daten.
+1. Nur nach ausdrücklichem Ja (Ausnahme in Regel 1) und nach der ganzen Testreihe auf genau diesem Stand (Regel 4). Vor dem Ja sieht der Nutzer Vorschaubilder für Handy und Laptop, erzeugt mit erfundenen Daten.
 2. Version erhöhen heißt: `VERSION` in `app.js`, `version.txt` und alle `?v=NNN` in den Imports und in `index.html`.
 3. Der Zweig baut auf `main` auf, dann nach `main` schieben.
 4. Veröffentlichung prüfen: `gh api repos/ramsis-ai/system/deployments`, dann `…/deployments/<id>/statuses`.

@@ -2,27 +2,27 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=125";
-import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=125";
-import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=125";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=125";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, setzeBest, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, DENKUMHANG, ruestAn, RK, RSET, RKAUF, ruestNr, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=125";
-import { makeKeys, fetchSync } from "./sync.js?v=125";
-import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=125";
-import "./aufstieg.js?v=125";
-import { ton, tonAn, tonSchalte, tonHoert } from "./ton.js?v=125";
-import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen, LOOK, WELT, lookNr, aussehen, lookWahl } from "./dorf.js?v=125";
-import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=125";
-import { woche, monat, bestwerte, montag } from "./ruhm.js?v=125";
-import * as alltag from "./alltag.js?v=125";
-import * as dorfui from "./dorfui.js?v=125";
-import * as studium from "./studium.js?v=125";
-import { extraVon, SET } from "./extras.js?v=125";
-import { boxFleiss } from "./fleiss.js?v=125";
-import { termine } from "./saison.js?v=125";
-import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=125";
-import { REIHEN } from "./reihen.js?v=125";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=125";
+import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=126";
+import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=126";
+import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=126";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=126";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, setzeBest, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, DENKUMHANG, ruestAn, RK, RSET, RKAUF, ruestNr, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=126";
+import { makeKeys, fetchSync } from "./sync.js?v=126";
+import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=126";
+import "./aufstieg.js?v=126";
+import { ton, tonAn, tonSchalte, tonHoert } from "./ton.js?v=126";
+import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen, LOOK, WELT, lookNr, aussehen, lookWahl } from "./dorf.js?v=126";
+import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=126";
+import { woche, monat, bestwerte, montag } from "./ruhm.js?v=126";
+import * as alltag from "./alltag.js?v=126";
+import * as dorfui from "./dorfui.js?v=126";
+import * as studium from "./studium.js?v=126";
+import { extraVon, SET } from "./extras.js?v=126";
+import { boxFleiss } from "./fleiss.js?v=126";
+import { termine } from "./saison.js?v=126";
+import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=126";
+import { REIHEN } from "./reihen.js?v=126";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=126";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -2662,7 +2662,7 @@ function stufenHtml(t){
   if (!own) return `<p class="pnote">Wächst mit dir: Ein Tag zählt durch ${esc(s.tat)}. Stufe 2 nach ${STUFEN[1]}, Stufe 3 nach ${STUFEN[2]} solchen Tagen.</p>`;
   return `<div class="tstf" style="--rc:${c}"><div><b>Stufe ${s.s} von 3</b><span>${s.ziel ? `${s.n} von ${s.ziel} Tagen` : `${s.n} Tage, höchste Stufe`}</span></div><div class="bar"><i style="width:${s.ziel ? Math.min(100, s.n / s.ziel * 100) : 100}%"></i></div><p class="pnote">Zählt: ${esc(s.tat)}, höchstens einmal am Tag.</p></div>`;
 }
-const petDorf = () => { const t = tierVon(D.equip.pet); if (t) return tierFertig(t) ? `<g data-sitzt="${/drohne|fledermaus|geist/.test(t.b) ? "" : 1}" transform="translate(100 0) scale(-1 1)"><image href="img/tiere/${stufenBild(t)}_i.webp?b=2" width="100" height="100" preserveAspectRatio="xMidYMax meet"/></g>` : ""; return PETS[D.equip.pet] ? PETS[D.equip.pet].draw() : ""; };
+const petDorf = () => { const t = tierVon(D.equip.pet); if (t) return tierFertig(t) ? `<g data-sitzt="${/drohne|fledermaus|geist/.test(t.b) ? "" : 1}" transform="translate(100 0) scale(-1 1)"><image href="img/tiere/${stufenBild(t)}_i.webp?b=3" width="100" height="100" preserveAspectRatio="xMidYMax meet"/></g>` : ""; return PETS[D.equip.pet] ? PETS[D.equip.pet].draw() : ""; };
 function shopOwned(it){
   if (it.skin) return D.inv.skins.includes(it.skin);
   if (it.title) return D.inv.titles.includes(it.title);
@@ -2682,7 +2682,7 @@ const shopKarte = it => { const bl = shopBlock(it), own = bl === "hast du"; retu
 function shopTiere(){
   const z = tierZeit(), karte = t => { const bl = shopBlock(t), own = bl === "hast du", zu = t.z > z; return `<button type="button" class="tk${own ? " own" : ""}${zu ? " zu" : ""}" data-tier="${t.id}"${zu ? " disabled" : ""}><span class="tr">${t.kind === "mount" ? "Reittier" : "Begleiter"}</span>${tierBild(t, zu ? "umriss" : "i")}<b>${zu ? "???" : esc(t.n)}</b>${rarChip(tierSelt(t))}<small>${own ? "✓ hast du" : zu ? `ab Rathaus ${t.z * 3 + 1}` : `${t.alt ? `<s>${t.alt}</s> ` : ""}<span class="pr">${t.p} ◆</span>${t.alt ? " Startpreis" : ""}${bl ? " · " + esc(bl) : ""}`}</small></button>`; };
   const da = TIERE.filter(tierFertig), reihe = a => da.filter(t => t.z === a), jetzt = [...Array(z + 1)].map((_, i) => z - i).filter(a => reihe(a).length), kommt = reihe(z + 1);
-  const rk = a => { const it = ruestWare(a); if (!it) return ""; const bl = shopBlock(it), own = bl === "hast du", zu = a > z; return `<button type="button" class="tk rkt${own ? " own" : ""}${zu ? " zu" : ""}" data-rshop="${it.id}" data-buy="${it.id}"${zu ? " disabled" : ""}><span class="tr">Rüstung</span><img class="tb${zu ? " umriss" : ""}" src="img/held/${RK[RKAUF + a]}_s.webp?b=2" alt="${zu ? "Umriss" : esc(it.n)}" loading="lazy" decoding="async"><b>${zu ? "???" : esc(it.n)}</b>${rarChip(rarityOf(it.skin))}<small>${own ? "✓ hast du" : zu ? `ab Rathaus ${a * 3 + 1}` : `<span class="pr">${it.p} ◆</span>${bl ? " · " + esc(bl) : ""}`}</small></button>`; };
+  const rk = a => { const it = ruestWare(a); if (!it) return ""; const bl = shopBlock(it), own = bl === "hast du", zu = a > z; return `<button type="button" class="tk rkt${own ? " own" : ""}${zu ? " zu" : ""}" data-rshop="${it.id}" data-buy="${it.id}"${zu ? " disabled" : ""}><span class="tr">Rüstung</span><img class="tb${zu ? " umriss" : ""}" src="img/held/${RK[RKAUF + a]}_s.webp?b=3" alt="${zu ? "Umriss" : esc(it.n)}" loading="lazy" decoding="async"><b>${zu ? "???" : esc(it.n)}</b>${rarChip(rarityOf(it.skin))}<small>${own ? "✓ hast du" : zu ? `ab Rathaus ${a * 3 + 1}` : `<span class="pr">${it.p} ◆</span>${bl ? " · " + esc(bl) : ""}`}</small></button>`; };
   const zeile = (a, T) => `<div class="tkr${rk(a) ? " tkr3" : ""}">${T.map(karte).join("")}${rk(a)}</div>`;
   return jetzt.map((a, i) => `<div class="sgrp zt" style="--zl:${ZEIT[a].licht}"><h4>${ZEIT[a].n}${i ? "" : ` <small>${season().on ? "dein Zeitalter" : "dein Zeitalter ab 01.01."}</small>`}</h4>${zeile(a, reihe(a))}</div>`).join("")
     + (kommt.length ? `<div class="sgrp zt kommt" style="--zl:${ZEIT[z + 1].licht}"><h4>Als Nächstes: ${ZEIT[z + 1].n}</h4>${zeile(z + 1, kommt)}</div>` : "");
@@ -2711,7 +2711,7 @@ function zeigeRuest(id){
   const it = ware(id); if (!it || it.grp !== "ruest") return;
   const nr = ruestNr(it.skin), own = D.inv.skins.includes(it.skin), an = D.equip.ruest === nr, bl = own ? "" : shopBlock(it), rest = D.inv.seelen - it.p, z = ZEIT[it.z];
   $("#tvB").style.setProperty("--zl", z.licht); $("#tvB").dataset.id = it.id;
-  $("#tvB").innerHTML = `<div class="tvbild"><img class="tb" src="img/held/${RK[+nr]}.webp?b=4" alt="${esc(it.n)}" decoding="async"></div><h2 id="tvN">${esc(it.n)}</h2><p class="tva">Rüstung · ${z.n} ${rarChip(rarityOf(it.skin))}</p>
+  $("#tvB").innerHTML = `<div class="tvbild"><img class="tb" src="img/held/${RK[+nr]}.webp?b=5" alt="${esc(it.n)}" decoding="async"></div><h2 id="tvN">${esc(it.n)}</h2><p class="tva">Rüstung · ${z.n} ${rarChip(rarityOf(it.skin))}</p>
     <p>Eine zweite Rüstung für deine Figur im Charakterfenster. Umhang und Klinge färbst du weiter mit deinen Skins.</p>
     ${own ? "" : `<p class="pnote">Du hast ${muenze("seele", D.inv.seelen)}. ${rest >= 0 ? `Danach bleiben ${rest}.` : `Es fehlen noch ${-rest}: 1 je geschaffter Zielwoche, 3 je Monats-Etappe.`}</p>`}
     <div class="hebtn">${own ? `<button type="button" class="btn main" data-rv="an">${an ? "Ablegen" : "Anlegen"}</button>` : `<button type="button" class="btn main" data-rv="kauf"${bl ? " disabled" : ""}>Kaufen für ${it.p} ◆</button>`}<button type="button" class="btn" data-rv="zu">Schließen</button></div>`;
@@ -2793,11 +2793,11 @@ function renderLoot(){
 }
 // ---------- Inventar mit Fächern ----------
 let invTab = "pets";
-const FACH = [["pets", "🐾", "Begleiter", "tiere/drachenkind_s"], ["mounts", "🐎", "Reittiere", "tiere/echse_s"], ["ruest", "⚔️", "Rüstung", "dinge/dolche"], ["deko", "🏮", "Deko", "dinge/laterne"], ["gewinne", "🎁", "Gewinne", "dinge/geschenk"]], fachBild = k => { const f = FACH.find(x => x[0] === k), n = f[3].split("/")[1]; return (n.endsWith("_s") ? tierFertig({b: n.slice(0, -2)}) : DINGDA.has(n)) ? `<img src="img/${f[3]}.webp?b=2" alt="" decoding="async">` : f[1]; };
+const FACH = [["pets", "🐾", "Begleiter", "tiere/drachenkind_s"], ["mounts", "🐎", "Reittiere", "tiere/echse_s"], ["ruest", "⚔️", "Rüstung", "dinge/dolche"], ["deko", "🏮", "Deko", "dinge/laterne"], ["gewinne", "🎁", "Gewinne", "dinge/geschenk"]], fachBild = k => { const f = FACH.find(x => x[0] === k), n = f[3].split("/")[1]; return (n.endsWith("_s") ? tierFertig({b: n.slice(0, -2)}) : DINGDA.has(n)) ? `<img src="img/${f[3]}.webp?b=3" alt="" decoding="async">` : f[1]; };
 const SLOTBILD = {umhang: "umhang", waffe: "klinge", aura: "aura"}, DINGDA = new Set(["aura", "banner", "beet", "brettspiel", "dk_banner", "dk_beet", "dk_drachenstatue", "dk_duftbrunnen", "dk_feuerschale", "dk_kirschbaum", "dk_kristalle", "dk_laterne", "dk_lichterkette", "dk_mondlampen", "dk_rosenbogen", "dk_runenstein", "dk_schneemann", "dk_spieltisch", "dk_statue", "dk_wasserfall", "dk_wegweiser", "dk_totem", "dk_tor", "dk_trommeln", "dk_steinkreis", "dk_fellgestell", "totem", "tor", "trommeln", "steinkreis", "fellgestell", "dolche", "drachenstatue", "duftbrunnen", "essen", "essenz", "feuerschale", "film", "geschenk", "joker", "karten", "kirschbaum", "kiste", "klinge", "kristalle", "krone", "laterne", "lichterkette", "mondlampen", "obsidian", "parfum", "rosenbogen", "runenstein", "schlaf", "schneemann", "seele", "spiel", "spieltisch", "statue", "umhang", "wasserfall", "wegweiser"]); // gerenderte Gegenstände in img/dinge
 const DINGWORT = [[/^Deko: Totem/, "totem"], [/^Deko: Stoßzahn/, "tor"], [/^Deko: Kriegstrommeln/, "trommeln"], [/^Deko: Steinkreis/, "steinkreis"], [/^Deko: Fellgestell/, "fellgestell"], [/^Deko: Laterne/, "laterne"], [/^Deko: Blumenbeet/, "beet"], [/^Deko: Banner/, "banner"], [/^Deko: Kirschbaum/, "kirschbaum"], [/^Deko: .*Statue/, "statue"], [/dolch/i, "dolche"], [/Rathaus|Obsidian/, "obsidian"], [/^Titel/, "krone"], [/^Essenz/, "essenz"], [/^Seelenstein/, "seele"], [/^Joker/, "joker"], [/Lootbox/, "kiste"], [/Brettspiel/i, "brettspiel"], [/Film|Serie|Kino/i, "film"], [/Gam|Zock/i, "spiel"], [/Cardistry|Karten/i, "karten"], [/Parfum|Duft/i, "parfum"], [/essen|koch|Snack/i, "essen"], [/schlaf/i, "schlaf"]];
 function ding(n){ // Bild zu einem Gegenstand, eingefärbt nach Skin; ohne Bild ein Zeichen
-  if (ruestNr(n)) return `<span class="dg dgr"><img src="img/held/${RK[+ruestNr(n)]}_t.webp?b=4" alt="" loading="lazy" decoding="async"></span>`; // v120: eine Set-Rüstung zeigt sich selbst
+  if (ruestNr(n)) return `<span class="dg dgr"><img src="img/held/${RK[+ruestNr(n)]}_t.webp?b=5" alt="" loading="lazy" decoding="async"></span>`; // v120: eine Set-Rüstung zeigt sich selbst
   const si = skinInfo(n), w = DINGWORT.find(([r]) => r.test(n)), k = w ? w[1] : SLOTBILD[si.slot] || "geschenk", farbe = SLOTBILD[si.slot] && si.c && !/Standard/.test(n);
   if (DINGDA.has(k)) return `<span class="dg${si.slot === "umhang" ? " st" : si.slot === "aura" ? " au" : ""}"${farbe ? ` style="--dc:${si.slot === "waffe" ? si.glow || si.c : si.c};--dm:url(img/dinge/${k}_m.webp?b=1)"` : ""}><img src="img/dinge/${k}.webp?b=1" alt="" loading="lazy" decoding="async"></span>`;
   return si.slot === "waffe" ? "🗡️" : si.slot === "aura" ? "🔥" : si.slot === "umhang" ? "🧥" : /^Deko/.test(n) ? "🏮" : /Skin/.test(n) ? "🎭" : /^Titel/.test(n) ? "👑" : "🎁";
@@ -3730,7 +3730,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "125";
+const VERSION = "126";
 $("#ver").textContent = "Version " + VERSION;
 $("#nachOben").addEventListener("click", () => window.scrollTo({top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}));
 async function checkUpdate(){

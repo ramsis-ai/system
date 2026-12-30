@@ -83,3 +83,5 @@ Die Symbole bleiben in jeder Welt dieselben Gegenstände (Apfel, Münze, Hantel,
 ## Was das Königreich gekostet hat
 
 47 verwendete Bilder (45 Gebäude, Bauplatz, Laterne) zu 1,5 Credits sind 70,5 Credits. Dazu 9 nicht gebrauchte Bilder früherer Stufen: 13,5 Credits. Zusammen 84 Credits.
+
+Frisur (11 Bilder), Panzerbär und Eule (3 Bilder, ein Fehlversuch) und 7 Reitbilder: 21 Bilder, 31,5 Credits. Deko (5 Bilder): 7,5 Credits. Königreich insgesamt: 123 Credits.
