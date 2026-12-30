@@ -2,27 +2,27 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=126";
-import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=126";
-import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=126";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=126";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, setzeBest, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, DENKUMHANG, ruestAn, RK, RSET, RKAUF, ruestNr, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=126";
-import { makeKeys, fetchSync } from "./sync.js?v=126";
-import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=126";
-import "./aufstieg.js?v=126";
-import { ton, tonAn, tonSchalte, tonHoert } from "./ton.js?v=126";
-import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen, LOOK, WELT, lookNr, aussehen, lookWahl } from "./dorf.js?v=126";
-import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=126";
-import { woche, monat, bestwerte, montag } from "./ruhm.js?v=126";
-import * as alltag from "./alltag.js?v=126";
-import * as dorfui from "./dorfui.js?v=126";
-import * as studium from "./studium.js?v=126";
-import { extraVon, SET } from "./extras.js?v=126";
-import { boxFleiss } from "./fleiss.js?v=126";
-import { termine } from "./saison.js?v=126";
-import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=126";
-import { REIHEN } from "./reihen.js?v=126";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=126";
+import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=127";
+import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=127";
+import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=127";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=127";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, setzeBest, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, DENKUMHANG, ruestAn, RK, RSET, RKAUF, ruestNr, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=127";
+import { makeKeys, fetchSync } from "./sync.js?v=127";
+import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=127";
+import "./aufstieg.js?v=127";
+import { ton, tonAn, tonSchalte, tonHoert } from "./ton.js?v=127";
+import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen, LOOK, WELT, lookNr, aussehen, lookWahl } from "./dorf.js?v=127";
+import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=127";
+import { woche, monat, bestwerte, montag } from "./ruhm.js?v=127";
+import * as alltag from "./alltag.js?v=127";
+import * as dorfui from "./dorfui.js?v=127";
+import * as studium from "./studium.js?v=127";
+import { extraVon, SET } from "./extras.js?v=127";
+import { boxFleiss } from "./fleiss.js?v=127";
+import { termine } from "./saison.js?v=127";
+import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=127";
+import { REIHEN } from "./reihen.js?v=127";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=127";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -2624,6 +2624,12 @@ const SHOP = [
   {id: "d_totem", grp: "Deko fürs Dorf", cur: "essenz", p: 80, ic: "🪵", n: "Totempfahl", deko: "Deko: Totempfahl"},
   {id: "d_kreis", grp: "Deko fürs Dorf", cur: "essenz", p: 120, ic: "🪨", n: "Steinkreis", deko: "Deko: Steinkreis"},
   {id: "d_tor", grp: "Deko fürs Dorf", cur: "essenz", p: 200, ic: "🐘", n: "Stoßzahn-Tor", deko: "Deko: Stoßzahn-Tor"},
+  // v127: Deko des Königreichs (Ramsis 30.12.2026). Rosentor statt Rosenbogen, weil es einen Rosenbogen schon als Fundstück gibt
+  {id: "d_fahnen", grp: "Deko fürs Dorf", cur: "essenz", p: 50, ic: "🏳️", n: "Wappenfahnen", deko: "Deko: Wappenfahnen"},
+  {id: "d_rosen", grp: "Deko fürs Dorf", cur: "essenz", p: 50, ic: "🌹", n: "Rosentor", deko: "Deko: Rosentor"},
+  {id: "d_ritter", grp: "Deko fürs Dorf", cur: "essenz", p: 80, ic: "🛡️", n: "Ritterstatue", deko: "Deko: Ritterstatue"},
+  {id: "d_zelt", grp: "Deko fürs Dorf", cur: "essenz", p: 120, ic: "🎪", n: "Turnierzelt", deko: "Deko: Turnierzelt"},
+  {id: "d_katapult", grp: "Deko fürs Dorf", cur: "essenz", p: 200, ic: "🎯", n: "Katapult", deko: "Deko: Katapult"},
   {id: "s_purpur", grp: "Skins", cur: "seelen", p: 3, ic: "🧥", n: "Umhang Purpurnacht", skin: "Umhang: Purpurnacht"},
   {id: "s_eis", grp: "Skins", cur: "seelen", p: 4, ic: "🔥", n: "Aura Eisblau", skin: "Aura: Eisblau"},
   {id: "s_kristall", grp: "Skins", cur: "seelen", p: 6, ic: "🗡️", n: "Kristallklinge", skin: "Waffe: Kristallklinge"},
@@ -2794,8 +2800,8 @@ function renderLoot(){
 // ---------- Inventar mit Fächern ----------
 let invTab = "pets";
 const FACH = [["pets", "🐾", "Begleiter", "tiere/drachenkind_s"], ["mounts", "🐎", "Reittiere", "tiere/echse_s"], ["ruest", "⚔️", "Rüstung", "dinge/dolche"], ["deko", "🏮", "Deko", "dinge/laterne"], ["gewinne", "🎁", "Gewinne", "dinge/geschenk"]], fachBild = k => { const f = FACH.find(x => x[0] === k), n = f[3].split("/")[1]; return (n.endsWith("_s") ? tierFertig({b: n.slice(0, -2)}) : DINGDA.has(n)) ? `<img src="img/${f[3]}.webp?b=3" alt="" decoding="async">` : f[1]; };
-const SLOTBILD = {umhang: "umhang", waffe: "klinge", aura: "aura"}, DINGDA = new Set(["aura", "banner", "beet", "brettspiel", "dk_banner", "dk_beet", "dk_drachenstatue", "dk_duftbrunnen", "dk_feuerschale", "dk_kirschbaum", "dk_kristalle", "dk_laterne", "dk_lichterkette", "dk_mondlampen", "dk_rosenbogen", "dk_runenstein", "dk_schneemann", "dk_spieltisch", "dk_statue", "dk_wasserfall", "dk_wegweiser", "dk_totem", "dk_tor", "dk_trommeln", "dk_steinkreis", "dk_fellgestell", "totem", "tor", "trommeln", "steinkreis", "fellgestell", "dolche", "drachenstatue", "duftbrunnen", "essen", "essenz", "feuerschale", "film", "geschenk", "joker", "karten", "kirschbaum", "kiste", "klinge", "kristalle", "krone", "laterne", "lichterkette", "mondlampen", "obsidian", "parfum", "rosenbogen", "runenstein", "schlaf", "schneemann", "seele", "spiel", "spieltisch", "statue", "umhang", "wasserfall", "wegweiser"]); // gerenderte Gegenstände in img/dinge
-const DINGWORT = [[/^Deko: Totem/, "totem"], [/^Deko: Stoßzahn/, "tor"], [/^Deko: Kriegstrommeln/, "trommeln"], [/^Deko: Steinkreis/, "steinkreis"], [/^Deko: Fellgestell/, "fellgestell"], [/^Deko: Laterne/, "laterne"], [/^Deko: Blumenbeet/, "beet"], [/^Deko: Banner/, "banner"], [/^Deko: Kirschbaum/, "kirschbaum"], [/^Deko: .*Statue/, "statue"], [/dolch/i, "dolche"], [/Rathaus|Obsidian/, "obsidian"], [/^Titel/, "krone"], [/^Essenz/, "essenz"], [/^Seelenstein/, "seele"], [/^Joker/, "joker"], [/Lootbox/, "kiste"], [/Brettspiel/i, "brettspiel"], [/Film|Serie|Kino/i, "film"], [/Gam|Zock/i, "spiel"], [/Cardistry|Karten/i, "karten"], [/Parfum|Duft/i, "parfum"], [/essen|koch|Snack/i, "essen"], [/schlaf/i, "schlaf"]];
+const SLOTBILD = {umhang: "umhang", waffe: "klinge", aura: "aura"}, DINGDA = new Set(["aura", "banner", "beet", "brettspiel", "dk_banner", "dk_beet", "dk_drachenstatue", "dk_duftbrunnen", "dk_feuerschale", "dk_kirschbaum", "dk_kristalle", "dk_laterne", "dk_lichterkette", "dk_mondlampen", "dk_rosenbogen", "dk_runenstein", "dk_schneemann", "dk_spieltisch", "dk_statue", "dk_wasserfall", "dk_wegweiser", "dk_totem", "dk_tor", "dk_trommeln", "dk_steinkreis", "dk_fellgestell", "dk_fahnen", "dk_rosentor", "dk_ritter", "dk_zelt", "dk_katapult", "fahnen", "rosentor", "ritter", "zelt", "katapult", "totem", "tor", "trommeln", "steinkreis", "fellgestell", "dolche", "drachenstatue", "duftbrunnen", "essen", "essenz", "feuerschale", "film", "geschenk", "joker", "karten", "kirschbaum", "kiste", "klinge", "kristalle", "krone", "laterne", "lichterkette", "mondlampen", "obsidian", "parfum", "rosenbogen", "runenstein", "schlaf", "schneemann", "seele", "spiel", "spieltisch", "statue", "umhang", "wasserfall", "wegweiser"]); // gerenderte Gegenstände in img/dinge
+const DINGWORT = [[/^Deko: Totem/, "totem"], [/^Deko: Stoßzahn/, "tor"], [/^Deko: Kriegstrommeln/, "trommeln"], [/^Deko: Steinkreis/, "steinkreis"], [/^Deko: Fellgestell/, "fellgestell"], [/^Deko: Wappenfahnen/, "fahnen"], [/^Deko: Rosentor/, "rosentor"], [/^Deko: Ritterstatue/, "ritter"], [/^Deko: Turnierzelt/, "zelt"], [/^Deko: Katapult/, "katapult"], [/^Deko: Laterne/, "laterne"], [/^Deko: Blumenbeet/, "beet"], [/^Deko: Banner/, "banner"], [/^Deko: Kirschbaum/, "kirschbaum"], [/^Deko: .*Statue/, "statue"], [/dolch/i, "dolche"], [/Rathaus|Obsidian/, "obsidian"], [/^Titel/, "krone"], [/^Essenz/, "essenz"], [/^Seelenstein/, "seele"], [/^Joker/, "joker"], [/Lootbox/, "kiste"], [/Brettspiel/i, "brettspiel"], [/Film|Serie|Kino/i, "film"], [/Gam|Zock/i, "spiel"], [/Cardistry|Karten/i, "karten"], [/Parfum|Duft/i, "parfum"], [/essen|koch|Snack/i, "essen"], [/schlaf/i, "schlaf"]];
 function ding(n){ // Bild zu einem Gegenstand, eingefärbt nach Skin; ohne Bild ein Zeichen
   if (ruestNr(n)) return `<span class="dg dgr"><img src="img/held/${RK[+ruestNr(n)]}_t.webp?b=5" alt="" loading="lazy" decoding="async"></span>`; // v120: eine Set-Rüstung zeigt sich selbst
   const si = skinInfo(n), w = DINGWORT.find(([r]) => r.test(n)), k = w ? w[1] : SLOTBILD[si.slot] || "geschenk", farbe = SLOTBILD[si.slot] && si.c && !/Standard/.test(n);
@@ -3730,7 +3736,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "126";
+const VERSION = "127";
 $("#ver").textContent = "Version " + VERSION;
 $("#nachOben").addEventListener("click", () => window.scrollTo({top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}));
 async function checkUpdate(){

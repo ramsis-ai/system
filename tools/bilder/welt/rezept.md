@@ -80,6 +80,8 @@ Die Symbole bleiben in jeder Welt dieselben Gegenstände (Apfel, Münze, Hantel,
 - Eine helle Steinplatte kann beim Freistellen verloren gehen (Arena, Stufe 1). Dann die Ellipse der Platte aus dem Originalbild wieder in die Deckkraft einsetzen.
 - Laternen sind höher als Fackeln: `fackeln.py` bekommt als vierten Wert die Höhe der Flamme (Königreich 0.34).
 
+- Deko: Blaue Stoffe und dunkle Öffnungen (Zelteingang) werden beim Freistellen löchrig. Danach die blauen und goldenen Stellen und die Öffnung aus dem Originalbild wieder deckend machen und auf Grün und auf Dunkelblau ansehen.
+
 ## Was das Königreich gekostet hat
 
 47 verwendete Bilder (45 Gebäude, Bauplatz, Laterne) zu 1,5 Credits sind 70,5 Credits. Dazu 9 nicht gebrauchte Bilder früherer Stufen: 13,5 Credits. Zusammen 84 Credits.
