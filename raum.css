@@ -178,5 +178,13 @@ html.neu #agroups .abtn span{min-width:0;overflow-wrap:anywhere;hyphens:auto}
 }
 @media(min-width:1000px){
   html.neu #ygBody{display:grid;grid-template-columns:repeat(auto-fit,minmax(400px,1fr));gap:12px;align-items:start}html.neu #ygBody>:not(.ygc){grid-column:1/-1}html.neu #ygBody>.ygc{margin-bottom:0}
-  .rmpod,.rmpn{max-width:660px;margin-inline:auto}
+  /* Liga in zwei Spalten: links Stand, Podest und Spieltage, rechts die Tabellen */
+  #rmLigaB{columns:2;column-gap:26px}#rmLigaB>*{break-inside:avoid}#rmLigaB>h3{break-after:avoid}#rmLigaB>.lgk{margin-top:0}
+  /* Fleißpfad: links Stand und Etappe, rechts der Weg */
+  #rmPfadB{display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,540px);gap:0 26px;align-items:start}
+  #rmPfadB>*{grid-column:1}#rmPfadB>.pfroll{grid-column:2;grid-row:1/span 6;margin:0;width:100%;max-height:min(76vh,760px)}#rmPfadB>.lgk{margin-top:0}
+}
+/* Fleißpfad am Handy: Der Weg steht oben, die Etappe darunter */
+@media(max-width:999px){
+  #rmPfadB{display:flex;flex-direction:column}#rmPfadB>.lgk{order:1;margin-top:0}#rmPfadB>.pfroll{order:2;max-height:min(47vh,440px);margin:10px 0 12px;width:100%}#rmPfadB>.pfw{order:3}#rmPfadB>.etp{order:4}#rmPfadB>.pnote{order:5}
 }
