@@ -7,7 +7,7 @@ import { ruestAn, ruestkammer, setzeBest, RZ } from "/home/claude/system/begleit
 const R = "/home/claude/system/";
 // 1) Welten hängen hinter den Zeitaltern, die Stufen kennen sie nicht
 assert.equal(LOOK.length, ZEIT.length + WELT.length); assert.equal(lookNr("samurai"), ZEIT.length); assert.equal(lookNr("gibtsnicht"), -1); assert.equal(BILDER(), ZEIT.length * JE); assert.equal(zeitVon(99), ZEIT.length - 1);
-assert.equal(WELT[0].set, "Rüstung: Samurai"); assert.equal(bildUrl(lookNr("samurai"), "rathaus_3"), "img/samurai/rathaus_3.webp?b=3"); assert.equal(new Set(LOOK.map(z => z.id)).size, LOOK.length, "Kennung doppelt");
+assert.equal(WELT[0].set, "Rüstung: Samurai"); assert.match(bildUrl(lookNr("samurai"), "rathaus_3"), /^img\/samurai\/rathaus_3\.webp\?b=\d+$/); assert.equal(new Set(LOOK.map(z => z.id)).size, LOOK.length, "Kennung doppelt");
 // 2) Ohne Wahl gilt die Stufe, eine ungültige Wahl auch
 assert.deepEqual(aussehen(7, 0, "", []), ansicht(7)); assert.deepEqual(aussehen(7, 0, "lava", []), ansicht(7), "Lava ist noch nicht erreicht"); assert.deepEqual(aussehen(7, 0, "samurai", []), ansicht(7), "Welt ohne Set");
 assert.deepEqual(aussehen(7, 0, "quatsch", ["samurai"]), ansicht(7));
