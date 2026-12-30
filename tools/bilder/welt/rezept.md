@@ -99,3 +99,9 @@ Frisur (11 Bilder), Panzerbär und Eule (3 Bilder, ein Fehlversuch) und 7 Reitbi
 ## Was die Maschinenzeit gekostet hat
 
 Gebäude 49 Bilder (45 verwendet, drei ersetzte, ein verworfenes Rathaus): 73,5 Credits. Bauplatz und Lampe 3 Credits, Frisur (11 Bilder) 16,5 Credits, Deko (5 Bilder) 7,5 Credits. Zusammen 100,5 Credits.
+
+## Denkmäler
+
+- Der Ring mit den Etappensteinen kommt aus den vorhandenen Bildern, Higgsfield liefert nur die Mitte. `tools/bilder/denk/setz.py` legt sie auf den Ring.
+- Erzeugt wurden nicht alle Stufen: Zwischenstufen entstehen aus der Nachbarstufe, gleichmäßig höher gezogen. Beim Berg immer das ganze Bild samt eigener Platte ziehen, nie den Berg ausschneiden und auf eine fremde Platte setzen. Das gab helle Streifen im Gras.
+- Kosten: 25 Bilder, 37,5 Credits.
