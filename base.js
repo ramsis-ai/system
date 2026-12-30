@@ -56,7 +56,7 @@ function dekoSprite(n, x, y){
 }
 
 // Deko in 3D (img/dinge/dk_*.webp): Bild 4,2 Einheiten breit, Bodenmitte bei 76,9 % der Höhe
-const DKB = [[/Laterne/, "laterne", 76], [/Blumenbeet/, "beet", 66], [/Banner/, "banner", 82], [/Kirschbaum/, "kirschbaum", 92], [/Statue/, "statue", 82]];
+const DKB = [[/Laterne/, "laterne", 76], [/Blumenbeet/, "beet", 66], [/Banner/, "banner", 82], [/Kirschbaum/, "kirschbaum", 92], [/Statue/, "statue", 82], [/Totempfahl/, "totem", 104], [/Stoßzahn-Tor/, "tor", 98], [/Kriegstrommeln/, "trommeln", 78], [/Steinkreis/, "steinkreis", 92], [/Fellgestell/, "fellgestell", 84]];
 const dekoBild = (n, x, y) => { const d = DKB.find(([r]) => r.test(n)); return d ? `<image href="img/dinge/dk_${d[1]}.webp?b=1" x="${(x - d[2] / 2).toFixed(1)}" y="${(y - .769 * d[2]).toFixed(1)}" width="${d[2]}" height="${d[2]}"/>` : dekoSprite(n, x, y); };
 
 const TW = 272.5, TH = 136.25, OX = 600, OY = 265.6; // 6,7 Baueinheiten Abstand (vorher 5,9)
