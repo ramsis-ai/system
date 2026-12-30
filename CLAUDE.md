@@ -36,7 +36,7 @@ Website „System Statusfenster“. Das Repo ist öffentlich. Die Seite ist stat
 
 - Gebraucht werden Node 22 und Python mit Playwright (Chromium). Zugänge braucht es nicht, Firebase wird im Test ersetzt.
 - Fehlt das Python-Paket, der Browser ist aber schon da: `pip install playwright==<Version des vorhandenen Node-Playwright>`, kein `playwright install`.
-- Ganze Reihe: `sh tools/test/alle.sh`, 68 Läufe, rund 55 Minuten. Ergebnis in `ergebnis.txt` im Arbeitsordner, jeder Lauf muss mit 0 enden. Das Protokoll je Lauf steht in `log_<name>.txt`.
+- Ganze Reihe: `sh tools/test/alle.sh`, 68 Läufe, rund 65 Minuten. Ergebnis in `ergebnis.txt` im Arbeitsordner, jeder Lauf muss mit 0 enden. Das Protokoll je Lauf steht in `log_<name>.txt`.
 - Nie zwei Läufe gleichzeitig: Die Tests starten einen eigenen Server auf Port 8123.
 - Während der Tests nichts rendern und nichts Rechenintensives nebenher, sonst laufen einzelne Tests in die Zeitgrenze.
 - Feste Pfade: In den Testdateien stehen `/home/claude/system` und `/home/claude/t`. `alle.sh` findet das Repo selbst und schreibt die Pfade beim Kopieren in den Arbeitsordner um (Vorgabe: Ordner `t` neben dem Repo, anders mit `T=/pfad sh tools/test/alle.sh`). Einzelne Tests deshalb aus dem Arbeitsordner starten, nicht aus `tools/test`.

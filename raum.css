@@ -121,6 +121,8 @@ html.neu.rm-alleb #bcards .bc{display:block}
 /* Fleißpfad von unten nach oben, in einem Fenster, das bei der Figur beginnt */
 .pfroll{max-height:min(70vh,680px);overflow-y:auto;width:min(560px,100%);margin:12px auto;border-radius:16px;border:1px solid var(--b8);scrollbar-width:thin}
 .pfroll .pfk{margin:0;border:0;border-radius:0}
+/* Die Figur steht auf dem gegangenen Stück, so verdeckt sie das Schild der nächsten Stufe nicht */
+html.neu .pfk.hoch .pfi img{top:-22px}
 .pfk.hoch{background-image:linear-gradient(#04081a26,#04081a40),url(img/pfad_hoch.webp?b=1)}
 .pfs.pfz{top:14px;left:50%;border-color:var(--gold);color:var(--gold)}
 /* Liga: Podest für die ersten drei */
