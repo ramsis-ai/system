@@ -12,7 +12,9 @@
 <title>System Statusfenster</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=131">
+<link rel="stylesheet" href="style.css?v=132">
+<link rel="stylesheet" href="raum.css?v=132">
+<script>try{if(localStorage.getItem("sys_lay")==="neu")document.documentElement.classList.add("neu")}catch(e){}</script>
 </head>
 <body>
 
@@ -393,6 +395,7 @@
     <button class="btn sm" type="button" id="impBtn">Daten importieren</button>
     <input type="file" id="impFile" accept="application/json,.json" hidden>
     <button class="btn sm" type="button" id="outBtn">Abmelden</button>
+    <button class="btn sm" type="button" id="layNeu">✨ Neues Layout ausprobieren (Entwurf)</button>
   </div>
   <details id="conn" class="panel">
     <summary>Verbindung zu athletedata (Garmin, Renpho, MyFitnessPal)</summary>
@@ -428,6 +431,6 @@
 </div>
 <div id="cele" role="dialog" aria-modal="true"><div class="rays"></div><div class="cbox"><div class="ck">[ SYSTEM ]</div><div class="ct" id="celeT"></div><div class="cs" id="celeS"></div><div class="tap">Antippen zum Schließen</div></div><div id="confetti"></div></div>
 
-<script type="module" src="app.js?v=131"></script>
+<script type="module" src="app.js?v=132"></script>
 </body>
 </html>
