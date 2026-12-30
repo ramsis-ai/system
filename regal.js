@@ -69,7 +69,7 @@ export function zu(){ const R = $("#regal"); R.classList.remove("on"); R.setAttr
 function zeichneRaum(){
   $("#regT").innerHTML = Object.entries(RART).map(([k, [n, ic]]) => `<button type="button" class="regt${k === art ? " on" : ""}" data-rart="${k}" aria-pressed="${k === art}">${ic} ${n}</button>`).join("");
   $("#regFa").innerHTML = Object.entries(RFACH).map(([k, n]) => `<button type="button" class="regf${k === fach ? " on" : ""}" data-rfach="${k}" aria-pressed="${k === fach}">${n} <small>${stuecke(art, k).length}</small></button>`).join("");
-  $("#regQ").value = such; bretter();
+  $("#regQ").value = such; $("#regQ").placeholder = art === "par" ? "🔍 Marke, Name oder Duftnote" : "🔍 Name des Spiels"; bretter();
 }
 function bretter(){
   const q = norm(such), alle = stuecke(); liste = q ? alle.filter(x => norm([x.b, x.n, x.zu, x.fa, ...(x.ko || []), ...(x.he || []), ...(x.ba || []), ...(x.no || [])].join(" ")).includes(q)) : alle;
@@ -150,7 +150,7 @@ export function pruefe(j){
   return {par: T(j.par, "par"), spi: T(j.spi, "spi")};
 }
 export function ergaenze(alt, dazu){
-  let neuN = 0, mehr = 0; const eins = (A, N) => { const L = A.map(x => ({...x})); N.forEach(x => { const y = L.find(z => z.id === x.id || gleich(z, x)); if (!y) { L.push(x); neuN++; return; } let g = 0; Object.keys(x).forEach(k => { if (y[k] === undefined || y[k] === "") { y[k] = x[k]; g = 1; } }); mehr += g; }); return L; };
+  let neuN = 0, mehr = 0; const eins = (A, N) => { const L = A.map(x => ({...x})); N.forEach(x => { const y = L.find(z => z.id === x.id || gleich(z, x)); if (!y) { L.push(x); neuN++; return; } let g = 0; Object.keys(x).forEach(k => { if (x[k] !== "" && (y[k] === undefined || y[k] === "")) { y[k] = x[k]; g = 1; } }); mehr += g; }); return L; };
   return {samm: {...alt, par: eins(alt.par, dazu.par), spi: eins(alt.spi, dazu.spi)}, neu: neuN, mehr};
 }
 async function datei(f){
