@@ -98,4 +98,4 @@ Frisur (11 Bilder), Panzerbär und Eule (3 Bilder, ein Fehlversuch) und 7 Reitbi
 
 ## Was die Maschinenzeit gekostet hat
 
-Gebäude 49 Bilder (45 verwendet, drei ersetzte, ein verworfenes Rathaus): 73,5 Credits. Bauplatz und Lampe 3 Credits, Frisur (11 Bilder) 16,5 Credits, Deko (5 Bilder, noch nicht eingebaut) 7,5 Credits. Zusammen 100,5 Credits.
+Gebäude 49 Bilder (45 verwendet, drei ersetzte, ein verworfenes Rathaus): 73,5 Credits. Bauplatz und Lampe 3 Credits, Frisur (11 Bilder) 16,5 Credits, Deko (5 Bilder) 7,5 Credits. Zusammen 100,5 Credits.

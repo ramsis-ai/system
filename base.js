@@ -1,11 +1,11 @@
 // Basis (isometrisches Dorf). Übernommen aus dem Artefakt „System Statusfenster“ (Basis v3).
-import { WEIT, ZEIT, KOMMT, JE, BILDER, abLevel, zeitVon, ansicht, abzeichen, bild, bildUrl, hoeheVon, FEUER, DORFMASS, LOOK, WELT, lookNr, aussehen } from "./dorf.js?v=128";
-import { denkBild, DENKNAME, stufenBild } from "./begleiter.js?v=128";
-import { skinFilter } from "./extras.js?v=128";
-import { RCOL, RSTUFE } from "./rar.js?v=128";
+import { WEIT, ZEIT, KOMMT, JE, BILDER, abLevel, zeitVon, ansicht, abzeichen, bild, bildUrl, hoeheVon, FEUER, DORFMASS, LOOK, WELT, lookNr, aussehen } from "./dorf.js?v=129";
+import { denkBild, DENKNAME, stufenBild } from "./begleiter.js?v=129";
+import { skinFilter } from "./extras.js?v=129";
+import { RCOL, RSTUFE } from "./rar.js?v=129";
 // Ring unter den Füßen in der Farbe der Seltenheit, je seltener, desto mehr Licht
 const leuteRing = s => { const n = RSTUFE.indexOf(s), c = RCOL[s]; return `<g pointer-events="none"><ellipse cx="0" cy="1" rx="${12 + n}" ry="${5.4 + n * .5}" fill="${c}" fill-opacity="${(.16 + n * .07).toFixed(2)}" stroke="${c}" stroke-width="${(1.6 + n * .2).toFixed(1)}"/>${n > 2 ? `<ellipse class="flick" cx="0" cy="1" rx="${17 + n}" ry="${7.5 + n * .5}" fill="none" stroke="${c}" stroke-width="1" stroke-dasharray="4 5"/>` : ""}${n > 3 ? [-9, 0, 9].map((x, i) => `<circle class="flick" style="animation-delay:${i * .3}s" cx="${x}" cy="${-30 - i % 2 * 9}" r="1.7" fill="${c}"/>`).join("") : ""}</g>`; };
-import { BUILD, imJahr, FARBEN, STERNLOS, sterneAus, farbeVon, sternName, sternTeile, umlandZiel, rekord, wimpel } from "./stand.js?v=128";
+import { BUILD, imJahr, FARBEN, STERNLOS, sterneAus, farbeVon, sternName, sternTeile, umlandZiel, rekord, wimpel } from "./stand.js?v=129";
 let ctx = null;
 let state, find, num, blocks, season, esc, $, deko = [], bskin = "", coc = null, kino = null, pet = "", denk = [], ex = {s: {}, k: {}, w: {}, b: []};
 const use = c => { ctx = c; ({state, find, num, blocks, season, esc, $} = c); deko = c.deko || []; bskin = c.bskin || ""; coc = c.coc || null; kino = c.kino || null; pet = c.pet || ""; denk = c.denk || []; ex = c.ex || {s: {}, k: {}, w: {}, b: []}; };
@@ -56,7 +56,7 @@ function dekoSprite(n, x, y){
 }
 
 // Deko in 3D (img/dinge/dk_*.webp): Bild 4,2 Einheiten breit, Bodenmitte bei 76,9 % der Höhe
-const DKB = [[/Laterne/, "laterne", 76], [/Blumenbeet/, "beet", 66], [/Banner/, "banner", 82], [/Kirschbaum/, "kirschbaum", 92], [/Statue/, "statue", 82], [/Totempfahl/, "totem", 104], [/Stoßzahn-Tor/, "tor", 98], [/Kriegstrommeln/, "trommeln", 78], [/Steinkreis/, "steinkreis", 92], [/Fellgestell/, "fellgestell", 84], [/Wappenfahnen/, "fahnen", 88], [/Rosentor/, "rosentor", 92], [/Ritterstatue/, "ritter", 100], [/Turnierzelt/, "zelt", 100], [/Katapult/, "katapult", 100]];
+const DKB = [[/Laterne/, "laterne", 76], [/Blumenbeet/, "beet", 66], [/Banner/, "banner", 82], [/Kirschbaum/, "kirschbaum", 92], [/Statue/, "statue", 82], [/Totempfahl/, "totem", 104], [/Stoßzahn-Tor/, "tor", 98], [/Kriegstrommeln/, "trommeln", 78], [/Steinkreis/, "steinkreis", 92], [/Fellgestell/, "fellgestell", 84], [/Wappenfahnen/, "fahnen", 88], [/Rosentor/, "rosentor", 92], [/Ritterstatue/, "ritter", 100], [/Turnierzelt/, "zelt", 100], [/Katapult/, "katapult", 100], [/Uhrensäule/, "uhr", 96], [/Dampfkessel/, "kessel", 88], [/Blechwächter/, "waechter", 98], [/Luftschiff/, "luftschiff", 116], [/Dampflok/, "lok", 106]];
 const dekoBild = (n, x, y) => { const d = DKB.find(([r]) => r.test(n)); return d ? `<image href="img/dinge/dk_${d[1]}.webp?b=1" x="${(x - d[2] / 2).toFixed(1)}" y="${(y - .769 * d[2]).toFixed(1)}" width="${d[2]}" height="${d[2]}"/>` : dekoSprite(n, x, y); };
 
 const TW = 272.5, TH = 136.25, OX = 600, OY = 265.6; // 6,7 Baueinheiten Abstand (vorher 5,9)
