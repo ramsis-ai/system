@@ -2206,7 +2206,7 @@ function applyLayout(){
   }
   layUnits().forEach(u => {
     u.unit.classList.add("cxu"); u.head.classList.add("cxh"); u.h.classList.add("cxt");
-    u.unit.classList.toggle("cx", !!D.ui.col[u.key] && !raum.an()); // v132: Im neuen Layout ist jeder Bereich offen, dort gibt es Räume statt Einklappen u.h.dataset.lay = u.key;
+    u.unit.classList.toggle("cx", !!D.ui.col[u.key] && !raum.an()); u.h.dataset.lay = u.key; // v132: Im neuen Layout ist jeder Bereich offen, dort gibt es Räume statt Einklappen
   });
   laySections().forEach(sec => { const h = sec.querySelector("h2.cxt"); if (h && !h.querySelector(".drg")) h.insertAdjacentHTML("beforeend", `<span class="drg" data-drg="${sec.id}" role="button" aria-label="Bereich verschieben" title="Gedrückt halten und ziehen">☰</span>`); });
   layReady = true;

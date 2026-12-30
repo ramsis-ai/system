@@ -20,6 +20,7 @@ src=open('/home/claude/t/zeitalter.py').read();src=src[:src.index('    # 1) heut
 
     # 1) Ohne den Schalter bleibt alles wie in v131: kein Gerüst, der Fleißpfad läuft von oben nach unten, kein Podest
     print("Schritt 1",flush=True);g=seite("2027-01-06T19:00:00",**HAND);weg(g);ok(not g.evaluate(NEU) and g.evaluate(GER)==[],"altes Layout ist die Vorgabe",g.evaluate(GER))
+    ZU="!!document.querySelector('#wishsec.cx,#wishsec .cx')";tipp(g,"#wishsec h2");ok(g.evaluate(ZU),"alt: Titel antippen klappt den Bereich ein")
     alt=g.evaluate(KEY);ok(len(alt)>=25 and "taskp/0" in alt and "ygsec/0" in alt,alt);hochAlt=g.evaluate("document.documentElement.scrollHeight");ok(hochAlt>20000,hochAlt)
     g.evaluate("document.querySelector('[data-ruhm]').click()");g.wait_for_timeout(600);tipp(g,"#ruhm [data-ruhm=pfad]");ok(g.locator("#ruhm .pfk").count()==1 and g.locator(".pfk.hoch,.pfroll").count()==0,"alter Pfad")
     y=g.evaluate("[...document.querySelectorAll('#ruhm .pk')].map(e=>e.offsetTop)");ok(y==sorted(y) and len(y)==12,"alt: Stufe 1 steht oben",y)
@@ -40,6 +41,7 @@ src=open('/home/claude/t/zeitalter.py').read();src=src[:src.index('    # 1) heut
         if tu: continue
         geh(g,r,s);ok(wo(g)==r+"-"+s,o,wo(g));da|=set(g.evaluate(KEY));lang[o]=g.evaluate("document.documentElement.scrollHeight");ok(g.evaluate(ENG),"ragt über den Rand",o)
         ok(not g.evaluate("/undefined|NaN/.test(document.querySelector('#rmKopf').textContent+document.querySelector('#rmBanner').textContent+document.querySelector('#rmTabs').textContent)"),o)
+    geh(g,"geld","wunsch");ok(g.evaluate("!document.querySelector('.cx')") and g.locator("#wishsec").is_visible() and g.evaluate("document.querySelector('#wishsec').offsetHeight")>200,"im neuen Layout ist nichts eingeklappt")
     ok(set(alt)-da<={"base/0"},"fehlt im neuen Layout",sorted(set(alt)-da));ok(max(lang.values())<hochAlt/5,lang);print("alt",hochAlt,"neu längster Raum",max(lang.values()),"Räume",len(lang))
     # Das Menü listet jeden Raum und jede Seite auf, die Suche findet Bereiche über Stichworte
     dock(g,"menu");L=g.evaluate("[...document.querySelectorAll('#rmMenu .rm-kacheln [data-rmgeh]')].map(e=>e.dataset.rmgeh)");raeume={o.split(":")[0] for o in orte}-{"menu"}
@@ -90,8 +92,8 @@ src=open('/home/claude/t/zeitalter.py').read();src=src[:src.index('    # 1) heut
 
     # 6) Zurück zum alten Layout: alles wie vorher, auch nach dem Neuladen. Daten unverändert
     print("Schritt 6",flush=True);geh(g,"system");tipp(g,"[data-rmlay='0']");g.wait_for_timeout(600);ok(not g.evaluate(NEU) and g.evaluate("localStorage.getItem('sys_lay')") is None and g.evaluate(GER)==[],"wieder alt")
-    ok(g.evaluate(KEY)==alt,"dieselben Bereiche in derselben Reihenfolge");ok(abs(g.evaluate("document.documentElement.scrollHeight")-hochAlt)<400,"dieselbe Länge",g.evaluate("document.documentElement.scrollHeight"),hochAlt)
-    ok(g.evaluate("!document.querySelector('.rm-an,.rm-teil,.rm-aus')&&!document.documentElement.dataset.raum"),"keine Reste");g.reload();g.wait_for_timeout(2600);weg(g);ok(not g.evaluate(NEU) and g.evaluate(KEY)==alt);ok(kern()==vor,"Daten unverändert")
+    ok(g.evaluate(KEY)==alt,"dieselben Bereiche in derselben Reihenfolge");ok(g.evaluate(ZU),"der eingeklappte Bereich ist wieder eingeklappt");ok(abs(g.evaluate("document.documentElement.scrollHeight")-hochAlt)<400,"dieselbe Länge",g.evaluate("document.documentElement.scrollHeight"),hochAlt)
+    ok(g.evaluate("!document.querySelector('.rm-an,.rm-teil,.rm-aus')&&!document.documentElement.dataset.raum"),"keine Reste");g.reload();g.wait_for_timeout(2600);weg(g);ok(not g.evaluate(NEU) and g.evaluate(KEY)==alt);ok(kern()==vor,"Daten unverändert");tipp(g,"#wishsec h2");ok(not g.evaluate(ZU),"alt: Titel antippen klappt wieder aus")
 
     # 7) Zuletzt, weil es die Daten ändert: Im neuen Layout wird wirklich eingetragen
     print("Schritt 7",flush=True);tipp(g,"#layNeu");g.wait_for_timeout(500);dock(g,"ein");zahl=lambda a:sum(e.get("n",1) for e in data()["log"] if e["a"]==a and e["d"]=="2027-01-06")
