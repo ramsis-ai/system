@@ -87,3 +87,15 @@ Die Symbole bleiben in jeder Welt dieselben Gegenstände (Apfel, Münze, Hantel,
 47 verwendete Bilder (45 Gebäude, Bauplatz, Laterne) zu 1,5 Credits sind 70,5 Credits. Dazu 9 nicht gebrauchte Bilder früherer Stufen: 13,5 Credits. Zusammen 84 Credits.
 
 Frisur (11 Bilder), Panzerbär und Eule (3 Bilder, ein Fehlversuch) und 7 Reitbilder: 21 Bilder, 31,5 Credits. Deko (5 Bilder): 7,5 Credits. Königreich insgesamt: 123 Credits.
+
+## Lehren aus der Maschinenzeit
+
+- Eine graue Platte auf grauem Grund verschwindet beim Freistellen teilweise. Reihenfolge deshalb: `frei_haus.py`, `dicht.py` (Löcher in Mauern), `platte.py` (runde Platte wieder einsetzen), `hell.py` (zu dunkle Gebäude aufhellen), dann `fit_alle.py`.
+- `fit_alle.py` braucht für 45 Bilder rund acht Minuten. Schneller geht es, wenn jedes Gebäude einen eigenen Ordner bekommt und vier Läufe nebeneinander arbeiten. Danach die `masse.json` zusammenführen.
+- Bei frühen Stufen ins Bild schauen, ob das Symbol noch da ist und nicht größer ist als in der höchsten Stufe.
+- Glutlampe: Höhe der Flamme für `fackeln.py` 0.28.
+- Dächer und Symbole: rathaus Blau mit Zahnrad und Kristall, farm grünes Glas mit Apfel, kino Violett mit Filmrolle, halle Orange mit Hantel, akad Dunkelblau mit Baum, arena Sandring mit Pokal, bank Grün mit Münze, bib Türkis mit Buch, brunnen Kupferbecken mit Herz, dojo Weinrot mit Uhr, festung Schwarz mit Schwertern, oper goldene Kuppel mit Masken, radio Gelb mit Hörnern, schatz Purpur mit Truhe, wunder rosa Ballon mit Karten und Fernrohr.
+
+## Was die Maschinenzeit gekostet hat
+
+Gebäude 49 Bilder (45 verwendet, drei ersetzte, ein verworfenes Rathaus): 73,5 Credits. Bauplatz und Lampe 3 Credits, Frisur (11 Bilder) 16,5 Credits, Deko (5 Bilder, noch nicht eingebaut) 7,5 Credits. Zusammen 100,5 Credits.
