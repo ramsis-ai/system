@@ -1,6 +1,6 @@
 // Bank, Rechenteil (v106): Fixkosten, Alltagsausgaben, Monatsbudgets und feste Spar-Regeln. Reine Funktionen, keine Beträge im Code.
 // Gerechnet wird in CHF. Gold bleibt in Euro: Ein Eintrag in CHF trägt chf (Original) und amt (umgerechnet in Euro).
-import { addDays, ALLTAG } from "./engine.js?v=123";
+import { addDays, ALLTAG } from "./engine.js?v=124";
 export const RH = {m: ["monatlich", 1], q: ["pro Quartal", 1 / 3], h: ["pro Halbjahr", 1 / 6], j: ["pro Jahr", 1 / 12], w: ["pro Woche", 52 / 12]};
 export const FIXG = [["Wohnen", "🏠"], ["Gesundheit", "🩺"], ["Mobilität", "🚋"], ["Internet & Handy", "📶"], ["Abos", "🔁"], ["Versicherung", "🛡️"], ["Sparen", "🌱"], ["Sonstiges", "📦"]];
 export const CHF = v => (Math.round(v) === 0 ? 0 : v).toLocaleString("de-DE", {minimumFractionDigits: 0, maximumFractionDigits: 0}) + " CHF";

@@ -1,11 +1,11 @@
 // Alltag (v106): Attribute und Fertigkeiten, Tagesabschluss mit Tagebuch, Wochen- und Monatsrückblick, Brunnen (active365), Bank-Übersicht.
 // Alles läuft in einem gemeinsamen Fenster (#dlg). X = Zugriff auf Daten und Helfer aus app.js.
 // v108: Brunnen und Bank haben zusätzlich je einen eigenen Bereich auf der Seite (#brunsec, #banksec). Das Fenster bleibt als Abkürzung.
-import { addDays, deOf, ALLTAG } from "./engine.js?v=123";
-import { lage, hebel, sofort, einlesen, textFinanz, proMonat, RH, FIXG, CHF, CHF2 } from "./geld.js?v=123";
-import { zaehle, montag } from "./ruhm.js?v=123";
-import { ton } from "./ton.js?v=123";
-import { attribute, verlauf, beste, fertigkeiten, skillRang, SKILLS0 } from "./werte.js?v=123";
+import { addDays, deOf, ALLTAG } from "./engine.js?v=124";
+import { lage, hebel, sofort, einlesen, textFinanz, proMonat, RH, FIXG, CHF, CHF2 } from "./geld.js?v=124";
+import { zaehle, montag } from "./ruhm.js?v=124";
+import { ton } from "./ton.js?v=124";
+import { attribute, verlauf, beste, fertigkeiten, skillRang, SKILLS0 } from "./werte.js?v=124";
 
 let X, A = null, F = null, offen = "", ort = ""; // ort = "seite": zuletzt im Bereich auf der Seite bedient, sonst im Fenster
 const $ = s => document.querySelector(s), MON = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];

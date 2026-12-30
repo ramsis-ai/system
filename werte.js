@@ -1,6 +1,6 @@
 // Attribute und Fertigkeiten des Charakters, Rechnung ohne DOM (Ramsis 26.12.2026: 6 Attribute, darunter frei erweiterbare Fertigkeiten).
 // Wert: aus allen Handlungen seit Beginn, sinkt nie. Form: letzte 4 Wochen gegen den eigenen Schnitt der 12 Wochen davor.
-import { addDays } from "./engine.js?v=123";
+import { addDays } from "./engine.js?v=124";
 
 const FREIZEIT = /Film|Kino|Folge|Staffel|Serie|Anime|Marvel|Reihen|Manga|Parf[uü]m|Spiel/i; // v115: „Parfüm getestet“ zählt wie die alte Parfum-Session zur Freizeit
 export const ATTR = [

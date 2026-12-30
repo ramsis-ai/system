@@ -10,6 +10,7 @@ src=open('/home/claude/t/zeitalter.py').read();src=src[:src.index('    # 1) heut
     breit=lambda g:g.evaluate("document.documentElement.scrollWidth<=innerWidth")
     HAEUSER="rathaus akad arena bank bib brunnen dojo farm festung halle kino oper radio schatz wunder".split();STUFEN=lambda h:[1,3,4] if h in ("akad","wunder") else [1,2,3,4]
     NAMEN=[h+"_"+str(s) for h in HAEUSER for s in STUFEN(h)]
+    NR=open("/home/claude/system/version.txt").read().strip()
     BAU="img/wild/bauplatz_1.webp?b=4";stufen=lambda g:g.evaluate("Object.fromEntries([...document.querySelectorAll('#bcards .bc')].map(e=>[e.dataset.id,+((e.querySelector('.s').textContent.match(/Stufe (\\d+)/)||[0,0])[1])]).filter(x=>x[1]))")
     def start(x):
         x["inv"]={"essenz":40,"seelen":7,"titles":["Der Sammler"],"skins":["Umhang: Purpurnacht"],"deko":["Deko: Laterne"],"rewards":[],"pets":["p_ei"],"extras":[]};x["evClaim"]={};x["buys"]=[]
@@ -19,7 +20,7 @@ src=open('/home/claude/t/zeitalter.py').read();src=src[:src.index('    # 1) heut
 
     # 1) Die Version steht unten, der Knopf „Nach oben“ bringt die Seite an den Anfang
     print("Schritt 1",flush=True)
-    g=seite("2027-07-05T10:00:00");g.wait_for_timeout(1500);weg(g);ok(g.inner_text("#ver")=="Version 123",g.inner_text("#ver"));ok(g.locator("#nachOben").count()==1 and "Nach oben" in g.inner_text("#nachOben"),"Knopf")
+    g=seite("2027-07-05T10:00:00");g.wait_for_timeout(1500);weg(g);ok(g.inner_text("#ver")=="Version "+NR,g.inner_text("#ver"));ok(g.locator("#nachOben").count()==1 and "Nach oben" in g.inner_text("#nachOben"),"Knopf")
     ok(g.evaluate("(a=>a.compareDocumentPosition(document.querySelector('#nachOben'))&4)(document.querySelector('#ver'))")==4,"der Knopf steht unter der Version")
     g.evaluate("scrollTo(0,document.documentElement.scrollHeight)");g.wait_for_timeout(500);tief=g.evaluate("scrollY");ok(tief>2000,"die Seite ist lang",tief);g.locator("#nachOben").click();g.wait_for_timeout(2500);ok(g.evaluate("scrollY")==0,g.evaluate("scrollY"))
     g.emulate_media(reduced_motion="reduce");g.evaluate("scrollTo(0,document.documentElement.scrollHeight)");g.wait_for_timeout(300);g.locator("#nachOben").click();g.wait_for_timeout(300);ok(g.evaluate("scrollY")==0,"ohne Bewegung sofort oben");g.emulate_media(reduced_motion="no-preference")
@@ -39,7 +40,7 @@ src=open('/home/claude/t/zeitalter.py').read();src=src[:src.index('    # 1) heut
 
     # 3) Nachtlichter: Jedes Gebäudebild der Wildnis hat Fackeln, eine auf Stufe 1 und 2, zwei ab Stufe 3. Die Höhen sind neu gemessen. Die anderen Zeitalter bleiben, wie sie sind
     print("Schritt 3",flush=True)
-    F=g.evaluate("import('/dorf.js?v=123').then(m=>({f:m.FEUER.wild,h:Object.fromEntries(%s.map(n=>[n,m.hoeheVon(0,n)])),k:m.hoeheVon(1,'rathaus_5'),url:m.bildUrl(0,'rathaus_1'),kf:Object.keys(m.FEUER.koenig||{}).length}))"%json.dumps(NAMEN))
+    F=g.evaluate("import('/dorf.js').then(m=>({f:m.FEUER.wild,h:Object.fromEntries(%s.map(n=>[n,m.hoeheVon(0,n)])),k:m.hoeheVon(1,'rathaus_5'),url:m.bildUrl(0,'rathaus_1'),kf:Object.keys(m.FEUER.koenig||{}).length}))"%json.dumps(NAMEN))
     ok(sorted(F["f"])==sorted(NAMEN),"Lichter für genau die 58 Bilder",set(NAMEN)^set(F["f"]));ok(F["url"]=="img/wild/rathaus_1.webp?b=4",F["url"]);ok(F["kf"]>0 and F["k"]==125,"Königreich unverändert",F["kf"],F["k"])
     for n in NAMEN:
         LI=F["f"][n];stufe=int(n[-1]);ok(len(LI)==(1 if stufe<3 else 2),n,LI);ok(all(len(q)==3 and 25<abs(q[0])<95 and -45<q[1]<5 and .5<=q[2]<=1 for q in LI),"Fackel am Rand der Platte",n,LI);ok(40<=F["h"][n]<=160,"Höhe",n,F["h"][n])
