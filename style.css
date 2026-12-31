@@ -1323,3 +1323,12 @@ html.regzu{overflow:hidden}
 .regz{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}.regzk{flex:0 0 92px;background:none;border:0;color:inherit;font-size:12px;line-height:1.25;cursor:pointer;padding:0}.regzk img,.regzk svg{width:80px;height:80px;object-fit:contain;display:block;margin:0 auto 4px}.regpr{color:#ffd98a}
 @media (min-width:760px){#regB{grid-template-columns:repeat(auto-fill,minmax(142px,1fr))}#regSk{grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:26px;padding:4px 28px 28px;align-items:start}.regv{height:min(56vh,420px);position:sticky;top:0}.regn b{font-size:16px}.regh{grid-template-columns:1fr auto}.regh header{grid-column:1/-1}#regFa{grid-column:1/-1;grid-row:3}#regQ{width:300px}}
 .regan{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.regan .btn{min-height:44px}
+
+/* v138: Gebäude-Ränge von Bronze bis Göttlich (base.js: sternReihe, kreis, funkenBild). Ohne Bewegung (Systemeinstellung) bleiben Ring und Stern stehen, Lichtlauf und Funken sind dann unsichtbar */
+.rg-s{transform-box:fill-box;transform-origin:50% 50%;animation:rgdreh 7s ease-in-out infinite}.rg-s3{animation-duration:6s}.rg-s4{animation:rgflug 3.2s ease-in-out infinite}
+@keyframes rgdreh{0%,72%,100%{transform:none}76%{transform:translateY(-3px) scale(1.12)}84%{transform:translateY(-3px) scale(.3,1.12)}92%{transform:translateY(-3px) scale(1.12)}}
+@keyframes rgflug{0%,100%{transform:none}50%{transform:translateY(-4px) scale(1.09)}}
+.rg-l{stroke-dasharray:16 200;stroke-dashoffset:17;opacity:.95}.rg-lh{animation:rglh 6s linear infinite}.rg-lv{animation:rglv 6s linear infinite}.rg-t3{animation-duration:4.6s}.rg-t4{animation-duration:3.6s}
+@keyframes rglh{0%{stroke-dashoffset:17}50%,100%{stroke-dashoffset:-101}}@keyframes rglv{0%,50%{stroke-dashoffset:17}100%{stroke-dashoffset:-101}}
+.rg-f{opacity:0;transform-box:fill-box;animation:rgfunke 3.6s ease-out infinite}@keyframes rgfunke{0%{opacity:0;transform:none}15%{opacity:1}100%{opacity:0;transform:translateY(-70px) scale(.5)}}
+image.hof{animation:rghof 3.4s ease-in-out infinite}@keyframes rghof{0%,100%{opacity:.6}50%{opacity:1}}

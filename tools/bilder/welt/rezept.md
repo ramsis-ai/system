@@ -120,3 +120,11 @@ Gebäude 49 Bilder (45 verwendet, drei ersetzte, ein verworfenes Rathaus): 73,5 
 - Der Ring mit den Etappensteinen kommt aus den vorhandenen Bildern, Higgsfield liefert nur die Mitte. `tools/bilder/denk/setz.py` legt sie auf den Ring.
 - Erzeugt wurden nicht alle Stufen: Zwischenstufen entstehen aus der Nachbarstufe, gleichmäßig höher gezogen. Beim Berg immer das ganze Bild samt eigener Platte ziehen, nie den Berg ausschneiden und auf eine fremde Platte setzen. Das gab helle Streifen im Gras.
 - Kosten: 25 Bilder, 37,5 Credits.
+
+## Landschaft neu malen (v138, erprobt an der Neonstadt)
+
+Ein Bild je Zeitalter, 1,5 Credits. `gelaende.webp` mit `vorn.webp` darüber auf 2000 × 1500 legen (oben und unten je ein Streifen Rand), als Vorlage hochladen und mit `use_case: edit`, 4:3, verlangen: gleicher Aufbau, jede Straße, jedes Feld, Mauer und Tore an derselben Stelle, leere Felder bleiben leer, nur der Look neu. Danach auf 2000 × 1500 rechnen, den Rand abschneiden (Zeilen 33 bis 1466), Helligkeit weich an das alte Bild angleichen und beide Bilder übereinanderlegen, um das Raster zu prüfen. `vorn.webp` bekommt die neuen Farben mit der alten Maske.
+
+## Ränge (v138)
+
+Je Rang ein Stern (1:1) und ein flacher Ring (4:3) mit einer einfachen Schablone als Vorlage, damit alle Ringe dieselbe Lage haben. Freistellen mit `rembg`, bei Silber danach Löcher füllen. Sterne brauchen einen dunklen Rand, sonst gehen Silber und Göttlich vor hellen Häusern unter.

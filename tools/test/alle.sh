@@ -19,7 +19,7 @@ year 1200 year.py $R
 klick 1200 klick.py $R
 hoch3 1200 hoch.py 3
 hoch8 1200 hoch.py 8"
-for t in zeitalter studium rubrik v128 neustart v122 v121 inv v118 v132 boss2 v119 v126 dorfextras alltag saison fleiss v117 v123 v131 v116 v115 festung verlust ruhm schlaf trank ck weg watch boss stufen vorboten etappe fahrplan schnell schalter reitwolf rbspaet gewinn loot paare tiefe bereiche liga v120 v124 v125 v127 v129 v130 v133 v134 v137 v136 v135 e2e; do L="$L
+for t in zeitalter studium rubrik v128 neustart v122 v121 inv v118 v132 boss2 v119 v126 dorfextras alltag saison fleiss v117 v123 v131 v116 v115 festung verlust ruhm schlaf trank ck weg watch boss stufen vorboten etappe fahrplan schnell schalter reitwolf rbspaet gewinn loot paare tiefe bereiche liga v120 v124 v125 v127 v129 v130 v133 v134 v138 v137 v136 v135 e2e; do L="$L
 $t 1200 $t.py"; done
 for t in unit v108 v109 v110 v111 v112 v113 v114; do L="$L
 $t 300 $t.mjs"; done

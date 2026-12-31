@@ -29,7 +29,7 @@ fs.writeFileSync(d+"stand.mjs",fs.readFileSync("/home/claude/system/stand.js","u
 const D=normalize({log:[...Array(40)].map((_,i)=>({id:"x"+i,d:i<25?"2026-12-10":"2027-01-05",a:i%2?"Lernblock (30 Min)":"Krafttraining",n:1})),tasks:[{id:"t",t:"T",due:"2027-01-04",done:"2027-01-04",subs:[{id:"s",t:"x",d:"2026-12-31"}]}]});
 const X=E.compute(D,"2027-01-12").extra,z=(a,b)=>E.zeitraum(X,a,b).xp;assert.equal(Math.round(z("","2027-01-01")+z("2027-01-01")),Math.round(X.totalXP));
 const g=S.gebaeude(X,"2027-01-01"),f=id=>g.find(b=>b.id===id);assert(f("bib").raw>=1&&f("bib").lvl<=f("rathaus").lvl);assert.equal(f("schatz").raw,S.gebaeude(X,"2027-01-01").find(b=>b.id==="schatz").raw);
-assert.deepEqual([0,1,2,3,4,6,7,15,30,99].map(S.sterneVon),[0,0,1,1,2,3,3,7,15,15]);assert.deepEqual(S.sternTeile(4),{schein:1,rand:0,kreis:0});assert.equal(S.sternName(12),"Diamant 3");
+assert.deepEqual([0,1,2,3,4,6,7,15,30,99].map(S.sterneVon),[0,0,1,1,2,3,3,7,15,15]);assert.deepEqual([4,5,6].map(S.sternTeile),[{kreis:1,schein:-1,funken:-1},{kreis:1,schein:1,funken:-1},{kreis:1,schein:1,funken:1}]);assert.equal(S.sternName(15),"Göttlich 3");assert.equal(S.FARBEN.length*3,15);assert.equal(S.sternName(12),"Diamant 3");
 assert.equal(S.umlandZiel([1,1,0,0]),1);assert.equal(S.umlandZiel([2,2,1,0]),2);assert.equal(S.umlandZiel([1,0,0]),0);assert.equal(S.umlandZiel([]),0);
 const C={2026:{g:{bib:[7,9]}},2027:{g:{bib:[5,14]}},2028:{g:{bib:[5,8]}}};assert.deepEqual(S.rekord(C,"bib",2028),{jahr:2027,stufe:5,sterne:7,wert:705});assert.equal(S.rekord(C,"bib",2027),null);assert.equal(S.wimpel(C,"bib",2027,0),1);
 

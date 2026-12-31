@@ -1,7 +1,7 @@
 // Stand der Gebäude: eigene Level, Zeitalter, Meistersterne, Chronik. Reine Rechnung ohne DOM (Konzept vom 23.12.2026).
 // Grundlage ist immer ein Zeitraum: ab 01.01. zählen nur Punkte der Saison. Das eigene Level (raw) läuft weiter, die Stufe (lvl) ist durchs Rathaus begrenzt.
-import { zeitraum } from "./engine.js?v=137";
-import { liga } from "./fleiss.js?v=137";
+import { zeitraum } from "./engine.js?v=138";
+import { liga } from "./fleiss.js?v=138";
 
 const triLvl = p => Math.floor((Math.sqrt(8 * Math.max(0, p) + 1) - 1) / 2) + 1, tri = n => n * (n + 1) / 2;
 const skillLvl = x => Math.floor((1 + Math.sqrt(1 + .16 * Math.max(0, x))) / 2), skillXp = l => 25 * l * (l - 1);
@@ -138,7 +138,7 @@ export function festung(extra, von = "", bis = "9999"){
 // ---------- Meistersterne: höchstens 15 (5 Farben mal 3). Im Prolog 2026 gab es 1 Stern je 2 eigene Level, ab 2027 siehe saison() ----------
 export const FARBEN = [
   {n: "Bronze", c: "#d68046", h: "#ffc48c", e: 10}, {n: "Silber", c: "#b0c0d6", h: "#ffffff", e: 20}, {n: "Gold", c: "#ffb820", h: "#fff0aa", e: 30},
-  {n: "Diamant", c: "#3cd6ff", h: "#dcfcff", e: 40}, {n: "Legende", c: "#ff5a8a", h: "#ffdc78", e: 50}
+  {n: "Diamant", c: "#3cd6ff", h: "#dcfcff", e: 40}, {n: "Göttlich", c: "#ffeebc", h: "#ffffff", e: 50}
 ];
 export const STERNLOS = new Set(["kino", "festung"]);
 export const sterneVon = raw => Math.max(0, Math.min(15, Math.floor(raw / 2)));
@@ -146,7 +146,8 @@ export const farbeVon = n => n ? Math.floor((n - 1) / 3) : -1;
 export const sternName = n => n ? `${FARBEN[farbeVon(n)].n} ${(n - 1) % 3 + 1}` : "";
 export const sternEssenz = n => FARBEN[farbeVon(n)].e; // Essenz je Stern, einmal je Saison
 // Farbe von Schein, Rand und Kreis: Was der neue Stern noch nicht ersetzt hat, behält die alte Farbe (-1 = noch nichts)
-export const sternTeile = n => { const f = farbeVon(n), k = (n - 1) % 3; return n ? {schein: f, rand: k > 0 ? f : f - 1, kreis: k > 1 ? f : f - 1} : null; };
+// v138: Jeder Stern bringt etwas Neues ans Haus: der erste einer Farbe den Ring, der zweite dazu den Schein, der dritte dazu aufsteigende Funken
+export const sternTeile = n => { const f = farbeVon(n), k = (n - 1) % 3; return n ? {kreis: f, schein: k > 0 ? f : -1, funken: k > 1 ? f : -1} : null; };
 
 // ---------- Umland: zieht nach, sobald mindestens die Hälfte der freigeschalteten Gebäude so weit ist ----------
 export function umlandZiel(zeiten){ let a = 0; while (zeiten.length && zeiten.filter(z => z > a).length * 2 >= zeiten.length) a++; return a; }

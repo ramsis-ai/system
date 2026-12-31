@@ -1,11 +1,11 @@
 // Basis (isometrisches Dorf). Übernommen aus dem Artefakt „System Statusfenster“ (Basis v3).
-import { WEIT, ZEIT, KOMMT, JE, BILDER, abLevel, zeitVon, ansicht, abzeichen, bild, bildUrl, hoeheVon, FEUER, DORFMASS, LOOK, WELT, lookNr, aussehen } from "./dorf.js?v=137";
-import { denkBild, DENKNAME, stufenBild } from "./begleiter.js?v=137";
-import { skinFilter } from "./extras.js?v=137";
-import { RCOL, RSTUFE } from "./rar.js?v=137";
+import { WEIT, ZEIT, KOMMT, JE, BILDER, abLevel, zeitVon, ansicht, abzeichen, bild, bildUrl, hoeheVon, FEUER, DORFMASS, LOOK, WELT, lookNr, aussehen } from "./dorf.js?v=138";
+import { denkBild, DENKNAME, stufenBild } from "./begleiter.js?v=138";
+import { skinFilter } from "./extras.js?v=138";
+import { RCOL, RSTUFE } from "./rar.js?v=138";
 // Ring unter den Füßen in der Farbe der Seltenheit, je seltener, desto mehr Licht
 const leuteRing = s => { const n = RSTUFE.indexOf(s), c = RCOL[s]; return `<g pointer-events="none"><ellipse cx="0" cy="1" rx="${12 + n}" ry="${5.4 + n * .5}" fill="${c}" fill-opacity="${(.16 + n * .07).toFixed(2)}" stroke="${c}" stroke-width="${(1.6 + n * .2).toFixed(1)}"/>${n > 2 ? `<ellipse class="flick" cx="0" cy="1" rx="${17 + n}" ry="${7.5 + n * .5}" fill="none" stroke="${c}" stroke-width="1" stroke-dasharray="4 5"/>` : ""}${n > 3 ? [-9, 0, 9].map((x, i) => `<circle class="flick" style="animation-delay:${i * .3}s" cx="${x}" cy="${-30 - i % 2 * 9}" r="1.7" fill="${c}"/>`).join("") : ""}</g>`; };
-import { BUILD, imJahr, FARBEN, STERNLOS, sterneAus, farbeVon, sternName, sternTeile, umlandZiel, rekord, wimpel } from "./stand.js?v=137";
+import { BUILD, imJahr, FARBEN, STERNLOS, sterneAus, farbeVon, sternName, sternTeile, umlandZiel, rekord, wimpel } from "./stand.js?v=138";
 let ctx = null;
 let state, find, num, blocks, season, esc, $, deko = [], bskin = "", coc = null, kino = null, pet = "", denk = [], ex = {s: {}, k: {}, w: {}, b: []};
 const use = c => { ctx = c; ({state, find, num, blocks, season, esc, $} = c); deko = c.deko || []; bskin = c.bskin || ""; coc = c.coc || null; kino = c.kino || null; pet = c.pet || ""; denk = c.denk || []; ex = c.ex || {s: {}, k: {}, w: {}, b: []}; };
@@ -268,14 +268,21 @@ function plate(x,y,name,lvl,lock,full,a){
 function dayPhase(){ const h = new Date().getHours() + new Date().getMinutes()/60; return h >= 20 || h < 6.5 ? "night" : (h >= 17.5 ? "dusk" : (h < 8 ? "dawn" : "day")); }
 
 // ---------- Meistersterne: Schein und Rand liegen als eingefärbter Umriss hinter dem Gebäude, der Kreis auf dem Boden ----------
-const REGEN = ["#ff465a", "#ffaa28", "#fff05a", "#46f0a0", "#46b4ff", "#c85aff", "#ff465a"];
+const REGEN = ["#ffd76a", "#fff6d8", "#ffc8ee", "#bfe6ff", "#ffe0f4", "#fff6d8", "#ffd76a"];
 const strich = f => f === 4 ? "url(#regen)" : FARBEN[f].c;
 const sternPfad = (x, y, r) => Array.from({length: 10}, (_, i) => { const w = i * Math.PI / 5, q = i % 2 ? r * .46 : r; return `${(x + Math.sin(w) * q).toFixed(1)},${(y - Math.cos(w) * q).toFixed(1)}`; }).join(" ");
-const sternReihe = (n, x, y, r = 11) => { const k = (n - 1) % 3 + 1; return Array.from({length: k}, (_, i) => `<polygon points="${sternPfad(x + (i - (k - 1) / 2) * r * 2.15, y, r)}" fill="${strich(farbeVon(n))}" stroke="#12142a" stroke-width="${(r * .3).toFixed(1)}" stroke-linejoin="round" paint-order="stroke"/>`).join(""); };
+// v138 (Ramsis 31.12.2026): Sterne und Bodenringe sind Bilder (img/rang, fünf Ränge von Bronze bis Göttlich), die Bewegung liegt in style.css (Klassen rg-…).
+// Der Versatz hängt am Platz im Dorf, damit nicht alle Häuser im selben Takt blinken.
+const RANGB = "?b=1", takt = x => (-(x * 7.3 % 60) / 10).toFixed(1);
+const sternReihe = (n, x, y) => { const f = farbeVon(n), k = (n - 1) % 3 + 1, w = f === 4 ? 42 : 38, ab = f === 4 ? 33 : 29; return Array.from({length: k}, (_, i) => `<g transform="translate(${(x + (i - (k - 1) / 2) * ab).toFixed(1)} ${(y - (k === 3 && i === 1 ? 7 : 0)).toFixed(1)})"><image class="rg-s rg-s${f}" style="animation-delay:${(+takt(x) + i * .18).toFixed(2)}s" href="img/rang/stern_${f}.webp${RANGB}" x="${-w / 2}" y="${-w / 2}" width="${w}" height="${w}"/></g>`).join(""); };
+// Ring in zwei Hälften, die hintere liegt hinter dem Haus. Darauf läuft ein Lichtpunkt einmal herum.
+const RINGK = 88 / 620; // Bildpunkte der Vorlage (1536 breit, Mitte bei 768/595) in Einheiten der Dorfkarte
 function kreis(f, x, y, vorn){
-  const p = `M${x - 79},${y} A79,50 0 0 ${vorn ? 0 : 1} ${x + 79},${y}`, c = strich(f);
-  return `<g class="mkr" pointer-events="none">${vorn ? "" : `<ellipse cx="${x}" cy="${y}" rx="80" ry="51" fill="${c}" opacity=".2"/>`}<path d="${p}" fill="none" stroke="${c}" stroke-width="13" opacity=".28"/><path d="${p}" fill="none" stroke="${c}" stroke-width="4.5"/><path d="${p}" fill="none" stroke="${FARBEN[f].h}" stroke-width="1.4" opacity=".85"/></g>`;
+  const c = FARBEN[f].h, d = `animation-delay:${takt(x)}s`;
+  return `<g class="mkr" pointer-events="none"><image href="img/rang/ring_${f}${vorn ? "v" : "h"}.webp${RANGB}" x="${(x - 768 * RINGK).toFixed(1)}" y="${(y - 595 * RINGK).toFixed(1)}" width="${(1536 * RINGK).toFixed(1)}" height="${(1152 * RINGK).toFixed(1)}"/>` +
+    `<path class="rg-l rg-l${vorn ? "v" : "h"} rg-t${f}" style="${d}" pathLength="100" d="${vorn ? `M${x + 80},${y} A80,50.4 0 0 1 ${x - 80},${y}` : `M${x - 80},${y} A80,50.4 0 0 1 ${x + 80},${y}`}" fill="none" stroke="${c}" stroke-width="${f === 4 ? 7 : 5.5}" stroke-linecap="round"/></g>`;
 }
+const funkenBild = (f, x, y) => `<g pointer-events="none">${[[-72, 14], [-34, 40], [30, 42], [70, 18]].map(([dx, dy], i) => `<circle class="rg-f" style="animation-delay:${(+takt(x) - i * .9).toFixed(1)}s" cx="${x + dx}" cy="${y + dy}" r="${f > 2 ? 4 : 3.4}" fill="${FARBEN[f].h}" stroke="${FARBEN[f].c}" stroke-width="1.6"/>`).join("")}</g>`;
 const hofCache = new Map();
 // Umriss eines Gebäudebilds in Farbe: weicher Schein (f1) und fester Rand (f2). Einmal gemalt, dann nur noch kopiert.
 function hof(a, name, f1, f2){
@@ -293,11 +300,11 @@ function hoefe(root){ root.querySelectorAll("[data-hof]").forEach(e => { const [
 // Ein Gebäude mit seinen Sternen: {hinten, haus, vorn, oben}
 function gebaeudeBild(id, lvl, n, x, y, v = ansicht(lvl)){
   const t = sternTeile(n), top = hoeheVon(v.a, id + "_" + v.nr);
-  const haus = (t && (t.schein >= 0 || t.rand >= 0) ? bild(v.a, id, v.nr, x, y, `data-hof="${v.a}|${id}_${v.nr}|${t.schein}|${t.rand}" class="hof"`).replace(/ href="[^"]*"/, "") : "") + bild(v.a, id, v.nr, x, y);
-  return {v, top, haus, hinten: t && t.kreis >= 0 ? kreis(t.kreis, x, y, false) : "", vorn: t && t.kreis >= 0 ? kreis(t.kreis, x, y, true) : "", oben: n ? sternReihe(n, x, y - top - 9) : ""};
+  const haus = (t && t.schein >= 0 ? bild(v.a, id, v.nr, x, y, `data-hof="${v.a}|${id}_${v.nr}|${t.schein}|-1" class="hof" style="animation-delay:${takt(x)}s"`).replace(/ href="[^"]*"/, "") : "") + bild(v.a, id, v.nr, x, y);
+  return {v, top, haus, hinten: t ? kreis(t.kreis, x, y, false) : "", vorn: t ? kreis(t.kreis, x, y, true) + (t.funken >= 0 ? funkenBild(t.funken, x, y) : "") : "", oben: n ? sternReihe(n, x, y - top - 12) : ""};
 }
 const wimpelBild = (f, x, y) => `<g pointer-events="none"><rect x="${x - 1.5}" y="${y - 50}" width="3" height="50" fill="#5a3a1e"/><circle cx="${x}" cy="${y - 52}" r="3.4" fill="#ffe7a3" stroke="#5a3a1e"/><path class="flag" d="M${x + 1.5},${y - 48} h25 l-7,8 l7,8 h-25 Z" fill="${strich(f)}" stroke="#12142a" stroke-width="1.6"/></g>`;
-export const sternSvg = n => `<svg class="sts" viewBox="-13 -13 26 26" aria-hidden="true"><polygon points="${sternPfad(0, .8, 11)}" fill="${strich(farbeVon(n))}" stroke="#12142a" stroke-width="2.5" stroke-linejoin="round" paint-order="stroke"/></svg>`;
+export const sternSvg = n => `<svg class="sts" viewBox="-13 -13 26 26" aria-hidden="true"><image href="img/rang/stern_${farbeVon(n)}.webp${RANGB}" x="-16" y="-16" width="32" height="32"/></svg>`;
 const abzSvg = (a, z) => `<svg class="abz" viewBox="-26 -33 52 61" aria-hidden="true">${abzeichen(a, z)}</svg>`;
 
 // v108 (Wunsch Ramsis 27.12.2026): Zeitalter in der Legende antippen zeigt nur die Gebäude dieses Zeitalters, nochmal antippen zeigt wieder alle
@@ -417,8 +424,8 @@ export function renderBase(c){
     else if (b.kino) lbl += tags(x + 60, y - 18, "Kino", kino ? [[kino.neu ? "🎬 " + kino.neu : "", "#d4a017"], [kino.lauft ? "▶ " + kino.lauft : "", "#2f8f5a"]] : [], "kinob");
     else lbl += plate(x, y + 44, b.name, zeigt, b.lock, selB === b.id, h ? ansicht(zeigt).a : 0);
     if (h && h.oben) lbl += `<g pointer-events="none">${h.oben}</g>`;
-    if (neu) bub += `<g data-bau="${b.id}:${zeigt}:${zeigt+1}" style="cursor:pointer">${bauBlase(x, y - hoch - (n ? 26 : 4))}</g>`;
-    else if (wartet) bub += warteBlase(x, y - hoch - (n ? 26 : 4));
+    if (neu) bub += `<g data-bau="${b.id}:${zeigt}:${zeigt+1}" style="cursor:pointer">${bauBlase(x, y - hoch - (n ? 34 : 4))}</g>`;
+    else if (wartet) bub += warteBlase(x, y - hoch - (n ? 34 : 4));
   });
   if (zieht) { const [x, y] = P(1.5, 1.5); bub += `<g data-bau="land:${uMax}:${uMax+1}" role="button" tabindex="0" aria-label="Neues Zeitalter fürs Umland" style="cursor:pointer">${bauBlase(x, y + 6, "Neues Zeitalter")}</g>`; }
   const ball = (x, y, rx, ry) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#wk)"/>`;
