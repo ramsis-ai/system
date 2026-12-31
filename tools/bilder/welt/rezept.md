@@ -113,7 +113,7 @@ Gebäude 49 Bilder (45 verwendet, drei ersetzte, ein verworfenes Rathaus): 73,5 
 
 ## Was die Neonstadt gekostet hat
 
-50 Bilder: 45 Gebäude, Bauplatz, Lichtkugel und 3 ersetzte (Kino 1, Festung 1, Brunnen 3). Zu 1,5 Credits sind das 75 Credits.
+50 Bilder: 45 Gebäude, Bauplatz, Lichtkugel und 3 ersetzte (Kino 1, Festung 1, Brunnen 3). Zu 1,5 Credits sind das 75 Credits. Dazu Deko (5 Bilder) 7,5 Credits und Frisur (11 Bilder) 16,5 Credits. Zusammen 99 Credits.
 
 ## Denkmäler
 

@@ -1,7 +1,7 @@
 // Große Events (v106, Konzept von Ramsis bestätigt 25. und 26.12.2026): mehrere Wochen, drei oder vier Stufen, am Ende ein Tier, das es nur dort gibt. Reine Rechnung.
 // Der Semesterstart steht als feste Liste hier, weil er jedes Jahr anders liegt. Die Prüfungsphase richtet sich nach den Terminen, die Ramsis selbst einträgt (D.termine).
-import { addDays } from "./engine.js?v=136";
-import { naechstes } from "./extras.js?v=136";
+import { addDays } from "./engine.js?v=137";
+import { naechstes } from "./extras.js?v=137";
 
 const re = r => x => r.test(x.a), LERN = re(/^(Lernblock|Probefragen)/), GUT = re(/^(Schlafziel|Pünktlich ins Bett|Handyfrei|Krafttraining|Ausdauer|Sport gemacht|Schrittziel|Dehnen|Beckenboden|active365)/), WEG = re(/^(Krafttraining|Ausdauer|Sport gemacht|Schrittziel|Dehnen)/);
 // Belohnungen je Stufe (Ramsis 26.12.2026, 17:44): vor allem Kleidung, Bewohner, Reittiere und Begleiter, zu Jahreszeiten auch ein Gebäude-Skin. Was man schon hat, wird ersetzt
