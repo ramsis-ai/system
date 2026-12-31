@@ -8,7 +8,7 @@ import sys, json
 import numpy as np
 from PIL import Image, ImageColor, ImageDraw, ImageFilter
 from scipy import ndimage as nd
-Q, J, Z, N = sys.argv[1:5]; C = json.load(open(J)); ANZ = 48; DAUER = 83
+Q, J, Z, N = sys.argv[1:5]; C = json.load(open(J)); ANZ = 48; DAUER = 83; GI, GS, GA = C.get('guete', [72, 62, 100])   # guete: Bildqualität der bewegten Icons (Stufe 1, Stufen 2 und 3, Durchsichtigkeit). 50 bei der Durchsichtigkeit halbiert die Datei ohne sichtbaren Unterschied
 def lade(b, h):   # Tier auf die Kachel setzen, Füße unten, Luft oben und seitlich für die Bewegung
     i = Image.open(Q).convert('RGBA'); i = i.crop(i.getchannel('A').point(lambda v: 255 * (v > 30)).getbbox()); f = min(b * .92 / i.width, h * .91 / i.height)
     i = i.resize((round(i.width * f), round(i.height * f)), Image.LANCZOS); return i, ((b - i.width) // 2, h - i.height - round(h * .02))
@@ -57,7 +57,7 @@ def bilder(b, h):
     return aus
 b, h = C['groesse']; F = bilder(b, h); F[0].save(f'{Z}/{N}.webp', save_all=True, append_images=F[1:], duration=DAUER, loop=0, quality=72, method=4)
 f = C.get('icon', 360) / max(b, h); ib, ih = round(b * f), round(h * f); K = [i.resize((ib, ih), Image.LANCZOS) for i in F]
-K[0].save(f'{Z}/{N}_i.webp', save_all=True, append_images=K[1:], duration=DAUER, loop=0, quality=72, method=4); K[0].save(f'{Z}/{N}_s.webp', quality=88, method=6)
+K[0].save(f'{Z}/{N}_i.webp', save_all=True, append_images=K[1:], duration=DAUER, loop=0, quality=GI, alpha_quality=GA, method=4); K[0].save(f'{Z}/{N}_s.webp', quality=88, method=6)
 print(N, F[0].size, K[0].size, len(F), 'Bilder')
 
 # Stufen 2 und 3: der Magiekreis liegt unter dem Tier, Kristalle schweben davor und dahinter. Alles dreht sich um genau eine Teilung, damit die Schleife nahtlos bleibt
@@ -77,5 +77,5 @@ def stufe(s):
             w = 2 * np.pi * i / nk + .5; x = cx + rx * .93 * np.cos(w); y = cy + ry * .75 * np.sin(w) - bh * (k['hoehe'] * (.55 + .45 * ((i * 3) % 4) / 3)) + bh * .018 * np.sin(t + i * 1.7); r = bw * .021 * (1 + .25 * np.sin(w)); Z2 = V if np.sin(w) > 0 else K; e = ImageDraw.Draw(Z2)
             x, y, r = x * sk, y * sk, r * sk; hell, mitte, dunkel = k['kristall']; e.polygon([(x, y - 1.7 * r), (x - r, y), (x, y + 1.5 * r)], fill=mitte); e.polygon([(x, y - 1.7 * r), (x + r, y), (x, y + 1.5 * r)], fill=dunkel); e.polygon([(x, y - 1.7 * r), (x - r, y), (x, y + .3 * r)], fill=hell)
         o = K.resize((bw, bh), Image.LANCZOS); o.alpha_composite(T[n], (round(cx - tb * k['fuss'][0]), round(cy - th * k['fuss'][1]))); o.alpha_composite(V.resize((bw, bh), Image.LANCZOS)); aus.append(o)
-    aus[0].save(f'{Z}/{N}_s{s}_i.webp', save_all=True, append_images=aus[1:], duration=DAUER, loop=0, quality=62, method=4); aus[0].save(f'{Z}/{N}_s{s}_s.webp', quality=88, method=6); print(N, 'Stufe', s, aus[0].size)
+    aus[0].save(f'{Z}/{N}_s{s}_i.webp', save_all=True, append_images=aus[1:], duration=DAUER, loop=0, quality=GS, alpha_quality=GA, method=4); aus[0].save(f'{Z}/{N}_s{s}_s.webp', quality=88, method=6); print(N, 'Stufe', s, aus[0].size)
 if 'kreis' in C: stufe(2); stufe(3)

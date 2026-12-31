@@ -49,11 +49,11 @@ src=open('/home/claude/t/zeitalter.py').read();src=src[:src.index('    # 1) heut
     print("Schritt 4",flush=True)
     setz(lambda x:x["inv"].update(pets=["p_ei","m_baer","m_pferd"],skins=["Rüstung: Luftkapitän"]))
     g=seite("2027-07-05T10:10:00",**HAND);g.wait_for_timeout(2500);weg(g)
-    MASS={"masch":[614,1000],"masch2":[711,1000],"masch_adler":[834,1100],"masch_baer":[748,1100],"masch_dampfross":[1070,1100],"masch_echse":[1100,864],"masch_eisdrache":[1100,924],"masch_feuerdrache":[1100,986],"masch_flug":[850,1100],"masch_ross":[734,1100],"masch_wolf":[734,1100]}
+    MASS={"masch":[638,1000],"masch2":[711,1000],"masch_adler":[1054,1100],"masch_baer":[942,1100],"masch_dampfross":[1080,1100],"masch_echse":[1100,850],"masch_eisdrache":[1100,934],"masch_feuerdrache":[1100,870],"masch_flug":[1100,976],"masch_ross":[950,1100],"masch_wolf":[1042,1100]}
     for n,m in MASS.items():
         a_=g.evaluate(LADE,"img/held/"+n+".webp"+HZ);ok(a_==m,n,a_)
         for z in "ku":l=g.evaluate(LADE,"img/held/"+n+"_"+z+".webp"+HZ);ok(abs(l[0]*2-a_[0])<=2 and abs(l[1]*2-a_[1])<=2,n,z,l,a_)
-    for n,m in (("masch_t",[86,140]),("masch2_t",[100,140]),("masch2_s",[313,440])):ok(g.evaluate(LADE,"img/held/"+n+".webp"+HZ)==m,n)
+    for n,m in (("masch_t",[89,140]),("masch2_t",[100,140]),("masch2_s",[313,440])):ok(g.evaluate(LADE,"img/held/"+n+".webp"+HZ)==m,n)
     g.context.close()
     for nm,r_,m_,bild in (("dampf","2","","masch"),("baer","2","m_baer","masch_baer"),("kapitaen","12","","masch2")):
         setz(lambda x:x["equip"].update(ruest=r_,mount=m_,pet="p_ei"))

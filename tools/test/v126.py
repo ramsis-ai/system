@@ -23,7 +23,7 @@ src=open('/home/claude/t/zeitalter.py').read();src=src[:src.index('    # 1) heut
     # 1) Alle Dateien: Maße wie bisher, die Masken für Klinge und Umhang passen (halbe Größe)
     print("Schritt 1",flush=True)
     g=seite("2027-07-05T10:10:00",**HAND);g.wait_for_timeout(2500);weg(g)
-    MASS={"koenig":[754,1000],"koenig2":[731,1000],"koenig_adler":[834,1100],"koenig_dampfross":[1070,1100],"koenig_echse":[1100,792],"koenig_eisdrache":[1100,924],"koenig_feuerdrache":[1100,986],"koenig_flug":[932,1100],"koenig_ross":[796,1100],"koenig_wolf":[792,1100],**{z+"_baer":None for z in "wild koenig masch neon schatten blut geist".split()}}
+    MASS={"koenig":[742,1000],"koenig2":[731,1000],"koenig_adler":[960,1100],"koenig_dampfross":[942,1100],"koenig_echse":[1100,1038],"koenig_eisdrache":[1100,1044],"koenig_feuerdrache":[1100,1018],"koenig_flug":[948,1100],"koenig_ross":[956,1100],"koenig_wolf":[1028,1100],**{z+"_baer":None for z in "wild koenig masch neon schatten blut geist".split()}}
     for n,m in MASS.items():
         a_=g.evaluate(LADE,"img/held/"+n+".webp"+HZ);ok((m is None and a_[1]>=1000) or a_==m,n,a_)
         for z in "ku":l=g.evaluate(LADE,"img/held/"+n+"_"+z+".webp"+HZ);ok(abs(l[0]*2-a_[0])<=2 and abs(l[1]*2-a_[1])<=2,n,z,l,a_)

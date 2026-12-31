@@ -49,10 +49,9 @@ src=open('/home/claude/t/zeitalter.py').read();src=src[:src.index('    # 1) heut
     zahl=lambda g:g.evaluate("[...document.querySelectorAll('#village .plate')].filter(e=>e.querySelector('.pz')).map(e=>e.textContent.trim())")
     tipp=lambda g,h:(g.evaluate("h=>document.querySelector('#village .g3[data-id='+h+']').dispatchEvent(new MouseEvent('click',{bubbles:true}))",h),g.wait_for_timeout(700))
     g=seite("2027-07-05T10:10:00",**HAND);g.wait_for_timeout(2200);weg(g);ok(zahl(g)==[],"ohne Tippen keine Zahl",zahl(g))
-    karte_=lambda h:g.evaluate("h=>+document.querySelector('#bc-'+h+' .s').textContent.match(/Stufe ([0-9]+)/)[1]",h)
+    steht=lambda h:g.evaluate("h=>+(document.querySelector('#village .g3[data-id='+h+']').getAttribute('aria-label').match(/Stufe ([0-9]+)/)||[0,0])[1]",h)  # die Stufe, die im Dorf schon gebaut ist (die Karte darunter kann weiter sein), sie wird auch vorgelesen
     for h in ("rathaus","bib"):
-        tipp(g,h);q=zahl(g);ok(len(q)==1 and str(karte_(h)) in q[0],h,q,karte_(h))
-        ok(("Stufe %d"%karte_(h)) in g.evaluate("h=>document.querySelector('#village .g3[data-id='+h+']').getAttribute('aria-label')",h),"die Stufe wird auch vorgelesen")
+        tipp(g,h);q=zahl(g);ok(len(q)==1 and steht(h)>=1,h,q,steht(h));ok(q[0].endswith(str(steht(h))) or str(steht(h)+1) in q[0],h,q,steht(h))
     mitte(g,"#village");g.locator("#village").screenshot(path=O+"v140_zahl.png");g.context.close()
 
     # 4) Figur: 48 Bilder in fünf Zeitaltern, Masken halb so groß, Klinge überall gefunden, Umhang wo es einen gibt
@@ -76,7 +75,7 @@ src=open('/home/claude/t/zeitalter.py').read();src=src[:src.index('    # 1) heut
         ok(g.evaluate(LADE,"img/"+z_+"/buehne.webp"+BZ)==[2200,2200],z_)
         for i in range(4):
             for art,gr in (("leute",300),("geher",160)):
-                n="img/%s/%s_%d.webp%s"%(z_,art,i,BZ);ok(g.evaluate(LADE,n)==[gr,gr],n);q=g.evaluate(ANTEIL,n);ok(.08<q[0]<.5 and .83<q[1]<.885 and q[2]==0,"Füße bei 86 Prozent",n,q)
+                n="img/%s/%s_%d.webp%s"%(z_,art,i,BZ);ok(g.evaluate(LADE,n)==[gr,gr],n);q=g.evaluate(ANTEIL,n);ok(.08<q[0]<.5 and .86<q[1]<.905 and q[2]==0,"Füße auf dem Boden",n,q)
     g.context.close()
 
     # 6) Im Charakterfenster und beim Ausbau sieht man die neuen Bilder

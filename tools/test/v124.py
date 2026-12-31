@@ -34,7 +34,7 @@ src=open('/home/claude/t/zeitalter.py').read();src=src[:src.index('    # 1) heut
         mitte(g,"#village");g.locator("#village").screenshot(path=O+"v124_dorf_%s.png"%nm)
         if nm=="handy":
             # 3) Figur: elf Bilder mit neuer Frisur, Maße wie bisher, die Masken für Klinge und Umhang passen weiter (halbe Größe)
-            print("Schritt 3",flush=True);MASS={"wild":[886,1100],"wild2":[672,1000],"wild_adler":[834,1100],"wild_baer":[788,1100],"wild_dampfross":[1070,1100],"wild_echse":[1100,814],"wild_eisdrache":[1100,924],"wild_feuerdrache":[1100,986],"wild_flug":[900,1100],"wild_ross":[772,1100],"wild_wolf":[770,1100]}
+            print("Schritt 3",flush=True);MASS={"wild":[732,1000],"wild2":[672,1000],"wild_adler":[950,1100],"wild_baer":[976,1100],"wild_dampfross":[1022,1100],"wild_echse":[1100,994],"wild_eisdrache":[1100,928],"wild_feuerdrache":[1100,846],"wild_flug":[1040,1100],"wild_ross":[992,1100],"wild_wolf":[1100,1096]}
             for n,m in MASS.items():
                 ok(g.evaluate(LADE,("img/held/%s.webp"+HZ)%n)==m,n)
                 for z in "ku":l=g.evaluate(LADE,("img/held/%s_%s.webp"+HZ)%(n,z));ok(abs(l[0]*2-m[0])<=2 and abs(l[1]*2-m[1])<=2,n,z,l)

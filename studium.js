@@ -1,8 +1,8 @@
 // Studium (v108, Wunsch Ramsis 27.12.2026): Türme für Prüfungen, Abgaben, Vorträge und Deadlines über den ganzen Master.
 // Ein Stockwerk ist ein Thema, ein Ziegel ein 30-Minuten-Block. Jeder Ziegel ist ein Eintrag im Log (Feld tu = Turm, th = Thema), es gibt also nur eine Quelle.
 // Titel und Termine stehen nur in den eigenen Daten (D.studium), nie im Code. Oben die Rechnung (ohne DOM, einzeln testbar), unten die Oberfläche.
-import { addDays, deOf } from "./engine.js?v=139";
-import { zeig, kopf, zu, kopiere } from "./alltag.js?v=139";
+import { addDays, deOf } from "./engine.js?v=140";
+import { zeig, kopf, zu, kopiere } from "./alltag.js?v=140";
 
 export const ARTEN = {
   pruef: {n: "Prüfung", ic: "📖", c: "#a58aff", oben: "⚔️", fertig: "Prüfung geschrieben", akt: "Prüfung geschrieben"},
