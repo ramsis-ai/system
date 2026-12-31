@@ -100,6 +100,21 @@ Frisur (11 Bilder), Panzerbär und Eule (3 Bilder, ein Fehlversuch) und 7 Reitbi
 
 Gebäude 49 Bilder (45 verwendet, drei ersetzte, ein verworfenes Rathaus): 73,5 Credits. Bauplatz und Lampe 3 Credits, Frisur (11 Bilder) 16,5 Credits, Deko (5 Bilder) 7,5 Credits. Zusammen 100,5 Credits.
 
+## Lehren aus der Neonstadt
+
+- Stil: `Cheerful neon future city style: smooth rounded glossy white and pale silver panels combined with big dark blue tinted glass windows, thick bright glowing neon tubes along the edges, small holographic accents, no castle parts, no stone, no brick, no gothic shapes, no overall purple tint`. Platte: `a low disc of dark blue glossy tiles with a thin glowing cyan light ring at the edge`.
+- Die Umgebung der Neonstadt ist violett und dunkel. Weiße Häuser heben sich davon ab, violette nicht.
+- Für Stufe 1 je Gebäude ein eigenes kleines Ding beschreiben (Pflanzring, Bücherkiosk, Leinwand auf Füßen). Dann sind die Stufen klar verschieden.
+- `platte.py` braucht die höchste Stufe im selben Ordner, sonst macht es nichts. Meldet es „Ellipse der höchsten Stufe“, das Ergebnis ansehen: Steht die Platte in Stufe 1 anders im Bild, kommt ein grauer Halbmond dazu. Dann die Fassung davor nehmen.
+- Ist die Platte in Stufe 1 schmaler als in Stufe 5 (`masse.json`), das freigestellte Bild vor dem Einpassen vergrößern.
+- Zeigt die Platte mehr von oben (Brunnen), mit 0.67 statt 0.70 einpassen, sonst ragt sie unten heraus.
+- Freistellen und Einpassen je Gebäude in einem eigenen Ordner, vier nebeneinander: zusammen rund zwei Minuten.
+- Lichtkugel: Höhe des Lichts für `fackeln.py` 0.24.
+
+## Was die Neonstadt gekostet hat
+
+50 Bilder: 45 Gebäude, Bauplatz, Lichtkugel und 3 ersetzte (Kino 1, Festung 1, Brunnen 3). Zu 1,5 Credits sind das 75 Credits.
+
 ## Denkmäler
 
 - Der Ring mit den Etappensteinen kommt aus den vorhandenen Bildern, Higgsfield liefert nur die Mitte. `tools/bilder/denk/setz.py` legt sie auf den Ring.
