@@ -2,29 +2,29 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=132";
-import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=132";
-import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=132";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=132";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, setzeBest, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, DENKUMHANG, ruestAn, RK, RSET, RKAUF, ruestNr, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=132";
-import { makeKeys, fetchSync } from "./sync.js?v=132";
-import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=132";
-import "./aufstieg.js?v=132";
-import { ton, tonAn, tonSchalte, tonHoert } from "./ton.js?v=132";
-import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen, LOOK, WELT, lookNr, aussehen, lookWahl } from "./dorf.js?v=132";
-import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=132";
-import { woche, monat, bestwerte, montag } from "./ruhm.js?v=132";
-import * as alltag from "./alltag.js?v=132";
-import * as dorfui from "./dorfui.js?v=132";
-import * as studium from "./studium.js?v=132";
-import * as regal from "./regal.js?v=132";
-import * as raum from "./raum.js?v=132";
-import { extraVon, SET } from "./extras.js?v=132";
-import { boxFleiss } from "./fleiss.js?v=132";
-import { termine } from "./saison.js?v=132";
-import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=132";
-import { REIHEN } from "./reihen.js?v=132";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=132";
+import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=133";
+import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=133";
+import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=133";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=133";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, setzeBest, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, DENKUMHANG, ruestAn, RK, RSET, RKAUF, ruestNr, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=133";
+import { makeKeys, fetchSync } from "./sync.js?v=133";
+import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=133";
+import "./aufstieg.js?v=133";
+import { ton, tonAn, tonSchalte, tonHoert } from "./ton.js?v=133";
+import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen, LOOK, WELT, lookNr, aussehen, lookWahl } from "./dorf.js?v=133";
+import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=133";
+import { woche, monat, bestwerte, montag } from "./ruhm.js?v=133";
+import * as alltag from "./alltag.js?v=133";
+import * as dorfui from "./dorfui.js?v=133";
+import * as studium from "./studium.js?v=133";
+import * as regal from "./regal.js?v=133";
+import * as raum from "./raum.js?v=133";
+import { extraVon, SET } from "./extras.js?v=133";
+import { boxFleiss } from "./fleiss.js?v=133";
+import { termine } from "./saison.js?v=133";
+import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=133";
+import { REIHEN } from "./reihen.js?v=133";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=133";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -3751,7 +3751,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "132";
+const VERSION = "133";
 $("#ver").textContent = "Version " + VERSION;
 $("#nachOben").addEventListener("click", () => window.scrollTo({top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}));
 async function checkUpdate(){
@@ -3775,7 +3775,7 @@ alltag.start({get D(){ return D; }, state, get today(){ return todayIso; }, save
 regal.start({get D(){ return D; }, state, save, toast, offerUndo, esc, uid, wItems, preis: id => { const it = wAll()[id], p = it && wPrice(it); return p != null ? eur2(p) : ""; }, zumWunsch});
 studium.start({get D(){ return D; }, get today(){ return todayIso; }, save, toast, offerUndo, esc, uid});
 // v132 (Entwurf): das neue Layout mit Räumen, Leiste und Menü. Schalter je Gerät, Vorgabe aus
-raum.start({get D(){ return D; }, state, get today(){ return todayIso; }, N: DAILY_N, ruestK: () => RK[Math.max(0, ruestAn(ratZeit(), D.equip))], hausUrl: h => { const s = dorfStand().s || {}, F = lookFrei(), v = aussehen(Math.max(1, s[h] || s.rathaus || 1), F.g[h], (D.dorf.a || {})[h], F.welt); return bildUrl(v.a, h + "_" + v.nr); }, ligaHtml: dorfui.ligaHtml, pfadHtml: dorfui.pfadHtml, neu: () => render()});
+raum.start({get D(){ return D; }, state, get today(){ return todayIso; }, N: DAILY_N, ruestK: () => RK[Math.max(0, ruestAn(ratZeit(), D.equip))], hausUrl: h => { const s = dorfStand().s || {}, F = lookFrei(), v = aussehen(Math.max(1, s[h] || s.rathaus || 1), F.g[h], (D.dorf.a || {})[h], F.welt); return bildUrl(v.a, h + "_" + v.nr); }, ligaHtml: dorfui.ligaHtml, pfadHtml: dorfui.pfadHtml, rueckStand: alltag.rueckStand, neu: () => render()});
 $("#layNeu").addEventListener("click", () => raum.schalte(true));
 // Jahresziele einer Woche (Montag mo) für den Rückblick
 function zielWoche(mo){ const out = []; for (const Y of [+mo.slice(0, 4), +addDays(mo, 6).slice(0, 4)]) for (const g of (D.yg[Y] || {}).goals || []) { const c = ygCells(g, Y).find(x => x.a === mo); if (c && !out.some(o => o.id === g.id)) out.push({id: g.id, ic: g.ic || "🎯", t: g.title, ok: c.done, joker: !!c.joker, text: ygConds(g).map((k, i) => `${c.cnt[i]}/${k.target || 1}`).join(" · ")}); } return out; }

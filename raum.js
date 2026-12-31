@@ -33,10 +33,11 @@ const Z = {
 const RAUM = {
   dorf: {n: "Dorf", z: "haus", haus: "rathaus", f: "#6fdc8c", t: "d", k: "Deine Basis und ihre Gebäude", S: [
     {id: "dorf", n: "Dorf", E: [["#base", 0], ["#rmJetzt", 1], ["#hbar", 1], ["#events", 1, "b"]], br: [8, 4], w: "Basis Gebäude Zeitalter Umland Deko Bewohner Rathaus Ausbau"}]},
-  heute: {n: "Heute", z: "sonne", haus: "dojo", f: "#ffb26b", t: "h", k: "Tagesplan, Quests und Gewohnheiten", S: [
+  heute: {n: "Heute", z: "sonne", haus: "dojo", f: "#ffb26b", t: "h", k: "Tagesplan, Quests, Gewohnheiten und Rückblick", S: [
     {id: "plan", n: "Plan", E: [["#hbar", 0], ["#dayplan", 0], ["#quests>.panel:nth-child(1)", 1], ["#woop", 1]], br: [7, 5], w: "Tagesplan Tägliche Quest Session Frosch Prioritäten Ablauf Stolz Tagebuch"},
-    {id: "woche", n: "Woche", E: [["#quests>.panel:nth-child(2)", 0], ["#events", 1]], br: [6, 6], w: "Bosskampf der Woche Wochenrückblick Monatsrückblick Zusatzquest Events Zielbalance"},
-    {id: "gewohn", n: "Gewohnheiten", E: [["#path>.panel:nth-child(1)", 0], ["#sleep", 1], ["#trig", 1]], br: [7, 5], w: "Gewohnheitspfad Automatik Schlaf Aufstehen Trigger Impuls Recovery"}]},
+    {id: "woche", n: "Woche", E: [["#quests>.panel:nth-child(2)", 0], ["#events", 1]], br: [6, 6], w: "Bosskampf der Woche Zusatzquest Events Zielbalance"},
+    {id: "gewohn", n: "Gewohnheiten", E: [["#path>.panel:nth-child(1)", 0], ["#sleep", 1], ["#trig", 1]], br: [7, 5], w: "Gewohnheitspfad Automatik Schlaf Aufstehen Trigger Impuls Recovery"},
+    {id: "rueck", n: "Rückblick", E: [["#rmRb", 0]], w: "Rückblick Tagesabschluss Wochenrückblick Monatsrückblick System-Check Tagebuch Stolz Chronik"}]},
   ein: {n: "Eintragen", z: "plus", f: "#5fe0c8", t: "e", k: "Alles, was du festhältst", S: [
     {id: "akt", n: "Aktionen", E: [["#rmGrp", 0], ["#entry", 0]], w: "Eintragen Aktion Training Lernblock Log XP Joker Notiz eigene Aktion"},
     {id: "lern", n: "Studium", E: [["#studsec", 0]], w: "Studium Türme Lernen Ziegel Fach Thema"},
@@ -48,7 +49,7 @@ const RAUM = {
   ziele: {n: "Ziele", z: "fahne", bild: "img/denk/gipfel_8.webp?b=2", f: "#ffd166", t: "z", k: "Jahresziele, Studium und Fahrplan", S: [
     {id: "jahr", n: "Jahresziele", E: [["#ygsec", 0]], w: "Jahresziele Etappen Denkmal Baum Berg Rednerbühne Wochen Kästchen"},
     {id: "stud", n: "Studium", E: [["#studsec", 0]], w: "Studium Türme Prüfung Abgabe Vortrag Deadline"},
-    {id: "fahr", n: "Fahrplan", E: [["#roadsec", 0]], w: "Fahrplan Termine System-Check Rückblick Neu im System Ideen"}]},
+    {id: "fahr", n: "Fahrplan", E: [["#roadsec", 0]], w: "Fahrplan Termine Neu im System Ideen"}]},
   arena: {n: "Arena", z: "pokal", haus: "arena", f: "#ff7a8a", t: "k", k: "Bosse, Liga, Fleißpfad und Events", S: [
     {id: "kampf", n: "Bosse", E: [["#iboss", 0], ["#quests>.panel:nth-child(2)", 1]], br: [7, 5], w: "Monatsboss Interessen-Boss Wochenboss Bosskampf Revanche"},
     {id: "liga", n: "Liga", E: [["#rmLiga", 0]], w: "Liga Tabelle Spieltag Aufstieg Geister Platz aussetzen"},
@@ -99,6 +100,7 @@ function baue(){
 <div class="band rm-nur rmb" id="rmMenu"><div class="rm-held"></div><input class="in" id="rmSuch" type="search" placeholder="🔍 Wohin? Zum Beispiel Gewicht, Boss oder Backup" aria-label="Bereich suchen" autocomplete="off"><div id="rmFund" hidden></div><div class="rm-kacheln"></div></div>
 <div class="band rm-nur rmb" id="rmLiga"><div class="panel"><div id="rmLigaB"></div></div></div>
 <div class="band rm-nur rmb" id="rmPfad"><div class="panel"><div id="rmPfadB"></div></div></div>
+<div class="band rm-nur rmb" id="rmRb"></div>
 <div class="band rm-nur rmb" id="rmSys"><div class="panel"><h3 class="rm-h">Einstellungen</h3><div class="rm-sy"></div></div></div>`);
   document.addEventListener("click", e => {
     if (e.target.closest("[data-ruhm]")) setTimeout(rollRuhm, 0);
@@ -220,6 +222,14 @@ function gruppen(){
   const k = (id, n, z) => `<button type="button" data-rmgrp="${id}" class="${grp === id ? "on" : ""}" aria-pressed="${grp === id}">${esc(n)}${z ? `<small>${z}</small>` : ""}</button>`;
   nav.innerHTML = (oft.length ? k("oft", "Oft genutzt", oft.length) : "") + G.map((g, i) => k("g" + (i + 1), g.querySelector("h3").textContent, g.querySelectorAll(".abtn").length)).join("") + k("alle", "Alle", B.length);
 }
+// Rückblick (v133): alle Rückblicke auf einer Seite, offene zuerst sichtbar an der Marke. Die Knöpfe öffnen die vorhandenen Fenster
+function rueck(){
+  const R = X.rueckStand(), M = {fertig: "✓ Erledigt", offen: "Offen", "läuft": "Läuft noch"};
+  const z = (zu, ic, n, t, st) => `<button type="button" class="rm-rr${st ? " " + ({fertig: "fertig", offen: "offen"}[st] || "") : ""}" data-alltag="${zu}"><i>${ic}</i><span><b>${n}</b><small>${esc(t)}</small></span>${st ? `<em>${M[st]}</em>` : ""}</button>`;
+  return `<div class="panel"><h3 class="rm-h">Rückblicke</h3><div class="rm-rl">${z("abend:", "🌙", "Tagesabschluss", "Heute, 1 Minute", R.tag)}${z(R.woche.zu, "📋", "Wochenrückblick", R.woche.z, R.woche.st)}${z(R.monat.zu, "🗓️", "Monatsrückblick", R.monat.z, R.monat.st)}${z(R.check.zu, "🧭", "System-Check", R.check.z + ", 10 Minuten", R.check.st)}</div></div>
+<div class="panel"><h3 class="rm-h">Festhalten und nachlesen</h3><div class="rm-rl">${z("tb:", "📔", "Tagebuch", "Stimmung, Stolz und Dank")}${z("stolz:", "✨", "Stolz-Moment", "Kurz festhalten")}<button type="button" class="rm-rr" data-chronik="1"><i>📖</i><span><b>Chronik</b><small>Vergangene Saisons</small></span></button><button type="button" class="rm-rr" data-ruhm="du"><i>🏆</i><span><b>Ruhmeshalle</b><small>Du gegen dich, Siege und Bestwerte</small></span></button></div></div>
+<div class="panel rm-ra"><h3 class="rm-h">Abgeschlossen</h3>${R.alt.length ? `<div class="rm-rl">${R.alt.slice(0, 12).map(a => z(a.zu, "✓", a.n, a.z)).join("")}</div>` : `<p class="pnote">Noch kein Rückblick abgeschlossen. Fertige Rückblicke stehen später hier zum Nachlesen.</p>`}</div>`;
+}
 // In der Ruhmeshalle beginnt das Fenster des Fleißpfads ebenfalls bei der Figur
 function rollRuhm(){ $$("#ruhm .pfroll").forEach(r => { if (r.dataset.rmda) return; r.dataset.rmda = "1"; const i = r.querySelector(".pfi"); if (i) r.scrollTop = i.offsetTop - r.clientHeight * .68; }); }
 export function zeichne(){
@@ -233,6 +243,7 @@ export function zeichne(){
   if (ort.r === "menu" && document.activeElement !== $("#rmSuch")) menu();
   if (ort.r === "arena" && ort.s === "liga") $("#rmLigaB").innerHTML = X.ligaHtml();
   if (ort.r === "arena" && ort.s === "pfad") { const alt = $("#rmPfadB .pfroll"), oben = alt ? alt.scrollTop : -1; $("#rmPfadB").innerHTML = X.pfadHtml(); const r = $("#rmPfadB .pfroll"), ich = $("#rmPfadB .pfi"); if (r && ich) r.scrollTop = oben >= 0 ? oben : ich.offsetTop - r.clientHeight * .68; } else if ($("#rmPfadB").firstChild) $("#rmPfadB").textContent = "";
+  if (ort.r === "heute" && ort.s === "rueck") $("#rmRb").innerHTML = rueck();
   gruppen();
   rollRuhm();
   if (ort.r === "system") $(".rm-sy").innerHTML = `<p class="pnote">Du siehst das neue Layout (Entwurf). Es gilt nur für dieses Gerät, deine Daten bleiben dieselben.</p><div class="rm-syk"><button type="button" class="btn" data-rmlay="0">Zurück zum alten Layout</button><button type="button" class="btn" data-rmton>${esc(txt("#tonBtn"))}</button><button type="button" class="btn" data-chronik="1">📖 Chronik</button><button type="button" class="btn" data-ruhm="du">🏆 Ruhmeshalle</button></div>${breit() ? `<p class="pnote">Tasten: ${ALLE.map(r => `<kbd>${RAUM[r].t.toUpperCase()}</kbd> ${RAUM[r].n}`).join(" · ")}. Mit <kbd>1</kbd> bis <kbd>9</kbd> wechselst du die Seite im Raum.</p>` : ""}`;

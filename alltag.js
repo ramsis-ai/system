@@ -1,11 +1,11 @@
 // Alltag (v106): Attribute und Fertigkeiten, Tagesabschluss mit Tagebuch, Wochen- und Monatsrückblick, Brunnen (active365), Bank-Übersicht.
 // Alles läuft in einem gemeinsamen Fenster (#dlg). X = Zugriff auf Daten und Helfer aus app.js.
 // v108: Brunnen und Bank haben zusätzlich je einen eigenen Bereich auf der Seite (#brunsec, #banksec). Das Fenster bleibt als Abkürzung.
-import { addDays, deOf, ALLTAG } from "./engine.js?v=132";
-import { lage, hebel, sofort, einlesen, textFinanz, proMonat, RH, FIXG, CHF, CHF2 } from "./geld.js?v=132";
-import { zaehle, montag } from "./ruhm.js?v=132";
-import { ton } from "./ton.js?v=132";
-import { attribute, verlauf, beste, fertigkeiten, skillRang, SKILLS0 } from "./werte.js?v=132";
+import { addDays, deOf, ALLTAG } from "./engine.js?v=133";
+import { lage, hebel, sofort, einlesen, textFinanz, proMonat, RH, FIXG, CHF, CHF2 } from "./geld.js?v=133";
+import { zaehle, montag } from "./ruhm.js?v=133";
+import { ton } from "./ton.js?v=133";
+import { attribute, verlauf, beste, fertigkeiten, skillRang, SKILLS0 } from "./werte.js?v=133";
 
 let X, A = null, F = null, offen = "", ort = ""; // ort = "seite": zuletzt im Bereich auf der Seite bedient, sonst im Fenster
 const $ = s => document.querySelector(s), MON = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
@@ -113,6 +113,13 @@ const FRAGE = {woche: [["a", "Was lief gut, und warum?"], ["b", "Was hat dich ge
 const naechster = m => { const [y, k] = m.split("-").map(Number); return k === 12 ? `${y + 1}-01` : `${y}-${String(k + 1).padStart(2, "0")}`; }, voriger = m => { const [y, k] = m.split("-").map(Number); return k === 1 ? `${y - 1}-12` : `${y}-${String(k - 1).padStart(2, "0")}`; };
 const wochentag = iso => (new Date(iso + "T12:00:00Z").getUTCDay() + 6) % 7; // Mo = 0
 const dieseWoche = () => { const mo = montag(X.today); return wochentag(X.today) <= 3 ? addDays(mo, -7) : mo; }; // Mo bis Do geht es um die letzte Woche, ab Freitag um die laufende
+// v133: Stand aller Rückblicke für die Seite „Rückblick“ im neuen Layout. Liest nur, dieselben Zeiträume wie die Fenster selbst
+export function rueckStand(){
+  const D = X.D, T = X.today, P = D.plans[T], w = dieseWoche(), frueh = +T.slice(8) <= 10, m = frueh ? voriger(T.slice(0, 7)) : T.slice(0, 7), rb = D.rb || {}, mon = k => `${MON[+k.slice(5) - 1]} ${k.slice(0, 4)}`, wo = k => `${deOf(k).slice(0, 6)} bis ${deOf(addDays(k, 6)).slice(0, 6)}`;
+  const da = k => !!(rb[k] && rb[k].at), st = (fertig, vorbei) => fertig ? "fertig" : vorbei ? "offen" : "läuft";
+  const alt = Object.keys(rb).filter(k => da(k)).map(k => k[0] === "M" ? {zu: "monat:" + k.slice(1), n: "Monatsrückblick", z: mon(k.slice(1)), s: k.slice(1) + "-32"} : k[0] === "S" ? {zu: "check:" + k.slice(1), n: "System-Check", z: mon(k.slice(1)), s: k.slice(1) + "-33"} : /^\d{4}-\d\d-\d\d$/.test(k) ? {zu: "woche:" + k, n: "Wochenrückblick", z: wo(k), s: k} : null).filter(Boolean).sort((a, b) => a.s < b.s ? 1 : -1);
+  return {tag: st(!!(P && P.closed), new Date().getHours() >= 17), woche: {zu: "woche:" + w, z: wo(w), st: st(da(w), true)}, monat: {zu: "monat:" + m, z: mon(m), st: st(da("M" + m), frueh)}, check: {zu: "check:" + m, z: mon(m), st: st(da("S" + m), frueh)}, alt};
+}
 let rbArt = "woche", rbZeit = "";
 function zeitwerte(von, bis){ // [von, bis)
   const ex = X.state.extra, D = X.D, h = addDays(X.today, 1), b = bis < h ? bis : h, z = zaehle(ex, von, b, b > X.today ? X.today : b), tage = Object.keys(D.tb).filter(d => d >= von && d < bis), L = tage.map(d => D.tb[d].m).filter(Boolean);

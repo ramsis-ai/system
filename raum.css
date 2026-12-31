@@ -113,6 +113,10 @@ html.neu.rm-alleb #bcards .bc{display:block}
 .rm-kh b{display:block;font:700 20px/1.05 Rajdhani,sans-serif}.rm-kh small{display:block;font-size:12px;line-height:1.25;color:#ffffffb8}
 .rm-kl{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 10px}
 .rm-kl button{padding:5px 10px;border-radius:999px;border:1px solid #ffffff30;background:#0007;color:#fff;font:500 13px Inter,sans-serif;cursor:pointer}
+#rmRb{display:grid;gap:12px;align-items:start}#rmRb>.panel{margin:0}.rm-rl{display:grid;gap:8px}
+.rm-rr{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:56px;padding:8px 12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--rf) 40%,transparent);background:color-mix(in srgb,var(--rf) 10%,#0a0d18);color:#fff;text-align:left;cursor:pointer;font-family:inherit}
+.rm-rr>i{font-style:normal;font-size:23px;text-align:center}.rm-rr b{display:block;font:700 18px Rajdhani,sans-serif}.rm-rr small{color:#ffffffb8;font-size:14px}.rm-rr em{font:700 14px Rajdhani,sans-serif;padding:3px 10px;border-radius:99px;background:#ffffff1f;white-space:nowrap}
+.rm-rr.offen{border-color:var(--rf);background:color-mix(in srgb,var(--rf) 24%,#0a0d18)}.rm-rr.offen em{background:var(--rf);color:#14100a}.rm-rr.fertig em{background:#1d5b3c;color:#d6ffe6}
 #rmFund{display:grid;gap:8px}#rmFund[hidden],.rm-kacheln[hidden]{display:none}
 #rmFund button{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:center;padding:8px 10px;border-radius:14px;border:1px solid color-mix(in srgb,var(--rf) 45%,transparent);background:color-mix(in srgb,var(--rf) 14%,#0a0d18);color:#fff;text-align:left;cursor:pointer;font-family:inherit}
 #rmFund b{display:block;font:700 18px Rajdhani,sans-serif}#rmFund small{color:#ffffffb0}
@@ -175,6 +179,7 @@ html.neu #agroups .abtn span{min-width:0;overflow-wrap:anywhere;hyphens:auto}
   .rm-held img{width:240px;height:300px}.rm-held em{margin-inline:auto}
   #rmSuch{margin-top:0}
   .rm-kacheln{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  #rmRb{grid-template-columns:repeat(2,minmax(0,1fr))}#rmRb>.rm-ra{grid-column:1/-1}.rm-ra .rm-rl{grid-template-columns:repeat(2,minmax(0,1fr))}
   .rm-kh{grid-template-columns:54px minmax(0,1fr) auto}.rm-kh .rm-i{width:54px;height:54px}
   .rm-k:hover{filter:brightness(1.12)}
 }
@@ -186,6 +191,8 @@ html.neu #agroups .abtn span{min-width:0;overflow-wrap:anywhere;hyphens:auto}
   #rmPfadB{display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,540px);gap:0 26px;align-items:start}
   #rmPfadB>*{grid-column:1}#rmPfadB>.pfroll{grid-column:2;grid-row:1/span 6;margin:0;width:100%;max-height:min(76vh,760px)}#rmPfadB>.lgk{margin-top:0}
 }
+/* Vier Reiter passen am Handy ganz auf den Bildschirm */
+@media(max-width:430px){#rmTabs{gap:5px}#rmTabs button{padding:10px 9px;font-size:15px}}
 /* Fleißpfad am Handy: Der Weg steht oben, die Etappe darunter */
 @media(max-width:999px){
   #rmPfadB{display:flex;flex-direction:column}#rmPfadB>.lgk{order:1;margin-top:0}#rmPfadB>.pfroll{order:2;max-height:min(47vh,440px);margin:10px 0 12px;width:100%}#rmPfadB>.pfw{order:3}#rmPfadB>.etp{order:4}#rmPfadB>.pnote{order:5}
