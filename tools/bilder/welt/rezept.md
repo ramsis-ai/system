@@ -143,3 +143,13 @@ Ein Bild je Zeitalter, 1,5 Credits. `gelaende.webp` mit `vorn.webp` darüber auf
 ## Ränge (v138)
 
 Je Rang ein Stern (1:1) und ein flacher Ring (4:3) mit einer einfachen Schablone als Vorlage, damit alle Ringe dieselbe Lage haben. Freistellen mit `rembg`, bei Silber danach Löcher füllen. Sterne brauchen einen dunklen Rand, sonst gehen Silber und Göttlich vor hellen Häusern unter.
+
+## Figur, Tiere, Bewohner und Platz (v140)
+
+- Rüstung: ein Bild mit der stehenden Figur (1,5 Credits). Danach Reitbilder, je zwei Reittiere auf einem Blatt, mit der stehenden Figur und den Tieren als Vorlage. Auf jedem Blatt Waffe und Hände zählen: Beim Königreich auf dem Schwebe-Bike schwebte ein zweites Schwert.
+- Zeitalter teilen sich die Tiere: Zuerst alle Tiere einmal neu, dann erst die Reitbilder, sonst sieht das Tier mit und ohne Reiter verschieden aus.
+- Freistellen mit `isnet-general-use` und dazu alles, was sich klar vom grauen Grund abhebt, sonst fehlen Klingen, Umhangzipfel und Schwanzspitzen. Umhang und Klinge trennt Segment Anything mit Punkten aus einem Raster.
+- Tiere bewegen: `tools/bilder/tiere/bewegen.py` mit einer Teileliste je Tier. Kopf, Schwanz und Flügel drehen sich höchstens um 2 bis 7 Grad, Beine stehen still, Schwebendes hebt sich im Ganzen.
+- Bewohner: vier Leute zweimal, stehend und jubelnd oder gehend, auf einem Blatt je Zeitalter. Füße bei 86 Prozent der Bildhöhe.
+- Platz (`buehne`): das alte Bild als Vorlage, „gleicher Aufbau, runder Platz an derselben Stelle“. Danach passen die Lichtpunkte in `Buehne.LAMPEN` ohne Änderung.
+- Kosten: zusammen 66 Credits für fünf Zeitalter, davon Neonstadt 12 und Deko fürs Schattenreich 1,5.

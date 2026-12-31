@@ -83,7 +83,7 @@ const SCHNELL = [["ziele:jahr", "Jahresziele", "fahne"], ["arena:liga", "Liga", 
 const bild = r => Z[RAUM[r].z] || "";
 function platz(r){
   const R = RAUM[r];
-  let u = R.bild || ""; try { if (R.haus) u = X.hausUrl(R.haus); else if (R.held) u = `img/held/${X.ruestK()}_t.webp?b=6`; } catch (e) {}
+  let u = R.bild || ""; try { if (R.haus) u = X.hausUrl(R.haus); else if (R.held) u = `img/held/${X.ruestK()}_t.webp?b=8`; } catch (e) {}
   return u ? `<img src="${esc(u)}" alt=""${R.haus ? ' class="rm-haus"' : ""}>` : bild(r);
 }
 
@@ -187,7 +187,7 @@ function schritt(){
 }
 function kopf(){
   const lv = txt("#lvl").replace(/^LV\s*/, ""), rang = txt("#rangName"), w = ($("#xpBar") || {style: {}}).style.width || "0%", inv = X.D && X.D.inv || {}, R = RAUM[ort.r], S = seiteVon(ort);
-  let kb = ""; try { kb = `url(img/held/${X.ruestK()}_t.webp?b=6)`; } catch (e) {}
+  let kb = ""; try { kb = `url(img/held/${X.ruestK()}_t.webp?b=8)`; } catch (e) {}
   const zl = n => Number(n || 0).toLocaleString("de-DE"), geld = `<b title="Essenz">✦ ${zl(inv.essenz)}</b><b title="Seelensteine">◆ ${zl(inv.seelen)}</b>`, sync = txt("#sync");
   const ich = $("#rmIch"); ich.querySelector("i").style.backgroundImage = kb; ich.querySelector("b").textContent = lv; $("#rmXp u").style.width = w; $("#rmXp").setAttribute("aria-label", `Level ${lv}, ${txt("#xpNext")}`);
   const rk = $(".rm-rk button"); rk.querySelector("i").style.backgroundImage = kb; rk.querySelector("b").textContent = txt("#who h1"); rk.querySelector("small").textContent = `Level ${lv} · ${rang.charAt(0) + rang.slice(1).toLowerCase()}`; rk.querySelector("u").style.width = w;

@@ -9,7 +9,8 @@ src=open('/home/claude/t/zeitalter.py').read();src=src[:src.index('    # 1) heut
     stufen=lambda g:g.evaluate("Object.fromEntries([...document.querySelectorAll('#bcards .bc')].map(e=>[e.dataset.id,+((e.querySelector('.s').textContent.match(/Stufe (\\d+)/)||[0,0])[1])]).filter(x=>x[1]))")
     haus=lambda g:g.evaluate("Object.fromEntries([...document.querySelectorAll('#village .g3[data-id]')].map(e=>[e.dataset.id,[...e.querySelectorAll('.bd image:not(.hof)')].map(i=>i.getAttribute('href').replace('img/','').split('.')[0]).join(' ')]))")
     wahl=lambda g,h:g.evaluate("h=>[...document.querySelectorAll('select[data-look=\"'+h+'\"] option')].map(o=>o.value)",h)
-    def waehle(g,h,v):g.select_option('select[data-look="%s"]'%h,v);g.wait_for_timeout(900)
+    def waehle(g,h,v):  # v140: Das ganze Dorf umzustellen speichert zweimal kurz nacheinander. Erst weiter, wenn „Gespeichert“ dasteht, sonst liest der Test unter Last den halben Stand
+        g.select_option('select[data-look="%s"]'%h,v);g.wait_for_timeout(900);g.wait_for_function("document.querySelector('#sync').textContent.includes('Gespeichert')",timeout=20000);g.wait_for_timeout(200)
     geladen=lambda g:g.evaluate("Promise.all([...document.querySelectorAll('#village image')].map(i=>fetch(i.getAttribute('href')).then(r=>r.status)))")
     def start(x):
         x["inv"]={"essenz":40,"seelen":7,"titles":["Der Sammler"],"skins":["Umhang: Purpurnacht"],"deko":["Deko: Laterne"],"rewards":[],"pets":["p_ei"],"extras":[]};x["evClaim"]={};x["buys"]=[{"id":"p_ei","d":"2027-01-03","p":4,"cur":"seelen"}]

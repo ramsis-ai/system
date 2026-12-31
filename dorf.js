@@ -38,7 +38,7 @@ export function aussehen(lvl, best, wahl, welten = []){
   if (k >= ZEIT.length) { const i = Math.min(JE - 1, Math.floor((B - 1) / (BILDER() / JE))); return {a: k, i, nr: LOOK[k].st[i], wahl}; }
   const i = k < zb ? JE - 1 : (B - 1) % JE; return k === v.a && i === v.i ? v : {a: k, i, nr: ZEIT[k].st[i], wahl};
 }
-export const bildUrl = (a, name) => `img/${LOOK[a].id}/${name}.webp?b=8`;
+export const bildUrl = (a, name) => `img/${LOOK[a].id}/${name}.webp?b=9`;
 // Abzeichen je Zeitalter: Die Form verrät das Zeitalter, die Zahl darin ist die Stufe. Kein Text am Gebäude.
 const NEUN = (n, r1, r2, o = 0) => Array.from({length: n * 2}, (_, i) => { const w = o + i * Math.PI / n, r = i % 2 ? r2 : r1; return `${(Math.sin(w) * r).toFixed(1)},${(-Math.cos(w) * r).toFixed(1)}`; }).join(" ");
 const ZAHNRAD = Array.from({length: 9}, (_, i) => { const p = (w, r) => `${(Math.sin(w) * r).toFixed(1)},${(-Math.cos(w) * r).toFixed(1)}`, w = i * Math.PI * 2 / 9; return [p(w - .22, 17), p(w - .15, 22), p(w + .15, 22), p(w + .22, 17)].join(" "); }).join(" ");
