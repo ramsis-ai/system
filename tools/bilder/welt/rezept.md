@@ -122,12 +122,13 @@ Gebäude 49 Bilder (45 verwendet, drei ersetzte, ein verworfenes Rathaus): 73,5 
 - Der Boden darf nicht schwarz sein, sonst verschwinden die Häuser: nebliges Schiefergrau.
 - Stufe 1 aus dem leeren Bauplatz erzeugen, nicht aus dem fertigen Haus. Auch Stufe 3 wird so klarer verschieden (Farm, Halle).
 - Bilder aus dem Bauplatz haben alle dieselbe Platte an derselben Stelle. Deshalb nicht `platte.py` nehmen (es setzte einen grauen Halbmond darunter), sondern die Maske der Platte einmal vom saubersten Bild holen und überall einsetzen.
+- Auch die Stufe 1 muss ein Haus sein und mindestens 60 hoch (`HOEHE`). Die erste Wunderkammer war nur ein Schrank mit 51, das hat `v116.mjs` gemeldet.
 - Die Platte der Stufe 1 ist größer als die der Stufe 5. Vor `fit_alle.py` alle Stufen eines Gebäudes auf dieselbe Plattenbreite bringen, sonst wirkt das fertige Haus zu klein.
 - Graue Reste rund um schwebende Kristalle, Flammen und Rauch auf Ocker ansehen und entfernen. Lichtkugel: Höhe des Lichts für `fackeln.py` 0.13.
 
 ## Was das Schattenreich gekostet hat
 
-52 Bilder: 45 Gebäude, Bauplatz, Lichtkugel, Landschaft und 4 ersetzte (Farm 3, Halle 1 und 3, Rathaus 1). Zu 1,5 Credits sind das 78 Credits. Dazu die beiden anderen Richtungen der Auswahl 3 Credits. Zusammen 81 Credits, ohne die Magie-Fassung. Figur mit neuer Frisur und Deko fehlen noch. Die drei Landschaften für Wildnis, Königreich und Maschinenzeit kosteten zusammen 4,5 Credits.
+53 Bilder: 45 Gebäude, Bauplatz, Lichtkugel, Landschaft und 5 ersetzte (Farm 3, Halle 1 und 3, Rathaus 1, Wunderkammer 1). Zu 1,5 Credits sind das 79,5 Credits. Dazu die beiden anderen Richtungen der Auswahl 3 Credits. Zusammen 82,5 Credits, ohne die Magie-Fassung. Figur mit neuer Frisur und Deko fehlen noch. Die drei Landschaften für Wildnis, Königreich und Maschinenzeit kosteten zusammen 4,5 Credits.
 
 ## Denkmäler
 
