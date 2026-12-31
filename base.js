@@ -390,7 +390,7 @@ export function renderBase(c){
   // Kino und Festung wachsen im Prolog mit dem Rathaus, ab 2027 haben sie eine eigene Stufe (v111, v112)
   const items = [...bs, {id: "kino", ij: [2,0], name: "Kino", lvl: ((ctx.geb || []).find(b => b.id === "kino" && b.tempo) || {lvl: town}).lvl, kino: 1}, {id: "festung", ij: [3,2], name: "Kriegsfestung", lvl: (ctx.fest || {lvl: town}).lvl, coc: 1}, ...deko.slice(0, DEKO_SPOTS.length).map((n, k) => ({dk: n, ij: DEKO_SPOTS[k]}))]
     .filter(b => !b.coc || coc).sort((p, q) => (p.ij[0]+p.ij[1]) - (q.ij[0]+q.ij[1]) || p.ij[0]-q.ij[0]);
-  let g = "", lbl = "", bub = "", glut = "";
+  let g = "", lbl = "", gewaehlt = "", bub = "", glut = "";
   // Bewohner und Haustier: Bewegung und Tiefe übernimmt gehen(), hier entstehen nur die Figuren
   let wg = ROUTEN.map((r, k) => { const b = ex.b[k], i = b ? b.f : r.f; return `<g class="wk" data-w="${k}" data-bew="${b ? b.id : ""}" style="cursor:pointer">${b ? leuteRing(b.s) : ""}${geher(a, i)}<ellipse cx="0" cy="-18" rx="26" ry="32" fill="#000" fill-opacity="0" pointer-events="all"/></g>`; }).join("");
   // Schmuck und Tiere an ihren Gebäuden (Dorf-Extras, dorfui.js)
@@ -422,7 +422,7 @@ export function renderBase(c){
     if (h) ((FEUER[LOOK[h.v.a].id] || {})[b.id + "_" + h.v.nr] || []).forEach(([dx, dy, s], k) => { const f = (b.coc ? .92 : 1) * DORFMASS, X = (x+dx*f).toFixed(1), Y = (y+dy*f-6*s).toFixed(1); glut += `<circle class="flick" style="animation-delay:${(k*.13%.35).toFixed(2)}s" cx="${X}" cy="${Y}" r="${((dunkel ? 42 : 18)*s).toFixed(0)}" fill="url(#${(dunkel ? "schein" : "lamp") + (["", "", "", "N", "S", "", "G"][h.v.a] || "")})"/>`; if (k === 0 && h.v.a === 0 && /^(oper|radio|kino|halle|festung)$/.test(b.id)) glut += rauch(+X, +Y - 14); });
     if (b.coc) lbl += tags(x, y, "Kriegsfestung", [[coc.free ? "⚒ " + coc.free : "", "#2f8f5a"], [coc.atk ? "⚔ " + Math.min(99, coc.atk) : "", "#e84a3c"]], "cocb");
     else if (b.kino) lbl += tags(x + 60, y - 18, "Kino", kino ? [[kino.neu ? "🎬 " + kino.neu : "", "#d4a017"], [kino.lauft ? "▶ " + kino.lauft : "", "#2f8f5a"]] : [], "kinob");
-    else lbl += plate(x, y + 44, b.name, zeigt, b.lock, selB === b.id, h ? ansicht(zeigt).a : 0);
+    else { const s = plate(x, y + 44, b.name, zeigt >= BILDER() ? b.lvl : zeigt, b.lock, selB === b.id, h ? ansicht(zeigt).a : 0); if (selB === b.id) gewaehlt = s; else lbl += s; } // das Schild des gewählten Gebäudes liegt über allen Sternen
     if (h && h.oben) lbl += `<g pointer-events="none">${h.oben}</g>`;
     if (neu) bub += `<g data-bau="${b.id}:${zeigt}:${zeigt+1}" style="cursor:pointer">${bauBlase(x, y - hoch - (n ? 34 : 4))}</g>`;
     else if (wartet) bub += warteBlase(x, y - hoch - (n ? 34 : 4));
@@ -442,6 +442,7 @@ export function renderBase(c){
   const svg = $("#village"), flaeche = n => `<image href="${bildUrl(a, n)}" x="0" y="0" width="1200" height="860" preserveAspectRatio="none" pointer-events="none"/>`;
   if (svg.dataset.zeit !== Z.id || !svg.querySelector("#v3a")) { svg.dataset.zeit = Z.id; letztes = ""; svg.innerHTML = VDEFS + `<defs>${skinFilter()}</defs>` + `<g>${flaeche("gelaende")}</g><g id="v3a"></g><g>${flaeche("vorn")}</g><g id="v3b"></g><g>${vogel}${wolke}</g><g id="v3c"></g>`; }
   svg.dataset.phase = phase;
+  lbl += gewaehlt;
   const neuS = g + wg + "§" + oben + glut + "§" + bub + lbl; if (neuS === letztes) return; letztes = neuS;
   svg.querySelector("#v3a").innerHTML = g + wg; hoefe(svg); gehen(svg); svg.querySelector("#v3b").innerHTML = oben + `<g pointer-events="none">${glut}</g>`; svg.querySelector("#v3c").innerHTML = bub + lbl;
 }
@@ -591,7 +592,7 @@ function pickB(id){
   if (id === "wunder") return document.dispatchEvent(new CustomEvent("regal")); // die Wunderkammer öffnet ihre Regale (v131)
   const el = document.getElementById("bc-" + id);
   // immer sichtbar zur Karte springen, auch wenn sie schon am Rand zu sehen ist
-  if (el) { el.scrollIntoView({block:"center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); el.classList.add("ziel"); }
+  if (el) { el.scrollIntoView({block: el.closest("#rmGeb") ? "nearest" : "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); el.classList.add("ziel"); }
 }
 // ---------- Zoomen und Verschieben (Pinch, Ziehen, Doppeltippen, Knöpfe, Strg+Mausrad) ----------
 const V0 = {x:0, y:0, w:1200, h:860};

@@ -27,7 +27,7 @@ src=open('/home/claude/t/zeitalter.py').read();src=src[:src.index('    # 1) heut
     # 2) Jeder Knopf öffnet sein Fenster, Nachlesen öffnet den richtigen Zeitraum, das Ansehen ändert keine Daten
     for z,s in(("abend:","Tagesabschluss"),("woche:2026-12-28","28.12. bis 03.01."),("monat:2026-12","Dez 2026"),("check:2026-12","System-Check"),("tb:","Tagebuch"),("stolz:","Stolz"),("woche:2026-12-21","21.12. bis 27.12."),("monat:2026-11","Nov 2026"),("check:2026-11","System-Check")):
         tipp(g,"#rmRb [data-alltag='%s']"%z);a=auf(g);ok(s in a,z,a)
-    tipp(g,"#rmRb [data-ruhm=du]");ok(g.evaluate("document.querySelector('#ruhm').getClientRects().length>0"),"Ruhmeshalle");g.keyboard.press("Escape");g.wait_for_timeout(300)
+    tipp(g,"#rmRb [data-ruhm=du]");ok(wo(g)=="arena-ruhm","Ruhmeshalle als Seite, seit v140",wo(g));geh(g,"heute","rueck")
     ok(json.dumps(data()["rb"],sort_keys=True)==vor,"Ansehen ändert nichts");print("Schritt 2")
     # 3) Die Suche führt hierher
     for q in("wochenrück","monatsrück","tagesabschluss","system-check","tagebuch"):

@@ -1,6 +1,7 @@
 // Regale der Wunderkammer (v131): Parfüm und Brettspiele zum Stöbern. Der Bestand liegt in den Daten des Nutzers (D.samm), nie im Repo.
+// v140: Im neuen Layout ist die Wunderkammer eine normale Seite der Sammlung (hier), im alten Layout weiter ein Fenster (auf und zu).
 // Wünsche und Testlisten kommen aus wunsch.js, Käufe daraus wandern von selbst nach „Habe ich“. Bilder: img/samml/NNN.webp, ohne Bild zeichnet die App selbst.
-let X, art = "par", fach = "hab", such = "", liste = [], an = -1, vor = null, neu = false;
+let X, art = "par", fach = "hab", such = "", liste = [], an = -1, vor = null, neu = false, fest = false;
 const $ = s => document.querySelector(s), ruhig = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const RART = {par: ["Parfüm", "🌸", "parfum", "proben"], spi: ["Brettspiele", "🎲", "brett", "testen"]};
 const RFACH = {hab: "Habe ich", will: "Wunschliste", test: "Möchte ich testen"};
@@ -17,7 +18,7 @@ export function start(ctx){
   R.addEventListener("submit", e => { e.preventDefault(); if (e.target.id === "regN") dazu(e.target); });
   $("#regF").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (f) datei(f); });
   document.addEventListener("keydown", e => {
-    if (!R.classList.contains("on")) return;
+    if (!R.classList.contains("on") || fest && an < 0) return;
     if (e.key === "Escape") { e.stopImmediatePropagation(); an >= 0 ? stueckZu() : zu(); }
     else if (an >= 0 && e.key === "ArrowRight") weiter(1); else if (an >= 0 && e.key === "ArrowLeft") weiter(-1);
     else if (e.key === "Tab") fang(e);
@@ -61,11 +62,18 @@ const bild = (x, a, gross) => x.img ? `<img src="./img/samml/${gross ? "g/" : ""
 // ---------- Raum ----------
 export function auf(wohin){
   const [a, f] = String(wohin || "").split(":"); if (RART[a]) art = a; if (RFACH[f]) fach = f; else if (!stuecke(art, "hab").length && a) fach = "will";
+  if (X.raum()) { if (!RFACH[f]) fach = "hab"; such = ""; neu = false; an = -1; zeichneRaum(); return; }
   such = ""; neu = false; an = -1; vor = document.activeElement;
   const R = $("#regal"); R.classList.add("on"); R.setAttribute("aria-hidden", "false"); document.documentElement.classList.add("regzu"); $("#regS").hidden = true;
   zeichneRaum(); $("#regW").scrollTop = 0; $("#regX").focus({preventScroll: true});
 }
-export function zu(){ const R = $("#regal"); R.classList.remove("on"); R.setAttribute("aria-hidden", "true"); document.documentElement.classList.remove("regzu"); an = -1; if (vor && vor.isConnected) vor.focus({preventScroll: true}); }
+// Als Seite: Das Regal zieht in den Bereich wo ein, mit null wieder aus
+export function hier(wo){
+  const R = $("#regal"); if (!!wo === fest) return; fest = !!wo; an = -1; $("#regS").hidden = true; R.classList.toggle("hier", fest); R.classList.toggle("on", fest); R.setAttribute("aria-hidden", String(!fest));
+  R.setAttribute("role", fest ? "region" : "dialog"); if (fest) R.removeAttribute("aria-modal"); else R.setAttribute("aria-modal", "true"); document.documentElement.classList.remove("regzu");
+  if (!fest) { document.body.append(R); return; } wo.append(R); fach = "hab"; such = ""; neu = false; zeichneRaum();
+}
+export function zu(){ if (fest) { an = -1; $("#regS").hidden = true; return; } const R = $("#regal"); R.classList.remove("on"); R.setAttribute("aria-hidden", "true"); document.documentElement.classList.remove("regzu"); an = -1; if (vor && vor.isConnected) vor.focus({preventScroll: true}); }
 function zeichneRaum(){
   $("#regT").innerHTML = Object.entries(RART).map(([k, [n, ic]]) => `<button type="button" class="regt${k === art ? " on" : ""}" data-rart="${k}" aria-pressed="${k === art}">${ic} ${n}</button>`).join("");
   $("#regFa").innerHTML = Object.entries(RFACH).map(([k, n]) => `<button type="button" class="regf${k === fach ? " on" : ""}" data-rfach="${k}" aria-pressed="${k === fach}">${n} <small>${stuecke(art, k).length}</small></button>`).join("");
@@ -74,7 +82,7 @@ function zeichneRaum(){
 function bretter(){
   const q = norm(such), alle = stuecke(); liste = q ? alle.filter(x => norm([x.b, x.n, x.zu, x.fa, ...(x.ko || []), ...(x.he || []), ...(x.ba || []), ...(x.no || [])].join(" ")).includes(q)) : alle;
   const e = X.esc;
-  $("#regB").innerHTML = liste.map((x, i) => `<button type="button" class="regk" data-ri="${i}"><span class="regb">${bild(x, art)}</span><span class="regn"><b>${e(x.n)}</b><small>${e(x.b || x.typ || "")}${x.r ? ` <span class="gold">★ ${x.r[0]}</span>` : ""}</small></span></button>`).join("") || `<p class="regl">${q ? "Nichts gefunden." : RLEER[fach]}</p>`;
+  $("#regB").innerHTML = liste.map((x, i) => `<button type="button" class="regk" data-ri="${i}"><span class="regb">${bild(x, art)}</span><span class="regn"><b>${e(x.n)}</b><small>${e(x.b || x.typ || "")}${x.r ? ` <span class="gold">★ ${x.r[0]}</span>` : ""}</small></span></button>`).join("") || `<p class="regl">${q ? "Nichts gefunden." : fach === "hab" && !samm()[art].length ? `Hier steht noch nichts. Lies deine Sammlungsdatei einmal ein, dann stehen alle deine Stücke mit Bild im Regal, auf jedem Gerät.<br><button type="button" class="btn main" data-rdatei="1">📂 Sammlungsdatei auswählen</button>` : RLEER[fach]}</p>`;
   $("#regU").innerHTML = fach !== "hab" ? `<p class="pnote">Preise, Sparziele und Käufe stehen weiter in der Wunschliste. Was du kaufst, wandert von selbst nach „Habe ich“.</p>`
     : `${neu ? `<form id="regN" autocomplete="off">${art === "par" ? `<input class="in" name="b" placeholder="Marke" aria-label="Marke" maxlength="80">` : ""}<input class="in" name="n" placeholder="${art === "par" ? "Name des Dufts" : "Name des Spiels"}" aria-label="Name" maxlength="120" required><button class="btn main" type="submit">Ins Regal</button></form>` : ""}
       <div class="regu"><button type="button" class="btn sm" data-rneu="1">${neu ? "Abbrechen" : "＋ Neues Stück"}</button><button type="button" class="btn sm" data-rdatei="1">📂 Sammlung aus Datei ergänzen</button></div>`;

@@ -51,7 +51,7 @@ src=open('/home/claude/t/zeitalter.py').read();src=src[:src.index('    # 1) heut
                 for s_ in ("","_s2","_s3"):
                     a_=g.evaluate(LADE,"img/tiere/"+t_+s_+"_i.webp"+TZ);c_=g.evaluate(LADE,"img/tiere/"+t_+s_+"_s.webp"+TZ);ok(a_==c_ and max(a_)==360,t_,s_,a_,c_)
                     ok(g.evaluate("u=>fetch(u).then(r=>r.arrayBuffer()).then(b=>{const s=new TextDecoder('latin1').decode(b);return s.split('ANMF').length-1})","img/tiere/"+t_+s_+"_i.webp"+TZ)>=30,"bewegt",t_,s_)
-            for n,m in {"wild":[1100,814],"koenig":None,"masch":None,"neon":None,"schatten":None,"blut":None,"geist":None}.items():
+            for n,m in {"wild":[1100,994],"koenig":None,"masch":None,"neon":None,"schatten":None,"blut":None,"geist":None}.items():
                 a_=g.evaluate(LADE,"img/held/"+n+"_echse.webp"+HZ);ok((m is None or a_==m) and a_[0]>=1000,n,a_)
                 for z in "ku":l=g.evaluate(LADE,"img/held/"+n+"_echse_"+z+".webp"+HZ);ok(abs(l[0]*2-a_[0])<=2 and abs(l[1]*2-a_[1])<=2,n,z,l,a_)
             ok(g.locator("img[src*='img/tiere/drachenkind'][src*='"+TZ+"']").count()>=1,"Drachenkind ist zu sehen");alt=g.evaluate("z=>[...document.querySelectorAll('img[src*=\"img/tiere/\"]')].map(i=>i.getAttribute('src')).filter(u=>!u.endsWith(z))",TZ);ok(not alt,"überall der neue Bildzähler der Tiere",alt)

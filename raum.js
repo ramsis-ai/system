@@ -29,10 +29,10 @@ const Z = {
   menu: `<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#cdbfff" stroke="#3b2a78" stroke-width="3">${[0, 1, 2, 3].map(i => `<rect x="${8 + i % 2 * 26}" y="${8 + (i >> 1) * 26}" width="22" height="22" rx="6"/>`).join("")}</g></svg>`
 };
 // Räume. S = Seiten: id, n = Name, E = Einheiten [Selektor, Spalte am Laptop, "b" = nur am Laptop], br = Spaltenbreiten in Zwölfteln,
-// aus = Teile, die auf dieser Seite fehlen, w = Suchwörter fürs Menü, tu = Seite öffnet ein Fenster statt eines Raums
+// aus = Teile, die auf dieser Seite fehlen, w = Suchwörter fürs Menü, i = eigenes Zeichen für die Kachel
 const RAUM = {
   dorf: {n: "Dorf", z: "haus", haus: "rathaus", f: "#6fdc8c", t: "d", k: "Deine Basis und ihre Gebäude", S: [
-    {id: "dorf", n: "Dorf", E: [["#base", 0], ["#rmJetzt", 1], ["#hbar", 1], ["#events", 1, "b"]], br: [8, 4], w: "Basis Gebäude Zeitalter Umland Deko Bewohner Rathaus Ausbau"}]},
+    {id: "dorf", n: "Dorf", E: [["#base", 0], ["#rmJetzt", 1], ["#rmGeb", 1, "b"], ["#hbar", 0], ["#events", 0, "b"]], br: [8, 4], w: "Basis Gebäude Zeitalter Umland Deko Bewohner Rathaus Ausbau"}]},
   heute: {n: "Heute", z: "sonne", haus: "dojo", f: "#ffb26b", t: "h", k: "Tagesplan, Quests, Gewohnheiten und Rückblick", S: [
     {id: "plan", n: "Plan", E: [["#hbar", 0], ["#dayplan", 0], ["#quests>.panel:nth-child(1)", 1], ["#woop", 1]], br: [7, 5], w: "Tagesplan Tägliche Quest Session Frosch Prioritäten Ablauf Stolz Tagebuch"},
     {id: "woche", n: "Woche", E: [["#quests>.panel:nth-child(2)", 0], ["#events", 1]], br: [6, 6], w: "Bosskampf der Woche Zusatzquest Events Zielbalance"},
@@ -40,7 +40,6 @@ const RAUM = {
     {id: "rueck", n: "Rückblick", E: [["#rmRb", 0]], w: "Rückblick Tagesabschluss Wochenrückblick Monatsrückblick System-Check Tagebuch Stolz Chronik"}]},
   ein: {n: "Eintragen", z: "plus", f: "#5fe0c8", t: "e", k: "Alles, was du festhältst", S: [
     {id: "akt", n: "Aktionen", E: [["#rmGrp", 0], ["#entry", 0]], w: "Eintragen Aktion Training Lernblock Log XP Joker Notiz eigene Aktion"},
-    {id: "lern", n: "Studium", E: [["#studsec", 0]], w: "Studium Türme Lernen Ziegel Fach Thema"},
     {id: "koerper", n: "Körper", E: [["#body", 0], ["#brunsec", 1], ["#sleep", 1]], br: [7, 5], w: "Gewicht Körperdaten Garmin Brunnen activePoints Schlaf"},
     {id: "geld", n: "Ausgaben", E: [["#inv>.panel:nth-child(1)", 0], ["#banksec", 1]], br: [6, 6], w: "Ausgabe Gold Budget Betrag Bank"}]},
   auf: {n: "Aufgaben", z: "liste", f: "#6fb6ff", t: "a", k: "Was zu tun ist", S: [
@@ -48,24 +47,26 @@ const RAUM = {
   menu: {n: "Menü", z: "menu", f: "#b9a8ff", t: "m", k: "Alle Bereiche auf einen Blick", S: [{id: "menu", n: "Menü", E: [["#rmMenu", 0]], w: ""}]},
   ziele: {n: "Ziele", z: "fahne", bild: "img/denk/gipfel_8.webp?b=2", f: "#ffd166", t: "z", k: "Jahresziele, Studium und Fahrplan", S: [
     {id: "jahr", n: "Jahresziele", E: [["#ygsec", 0]], w: "Jahresziele Etappen Denkmal Baum Berg Rednerbühne Wochen Kästchen"},
-    {id: "stud", n: "Studium", E: [["#studsec", 0]], w: "Studium Türme Prüfung Abgabe Vortrag Deadline"},
+    {id: "stud", n: "Studium", E: [["#studsec", 0]], w: "Studium Türme Lernen Ziegel Fach Thema Prüfung Abgabe Vortrag Deadline"},
     {id: "fahr", n: "Fahrplan", E: [["#roadsec", 0]], w: "Fahrplan Termine Neu im System Ideen"}]},
   arena: {n: "Arena", z: "pokal", haus: "arena", f: "#ff7a8a", t: "k", k: "Bosse, Liga, Fleißpfad und Events", S: [
     {id: "kampf", n: "Bosse", E: [["#iboss", 0], ["#quests>.panel:nth-child(2)", 1]], br: [7, 5], w: "Monatsboss Interessen-Boss Wochenboss Bosskampf Revanche"},
-    {id: "liga", n: "Liga", E: [["#rmLiga", 0]], w: "Liga Tabelle Spieltag Aufstieg Geister Platz aussetzen"},
-    {id: "pfad", n: "Fleißpfad", E: [["#rmPfad", 0]], w: "Fleißpfad Punkte Belohnung Etappe Level Stufe"},
+    {id: "liga", n: "Liga", i: "podest", E: [["#rmLiga", 0]], w: "Liga Tabelle Spieltag Aufstieg Geister Platz aussetzen"},
+    {id: "pfad", n: "Fleißpfad", i: "stufen", E: [["#rmPfad", 0]], w: "Fleißpfad Punkte Belohnung Etappe Level Stufe"},
     {id: "events", n: "Events", E: [["#events", 0]], w: "Events Vollmond Monatsfinale Saison Zielbalance Interessen"},
-    {id: "ruhm", n: "Ruhmeshalle", tu: () => klick("du"), w: "Ruhmeshalle Du gegen dich Siege Bestwerte Rekorde"}]},
+    {id: "ruhm", n: "Ruhmeshalle", E: [["#rmRuhm", 0]], w: "Ruhmeshalle Du gegen dich Siege Bestwerte Rekorde"}]},
   held: {n: "Held", z: "figur", held: 1, f: "#c79bff", t: "c", k: "Charakter, Werte, Inventar und Shop", S: [
-    {id: "char", n: "Charakter", E: [["#hq", 0], ["#titlesec", 1]], br: [7, 5], aus: ["#hq .panel>h3", "#skills", "#invTabs", "#invGrid", "#invNote", "#shop", "#lootEdit"], w: "Charakter Rüstung Rüstkammer Lootbox Titel Aussehen Umhang Waffe"},
+    {id: "char", n: "Charakter", E: [["#hq", 0]], aus: ["#hq .panel>h3", "#skills", "#invTabs", "#invGrid", "#invNote", "#shop", "#lootEdit"], w: "Charakter Rüstung Rüstkammer Lootbox Aussehen Umhang Waffe"},
+    {id: "titel", n: "Titel", E: [["#titlesec", 0]], w: "Titel tragen Name Anrede"},
     {id: "werte", n: "Werte", E: [["#hero", 0], ["#hq", 0], ["#stats", 1], ["#season", 1]], br: [6, 6], aus: ["#hq .panel>h2", "#hq .hqgrid", "#hq .panel>h3", "#invTabs", "#invGrid", "#invNote", "#shop", "#lootEdit"], w: "Werte Fertigkeiten Level Rang XP Saison Prestige Statistik"},
-    {id: "inv", n: "Inventar", E: [["#hq", 0]], aus: ["#hq .panel>h2", "#hq .hqgrid", "#skills", "#hq .panel>h3:nth-of-type(2)", "#shop", "#lootEdit"], w: "Inventar Begleiter Reittiere Tiere Sammelbuch Deko Skins Gewinne"},
+    {id: "inv", n: "Inventar", E: [["#hq", 0]], aus: ["#hq .panel>h2", "#hq .hqgrid", "#skills", "#hq .panel>h3:nth-of-type(2)", "#shop", "#lootEdit"], w: "Inventar Begleiter Reittiere Tiere Deko Skins Gewinne"},
+    {id: "buch", n: "Sammelbuch", i: "buch", E: [["#rmBuch", 0]], w: "Sammelbuch Begleiter Reittiere Tiere Paare fehlt Umriss Rüstung Deko"},
     {id: "shop", n: "Shop", E: [["#hq", 0]], aus: ["#hq .panel>h2", "#hq .hqgrid", "#skills", "#hq .panel>h3:nth-of-type(1)", "#invTabs", "#invGrid", "#invNote"], w: "Shop Essenz Seelensteine kaufen Tiere Deko Rüstung Lootbox-Inhalte"},
     {id: "erfolg", n: "Erfolge", E: [["#path>.panel:nth-child(2)", 0], ["#inv>.panel:nth-child(2)", 1], ["#inv>.panel:nth-child(3)", 1]], br: [7, 5], w: "Errungenschaften Sterne Streaks Erfolge Abzeichen Rekord"}]},
   samm: {n: "Sammlung", z: "buch", haus: "wunder", f: "#ff9bd6", t: "s", k: "Bibliothek, Wunschliste, Wunderkammer", S: [
     {id: "bib", n: "Bibliothek", E: [["#lib", 0]], w: "Bibliothek Watchliste Anime Manga Serien Filme Bücher Kino Reihen"},
     {id: "wunsch", n: "Wunschliste", E: [["#wishsec", 0]], w: "Wunschliste Sparziele Parfum Brettspiel Kleidung kaufen 48 Stunden"},
-    {id: "kammer", n: "Wunderkammer", tu: () => { const b = $("[data-regal=par]"); if (b) b.click(); }, w: "Wunderkammer Regal Parfüm Brettspiele Duft Flakon"}]},
+    {id: "kammer", n: "Wunderkammer", E: [["#rmKam", 0]], w: "Wunderkammer Regal Parfüm Brettspiele Duft Flakon"}]},
   geld: {n: "Geld", z: "muenze", haus: "schatz", f: "#c9e265", t: "g", k: "Gold, Ausgaben und Bank", S: [
     {id: "gold", n: "Gold", E: [["#inv>.panel:nth-child(1)", 0], ["#banksec", 1]], br: [6, 6], w: "Gold Ausgaben Budget Monat Bank Konto Fixkosten"},
     {id: "wunsch", n: "Wunschliste", E: [["#wishsec", 0]], w: "Wunschliste Gold-Konto sparen"}]},
@@ -74,12 +75,23 @@ const RAUM = {
     {id: "schlaf", n: "Schlaf", E: [["#sleep", 0], ["#trig", 1]], br: [6, 6], w: "Schlaf Aufstehen Bett Handyfrei Trigger"}]},
   clash: {n: "Clash", z: "turm", haus: "festung", f: "#e3b07a", t: "x", k: "Clash-Zentrale", S: [{id: "clash", n: "Clash-Zentrale", E: [["#cocsec", 0]], w: "Clash Kriegsfestung Bauarbeiter Clankrieg CWL Liga Angriffe Events"}]},
   system: {n: "System", z: "rad", haus: "radio", f: "#a9b7c9", t: "y", k: "Einstellungen, Backup und Neues", S: [
-    {id: "sys", n: "System", E: [["#rmSys", 0], ["footer.band", 0], ["#roadsec", 1]], br: [6, 6], w: "Einstellungen Layout Ton Backup Import Abmelden Verbindung Sicherungen Version Chronik Neu im System"}]}
+    {id: "sys", n: "System", E: [["#rmSys", 0], ["footer.band", 0], ["#roadsec", 1]], br: [6, 6], w: "Einstellungen Layout Ton Backup Import Abmelden Verbindung Sicherungen Version Chronik Neu im System"},
+    {id: "start", n: "Startseite", E: [["#rmAnp", 0]], w: "Startseite Home Bildschirm bearbeiten anpassen Kacheln Leiste Reihenfolge"}]}
 };
 const LEISTE = ["dorf", "heute", "ein", "auf", "menu"], MEHR = ["ziele", "arena", "held", "samm", "geld", "koerper", "clash", "system"], ALLE = [...LEISTE, ...MEHR];
 export const plan = () => RAUM; // für Tests: Jeder Bereich der Seite muss in einem Raum stehen
-const seiteVon = o => RAUM[o.r].S.find(s => s.id === o.s) || RAUM[o.r].S[0], klick = k => { const b = document.createElement("button"); b.dataset.ruhm = k; b.hidden = true; document.body.append(b); b.click(); b.remove(); };
-const SCHNELL = [["ziele:jahr", "Jahresziele", "fahne"], ["arena:liga", "Liga", "podest"], ["arena:pfad", "Fleißpfad", "stufen"], ["held:char", "Held", "figur"]]; // kurze Wege auf der Startseite
+const seiteVon = o => RAUM[o.r].S.find(s => s.id === o.s) || RAUM[o.r].S[0];
+// Startseite zum Selberbauen (v140, Wunsch Ramsis 31.12.2026): welche Kacheln im Dorf stehen, welche Räume in der Leiste und was die Tagesleiste zeigt. Je Gerät gemerkt, localStorage sys_start
+const ORTE = ALLE.filter(r => r !== "menu").flatMap(r => RAUM[r].S.map(s => r + ":" + s.id)).filter(z => !["dorf:dorf", "geld:wunsch", "system:start"].includes(z)), VORGABE = {k: ["ziele:jahr", "arena:liga", "arena:pfad", "held:char"], l: LEISTE.slice(0, 4), h: []}, HB = [["dayplan", "Tagesplan"], ["quests", "Tägliche Quest"], ["woop", "Session"]], KMAX = 8, LMAX = 4;
+const seite = z => { const [r, s] = z.split(":"), R = RAUM[r], S = R.S.find(x => x.id === s); return {f: R.f, bild: Z[S.i || R.z], n: z === "held:char" ? "Held" : z === "heute:plan" ? "Tagesplan" : R.S.length > 1 ? S.n : R.n, raum: R.n}; };
+let eigenW = null;
+function wahl(){
+  if (eigenW) return eigenW; let x = {}; try { x = JSON.parse(localStorage.getItem("sys_start") || "{}") || {}; } catch (e) {}
+  const rein = (L, da, max, vor) => Array.isArray(L) ? [...new Set(L)].filter(y => da.includes(y)).slice(0, max) : vor;
+  return eigenW = {k: rein(x.k, ORTE, KMAX, VORGABE.k), l: rein(x.l, ALLE.filter(r => r !== "menu"), LMAX, VORGABE.l), h: rein(x.h, HB.map(y => y[0]), 3, VORGABE.h)};
+}
+const leisteJ = () => [...wahl().l, "menu"];
+function merke(neu){ eigenW = neu; try { if (neu) localStorage.setItem("sys_start", JSON.stringify(neu)); else localStorage.removeItem("sys_start"); } catch (e) {} leiste(); stell(); zeichne(); }
 const bild = r => Z[RAUM[r].z] || "";
 function platz(r){
   const R = RAUM[r];
@@ -90,21 +102,25 @@ function platz(r){
 // ---------- Gerüst: Kopf, Leiste, Raumkopf, Reiter und die eigenen Bereiche. Steht immer im Dokument, sichtbar nur im neuen Layout ----------
 function baue(){
   if (fertig) return; fertig = true;
-  const knopf = r => `<button type="button" data-rmgeh="${r}" data-rmr="${r}" style="--rf:${RAUM[r].f}"><span class="rm-i">${bild(r)}<u hidden></u></span><b>${RAUM[r].n}</b><kbd>${RAUM[r].t.toUpperCase()}</kbd></button>`;
   document.body.insertAdjacentHTML("beforeend", `
 <header id="rmKopf" class="rm-nur"><button type="button" id="rmZur" data-rmzur hidden></button><button type="button" id="rmIch" data-rmgeh="held:char" aria-label="Zum Helden"><i></i><b></b></button><span id="rmWo"></span><span id="rmGeld"></span><em id="rmXp" role="img"><u></u></em></header>
-<nav id="rmDock" class="rm-nur" aria-label="Bereiche"><div class="rm-rk"><button type="button" data-rmgeh="held:char"><i></i><span><b></b><small></small><em><u></u></em></span></button></div><div class="rm-d5">${LEISTE.map(knopf).join("")}</div><div class="rm-dm"><small>Bereiche</small>${MEHR.map(knopf).join("")}</div><div class="rm-rf"></div></nav>
+<nav id="rmDock" class="rm-nur" aria-label="Bereiche"><div class="rm-rk"><button type="button" data-rmgeh="held:char"><i></i><span><b></b><small></small><em><u></u></em></span></button></div><div class="rm-d5"></div><div class="rm-dm"></div><div class="rm-rf"></div></nav>
 <div class="band rm-nur rmb" id="rmBanner"></div>
 <nav class="band rm-nur rmb" id="rmTabs" aria-label="Seiten in diesem Raum"></nav>
 <div class="band rm-nur rmb" id="rmJetzt"></div>
+<div class="band rm-nur rmb" id="rmGeb"><h3 class="rm-h">Gebäude <small>Klick zeigt mehr, der Pfeil führt hin</small></h3></div>
 <nav class="band rm-nur rmb" id="rmGrp" aria-label="Aktionen eingrenzen"></nav>
 <div class="band rm-nur rmb" id="rmMenu"><div class="rm-held"></div><input class="in" id="rmSuch" type="search" placeholder="🔍 Wohin? Zum Beispiel Gewicht, Boss oder Backup" aria-label="Bereich suchen" autocomplete="off"><div id="rmFund" hidden></div><div class="rm-kacheln"></div></div>
 <div class="band rm-nur rmb" id="rmLiga"><div class="panel"><div id="rmLigaB"></div></div></div>
 <div class="band rm-nur rmb" id="rmPfad"><div class="panel"><div id="rmPfadB"></div></div></div>
 <div class="band rm-nur rmb" id="rmRb"></div>
+<div class="band rm-nur rmb" id="rmRuhm"><div class="panel"><div id="rmRuhmB"></div></div></div>
+<div class="band rm-nur rmb" id="rmBuch"><div class="panel"></div></div>
+<div class="band rm-nur rmb" id="rmKam"></div>
+<div class="band rm-nur rmb" id="rmAnp"><div class="panel"></div></div>
 <div class="band rm-nur rmb" id="rmSys"><div class="panel"><h3 class="rm-h">Einstellungen</h3><div class="rm-sy"></div></div></div>`);
   document.addEventListener("click", e => {
-    if (e.target.closest("[data-ruhm]")) setTimeout(rollRuhm, 0);
+    const an_ = e.target.closest("[data-rman]"); if (an_) { anpass(an_.dataset.rman); return; }
     const g = e.target.closest("[data-rmgeh]"); if (g) { const [r, s] = g.dataset.rmgeh.split(":"); geh(r, s, {oben: !!g.closest("#rmDock"), tief: !!g.closest(".rm-j")}); return; }
     if (e.target.closest("[data-rmzur]")) { zurueck(); return; }
     const l = e.target.closest("[data-rmlay]"); if (l) { schalte(l.dataset.rmlay === "1"); return; }
@@ -112,14 +128,19 @@ function baue(){
     if (e.target.closest("[data-rmalle]")) { H.classList.toggle("rm-alleb"); zeichne(); return; }
     const gr = e.target.closest("[data-rmgrp]"); if (gr) { grp = gr.dataset.rmgrp; zeichne(); }
   });
-  // Liga und Fleißpfad sind im neuen Layout eigene Seiten der Arena, nicht mehr ein Fenster
-  document.addEventListener("click", e => { if (!an()) return; const t = e.target.closest("[data-ruhm=liga],[data-ruhm=pfad]"); if (t && !t.closest("#ruhm")) { e.stopPropagation(); e.preventDefault(); geh("arena", t.dataset.ruhm, {tief: true}); } }, true);
+  // Liga, Fleißpfad und (v140) die Ruhmeshalle sind im neuen Layout eigene Seiten der Arena, nicht mehr ein Fenster
+  document.addEventListener("click", e => {
+    if (!an()) return; const t = e.target.closest("[data-ruhm],[data-ruhmz]"); if (!t) return; e.stopPropagation(); e.preventDefault(); const k = t.dataset.ruhm, im = !!t.closest("#rmRuhm");
+    if (k === "liga" || k === "pfad") { geh("arena", k, {tief: true}); return; }
+    X.ruhmWahl(k, t.dataset.ruhmz); if (!im) { geh("arena", "ruhm", {tief: true}); return; } zeichne(); const n = $("#rmRuhmB " + (k ? `[data-ruhm=${k}]` : `[data-ruhmz=${t.dataset.ruhmz}]`)); if (n) n.focus({preventScroll: true});
+  }, true);
+  $("#rmBuch").addEventListener("click", e => X.invKlick(e)); leiste();
   $("#rmSuch").addEventListener("input", suche);
   addEventListener("popstate", e => { const z = e.state && e.state.rm; if (!z || !an() || !RAUM[z.r]) return; rollen[ort.r + ":" + ort.s] = scrollY; ort = z; weg = e.state.weg || []; tiefe = e.state.n || 0; stell(); zeichne(); scrollTo(0, rollen[ort.r + ":" + ort.s] || 0); });
   document.addEventListener("keydown", e => {
     if (!an() || !breit() || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
     if (e.target.closest && e.target.closest("input,textarea,select,[contenteditable]")) return;
-    if (H.classList.contains("bauoffen") || $$("#dlg,#ruhm,#chronik,#regal,#tierV,#heute,#awake,#cele,#loot,#tidy,#gate").some(x => x.getClientRects().length)) return;
+    if (H.classList.contains("bauoffen") || $$("#dlg,#ruhm,#chronik,#regal:not(.hier),#regS,#tierV,#heute,#awake,#cele,#loot,#tidy,#gate").some(x => x.getClientRects().length)) return;
     const k = e.key.toLowerCase(), r = ALLE.find(x => RAUM[x].t === k); if (r) { e.preventDefault(); geh(r, "", {oben: true}); return; }
     const T = RAUM[ort.r].S; if (/[1-9]/.test(k) && T[+k - 1]) { e.preventDefault(); geh(ort.r, T[+k - 1].id); }
   });
@@ -127,14 +148,13 @@ function baue(){
   const alt = Element.prototype.scrollIntoView;
   Element.prototype.scrollIntoView = function(o){ if (an() && !this.getClientRects().length) { const z = ortVon(this); if (z) geh(z.r, z.s, {tief: true}); } return alt.call(this, o); };
   if (window.ResizeObserver) beob = new ResizeObserver(() => mauer());
-  addEventListener("resize", () => { mauer(); if (an()) kopf(); });
+  let war = breit(); addEventListener("resize", () => { if (an() && war !== breit()) { war = breit(); stell(); zeichne(); return; } mauer(); if (an()) kopf(); });
   const sy = $("#sync"); if (sy && window.MutationObserver) new MutationObserver(() => { if (an()) kopf(); }).observe(sy, {childList: true, characterData: true, subtree: true});
 }
 // In welchem Raum steht ein Element? Der aktuelle Raum zuerst, dann die Leiste, dann der Rest
 function ortVon(el){
   for (const r of [ort.r, ...ALLE.filter(x => x !== ort.r)]) for (const S of RAUM[r].S) {
-    if (S.tu) continue;
-    if (S.E.some(([sel, , nur]) => { const u = !nur && $(sel); return u && u.contains(el); }) && !(S.aus || []).some(a => $$(a).some(x => x.contains(el)))) return {r, s: S.id};
+    if (S.E.some(([sel, , nur]) => { const u = !nur && $(sel); return u && (u.contains(el) || el.contains(u) && el.matches("section")); }) && !(S.aus || []).some(a => $$(a).some(x => x.contains(el)))) return {r, s: S.id};
   }
   return null;
 }
@@ -142,10 +162,9 @@ function ortVon(el){
 // ---------- Wechsel ----------
 export function geh(r, s, o = {}){
   const R = RAUM[r]; if (!R || !X) return; const S = R.S.find(x => x.id === s) || R.S[0];
-  if (S.tu) { S.tu(); return; }
   if (!an()) return;
   const vor = ort, gleich = vor.r === r && vor.s === S.id; rollen[vor.r + ":" + vor.s] = scrollY;
-  if (o.oben || LEISTE.includes(r) && !o.tief) weg = []; else if (vor.r !== r) weg = [...weg.filter(z => z.r !== r), vor];
+  if (o.oben || leisteJ().includes(r) && !o.tief) weg = []; else if (vor.r !== r) weg = [...weg.filter(z => z.r !== r), vor];
   ort = {r, s: S.id}; stell(); zeichne(); if (!gleich) { scrollTo(0, 0); H.classList.remove("rm-wechsel"); void H.offsetWidth; H.classList.add("rm-wechsel"); }
   try { if (vor.r === r) history.replaceState({rm: ort, weg, n: tiefe}, ""); else history.pushState({rm: ort, weg, n: ++tiefe}, ""); } catch (e) {}
 }
@@ -158,15 +177,17 @@ function zurueck(){
 function stell(){
   $$(".rm-an,.rm-teil,.rm-aus,.rm-breit").forEach(e => { e.classList.remove("rm-an", "rm-teil", "rm-aus", "rm-breit"); ["order", "--rms", "--rmw", "--rmr"].forEach(p => e.style.removeProperty(p)); });
   if (beob) beob.disconnect();
-  if (!an()) { delete H.dataset.raum; delete H.dataset.rmseite; return; }
+  // Am Laptop steht die Übersicht der Gebäude neben dem Dorf, sonst (und im alten Layout) darunter wie bisher. Die Wunderkammer zieht als Seite ein
+  const karten = $("#bcards"), da = an() && breit() ? $("#rmGeb") : $("#base"); if (karten.parentElement !== da) da.append(karten); X.kammer(an() && ort.r === "samm" && ort.s === "kammer" ? $("#rmKam") : null);
+  if (!an()) { ["raum", "rmseite", "rmweg"].forEach(k => delete H.dataset[k]); return; }
   const R = RAUM[ort.r], S = seiteVon(ort), br = S.br || [12], ab = [1, 1 + br[0]], T = R.S.length > 1;
-  H.dataset.raum = ort.r; H.dataset.rmseite = ort.r + "-" + S.id; H.style.setProperty("--rf", R.f);
+  H.dataset.raum = ort.r; H.dataset.rmseite = ort.r + "-" + S.id; H.style.setProperty("--rf", R.f); H.dataset.rmweg = wahl().h.join(" ");
   let i = 0; const setz = (el, sp, nur) => { const oben = el.parentElement === document.body; el.classList.add("rm-an"); if (!oben) el.parentElement.classList.add("rm-an", "rm-teil"); if (nur) el.classList.add("rm-breit"); el.style.order = ++i; el.style.setProperty("--rms", ab[sp] || 1); el.style.setProperty("--rmw", br[sp] || 12); if (beob) beob.observe(el); };
   if (ort.r !== "dorf" && ort.r !== "menu") setz($("#rmBanner"), 9); if (T) setz($("#rmTabs"), 9);
   S.E.forEach(([sel, sp, nur]) => { const el = $(sel); if (el) setz(el, sp || 0, nur); });
   (S.aus || []).forEach(sel => $$(sel).forEach(e => e.classList.add("rm-aus")));
-  $("#rmTabs").innerHTML = T ? R.S.map((s, k) => `<button type="button" data-rmgeh="${ort.r}:${s.id}" class="${s.id === S.id ? "on" : ""}${s.tu ? " rm-fen" : ""}"${s.id === S.id ? ' aria-current="page"' : ""}>${esc(s.n)}${s.tu ? " ↗" : ""}<kbd>${k + 1}</kbd></button>`).join("") : "";
-  $$("#rmDock [data-rmr]").forEach(b => { const hier = b.dataset.rmr === ort.r || b.dataset.rmr === "menu" && MEHR.includes(ort.r) && !breit(); b.classList.toggle("on", hier); if (hier) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  $("#rmTabs").innerHTML = T ? R.S.map((s, k) => `<button type="button" data-rmgeh="${ort.r}:${s.id}" class="${s.id === S.id ? "on" : ""}"${s.id === S.id ? ' aria-current="page"' : ""}>${esc(s.n)}<kbd>${k + 1}</kbd></button>`).join("") : "";
+  $$("#rmDock [data-rmr]").forEach(b => { const hier = b.dataset.rmr === ort.r || b.dataset.rmr === "menu" && !leisteJ().includes(ort.r) && !breit(); b.classList.toggle("on", hier); if (hier) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   mauer();
 }
 // Am Laptop stehen die Bereiche in Spalten. Jede Spalte stapelt für sich, dafür braucht das Raster die Höhe jedes Bereichs
@@ -192,7 +213,7 @@ function kopf(){
   const ich = $("#rmIch"); ich.querySelector("i").style.backgroundImage = kb; ich.querySelector("b").textContent = lv; $("#rmXp u").style.width = w; $("#rmXp").setAttribute("aria-label", `Level ${lv}, ${txt("#xpNext")}`);
   const rk = $(".rm-rk button"); rk.querySelector("i").style.backgroundImage = kb; rk.querySelector("b").textContent = txt("#who h1"); rk.querySelector("small").textContent = `Level ${lv} · ${rang.charAt(0) + rang.slice(1).toLowerCase()}`; rk.querySelector("u").style.width = w;
   $("#rmGeld").innerHTML = geld + `<i class="rm-sync${/Gespeichert/.test(sync) ? " ok" : ""}" title="${esc(sync)}"></i>`; $(".rm-rf").innerHTML = `<span>${geld}</span><small>${esc(sync)}</small>`;
-  const vor = weg.length ? RAUM[weg[weg.length - 1].r] : LEISTE.includes(ort.r) || breit() ? null : RAUM.menu, z = $("#rmZur");
+  const vor = weg.length ? RAUM[weg[weg.length - 1].r] : leisteJ().includes(ort.r) || breit() ? null : RAUM.menu, z = $("#rmZur");
   z.hidden = !vor; if (vor) { z.innerHTML = `<i>‹</i> ${esc(vor.n)}`; z.setAttribute("aria-label", `Zurück zu ${vor.n}`); }
   H.classList.toggle("rm-tief", !!vor);
   $("#rmWo").innerHTML = `<b>${esc(R.n)}</b>${R.S.length > 1 ? `<small>${esc(S.n)}</small>` : ""}`;
@@ -203,13 +224,13 @@ function kopf(){
 function suche(){
   const q = $("#rmSuch").value.trim().toLowerCase(), F = $("#rmFund"); F.hidden = !q; $(".rm-kacheln").hidden = !!q; if (!q) return;
   const L = []; ALLE.forEach(r => RAUM[r].S.forEach(s => { if (r !== "menu" && `${RAUM[r].n} ${s.n} ${s.w || ""}`.toLowerCase().includes(q)) L.push([r, s]); }));
-  F.innerHTML = L.length ? L.map(([r, s]) => `<button type="button" data-rmgeh="${r}:${s.id}" style="--rf:${RAUM[r].f}"><span class="rm-i">${bild(r)}</span><span><b>${esc(s.n)}</b><small>${esc(RAUM[r].n)}${s.tu ? " · öffnet ein Fenster" : ""}</small></span></button>`).join("") : `<p class="pnote">Nichts gefunden. Probier ein anderes Wort.</p>`;
+  F.innerHTML = L.length ? L.map(([r, s]) => `<button type="button" data-rmgeh="${r}:${s.id}" style="--rf:${RAUM[r].f}"><span class="rm-i">${bild(r)}</span><span><b>${esc(s.n)}</b><small>${esc(RAUM[r].n)}</small></span></button>`).join("") : `<p class="pnote">Nichts gefunden. Probier ein anderes Wort.</p>`;
 }
 function menu(){
   let voll = ""; try { voll = `img/held/${X.ruestK()}.webp?b=6`; } catch (e) {}
   $(".rm-held").innerHTML = `${voll ? `<img src="${voll}" alt="">` : ""}<div><small>${esc(txt("#title"))}</small><b>${esc(txt("#who h1"))}</b><span>${esc(txt("#lvl").replace("LV", "Level"))} · ${esc(txt("#xpNext"))}</span><em><u style="width:${($("#xpBar") || {style: {}}).style.width || 0}"></u></em><button type="button" class="btn sm" data-rmgeh="held:char">Zum Helden</button></div>`;
   const j = schritt();
-  $(".rm-kacheln").innerHTML = ALLE.filter(r => r !== "menu").map(r => { const R = RAUM[r], st = r === j[1] ? j[2] : R.k; return `<div class="rm-k" style="--rf:${R.f}"><button type="button" class="rm-kh" data-rmgeh="${r}"><span class="rm-i">${bild(r)}</span><span><b>${R.n}</b><small>${esc(st)}</small></span><kbd>${R.t.toUpperCase()}</kbd></button>${R.S.length > 1 ? `<div class="rm-kl">${R.S.map(s => `<button type="button" data-rmgeh="${r}:${s.id}">${esc(s.n)}${s.tu ? " ↗" : ""}</button>`).join("")}</div>` : ""}</div>`; }).join("");
+  $(".rm-kacheln").innerHTML = ALLE.filter(r => r !== "menu").map(r => { const R = RAUM[r], st = r === j[1] ? j[2] : R.k; return `<div class="rm-k" style="--rf:${R.f}"><button type="button" class="rm-kh" data-rmgeh="${r}"><span class="rm-i">${bild(r)}</span><span><b>${R.n}</b><small>${esc(st)}</small></span><kbd>${R.t.toUpperCase()}</kbd></button>${R.S.length > 1 ? `<div class="rm-kl">${R.S.map(s => `<button type="button" data-rmgeh="${r}:${s.id}">${esc(s.n)}</button>`).join("")}</div>` : ""}</div>`; }).join("");
 }
 // Eintragen: Welche Aktionen hast du in den letzten 30 Tagen am häufigsten eingetragen? Die Ansicht zeigt nur vorhandene Knöpfe, sie trägt selbst nichts ein
 let grp = "";
@@ -231,8 +252,28 @@ function rueck(){
 <div class="panel"><h3 class="rm-h">Festhalten und nachlesen</h3><div class="rm-rl">${z("tb:", "📔", "Tagebuch", "Stimmung, Stolz und Dank")}${z("stolz:", "✨", "Stolz-Moment", "Kurz festhalten")}<button type="button" class="rm-rr" data-chronik="1"><i>📖</i><span><b>Chronik</b><small>Vergangene Saisons</small></span></button><button type="button" class="rm-rr" data-ruhm="du"><i>🏆</i><span><b>Ruhmeshalle</b><small>Du gegen dich, Siege und Bestwerte</small></span></button></div></div>
 <div class="panel rm-ra"><h3 class="rm-h">Abgeschlossen</h3>${R.alt.length ? `<div class="rm-rl">${R.alt.slice(0, 12).map(a => z(a.zu, "✓", a.n, a.z)).join("")}</div>` : `<p class="pnote">Noch kein Rückblick abgeschlossen. Fertige Rückblicke stehen später hier zum Nachlesen.</p>`}</div>`;
 }
-// In der Ruhmeshalle beginnt das Fenster des Fleißpfads ebenfalls bei der Figur
-function rollRuhm(){ $$("#ruhm .pfroll").forEach(r => { if (r.dataset.rmda) return; r.dataset.rmda = "1"; const i = r.querySelector(".pfi"); if (i) r.scrollTop = i.offsetTop - r.clientHeight * .68; }); }
+// Leiste: am Handy unten die gewählten Räume und das Menü, am Laptop links zuerst die gewählten, darunter alle übrigen
+function leiste(){
+  const knopf = r => `<button type="button" data-rmgeh="${r}" data-rmr="${r}" style="--rf:${RAUM[r].f}"><span class="rm-i">${bild(r)}<u hidden></u></span><b>${RAUM[r].n}</b><kbd>${RAUM[r].t.toUpperCase()}</kbd></button>`, L = leisteJ();
+  $(".rm-d5").innerHTML = L.map(knopf).join(""); $(".rm-d5").style.setProperty("--rmn", L.length); $(".rm-dm").innerHTML = `<small>Bereiche</small>` + ALLE.filter(r => !L.includes(r)).map(knopf).join("");
+}
+const kacheln = () => wahl().k.length ? `<nav class="rm-sw" aria-label="Kurze Wege">${wahl().k.map(z => { const s = seite(z); return `<button type="button" data-rmgeh="${z}" style="--rf:${s.f}"><span class="rm-i">${s.bild}</span><b lang="de">${esc(s.n)}</b></button>`; }).join("")}</nav>` : "";
+// Seite „Startseite“: Reihenfolge mit Pfeilen, ✕ nimmt weg, ein Tipp auf einen Vorschlag fügt hinzu. Gilt sofort
+function anpassHtml(){
+  const W = wahl(), raum = r => ({f: RAUM[r].f, bild: bild(r), n: RAUM[r].n, raum: RAUM[r].k}), nr = breit() ? "links" : "unten";
+  const teil = (k, titel, text, max, was, alle) => { const L = W[k], voll = L.length >= max; return `<section class="rm-an1"><h3 class="rm-h">${titel} <small>${L.length} von ${max}</small></h3><p class="pnote">${text}</p><ol>${L.map((z, i) => { const s = was(z); return `<li style="--rf:${s.f}"><span class="rm-i">${s.bild}</span><span><b>${esc(s.n)}</b><small>${esc(s.raum)}</small></span><button type="button" data-rman="${k}:hoch:${z}" aria-label="${esc(s.n)} nach vorn"${i ? "" : " disabled"}>▲</button><button type="button" data-rman="${k}:runter:${z}" aria-label="${esc(s.n)} nach hinten"${i < L.length - 1 ? "" : " disabled"}>▼</button><button type="button" data-rman="${k}:weg:${z}" aria-label="${esc(s.n)} entfernen">✕</button></li>`; }).join("") || `<li class="leer">Noch nichts gewählt.</li>`}</ol>
+    <h4>${voll ? "Alle Plätze sind belegt. Nimm oben etwas weg, um zu tauschen." : "Antippen fügt hinzu"}</h4><div class="rm-vor">${alle.filter(z => !L.includes(z)).map(z => { const s = was(z); return `<button type="button" data-rman="${k}:dazu:${z}" style="--rf:${s.f}"${voll ? " disabled" : ""}><span class="rm-i">${s.bild}</span>${esc(s.n)}</button>`; }).join("")}</div></section>`; };
+  return `<p class="pnote">Baue dir die Startseite, wie du sie brauchst. Jede Änderung gilt sofort und nur für dieses Gerät. Weg ist dabei nichts, im Menü steht immer alles.</p><div class="rm-an2">`
+    + teil("k", "Kacheln", "Kurze Wege auf der Startseite, unter „Jetzt dran“.", KMAX, seite, ORTE) + `<div>` + teil("l", `Leiste ${nr}`, breit() ? "Diese Räume stehen links ganz oben, die übrigen darunter." : "Vier Räume deiner Wahl, das Menü bleibt immer rechts.", LMAX, raum, ALLE.filter(r => r !== "menu"))
+    + `<section class="rm-an1"><h3 class="rm-h">Heute im Blick</h3><p class="pnote">Die drei Felder zum Tag auf der Startseite.</p><div class="rm-vor">${HB.map(([k, n]) => { const da = !W.h.includes(k); return `<button type="button" class="${da ? "on" : ""}" data-rman="h:um:${k}" aria-pressed="${da}">${da ? "✓ " : ""}${n}</button>`; }).join("")}</div></section></div></div>
+    <div class="rm-syk"><button type="button" class="btn main" data-rmgeh="dorf">Fertig</button><button type="button" class="btn" data-rman="alles:vorgabe:">Zurück zur Vorgabe</button></div>`;
+}
+function anpass(was){
+  const [k, tu, ...r] = was.split(":"), z = r.join(":"); if (tu === "vorgabe") { merke(null); return; }
+  const W = wahl(), L = [...W[k]], i = L.indexOf(z), t = (a, b) => { [L[a], L[b]] = [L[b], L[a]]; };
+  if (tu === "hoch" && i > 0) t(i, i - 1); else if (tu === "runter" && i >= 0 && i < L.length - 1) t(i, i + 1); else if (tu === "weg" && i >= 0) L.splice(i, 1); else if (tu === "dazu" && i < 0 && L.length < (k === "k" ? KMAX : LMAX)) L.push(z); else if (tu === "um") i < 0 ? L.push(z) : L.splice(i, 1);
+  merke({...W, [k]: L}); const n = [...$$("#rmAnp [data-rman]")].find(b => b.dataset.rman === was && !b.disabled); if (n) n.focus({preventScroll: true});
+}
 export function zeichne(){
   if (!X || !fertig) return;
   const b = $("#layNeu"); if (b) b.hidden = an();
@@ -240,14 +281,16 @@ export function zeichne(){
   kopf();
   $$("#rmDock [data-rmr]").forEach(b => { const i = b.querySelector(".rm-i"), u = i.querySelector("u"), h = bild(b.dataset.rmr); if (i.dataset.b !== h) { i.dataset.b = h; i.innerHTML = h; i.append(u); } });
   const j = schritt(), T = X.state.extra.tasks || [], n = T.filter(a => !a.done && a.due && a.due <= X.today).length, ab = $('#rmDock [data-rmr="auf"] u'); if (ab) { ab.hidden = !n; ab.textContent = n; }
-  if (ort.r === "dorf") $("#rmJetzt").innerHTML = `<button type="button" class="rm-j" data-rmgeh="${j[0]}" style="--rf:${RAUM[j[1]].f}"><span class="rm-i">${bild(j[1])}</span><span><small>Jetzt dran</small><b>${esc(j[2])}</b><em>${esc(j[3])}</em></span><i>Los</i></button><div class="rm-jz"><span>Tippe ein Gebäude an, um seinen Bereich zu öffnen.</span><button type="button" class="btn sm" data-rmalle aria-pressed="${H.classList.contains("rm-alleb")}">${H.classList.contains("rm-alleb") ? "Nur das gewählte" : "Alle Gebäude"}</button></div><nav class="rm-sw" aria-label="Kurze Wege">${SCHNELL.map(([z, n, s]) => `<button type="button" data-rmgeh="${z}" style="--rf:${RAUM[z.split(":")[0]].f}"><span class="rm-i">${Z[s]}</span><b>${n}</b></button>`).join("")}</nav>`;
+  if (ort.r === "dorf") $("#rmJetzt").innerHTML = `<button type="button" class="rm-j" data-rmgeh="${j[0]}" style="--rf:${RAUM[j[1]].f}"><span class="rm-i">${bild(j[1])}</span><span><small>Jetzt dran</small><b>${esc(j[2])}</b><em>${esc(j[3])}</em></span><i>Los</i></button><div class="rm-jz"><span>Tippe ein Gebäude an, um seinen Bereich zu öffnen.</span><button type="button" class="btn sm" data-rmalle aria-pressed="${H.classList.contains("rm-alleb")}">${H.classList.contains("rm-alleb") ? "Nur das gewählte" : "Alle Gebäude"}</button></div>${kacheln()}<button type="button" class="rm-be" data-rmgeh="system:start">✏️ Startseite bearbeiten</button>`;
   if (ort.r === "menu" && document.activeElement !== $("#rmSuch")) menu();
   if (ort.r === "arena" && ort.s === "liga") $("#rmLigaB").innerHTML = X.ligaHtml();
   if (ort.r === "arena" && ort.s === "pfad") { const alt = $("#rmPfadB .pfroll"), oben = alt ? alt.scrollTop : -1; $("#rmPfadB").innerHTML = X.pfadHtml(); const r = $("#rmPfadB .pfroll"), ich = $("#rmPfadB .pfi"); if (r && ich) r.scrollTop = oben >= 0 ? oben : ich.offsetTop - r.clientHeight * .68; } else if ($("#rmPfadB").firstChild) $("#rmPfadB").textContent = "";
   if (ort.r === "heute" && ort.s === "rueck") $("#rmRb").innerHTML = rueck();
   gruppen();
-  rollRuhm();
-  if (ort.r === "system") $(".rm-sy").innerHTML = `<p class="pnote">Du siehst das neue Layout (Entwurf). Es gilt nur für dieses Gerät, deine Daten bleiben dieselben.</p><div class="rm-syk"><button type="button" class="btn" data-rmlay="0">Zurück zum alten Layout</button><button type="button" class="btn" data-rmton>${esc(txt("#tonBtn"))}</button><button type="button" class="btn" data-chronik="1">📖 Chronik</button><button type="button" class="btn" data-ruhm="du">🏆 Ruhmeshalle</button></div>${breit() ? `<p class="pnote">Tasten: ${ALLE.map(r => `<kbd>${RAUM[r].t.toUpperCase()}</kbd> ${RAUM[r].n}`).join(" · ")}. Mit <kbd>1</kbd> bis <kbd>9</kbd> wechselst du die Seite im Raum.</p>` : ""}`;
+  if (ort.r === "arena" && ort.s === "ruhm") $("#rmRuhmB").innerHTML = X.ruhmSeite();
+  if (ort.r === "held" && ort.s === "buch") $("#rmBuch>.panel").innerHTML = X.buchHtml();
+  if (ort.r === "system" && ort.s === "start") $("#rmAnp>.panel").innerHTML = anpassHtml();
+  if (ort.r === "system") $(".rm-sy").innerHTML = `<p class="pnote">Du siehst das neue Layout (Entwurf). Es gilt nur für dieses Gerät, deine Daten bleiben dieselben.</p><div class="rm-syk"><button type="button" class="btn" data-rmlay="0">Zurück zum alten Layout</button><button type="button" class="btn" data-rmton>${esc(txt("#tonBtn"))}</button><button type="button" class="btn" data-chronik="1">📖 Chronik</button><button type="button" class="btn" data-ruhm="du">🏆 Ruhmeshalle</button><button type="button" class="btn" data-rmgeh="system:start">✏️ Startseite bearbeiten</button></div>${breit() ? `<p class="pnote">Tasten: ${ALLE.map(r => `<kbd>${RAUM[r].t.toUpperCase()}</kbd> ${RAUM[r].n}`).join(" · ")}. Mit <kbd>1</kbd> bis <kbd>9</kbd> wechselst du die Seite im Raum.</p>` : ""}`;
   mauer();
 }
 export function schalte(v){

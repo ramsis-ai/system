@@ -451,6 +451,8 @@ function zeigeRuhm(){
   if (!state.extra) return;
   $("#ruB").innerHTML = `<div class="chrj" role="group" aria-label="Bereich">${[["du", "Du gegen dich"], ["liga", "Liga"], ["pfad", "Fleißpfad"], ["siege", "Siege"]].map(([k, n]) => `<button type="button" class="btn sm${ruTab === k ? " on" : ""}" aria-pressed="${ruTab === k}" data-ruhm="${k}">${n}</button>`).join("")}</div>${ruTab === "du" ? ruDu() : ruTab === "liga" ? dorfui.ligaHtml() : ruTab === "pfad" ? dorfui.pfadHtml() : ruSiege()}`;
 }
+// v140 (Wunsch Ramsis, 31.12.2026): Im neuen Layout ist die Ruhmeshalle eine normale Seite der Arena. Liga und Fleißpfad haben dort eigene Reiter
+const ruhmSeite = () => { const siege = ruTab === "siege"; return `<div class="chrj" role="group" aria-label="Bereich">${[["du", "Du gegen dich"], ["siege", "Siege"]].map(([k, n]) => `<button type="button" class="btn sm${siege === (k === "siege") ? " on" : ""}" aria-pressed="${siege === (k === "siege")}" data-ruhm="${k}">${n}</button>`).join("")}</div>${siege ? ruSiege() : ruDu()}`; };
 document.addEventListener("click", e => {
   const R = $("#ruhm"), t = e.target.closest("[data-ruhm],[data-ruhmz],#ruX"); if (!t) { if (e.target === R) R.classList.remove("on"); return; }
   if (t.id === "ruX") { R.classList.remove("on"); document.querySelector("#bcards [data-ruhm]")?.focus({preventScroll: true}); return; }
@@ -2066,9 +2068,9 @@ function doImp(ac, R){
   offerUndo(`${ac.name}: ${R.bau.length} Bauarbeiter${R.lab ? ", Labor" : ""}${R.pet ? ", Tierhaus" : ""} übernommen${age > 30 ? ` (Export ${fmtLeft(age * 60000)} alt)` : ""}`, snap);
 }
 const openKino = () => { layOpen("lib:0", true); save(null); libCat = "film"; libOpen = null; renderLib(); $("#libKino").scrollIntoView({behavior: "smooth", block: "start"}); };
-$("#base").addEventListener("click", e => { if (e.target.closest(".kinob")) openKino(); });
+for (const el of [$("#base"), $("#bcards")]) el.addEventListener("click", e => { if ((el.id === "bcards") !== !!e.target.closest("#base") && e.target.closest(".kinob")) openKino(); });
 $("#village").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest(".kinob")) { e.preventDefault(); openKino(); } });
-$("#base").addEventListener("click", e => { if (e.target.closest(".cocb")) { layOpen("cocsec:0", true); save(null); renderCoc(); $("#cocsec").scrollIntoView({behavior: "smooth", block: "start"}); } });
+for (const el of [$("#base"), $("#bcards")]) el.addEventListener("click", e => { if ((el.id === "bcards") !== !!e.target.closest("#base") && e.target.closest(".cocb")) { layOpen("cocsec:0", true); save(null); renderCoc(); $("#cocsec").scrollIntoView({behavior: "smooth", block: "start"}); } });
 $("#village").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest(".cocb")) { e.preventDefault(); layOpen("cocsec:0", true); save(null); renderCoc(); $("#cocsec").scrollIntoView({behavior: "smooth", block: "start"}); } });
 $("#cocBody").addEventListener("change", e => { const k = e.target.dataset.hlv; if (!k) return; const [id, ty] = k.split(":"), ac = D.coc.accts.find(a => a.id === id), v = Math.max(0, Math.min(20, parseInt(e.target.value) || 0)); (ac.helpLv = ac.helpLv || {})[ty] = v; save(`${HELFER[ty][0]}: Level ${v || "gelöscht"}`); });
 ["input", "change"].forEach(ev => $("#cocBody").addEventListener(ev, e => { if (e.target.id === "cocWarIn" || e.target.id === "cocWarM") warRel(); else if (e.target.id === "cocWarT") $("#cocWarIn").value = ""; }));
@@ -2836,28 +2838,27 @@ function ding(n){ // Bild zu einem Gegenstand, eingefärbt nach Skin; ohne Bild 
   return si.slot === "waffe" ? "🗡️" : si.slot === "aura" ? "🔥" : si.slot === "umhang" ? "🧥" : /^Deko/.test(n) ? "🏮" : /Skin/.test(n) ? "🎭" : /^Titel/.test(n) ? "👑" : "🎁";
 }
 const muenze = (k, n) => DINGDA.has(k) ? `<img class="mz" src="img/dinge/${k}.webp?b=1" alt="" decoding="async">${n}` : `${k === "essenz" ? "✦" : "◆"} ${n}`; // kleine Währungsbilder
-function renderInv(){
+// Inhalt eines Fachs: was du hast (eigen), was es noch gibt (fehlt) und der Hinweis darunter
+function fachInhalt(tab){
   const name = n => n.replace(/^[^:]*:\s*/, ""), dk = {}; D.inv.deko.forEach(n => dk[n] = (dk[n] || 0) + 1);
-  const offen = D.inv.rewards.filter(r => !r.used), hat = k => D.inv.pets.map(ware).filter(x => x && x.kind === k), Z = {pets: hat("pet").length, mounts: hat("mount").length, ruest: D.inv.skins.length, deko: D.inv.deko.length, gewinne: offen.length};
-  $("#invTabs").innerHTML = FACH.map(([k, , l]) => `<button type="button" role="tab" aria-selected="${invTab === k}" class="${invTab === k ? "on" : ""}" data-fach="${k}"><span>${fachBild(k)}</span>${l}<b>${Z[k] || ""}</b></button>`).join("");
-  let h = "", note = "";
-  if (invTab === "pets" || invTab === "mounts") {
-    const kind = invTab === "pets" ? "pet" : "mount", z = tierZeit(), da = hat(kind), hab = new Set(D.inv.pets);
+  const offen = D.inv.rewards.filter(r => !r.used); let h = "", f = "", note = "";
+  if (tab === "pets" || tab === "mounts") {
+    const kind = tab === "pets" ? "pet" : "mount", z = tierZeit(), da = D.inv.pets.map(ware).filter(x => x && x.kind === kind), hab = new Set(D.inv.pets);
     const eigen = da.map(it => `<button type="button" class="it tier3 ${tierVon(it.id) ? tierSelt(it) : "epic"}${D.equip[it.kind] === it.id ? " eq" : ""}" data-pet="${it.id}" aria-label="${esc(it.n)} ansehen"><span class="ic">${artOf(it)}</span><span class="nm">${esc(it.n)}</span>${tierVon(it.id) ? stPunkte(stufeT(it).s) : ""}</button>`).join("");
     // Sammelbuch: alles, was noch fehlt, als Umriss mit dem Weg dorthin
     const fehlt = [...TIERE, ...BESONDERE].filter(t => t.kind === kind && tierFertig(t) && !hab.has(t.id)), im = t => !t.ev && t.z <= z;
-    h = (eigen || `<p class="pnote leer">Noch ${kind === "pet" ? "kein Begleiter" : "kein Reittier"}. ${kind === "pet" ? "Der erste wartet" : "Das erste wartet"} unten im Shop.</p>`) + (fehlt.length ? `<h4 class="sb">Sammelbuch <small>${da.filter(x => tierVon(x.id)).length} von ${[...TIERE, ...BESONDERE].filter(t => t.kind === kind && tierFertig(t)).length}</small></h4>` + fehlt.map(t => `<div class="it tier3 zu ${tierSelt(t)}${im(t) ? " shop" : ""}"${im(t) ? ` data-zeig="${t.id}" role="button" tabindex="0"` : ""}><span class="ic">${tierBild(t, im(t) ? "s" : "umriss")}</span><span class="nm">${im(t) ? esc(t.n) : "???"}</span><small>${im(t) ? `im Shop, ${t.p} ◆` : t.ev ? esc(t.von) : `ab Rathaus ${t.z * 3 + 1}`}</small></div>`).join("") : "");
-    const P = paare(); note = `Antippen zum Ansehen und Anlegen. Deine Tiere steigen durch passende Taten auf. Umrisse zeigen, was es noch gibt und wie du es bekommst.${P.length ? ` Begleiter und Reittier desselben Zeitalters sind ein Paar: Jedes volle Paar gibt ${PAAR} ◆. Bisher ${P.filter(p => p.voll).length} von ${P.length}.` : ""}`;
-  } else if (invTab === "ruest") {
+    h = (eigen || `<p class="pnote leer">Noch ${kind === "pet" ? "kein Begleiter" : "kein Reittier"}. ${kind === "pet" ? "Der erste wartet" : "Das erste wartet"} ${raum.an() ? "" : "unten "}im Shop.</p>`); f = (fehlt.length ? `<h4 class="sb">Sammelbuch <small>${da.filter(x => tierVon(x.id)).length} von ${[...TIERE, ...BESONDERE].filter(t => t.kind === kind && tierFertig(t)).length}</small></h4>` + fehlt.map(t => `<div class="it tier3 zu ${tierSelt(t)}${im(t) ? " shop" : ""}"${im(t) ? ` data-zeig="${t.id}" role="button" tabindex="0"` : ""}><span class="ic">${tierBild(t, im(t) ? "s" : "umriss")}</span><span class="nm">${im(t) ? esc(t.n) : "???"}</span><small>${im(t) ? `im Shop, ${t.p} ◆` : t.ev ? esc(t.von) : `ab Rathaus ${t.z * 3 + 1}`}</small></div>`).join("") : "");
+    const P = paare(); note = `Antippen zum Ansehen und Anlegen. Deine Tiere steigen durch passende Taten auf.${raum.an() ? "" : " Umrisse zeigen, was es noch gibt und wie du es bekommst."}${P.length ? ` Begleiter und Reittier desselben Zeitalters sind ein Paar: Jedes volle Paar gibt ${PAAR} ◆. Bisher ${P.filter(p => p.voll).length} von ${P.length}.` : ""}`;
+  } else if (tab === "ruest") {
     const ORD = ["ruest", "umhang", "waffe", "aura", "sonst"], ART = {ruest: "Rüstung", umhang: "Umhang", waffe: "Waffe", aura: "Aura", sonst: "Dorf"}, slot = n => skinInfo(n).slot, sort = (a, b) => ORD.indexOf(slot(a)) - ORD.indexOf(slot(b)) || a.localeCompare(b, "de"), kachel = n => `<span class="ic">${ding(n)}</span><span class="nm">${esc(name(n))}</span>`;
     h = [...D.inv.skins].sort(sort).map(n => { const eq = slot(n) === "ruest" ? D.equip.ruest === ruestNr(n) : slot(n) !== "sonst" ? D.equip[slot(n)] === n : D.equip.bskin === n; return `<button type="button" class="it tier3 ${rarityOf(n)}${eq ? " eq" : ""}" data-skin="${esc(n)}" aria-pressed="${eq}">${kachel(n)}<small>${ART[slot(n)]}</small></button>`; }).join("") || `<p class="pnote leer">Noch keine Skins. Es gibt sie im Shop, aus Lootboxen und später bei Events.</p>`;
     // Was es noch gibt: Shop und Lootbox
     const kauf = SHOP.filter(x => x.skin && !D.inv.skins.includes(x.skin)), box = D.loot.filter(x => x.kind === "skin" && !D.inv.skins.includes(x.name) && !kauf.some(k => k.skin === x.name)).map(x => x.name);
     const dku = Object.keys(DENKUMHANG).filter(a => !D.inv.skins.includes(DENKUMHANG[a])); // v118: die drei Umhänge der Denkmäler
     const sset = SET.filter(n => !D.inv.skins.includes(n)); // v120: was vom Samurai-Set noch fehlt
-    if (kauf.length + box.length + dku.length + sset.length) h += `<h4 class="sb">Noch zu holen</h4>` + dku.map(a => `<div class="it tier3 zu">${kachel(DENKUMHANG[a])}<small>${DENKNAME[a]}: 12 von 12 Etappen</small></div>`).join("") + sset.map(n => `<div class="it tier3 zu">${kachel(n)}<small>Samurai-Set, Teil ${SET.indexOf(n) + 1} von ${SET.length}: vom Monatsboss</small></div>`).join("") + kauf.sort((x, y) => ORD.indexOf(slot(x.skin)) - ORD.indexOf(slot(y.skin)) || (x.z || 0) - (y.z || 0) || x.skin.localeCompare(y.skin, "de")).map(x => x.z > tierZeit() ? `<div class="it tier3 zu"><span class="ic um">${ding(x.skin)}</span><span class="nm">???</span><small>ab Rathaus ${x.z * 3 + 1}</small></div>` : `<div class="it tier3 zu shop" data-zeig="${x.id}" role="button" tabindex="0">${kachel(x.skin)}<small>im Shop, ${x.p} ◆</small></div>`).join("") + box.sort(sort).map(n => `<div class="it tier3 zu">${kachel(n)}<small>aus der Lootbox</small></div>`).join("");
+    if (kauf.length + box.length + dku.length + sset.length) f = `<h4 class="sb">Noch zu holen</h4>` + dku.map(a => `<div class="it tier3 zu">${kachel(DENKUMHANG[a])}<small>${DENKNAME[a]}: 12 von 12 Etappen</small></div>`).join("") + sset.map(n => `<div class="it tier3 zu">${kachel(n)}<small>Samurai-Set, Teil ${SET.indexOf(n) + 1} von ${SET.length}: vom Monatsboss</small></div>`).join("") + kauf.sort((x, y) => ORD.indexOf(slot(x.skin)) - ORD.indexOf(slot(y.skin)) || (x.z || 0) - (y.z || 0) || x.skin.localeCompare(y.skin, "de")).map(x => x.z > tierZeit() ? `<div class="it tier3 zu"><span class="ic um">${ding(x.skin)}</span><span class="nm">???</span><small>ab Rathaus ${x.z * 3 + 1}</small></div>` : `<div class="it tier3 zu shop" data-zeig="${x.id}" role="button" tabindex="0">${kachel(x.skin)}<small>im Shop, ${x.p} ◆</small></div>`).join("") + box.sort(sort).map(n => `<div class="it tier3 zu">${kachel(n)}<small>aus der Lootbox</small></div>`).join("");
     note = "Skins färben Umhang und Klinge deiner Rüstung, Auren leuchten um die Figur. Die Rüstung selbst kommt mit dem Zeitalter deines Rathauses, eine zweite je Zeitalter gibt es im Shop, die Samurai-Rüstung als viertes Teil des Sets vom Monatsboss.";
-  } else if (invTab === "deko") {
+  } else if (tab === "deko") {
     h = Object.entries(dk).map(([n, c]) => `<button type="button" class="it ${rarityOf(n)}" data-deko="${esc(n)}"><span class="ic">${ding(n)}</span><span class="nm">${esc(name(n))}</span>${c > 1 ? `<span class="ct">${c}</span>` : ""}</button>`).join("") || `<p class="pnote leer">Noch keine Deko. Sie kostet Essenz und steht danach an den Wegen in deinem Dorf.</p>`;
     note = "Deko steht automatisch im Dorf. Antippen springt hin und zeigt dir, wo.";
   } else {
@@ -2866,12 +2867,30 @@ function renderInv(){
     if (alt.length) h += `<h4 class="sb">Zuletzt eingelöst</h4><p class="pnote leer">${alt.map(r => esc(r.name) + (r.usedOn ? ` (${deOf(r.usedOn).slice(0, 6)})` : "")).join(" · ")}</p>`;
     note = "Antippen, wenn du einen Gewinn einlöst.";
   }
+  return {eigen: h, fehlt: f, note};
+}
+function renderInv(){
+  const offen = D.inv.rewards.filter(r => !r.used), hat = k => D.inv.pets.map(ware).filter(x => x && x.kind === k), Z = {pets: hat("pet").length, mounts: hat("mount").length, ruest: D.inv.skins.length, deko: D.inv.deko.length, gewinne: offen.length};
+  $("#invTabs").innerHTML = FACH.map(([k, , l]) => `<button type="button" role="tab" aria-selected="${invTab === k}" class="${invTab === k ? "on" : ""}" data-fach="${k}"><span>${fachBild(k)}</span>${l}<b>${Z[k] || ""}</b></button>`).join("");
+  const {eigen, fehlt, note} = fachInhalt(invTab), h = eigen + (raum.an() ? fehlt ? `<p class="pnote leer"><button type="button" class="btn sm" data-rmgeh="held:buch">📖 Sammelbuch öffnen</button></p>` : "" : fehlt); // v140: Im neuen Layout ist das Sammelbuch eine eigene Seite
   const el = $("#invGrid"); if (el.dataset.b !== h) { el.dataset.b = h; el.innerHTML = h; } $("#invNote").textContent = note;
+}
+// v140 (Wunsch Ramsis, 31.12.2026): Das Sammelbuch als eigene Seite beim Helden, im neuen Layout. Begleiter, Reittiere, volle Paare, Rüstung und Deko, was fehlt als Umriss mit dem Weg dorthin
+function buchHtml(){
+  const alle = [...TIERE, ...BESONDERE].filter(tierFertig), z = tierZeit(), P = paare(), im = t => D.inv.pets.includes(t.id), dekoAlle = SHOP.filter(x => x.deko), dekoHat = dekoAlle.filter(x => D.inv.deko.includes(x.deko));
+  const ohneLeer = h => h.includes("pnote leer") ? "" : h;
+  const teil = (n, ist, von, innen) => `<section class="sbt"><h3>${n} <small>${ist} von ${von}</small></h3><div class="bar"><i style="width:${von ? Math.round(ist / von * 100) : 0}%"></i></div><div class="sbgrid">${innen}</div></section>`;
+  const tiere = (n, tab, kind) => { const L = alle.filter(t => t.kind === kind), I = fachInhalt(tab); return teil(n, L.filter(im).length, L.length, ohneLeer(I.eigen) + I.fehlt.replace(/<h4 class="sb">.*?<\/h4>/, "")); };
+  const R = fachInhalt("ruest"), rN = D.inv.skins.length, rF = (R.fehlt.match(/class="it /g) || []).length, wann = t => !im(t) && t.z > z;
+  const deko = dekoAlle.map(x => { const da = dekoHat.includes(x), sp = !da && x.z > z; return `<div class="it tier3${da ? "" : " zu"}"><span class="ic${sp ? " um" : ""}">${ding(x.deko)}</span><span class="nm">${sp ? "???" : esc(x.n)}</span><small>${da ? "steht im Dorf" : sp ? `ab Rathaus ${x.z * 3 + 1}` : `im Shop, ${x.p} ✦`}</small></div>`; }).join("");
+  return tiere("Begleiter", "pets", "pet") + tiere("Reittiere", "mounts", "mount")
+    + `<section class="sbt"><h3>Volle Paare <small>${P.filter(p => p.voll).length} von ${P.length}</small></h3><p class="pnote">Begleiter und Reittier desselben Zeitalters sind ein Paar. Jedes volle Paar gibt ${PAAR} ◆.</p><ul class="sbp">${P.map(p => `<li class="${p.voll ? "voll" : ""}"><i>${p.voll ? "✓" : p.L.filter(im).length + "/" + p.L.length}</i><span>${p.L.map(t => wann(t) ? "???" : esc(t.n)).join(" + ")}</span></li>`).join("")}</ul></section>`
+    + teil("Rüstung, Umhänge und mehr", rN, rN + rF, ohneLeer(R.eigen) + R.fehlt.replace(/<h4 class="sb">.*?<\/h4>/, "")) + teil("Deko fürs Dorf", dekoHat.length, dekoAlle.length, deko);
 }
 document.addEventListener("click", e => { const t = e.target.closest("[data-zeig]"); if (!t || !t.dataset.zeig.includes(":")) return; const [k, v] = t.dataset.zeig.split(":"); D.equip[k] = v; save(null); });
 document.addEventListener("click", e => { const t = e.target.closest("[data-ruest]"); if (!t || t.disabled) return; D.equip.ruest = t.dataset.ruest; save(t.dataset.ruest === "" ? "Rüstung: immer die neueste" : "Angelegt: " + RUEST[+t.dataset.ruest]); });
 document.addEventListener("click", e => { const t = e.target.closest("[data-fach]"); if (!t) return; invTab = t.dataset.fach; renderInv(); if (t.classList.contains("gslot")) $("#invTabs").scrollIntoView({behavior: "smooth", block: "start"}); else $(`#invTabs [data-fach="${invTab}"]`).focus({preventScroll: true}); });
-$("#invGrid").addEventListener("click", e => {
+const invKlick = e => {
   const t = e.target.closest(".it"); if (!t) return;
   if (t.dataset.zeig) { if (tierVon(t.dataset.zeig)) { zeigeTier(t.dataset.zeig); return; } const k = $(`#shop [data-buy="${t.dataset.zeig}"]`); if (k) { k.scrollIntoView({behavior: "smooth", block: "center"}); k.classList.add("ziel"); setTimeout(() => k.classList.remove("ziel"), 1600); } return; }
   if (t.dataset.skin) {
@@ -2892,7 +2911,8 @@ $("#invGrid").addEventListener("click", e => {
     const r = D.inv.rewards.find(x => x.id === t.dataset.redeem);
     if (r && confirm(`„${r.name}“ jetzt einlösen?`)) { r.used = true; r.usedOn = todayIso; save("Eingelöst: " + r.name); }
   } else if (t.dataset.deko) { if (!zeigeImDorf(`[data-dk="${CSS.escape(t.dataset.deko)}"]`)) toast("Im Dorf ist gerade kein Platz mehr frei dafür."); }
-});
+};
+$("#invGrid").addEventListener("click", invKlick);
 $("#lootRows").addEventListener("change", e => {
   const row = e.target.closest(".lrow"), f = e.target.dataset.f; if (!row || !f) return;
   const x = D.loot[+row.dataset.i]; x[f] = f === "amount" ? (parseFloat(e.target.value) || 0) : e.target.value;
@@ -3784,10 +3804,10 @@ dorfui.start({ding, imDorf: zeigeImDorf, ratZeit, ruestK: () => RK[Math.max(0, r
   lookListe: h => { const s = dorfStand().s || {}, F = lookFrei(); return lookWahl(Math.max(1, s[h] || 1), F.g[h], F.welt).map(k => LOOK[k]); }, lookJetzt: h => lookVon(h),
   feiere: L => { celeQ.push(...L); if (!$("#cele").classList.contains("on") && !document.documentElement.classList.contains("bauoffen")) nextCele(); }});
 alltag.start({get D(){ return D; }, state, get today(){ return todayIso; }, save, addLog, toast, offerUndo, esc, uid, hasLog, season, find, num, woWeek, woRevText, zielWoche, ygKlemmt: () => (D.yg[+todayIso.slice(0, 4)] || {goals: []}).goals.map(g => [g, ygKlemmt(g, ygCells(g, +todayIso.slice(0, 4)))]).filter(x => x[1])});
-regal.start({get D(){ return D; }, state, save, toast, offerUndo, esc, uid, wItems, preis: id => { const it = wAll()[id], p = it && wPrice(it); return p != null ? eur2(p) : ""; }, zumWunsch});
+regal.start({get D(){ return D; }, state, save, toast, offerUndo, esc, uid, wItems, preis: id => { const it = wAll()[id], p = it && wPrice(it); return p != null ? eur2(p) : ""; }, zumWunsch, raum: () => { if (!raum.an()) return false; raum.geh("samm", "kammer", {tief: true}); return true; }});
 studium.start({get D(){ return D; }, get today(){ return todayIso; }, save, toast, offerUndo, esc, uid});
 // v132 (Entwurf): das neue Layout mit Räumen, Leiste und Menü. Schalter je Gerät, Vorgabe aus
-raum.start({get D(){ return D; }, state, get today(){ return todayIso; }, N: DAILY_N, ruestK: () => RK[Math.max(0, ruestAn(ratZeit(), D.equip))], hausUrl: h => { const s = dorfStand().s || {}, F = lookFrei(), v = aussehen(Math.max(1, s[h] || s.rathaus || 1), F.g[h], (D.dorf.a || {})[h], F.welt); return bildUrl(v.a, h + "_" + v.nr); }, ligaHtml: dorfui.ligaHtml, pfadHtml: dorfui.pfadHtml, rueckStand: alltag.rueckStand, neu: () => render()});
+raum.start({get D(){ return D; }, state, get today(){ return todayIso; }, N: DAILY_N, ruestK: () => RK[Math.max(0, ruestAn(ratZeit(), D.equip))], hausUrl: h => { const s = dorfStand().s || {}, F = lookFrei(), v = aussehen(Math.max(1, s[h] || s.rathaus || 1), F.g[h], (D.dorf.a || {})[h], F.welt); return bildUrl(v.a, h + "_" + v.nr); }, ligaHtml: dorfui.ligaHtml, pfadHtml: dorfui.pfadHtml, buchHtml, invKlick, ruhmSeite, ruhmWahl: (tab, zeit) => { if (tab) ruTab = tab; if (zeit) ruZeit = zeit; }, kammer: regal.hier, rueckStand: alltag.rueckStand, neu: () => render()});
 $("#layNeu").addEventListener("click", () => raum.schalte(true));
 // Jahresziele einer Woche (Montag mo) für den Rückblick
 function zielWoche(mo){ const out = []; for (const Y of [+mo.slice(0, 4), +addDays(mo, 6).slice(0, 4)]) for (const g of (D.yg[Y] || {}).goals || []) { const c = ygCells(g, Y).find(x => x.a === mo); if (c && !out.some(o => o.id === g.id)) out.push({id: g.id, ic: g.ic || "🎯", t: g.title, ok: c.done, joker: !!c.joker, text: ygConds(g).map((k, i) => `${c.cnt[i]}/${k.target || 1}`).join(" · ")}); } return out; }
