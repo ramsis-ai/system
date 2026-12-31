@@ -26,7 +26,7 @@ Website „System Statusfenster“. Das Repo ist öffentlich. Die Seite ist stat
 
 ## Zeitalter und Welten bauen
 
-- Rezept, Texte und Werkzeug: `tools/bilder/welt/rezept.md`. Erprobt an der Wildnis (v123). Reihenfolge danach: Königreich, Maschinenzeit, Neonstadt, Schattenreich, später die neuen Welten aus der Wunschliste in `README.md`.
+- Rezept, Texte und Werkzeug: `tools/bilder/welt/rezept.md`. Erprobt an der Wildnis (v123). Welche Zeitalter wann kommen, steht in `ZEITALTER.md` (Reihen 2027 bis 2029).
 - Neu bauen, nicht überarbeiten. Ein Zeitalter erst komplett fertig machen (Gebäude in allen Stufen, Bauplatz, Nachtlicht, dann Deko und Figur), bevor das nächste beginnt.
 - Neues immer gegen die bestehenden Zeitalter prüfen: erst vier Gebäude ins echte Dorf setzen und in Handygröße ansehen, dann in Menge erzeugen. Jede Welt muss sich in Farbe und Umriss klar von den anderen unterscheiden.
 - Als Vorlage nimmt `medias[].value` auch die Auftragsnummer (`job_id`) einer früheren Erzeugung, ein Upload ist dann nicht nötig.
