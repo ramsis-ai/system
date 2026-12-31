@@ -7,7 +7,7 @@ Erprobt an der Wildnis (v123, 30.12.2026). Erzeugt wird mit Higgsfield (`seedrea
 - 15 Gebäude: `rathaus akad arena bank bib brunnen dojo farm festung halle kino oper radio schatz wunder`
 - Stufen wie im alten Ordner des Zeitalters (`ls img/<zeit>`): Wildnis 1 bis 4 (`akad` und `wunder` ohne 2), Königreich und Maschinenzeit 1 bis 5, Neonstadt und Schattenreich 1, 3, 5. Welche Stufen das Dorf zeigt, steht in `ZEIT[..].st` in `dorf.js`.
 - `bauplatz_1` und ein Licht für die Nacht (Wildnis: Fackel)
-- Gelände, Bühne, Bewohner bleiben, solange sie zum neuen Look passen. Das Gelände muss aufs Raster passen und wird deshalb nicht neu erzeugt.
+- Landschaft neu malen (Abschnitt „Landschaft neu malen“, ein Bild). Bühne und Bewohner sind noch überall im alten Look
 
 ## Ablauf
 
@@ -115,6 +115,20 @@ Gebäude 49 Bilder (45 verwendet, drei ersetzte, ein verworfenes Rathaus): 73,5 
 
 50 Bilder: 45 Gebäude, Bauplatz, Lichtkugel und 3 ersetzte (Kino 1, Festung 1, Brunnen 3). Zu 1,5 Credits sind das 75 Credits. Dazu Deko (5 Bilder) 7,5 Credits und Frisur (11 Bilder) 16,5 Credits. Zusammen 99 Credits.
 
+## Lehren aus dem Schattenreich
+
+- Erst die Stimmung klären, dann in Menge erzeugen. Die erste Fassung (violetter Mondstein, Pilze, Mondsicheln) wirkte nach Hexen und Zauberei. Sie ist fertig und für das Zeitalter Magie (2029) vorgesehen. Vor dem zweiten Anlauf gab es drei Richtungen als je ein Rathaus auf einem Blatt, das kostete 4,5 Credits und hat sofort entschieden.
+- Stil: schwarzer, kantiger Obsidian, Klingen und Zacken, dünne violett leuchtende Risse, violettblaue Flammen. Ausdrücklich verbieten: Pilze, Monde, Spitzhüte, Sterne, Pastellfarben, Schädel. Die Erkennungsfarbe sitzt auf Dach und Symbol, sonst verschwimmen die schwarzen Häuser.
+- Der Boden darf nicht schwarz sein, sonst verschwinden die Häuser: nebliges Schiefergrau.
+- Stufe 1 aus dem leeren Bauplatz erzeugen, nicht aus dem fertigen Haus. Auch Stufe 3 wird so klarer verschieden (Farm, Halle).
+- Bilder aus dem Bauplatz haben alle dieselbe Platte an derselben Stelle. Deshalb nicht `platte.py` nehmen (es setzte einen grauen Halbmond darunter), sondern die Maske der Platte einmal vom saubersten Bild holen und überall einsetzen.
+- Die Platte der Stufe 1 ist größer als die der Stufe 5. Vor `fit_alle.py` alle Stufen eines Gebäudes auf dieselbe Plattenbreite bringen, sonst wirkt das fertige Haus zu klein.
+- Graue Reste rund um schwebende Kristalle, Flammen und Rauch auf Ocker ansehen und entfernen. Lichtkugel: Höhe des Lichts für `fackeln.py` 0.13.
+
+## Was das Schattenreich gekostet hat
+
+52 Bilder: 45 Gebäude, Bauplatz, Lichtkugel, Landschaft und 4 ersetzte (Farm 3, Halle 1 und 3, Rathaus 1). Zu 1,5 Credits sind das 78 Credits. Dazu die beiden anderen Richtungen der Auswahl 3 Credits. Zusammen 81 Credits, ohne die Magie-Fassung. Figur mit neuer Frisur und Deko fehlen noch. Die drei Landschaften für Wildnis, Königreich und Maschinenzeit kosteten zusammen 4,5 Credits.
+
 ## Denkmäler
 
 - Der Ring mit den Etappensteinen kommt aus den vorhandenen Bildern, Higgsfield liefert nur die Mitte. `tools/bilder/denk/setz.py` legt sie auf den Ring.
@@ -123,7 +137,7 @@ Gebäude 49 Bilder (45 verwendet, drei ersetzte, ein verworfenes Rathaus): 73,5 
 
 ## Landschaft neu malen (v138, erprobt an der Neonstadt)
 
-Ein Bild je Zeitalter, 1,5 Credits. `gelaende.webp` mit `vorn.webp` darüber auf 2000 × 1500 legen (oben und unten je ein Streifen Rand), als Vorlage hochladen und mit `use_case: edit`, 4:3, verlangen: gleicher Aufbau, jede Straße, jedes Feld, Mauer und Tore an derselben Stelle, leere Felder bleiben leer, nur der Look neu. Danach auf 2000 × 1500 rechnen, den Rand abschneiden (Zeilen 33 bis 1466), Helligkeit weich an das alte Bild angleichen und beide Bilder übereinanderlegen, um das Raster zu prüfen. `vorn.webp` bekommt die neuen Farben mit der alten Maske.
+Ein Bild je Zeitalter, 1,5 Credits. `gelaende.webp` mit `vorn.webp` darüber auf 2000 × 1500 legen (oben und unten je ein Streifen Rand), als Vorlage hochladen und mit `use_case: edit`, 4:3, verlangen: gleicher Aufbau, jede Straße, jedes Feld, Mauer und Tore an derselben Stelle, leere Felder bleiben leer, nur der Look neu. Danach auf 2000 × 1500 rechnen, den Rand abschneiden (Zeilen 33 bis 1466), Helligkeit weich an das alte Bild angleichen und beide Bilder übereinanderlegen, um das Raster zu prüfen. `vorn.webp` bekommt die neuen Farben mit der alten Maske. In v139 genauso für Wildnis, Königreich, Maschinenzeit und Schattenreich gemacht: Der Versatz lag bei höchstens 2 Bildpunkten. Higgsfield malt gern eine helle Ecke oben links und wird zu braun, deshalb die Helligkeit über die Fläche ausgleichen, etwas aufhellen und beim Königreich Grün anheben. Das soll jedes weitere Zeitalter bekommen.
 
 ## Ränge (v138)
 

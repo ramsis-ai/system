@@ -24,18 +24,26 @@ Stand 31.12.2026. Dieser Plan ersetzt alle früheren Reihenfolgen und Wunschlist
 - Die XP je Stufe bleiben, wie sie sind (`townXp` in stand.js).
 - Jedes neue Zeitalter kommt komplett: 15 Gebäude in drei Stufen, Bauplatz, Landschaft, Nachtlichter, Deko, Figur mit Rüstungen, ein Begleiter, ein Reittier.
 - Schattenreich, Blutmond, Geisterheer, Lava und Eiszeit werden wie Wildnis bis Neonstadt mit Higgsfield neu entworfen, samt Tieren.
-- Schwarzgold ist der Abschluss von 2029. Samurai wird ein richtiges Zeitalter (2028), das Aussehen bleibt auch über die Samurai-Rüstung wählbar.
+- Abschluss 2027 ist das Zeitreich, ein Marmorpalast mit Portal: Von dort startet 2028 die Zeitreise. Schwarzgold ist der Abschluss von 2029. Samurai wird ein richtiges Zeitalter (2028), das Aussehen bleibt auch über die Samurai-Rüstung wählbar.
 
 ## Noch offen
 
-- Abschluss 2027: Zeitreich (Palast mit Portal, von dort startet 2028 die Zeitreise) oder Kristallreich. Entwürfe von beiden liegen vor.
+- Kristallreich bleibt als Idee für 2030, der Entwurf liegt vor.
 - Nachholregel, vorgeschlagen: Jedes geschaffte Zeitalter im neuen Jahr schaltet das nächste verpasste aus dem Vorjahr frei.
-- Dschungel und Pilzwald in 2029 sind Vorschläge, weil Weltenbaum und Himmelsreich nach 2027 gerückt sind.
+- Dschungel und Pilzwald in 2029 sind bestätigt (31.12.2026), Weltenbaum und Himmelsreich sind dafür nach 2027 gerückt.
 - Ideen für 2030: Traumwelt, Spielzeugland, Kürbisfest, Ödland, Kristallreich.
+
+## Stil je Zeitalter (31.12.2026)
+
+- Schattenreich: schwarzer Obsidian, Klingen, violettblaues Feuer. Keine Totenköpfe. Gebaut in v139.
+- Blutmond: finstere Gotik in Blutrot, Kathedrale, Spitzbögen, Ketten, roter Mond.
+- Geisterheer: Unterwelt mit Totenköpfen, Knochen und Krallen.
+- Magie (2029): violetter Mondstein, Pilze, Mondsicheln. Alle 15 Gebäude in drei Stufen, Bauplatz, Licht und Landschaft sind schon erzeugt.
+- Jedes überarbeitete Zeitalter bekommt auch eine neu gemalte Landschaft.
 
 ## Reihenfolge beim Bauen
 
-1. 2027: Schattenreich, Blutmond, Geisterheer, Lava, Eiszeit im neuen Look, jeweils bevor es erreicht wird.
+1. 2027: Schattenreich (fertig in v139), Blutmond, Geisterheer, Lava, Eiszeit im neuen Look, jeweils bevor es erreicht wird.
 2. Bis Ende August 2027: Weltenbaum, Himmelsreich und der Abschluss. Sie hängen hinten an, es muss nichts umgerechnet werden.
 3. Bis Ende 2027: die Reihe 2028. Von der Sturmburg gibt es vier Gebäude als Entwurf.
 4. Technik vor dem 01.01.2028: Reihe je Saison (`ZEIT` in dorf.js gilt heute für alle Jahre), Zeitalter überall als Kennung statt als Nummer speichern (`ui.geb.u`, `ui.geb.uw`, `equip.ruest`, `z` der Tiere), die Chronik nach der Reihe ihres Jahres lesen, eigener Test.

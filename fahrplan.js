@@ -1,8 +1,8 @@
 // Fahrplan des Monats und monatlicher System-Check (Wunsch Ramsis 26.12.2026, 17:36): Was kommt diesen Monat, was ist neu im System,
 // und einmal im Monat wird das System selbst geprüft. Ideen landen bis dahin im Ideen-Speicher (D.ideen), umgebaut wird nach dem Check. Reine Rechnung.
-import { addDays, zeitraum } from "./engine.js?v=138";
-import { vollmonde, MOND0 } from "./extras.js?v=138";
-import { termine } from "./saison.js?v=138";
+import { addDays, zeitraum } from "./engine.js?v=139";
+import { vollmonde, MOND0 } from "./extras.js?v=139";
+import { termine } from "./saison.js?v=139";
 
 // Wird beim monatlichen System-Check gepflegt: neu = seit diesem Monat dabei, kommt = als Nächstes geplant
 export const SYSTEM = {
