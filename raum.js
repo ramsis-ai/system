@@ -56,8 +56,9 @@ const RAUM = {
     {id: "pfad", n: "Fleißpfad", E: [["#rmPfad", 0]], w: "Fleißpfad Punkte Belohnung Etappe Level Stufe"},
     {id: "events", n: "Events", E: [["#events", 0]], w: "Events Vollmond Monatsfinale Saison Zielbalance Interessen"},
     {id: "ruhm", n: "Ruhmeshalle", tu: () => klick("du"), w: "Ruhmeshalle Du gegen dich Siege Bestwerte Rekorde"}]},
-  held: {n: "Held", z: "figur", held: 1, f: "#c79bff", t: "c", k: "Charakter, Inventar und Shop", S: [
-    {id: "char", n: "Charakter", E: [["#hero", 0], ["#hq", 0], ["#stats", 1], ["#season", 1], ["#titlesec", 1]], br: [7, 5], aus: ["#hq .panel>h3", "#invTabs", "#invGrid", "#invNote", "#shop", "#lootEdit"], w: "Charakter Rüstung Rüstkammer Lootbox Fertigkeiten Werte Saison Prestige Titel Level Rang"},
+  held: {n: "Held", z: "figur", held: 1, f: "#c79bff", t: "c", k: "Charakter, Werte, Inventar und Shop", S: [
+    {id: "char", n: "Charakter", E: [["#hq", 0], ["#titlesec", 1]], br: [7, 5], aus: ["#hq .panel>h3", "#skills", "#invTabs", "#invGrid", "#invNote", "#shop", "#lootEdit"], w: "Charakter Rüstung Rüstkammer Lootbox Titel Aussehen Umhang Waffe"},
+    {id: "werte", n: "Werte", E: [["#hero", 0], ["#hq", 0], ["#stats", 1], ["#season", 1]], br: [6, 6], aus: ["#hq .panel>h2", "#hq .hqgrid", "#hq .panel>h3", "#invTabs", "#invGrid", "#invNote", "#shop", "#lootEdit"], w: "Werte Fertigkeiten Level Rang XP Saison Prestige Statistik"},
     {id: "inv", n: "Inventar", E: [["#hq", 0]], aus: ["#hq .panel>h2", "#hq .hqgrid", "#skills", "#hq .panel>h3:nth-of-type(2)", "#shop", "#lootEdit"], w: "Inventar Begleiter Reittiere Tiere Sammelbuch Deko Skins Gewinne"},
     {id: "shop", n: "Shop", E: [["#hq", 0]], aus: ["#hq .panel>h2", "#hq .hqgrid", "#skills", "#hq .panel>h3:nth-of-type(1)", "#invTabs", "#invGrid", "#invNote"], w: "Shop Essenz Seelensteine kaufen Tiere Deko Rüstung Lootbox-Inhalte"},
     {id: "erfolg", n: "Erfolge", E: [["#path>.panel:nth-child(2)", 0], ["#inv>.panel:nth-child(2)", 1], ["#inv>.panel:nth-child(3)", 1]], br: [7, 5], w: "Errungenschaften Sterne Streaks Erfolge Abzeichen Rekord"}]},

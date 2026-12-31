@@ -30,14 +30,14 @@ Website „System Statusfenster“. Das Repo ist öffentlich. Die Seite ist stat
 - Neu bauen, nicht überarbeiten. Ein Zeitalter erst komplett fertig machen (Gebäude in allen Stufen, Bauplatz, Nachtlicht, dann Deko und Figur), bevor das nächste beginnt.
 - Neues immer gegen die bestehenden Zeitalter prüfen: erst vier Gebäude ins echte Dorf setzen und in Handygröße ansehen, dann in Menge erzeugen. Jede Welt muss sich in Farbe und Umriss klar von den anderen unterscheiden.
 - Als Vorlage nimmt `medias[].value` auch die Auftragsnummer (`job_id`) einer früheren Erzeugung, ein Upload ist dann nicht nötig.
-- Budget (vereinbart am 29.12.2026): Serien laufen höchstens, bis das Guthaben auf 410 Credits gefallen ist. Dann anhalten und Bescheid geben. Nach jedem Zeitalter eine Liste geben: was dazugehört und was es gekostet hat.
+- Budget (vereinbart am 31.12.2026, vorher 410): Serien laufen höchstens, bis das Guthaben auf 100 Credits gefallen ist. Dann anhalten und Bescheid geben. Nach jedem Zeitalter eine Liste geben: was dazugehört und was es gekostet hat.
 
 ## Tests
 
 - Gebraucht werden Node 22 und Python mit Playwright (Chromium). Zugänge braucht es nicht, Firebase wird im Test ersetzt.
 - Fehlt das Python-Paket, der Browser ist aber schon da: `pip install playwright==<Version des vorhandenen Node-Playwright>`, kein `playwright install`.
-- Ganze Reihe: `sh tools/test/alle.sh`, 70 Läufe, rund 65 Minuten. Ergebnis in `ergebnis.txt` im Arbeitsordner, jeder Lauf muss mit 0 enden. Das Protokoll je Lauf steht in `log_<name>.txt`.
-- Nie zwei Läufe gleichzeitig: Die Tests starten einen eigenen Server auf Port 8123.
+- Ganze Reihe: `sh tools/test/alle.sh`, 71 Läufe, drei nebeneinander (`N=1` davor: alle nacheinander, rund 65 Minuten). Ergebnis und Dauer in `ergebnis.txt` im Arbeitsordner, jeder Lauf muss mit 0 enden. Ein gescheiterter Lauf wird am Ende einmal allein wiederholt, beide Ergebnisse bleiben stehen: nachsehen, warum er zuerst scheiterte. Das Protokoll je Lauf steht in `log_<name>.txt`.
+- Nie zwei Testreihen gleichzeitig. `alle.sh` gibt jedem Lauf einen eigenen Ordner und einen eigenen Port ab 8201. Von Hand gestartete Tests nutzen alle Port 8123, davon also immer nur einen.
 - Während der Tests nichts rendern und nichts Rechenintensives nebenher, sonst laufen einzelne Tests in die Zeitgrenze.
 - Feste Pfade: In den Testdateien stehen `/home/claude/system` und `/home/claude/t`. `alle.sh` findet das Repo selbst und schreibt die Pfade beim Kopieren in den Arbeitsordner um (Vorgabe: Ordner `t` neben dem Repo, anders mit `T=/pfad sh tools/test/alle.sh`). Einzelne Tests deshalb aus dem Arbeitsordner starten, nicht aus `tools/test`.
 - Syntax prüfen: Datei als `.mjs` kopieren und `node --check` darauf. Vorsicht mit Kommentaren mitten in einer langen Zeile, das hat zweimal den Rest der Zeile auskommentiert.

@@ -2,29 +2,29 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=134";
-import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=134";
-import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=134";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=134";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, setzeBest, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, DENKUMHANG, ruestAn, RK, RSET, RKAUF, ruestNr, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=134";
-import { makeKeys, fetchSync } from "./sync.js?v=134";
-import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=134";
-import "./aufstieg.js?v=134";
-import { ton, tonAn, tonSchalte, tonHoert } from "./ton.js?v=134";
-import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen, LOOK, WELT, lookNr, aussehen, lookWahl } from "./dorf.js?v=134";
-import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=134";
-import { woche, monat, bestwerte, montag } from "./ruhm.js?v=134";
-import * as alltag from "./alltag.js?v=134";
-import * as dorfui from "./dorfui.js?v=134";
-import * as studium from "./studium.js?v=134";
-import * as regal from "./regal.js?v=134";
-import * as raum from "./raum.js?v=134";
-import { extraVon, SET } from "./extras.js?v=134";
-import { boxFleiss } from "./fleiss.js?v=134";
-import { termine } from "./saison.js?v=134";
-import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=134";
-import { REIHEN } from "./reihen.js?v=134";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=134";
+import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=135";
+import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=135";
+import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=135";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=135";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, setzeBest, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, DENKUMHANG, ruestAn, RK, RSET, RKAUF, ruestNr, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=135";
+import { makeKeys, fetchSync } from "./sync.js?v=135";
+import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=135";
+import "./aufstieg.js?v=135";
+import { ton, tonAn, tonSchalte, tonHoert } from "./ton.js?v=135";
+import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen, LOOK, WELT, lookNr, aussehen, lookWahl } from "./dorf.js?v=135";
+import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=135";
+import { woche, monat, bestwerte, montag } from "./ruhm.js?v=135";
+import * as alltag from "./alltag.js?v=135";
+import * as dorfui from "./dorfui.js?v=135";
+import * as studium from "./studium.js?v=135";
+import * as regal from "./regal.js?v=135";
+import * as raum from "./raum.js?v=135";
+import { extraVon, SET } from "./extras.js?v=135";
+import { boxFleiss } from "./fleiss.js?v=135";
+import { termine } from "./saison.js?v=135";
+import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=135";
+import { REIHEN } from "./reihen.js?v=135";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=135";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -3751,7 +3751,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "134";
+const VERSION = "135";
 $("#ver").textContent = "Version " + VERSION;
 $("#nachOben").addEventListener("click", () => window.scrollTo({top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}));
 async function checkUpdate(){

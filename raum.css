@@ -192,7 +192,8 @@ html.neu #agroups .abtn span{min-width:0;overflow-wrap:anywhere;hyphens:auto}
   #rmPfadB>*{grid-column:1}#rmPfadB>.pfroll{grid-column:2;grid-row:1/span 6;margin:0;width:100%;max-height:min(76vh,760px)}#rmPfadB>.lgk{margin-top:0}
 }
 /* Vier Reiter passen am Handy ganz auf den Bildschirm */
-@media(max-width:430px){#rmTabs{gap:5px}#rmTabs button{padding:10px 9px;font-size:15px}}
+@media(max-width:430px){#rmTabs{gap:5px}#rmTabs button{padding:10px 9px;font-size:15px}#rmTabs:has(button:nth-child(5)){gap:4px}#rmTabs:has(button:nth-child(5)) button{padding:10px 6px;font-size:14px}}
+@media(max-width:380px){#rmTabs:has(button:nth-child(5)){gap:3px}#rmTabs:has(button:nth-child(5)) button{padding:10px 4px}}
 /* Fleißpfad am Handy: Der Weg steht oben, die Etappe darunter */
 @media(max-width:999px){
   #rmPfadB{display:flex;flex-direction:column}#rmPfadB>.lgk{order:1;margin-top:0}#rmPfadB>.pfroll{order:2;max-height:min(47vh,440px);margin:10px 0 12px;width:100%}#rmPfadB>.pfw{order:3}#rmPfadB>.etp{order:4}#rmPfadB>.pnote{order:5}
