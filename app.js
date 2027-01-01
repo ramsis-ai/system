@@ -18,6 +18,7 @@ import * as alltag from "./alltag.js?v=145";
 import * as dorfui from "./dorfui.js?v=145";
 import * as studium from "./studium.js?v=145";
 import * as essen from "./essen.js?v=145";
+import * as kombo from "./kombo.js?v=145";
 import * as analyse from "./analyse.js?v=145";
 import * as regal from "./regal.js?v=145";
 import * as raum from "./raum.js?v=145";
@@ -301,7 +302,7 @@ function snapFx(){
     level: num(find(ch, "Gesamtlevel")[1]),
     skills: Object.fromEntries(["Körper","Geist","Auftreten","Disziplin"].map(k => [k, num(find(ch, k)[2])])),
     badges: state.extra.badges.filter(b => b.ok).map(b => b.name),
-    geb: Object.fromEntries((state.geb || []).filter(b => !b.lock).map(b => [b.id, wert(b.lvl, b.sterne)])), dDone: state.dDone || 0, met: state.met || 0, ib: ibossWon().map(b => b.name), wqDone: !!(weekQuest() || {}).done,
+    geb: Object.fromEntries((state.geb || []).filter(b => !b.lock).map(b => [b.id, wert(b.lvl, b.sterne)])), dDone: state.dDone || 0, kb: ((state.extra.days[state.extra.days.length - 1] || {}).kt || {da: []}).da, kd: todayIso, met: state.met || 0, ib: ibossWon().map(b => b.name), wqDone: !!(weekQuest() || {}).done,
     habits: Object.fromEntries(HABITS.map(([n]) => [n, habitStage(n)])), tiere: Object.fromEntries(D.inv.pets.filter(tierVon).map(id => [id, stufeT(tierVon(id)).s]))
   };
 }
@@ -317,6 +318,7 @@ function celebrate(a, b, xp){
   for (const k in b.skills) if (b.skills[k] > a.skills[k]) celeQ.push([`${k} ${b.skills[k]}`, `Skill-Level aufgestiegen`, false]);
   if (!state.preview) for (const k in b.geb) { const x = rekord(D.ui.chronik, k, dorfK()); if (x && a.geb[k] <= x.wert && b.geb[k] > x.wert) celeQ.push(["Neuer Rekord", `${DORFN[k]}: Du bist weiter als ${x.jahr} (Stufe ${x.stufe}${x.sterne ? ", " + sternName(x.sterne) : ""}).`, true]); }
   b.badges.filter(n => !a.badges.includes(n)).forEach(n => celeQ.push(["Abzeichen", `„${n}“ freigeschaltet. +1 Truhe`, true]));
+  if (a.kd === b.kd && b.kd >= kombo.KOMBO_AB) b.kb.filter(k => !a.kb.includes(k)).forEach(k => { const c = kombo.KOMBOS.find(x => x.id === k); celeQ.push([`Combo: ${c.n}`, k === "wieder" ? "Nach einer Pause wieder dran. Das zählt." : c.T.map(x => x[0]).join(" und ") + ".", false]); });
   if (b.dDone === DAILY_N && a.dDone < DAILY_N) { celeQ.push(["Quest erfüllt", "Alle täglichen Aufgaben geschafft.", false]); gesteWart = gesteWart || "jubel"; }
   b.ib.filter(n => !a.ib.includes(n)).forEach(n => { celeQ.push(["Boss besiegt", `${n} ist gefallen. +1 Lootbox und Titel „Bezwinger“.`, true]); gesteWart = "knie"; });
   if (b.wqDone && !a.wqDone) celeQ.push(["Zusatzquest", "Wochen-Zusatzquest geschafft. Hol dir die Essenz ab.", false]);
@@ -786,6 +788,7 @@ function render(){
   const just = new Set(dq.filter((d, i) => d[1] && lastDaily && !lastDaily[i]).map(d => d[0]));
   lastDaily = dq.map(d => d[1]);
   state.dDone = dDone;
+  { const x = state.extra.days[state.extra.days.length - 1], auf = $("#kbo details"), h = todayIso >= kombo.KOMBO_AB || state.preview ? kombo.html(x, esc) : ""; if ($("#kbo").dataset.h !== h) { const o = auf && auf.open; $("#kbo").innerHTML = h; $("#kbo").dataset.h = h; if (o && $("#kbo details")) $("#kbo details").open = true; } }
   $("#dqDate").textContent = today;
   $("#daily").innerHTML = dq.map(([t,ok,a,fix], i) => `<li class="${ok?"done":""}${just.has(t)?" just":""}" data-a="${esc(a)}" data-i="${i}" role="button" tabindex="0" title="${ok ? "Antippen zum Zurücknehmen" : "Antippen zum Abhaken"}"><span class="c">${ok?"✓":""}</span><span class="t">${esc(t)}${fix ? "" : ` <small class="rot">heute</small>`}</span><span class="n">${ok?"1/1":"0/1"}</span></li>`).join("");
   $("#dqNote").innerHTML = dDone === DAILY_N ? "<b>Quest abgeschlossen.</b> Alle täglichen Aufgaben erledigt." : `${dDone} von ${DAILY_N} erledigt. Zwei Quests sind fest, drei wechseln täglich (bevorzugt, was länger liegen geblieben ist). Antippen zum Abhaken, Erledigtes antippen zum Zurücknehmen.`;

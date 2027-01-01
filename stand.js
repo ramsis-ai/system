@@ -23,7 +23,7 @@ export const ARENA_BOSS = 2, ARENA_MONAT = 4, ARENA_LIGA = [3, 2, 1]; // Punkte:
 const LV = new WeakMap(), ligaV = e => { let v = LV.get(e); if (!v) { try { v = liga(e, 24).V; } catch (_) { v = []; } LV.set(e, v); } return v; };
 const AREA27 = {bib: "Bücher und Wissen", radio: "Podcasts, Hörbücher und News", kino: "Filme und Serien", halle: "Sport", arena: "Liga und Bosskämpfe", dojo: "Disziplin und Routine", bank: "Finanzen im Blick", schatz: "Sparen", brunnen: "Gesundheit"};
 const HOW27 = {bib: "Bücher, Sachbücher, Manga und Gelerntes wie Finanzwissen", radio: "Podcasts, Hörbücher und News-Updates (3 Einträge = 1 Punkt)", kino: "Filme, Serien, Anime und Kinobesuche", halle: "Krafttraining, Ausdauer, jeder andere Sport, Dehnen, Beckenboden, Treppe statt Lift (20 = 1 Punkt)",
-  arena: "Bosskampf der Woche bestanden (2 Punkte), Monatsboss besiegt (4 Punkte), Liga-Spieltag auf Platz 1, 2 oder 3 (3, 2 oder 1 Punkt)", dojo: "Tagesplanung, Pünktlichkeit, Impulse, Rückblick, Aufgaben, Abendroutine, pünktlich ins Bett", bank: "Budget-Check, Ausgaben eintragen (5 = 1 Punkt)",
+  arena: "Bosskampf der Woche bestanden (2 Punkte), Monatsboss besiegt (4 Punkte), Liga-Spieltag auf Platz 1, 2 oder 3 (3, 2 oder 1 Punkt), drei verschiedene Combos in einer Woche (1 Punkt)", dojo: "Tagesplanung, Pünktlichkeit, Impulse, Rückblick, Aufgaben, Abendroutine, pünktlich ins Bett", bank: "Budget-Check, Ausgaben eintragen (5 = 1 Punkt)",
   schatz: "Jeder konsumfreie Tag, sobald er vorbei ist, und jede Spar-Aktion", brunnen: "active365-Einheit (1 Punkt, höchstens 1 am Tag), Schrittziel und Schlafziel erreicht (je 0,5 Punkte)"};
 export const gibt = (b, von) => (!b.ab || (von || "") >= b.ab) && (!b.bis || (von || "") < b.bis);
 // Jahresbild der Chronik: Ein Gebäude mit „ab“ steht nur dort, wenn die Seite es kennt, und ein älteres weicht dann vom selben Feld
@@ -71,7 +71,7 @@ function tagwerk(extra){
   (extra.bosstage || []).forEach(d => { if (d <= extra.today) tag(d).ar += ARENA_MONAT; }); // v115: Tag, an dem ein Monatsboss fiel (bossTag in app.js)
   ligaV(extra).forEach(w => { const n = w.xp > 0 ? ARENA_LIGA[w.p - 1] || 0 : 0; if (n) tag(tagPlus(w.mo, 6)).ar += n; });
   extra.tasks.forEach(t => { if (t.done) plus(t.done, "Disziplin", t.xp); (t.subDone || []).forEach(d => plus(d, "Disziplin", sub)); });
-  extra.days.forEach(x => { plus(x.d, "Körper", x.kxp); if (x.kons && x.d !== extra.today) tag(x.d).kons = 1; });
+  extra.days.forEach(x => { plus(x.d, "Körper", x.kxp); /* zählt nur ins Rathaus: Combos machen Dojo und Akademie nicht leichter */ if (x.kt && x.kt.arena) tag(x.d).ar += x.kt.arena; if (x.kons && x.d !== extra.today) tag(x.d).kons = 1; });
   (extra.coctage || []).forEach(d => { if (d <= extra.today) tag(d).fe = 1; }); // v112: Clash-Tage für die Kriegsfestung, den Vermerk setzt die Clash-Zentrale (cocTag in app.js)
   const pre = q => p => Object.keys(q).filter(k => k.startsWith(p)).reduce((s, k) => s + q[k], 0);
   return [...T].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([d, t]) => { const c = pre(t.sums), p = {}; BUILD.forEach(b => { if (NORMAL[b.id]) p[b.id] = b.id === "schatz" ? t.kons + c("Spar-") : b.id === "brunnen" ? b.pts(c) + .5 * c("Schrittziel") + .5 * c("Schlafziel") : b.id === "akad" ? t.ak : b.id === "wunder" ? t.wu : b.id === "bib" ? t.bib : b.id === "radio" ? t.hoer / 3 : b.id === "kino" ? t.ki : b.id === "arena" ? t.ar

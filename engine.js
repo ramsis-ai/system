@@ -1,6 +1,7 @@
 // Rechen-Engine: bildet die Formeln des Sheets "Fortschritt" nach.
 // Eingabe: Rohdaten (Log, Aufgaben, Ausgaben, Joker, Truhen). Ausgabe: Tabellen im Format, das die Oberfläche kennt.
 
+import { kombos } from "./kombo.js?v=145";
 export const DEFAULT_SETTINGS = {
   baseGold: 25, cap: 150,
   goals: { Training: 2, Lernblock: 3, Vortrag: 1, Planung: 4 },
@@ -234,7 +235,8 @@ export function compute(Din, todayIso) {
 
   // Tage (ab Startdatum bis heute)
   const jok = new Set(D.jokers);
-  const days = [];
+  const days = [], alle = []; for (let d = S.start; d <= today; d = addDays(d, 1)) alle.push(d);
+  const KB = kombos(byDay, tasks, alle);
   let p = { sk: 0, sm: 0, sp: 0, sb: 0 };
   for (let d = S.start; d <= today; d = addDays(d, 1)) {
     const mund = has(d, "Mundart") ? 1 : 0, kons = (spentOn[d] || 0) === 0 ? 1 : 0, plan = has(d, "Planung") ? 1 : 0, j = jok.has(d);
@@ -245,7 +247,7 @@ export function compute(Din, todayIso) {
     const sb = bew ? p.sb + 1 : (j ? p.sb : 0);
     const g = (sk > 0 && sk % 7 === 0 ? S.streakGold.konsum : 0) + (sm > 0 && sm % 7 === 0 && mund ? S.streakGold.mundart : 0)
       + (sp > 0 && sp % 7 === 0 && plan ? S.streakGold.planung : 0) + (sb > 0 && sb % 7 === 0 && bew ? S.streakGold.bewegung : 0);
-    days.push({ d, mund, kons, plan, j, sk, sm, sp, sb, g, sport, dehn, bew, kombi, kxp: kombi * S.kombiXP });
+    days.push({ d, mund, kons, plan, j, sk, sm, sp, sb, g, sport, dehn, bew, kombi, kxp: KB[d].xp, kt: KB[d] });
     p = { sk, sm, sp, sb };
   }
   const dayOf = Object.fromEntries(days.map(x => [x.d, x]));
@@ -275,7 +277,7 @@ export function compute(Din, todayIso) {
   const L = Math.floor((1 + Math.sqrt(1 + 0.08 * totalXP)) / 2);
   const title = RANKS[Math.min(5, Math.floor(L / 10))]; // v114: Der Rang ersetzt die fünf Level-Titel (Novize bis Legende)
   const cur = totalXP - 50 * L * (L - 1), need = 100 * L;
-  const skillXP = k => log.filter(r => r.skill === k).reduce((s, r) => s + r.xp, 0) + (k === "Körper" ? kombiXP : 0) + (k === "Disziplin" ? taskXP : 0);
+  const skillXP = k => log.filter(r => r.skill === k).reduce((s, r) => s + r.xp, 0) + days.reduce((s, x) => s + (x.kt.teil[k] || 0), 0) + (k === "Disziplin" ? taskXP : 0);
   const skillRow = k => { const x = skillXP(k), l = Math.floor((1 + Math.sqrt(1 + 0.16 * x)) / 2); return [k, String(Math.round(x)), String(l), bar10((x - 25 * l * (l - 1)) / (50 * l))]; };
 
   // Gold im Monat
@@ -382,6 +384,6 @@ function zeitraumNeu(extra, von, bis) {
   extra.log.forEach(r => { if (!inR(r.d)) return; sums[r.a] = (sums[r.a] || 0) + r.qty; plus(r.skill, r.xp); });
   extra.tasks.forEach(t => { if (t.done && inR(t.done)) plus("Disziplin", t.xp); (t.subDone || []).forEach(d => { if (inR(d)) plus("Disziplin", sub); }); });
   let lauf = 0, konsum = 0;
-  extra.days.forEach(x => { if (!inR(x.d)) return; plus("Körper", x.kxp); if (x.d === extra.today) return; /* der laufende Tag zählt erst, wenn er vorbei ist */ lauf = x.kons ? lauf + 1 : 0; konsum = Math.max(konsum, lauf); });
+  extra.days.forEach(x => { if (!inR(x.d)) return; Object.entries((x.kt || {teil: {"Körper": x.kxp}}).teil).forEach(([k, n]) => plus(k, n)); if (x.d === extra.today) return; /* der laufende Tag zählt erst, wenn er vorbei ist */ lauf = x.kons ? lauf + 1 : 0; konsum = Math.max(konsum, lauf); });
   return { xp, sums, skill, konsum };
 }

@@ -1,5 +1,5 @@
 import fs from "fs"; import assert from "assert";
-const d="/home/claude/t/";for(const f of["merge","engine"])fs.copyFileSync(`/home/claude/system/${f}.js`,d+f+".mjs");
+const d="/home/claude/t/";for(const f of["merge","engine"])fs.copyFileSync(`/home/claude/system/${f}.js`,d+f+".mjs");fs.copyFileSync("/home/claude/system/kombo.js",d+"kombo.js"); // engine.js lädt die Combos (v145)
 const {merge3,compareCopy}=await import(d+"merge.mjs"),{normalize}=await import(d+"engine.mjs");
 const c=x=>JSON.parse(JSON.stringify(x));
 const B=normalize({log:[{id:"a",d:"2026-12-20",a:"Mundart",n:1},{id:"b",d:"2026-12-20",a:"X"}],inv:{essenz:100,seelen:0,deko:["Laterne"]},jokers:["2026-12-01"],tasks:[{id:"t",t:"T",due:"2026-12-22",done:""}],
