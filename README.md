@@ -60,5 +60,6 @@ Privates Fortschrittssystem von Ramsis. Code öffentlich, Daten privat in Fireba
 
 ## Nach v142 geplant
 
+- (Entscheidung Ramsis 01.01.2027) Essen wird erst einmal weiter in MyFitnessPal eingetragen, die Seite „Essen“ gefällt noch nicht. Nicht weiter ausbauen, bis klar ist, was fehlt. Der Haken „MyFitnessPal für heute abgeschlossen“ im Tagesabschluss bleibt. Die Auswertung rechnet mit den Werten aus dem Abgleich.
 - (Ramsis 01.01.2027: „lass uns in der kommenden Zeit schauen, was sich noch anbietet“) Weitere Combo-Ideen, noch nichts entschieden: Essen vollständig eingetragen und Schrittziel; Budget-Check und Tag ohne Ausgaben; Vortrag üben und Podcast; Hobby nach einem Lernblock; alle sechs Combos in einem Monat als Abzeichen. Erst nach ein paar Wochen mit den ersten sechs entscheiden.
 - (Wunsch Ramsis 01.01.2027) Gesundheits-Analyse: erster Entwurf steht in v145. Offen: Schritte einbeziehen und entscheiden, welche Auswertung am wichtigsten ist.
