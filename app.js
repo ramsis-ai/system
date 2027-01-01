@@ -2,31 +2,32 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=144";
-import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=144";
-import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=144";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=144";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, setzeBest, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, DENKUMHANG, ruestAn, RK, RSET, RKAUF, ruestNr, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=144";
-import { makeKeys, fetchSync } from "./sync.js?v=144";
-import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=144";
-import "./aufstieg.js?v=144";
-import { ton, tonAn, tonSchalte, tonHoert } from "./ton.js?v=144";
-import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen, LOOK, WELT, lookNr, aussehen, lookWahl } from "./dorf.js?v=144";
-import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=144";
-import { woche, monat, bestwerte, montag } from "./ruhm.js?v=144";
-import * as alltag from "./alltag.js?v=144";
-import * as dorfui from "./dorfui.js?v=144";
-import * as studium from "./studium.js?v=144";
-import * as essen from "./essen.js?v=144";
-import * as regal from "./regal.js?v=144";
-import * as raum from "./raum.js?v=144";
-import { extraVon, SET } from "./extras.js?v=144";
-import { boxFleiss } from "./fleiss.js?v=144";
-import { termine } from "./saison.js?v=144";
-import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=144";
-import { REIHEN } from "./reihen.js?v=144";
-import { WISSEN } from "./buecher.js?v=144";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=144";
+import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=145";
+import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=145";
+import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=145";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=145";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, setzeBest, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, DENKUMHANG, ruestAn, RK, RSET, RKAUF, ruestNr, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=145";
+import { makeKeys, fetchSync } from "./sync.js?v=145";
+import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=145";
+import "./aufstieg.js?v=145";
+import { ton, tonAn, tonSchalte, tonHoert } from "./ton.js?v=145";
+import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen, LOOK, WELT, lookNr, aussehen, lookWahl } from "./dorf.js?v=145";
+import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=145";
+import { woche, monat, bestwerte, montag } from "./ruhm.js?v=145";
+import * as alltag from "./alltag.js?v=145";
+import * as dorfui from "./dorfui.js?v=145";
+import * as studium from "./studium.js?v=145";
+import * as essen from "./essen.js?v=145";
+import * as analyse from "./analyse.js?v=145";
+import * as regal from "./regal.js?v=145";
+import * as raum from "./raum.js?v=145";
+import { extraVon, SET } from "./extras.js?v=145";
+import { boxFleiss } from "./fleiss.js?v=145";
+import { termine } from "./saison.js?v=145";
+import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=145";
+import { REIHEN } from "./reihen.js?v=145";
+import { WISSEN } from "./buecher.js?v=145";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=145";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -832,7 +833,7 @@ function render(){
   renderSpend();
   alltag.seite();
   studium.seite();
-  essen.seite();
+  essen.seite(); analyse.seite();
   renderTrig();
   renderWoop();
   renderHbar();
@@ -3837,7 +3838,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "144";
+const VERSION = "145";
 $("#ver").textContent = "Version " + VERSION;
 $("#nachOben").addEventListener("click", () => window.scrollTo({top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}));
 async function checkUpdate(){
@@ -3859,6 +3860,7 @@ dorfui.start({ding, imDorf: zeigeImDorf, ratZeit, ruestK: () => RK[Math.max(0, r
   feiere: L => { celeQ.push(...L); if (!$("#cele").classList.contains("on") && !document.documentElement.classList.contains("bauoffen")) nextCele(); }});
 alltag.start({get D(){ return D; }, state, get today(){ return todayIso; }, save, addLog, toast, offerUndo, esc, uid, hasLog, season, find, num, woWeek, woRevText, zielWoche, ygKlemmt: () => (D.yg[+todayIso.slice(0, 4)] || {goals: []}).goals.map(g => [g, ygKlemmt(g, ygCells(g, +todayIso.slice(0, 4)))]).filter(x => x[1])});
 regal.start({get D(){ return D; }, state, save, toast, offerUndo, esc, uid, wItems, preis: id => { const it = wAll()[id], p = it && wPrice(it); return p != null ? eur2(p) : ""; }, zumWunsch, raum: () => { if (!raum.an()) return false; raum.geh("samm", "kammer", {tief: true}); return true; }});
+analyse.start({get D(){ return D; }, get today(){ return todayIso; }, get log(){ return state.extra ? state.extra.log : null; }, schlaf: sleepMin});
 essen.start({get D(){ return D; }, get today(){ return todayIso; }, save, toast, offerUndo, esc, uid});
 studium.start({get D(){ return D; }, get today(){ return todayIso; }, save, toast, offerUndo, esc, uid});
 // v132 (Entwurf): das neue Layout mit Räumen, Leiste und Menü. Schalter je Gerät, Vorgabe aus

@@ -1,7 +1,7 @@
 // Fleißpfad, Fleiß-Bonus der Lootbox und Jäger-Liga (Wunsch Ramsis 26.12.2026: Seltenes durch Fleiß, dazu Ranglisten). Reine Rechnung, nichts wird gespeichert.
-import { addDays } from "./engine.js?v=144";
-import { naechstes } from "./extras.js?v=144";
-import { montag } from "./ruhm.js?v=144";
+import { addDays } from "./engine.js?v=145";
+import { naechstes } from "./extras.js?v=145";
+import { montag } from "./ruhm.js?v=145";
 
 // ---------- Fleißpfad: 1 Punkt je aktivem Tag (mindestens 3 Tagesquests), 2 bei allen fünf, dazu Wochen- und Rückkehr-Bonus. Beginnt am 01.01. jedes Jahres neu ----------
 const S = (inv, name, sonst = null) => inv.skins.includes(name) ? sonst : {skin: name}, E = (inv, art, sonst = null) => { const x = naechstes(inv, art); return x ? {extra: x} : sonst; };

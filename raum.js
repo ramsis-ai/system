@@ -70,9 +70,10 @@ const RAUM = {
   geld: {n: "Geld", z: "muenze", haus: "schatz", f: "#c9e265", t: "g", k: "Gold, Ausgaben und Bank", S: [
     {id: "gold", n: "Gold", E: [["#inv>.panel:nth-child(1)", 0], ["#banksec", 1]], br: [6, 6], w: "Gold Ausgaben Budget Monat Bank Konto Fixkosten"},
     {id: "wunsch", n: "Wunschliste", E: [["#wishsec", 0]], w: "Wunschliste Gold-Konto sparen"}]},
-  koerper: {n: "Körper", z: "herz", haus: "halle", f: "#6fe3ff", t: "b", k: "Essen, Körperdaten, Brunnen und Schlaf", S: [
+  koerper: {n: "Körper", z: "herz", haus: "halle", f: "#6fe3ff", t: "b", k: "Essen, Körperdaten, Auswertung und Schlaf", S: [
     {id: "essen", n: "Essen", E: [["#essen", 0]], w: "Essen Ernährung Kalorien Eiweiß Makros Mahlzeit Frühstück Mittag Abend Snack Foto MyFitnessPal"},
     {id: "daten", n: "Körperdaten", E: [["#body", 0], ["#brunsec", 1]], br: [7, 5], w: "Körperdaten Gewicht Ernährung Training Garmin Renpho Brunnen activePoints Schritte"},
+    {id: "ausw", n: "Auswertung", E: [["#auswertung", 0]], w: "Auswertung Analyse Gesundheit Verbrauch Kalorien Gewicht Eiweiß Schlaf Training Trend Zusammenhang"},
     {id: "schlaf", n: "Schlaf", E: [["#sleep", 0], ["#trig", 1]], br: [6, 6], w: "Schlaf Aufstehen Bett Handyfrei Trigger"}]},
   clash: {n: "Clash", z: "turm", haus: "festung", f: "#e3b07a", t: "x", k: "Clash-Zentrale", S: [{id: "clash", n: "Clash-Zentrale", E: [["#cocsec", 0]], w: "Clash Kriegsfestung Bauarbeiter Clankrieg CWL Liga Angriffe Events"}]},
   system: {n: "System", z: "rad", haus: "radio", f: "#a9b7c9", t: "y", k: "Einstellungen, Backup und Neues", S: [
