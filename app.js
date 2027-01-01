@@ -2464,8 +2464,8 @@ const seenOf = (R, t) => { const st = (D.reihen[R.id] || {}).seen || {}; return 
 // v143: Wissensbücher als Vorschläge, und Reihen stehen bei den Büchern auch in der Liste (vorher nur als kleiner Knopf über der Suche)
 const wBuch = t => { const k = t.replace(/^… /, "").toLowerCase(); return D.lib.find(x => x.cat === "buch" && x.title.toLowerCase().includes(k)); };
 const wAlle = WISSEN.flatMap(g => g.L);
-function wissenHtml(){
-  return `<div class="reihe wbuch"><div class="rh"><b>🎓 Wissensbücher</b><span>${wAlle.filter(b => wBuch(b[0])).length}/${wAlle.length}</span><small>Vorschläge zum Auswählen. ＋ legt ein Buch auf deine Liste, mehr passiert nicht.</small></div>${WISSEN.map(g => `<h3 class="sq">${g.ic} ${esc(g.n)}</h3>${g.L.map(([t, a, w]) => { const x = wBuch(t); return `<div class="wbz"><span><b>${esc(t)}</b><small>${esc(a)}</small><em>${esc(w)}</em></span>${x ? `<i>✓ ${esc(LIBST[x.status] || "")}</i>` : `<button type="button" class="btn sm" data-wneu="${esc(t)}" aria-label="${esc(t)} auf meine Liste">＋</button>`}</div>`; }).join("")}`).join("")}</div>`;
+function wissenHtml(zu){
+  return `<div class="reihe wbuch"><div class="rh"><b>🎓 Wissensbücher</b><span>${wAlle.filter(b => wBuch(b[0])).length}/${wAlle.length}</span><small>Vorschläge zum Auswählen. ＋ legt ein Buch auf deine Liste.${zu}</small></div>${WISSEN.map(g => `<h3 class="sq">${g.ic} ${esc(g.n)}</h3>${g.L.map(([t, a, w]) => { const x = wBuch(t); return `<div class="wbz"><span><b>${esc(t)}</b><small>${esc(a)}</small><em>${esc(w)}</em></span>${x ? `<i>✓ ${esc(LIBST[x.status] || "")}</i>` : `<button type="button" class="btn sm" data-wneu="${esc(t)}" aria-label="${esc(t)} auf meine Liste">＋</button>`}</div>`; }).join("")}`).join("")}</div>`;
 }
 function buchReihen(){
   if (libCat !== "buch" || libSt === "rank") return "";
@@ -2481,14 +2481,14 @@ function renderReihen(){
   const list = REIHEN.filter(R => (R.cats || ["film", "serie"]).includes(libCat));
   if (!list.length) { $("#reihen").innerHTML = ""; return; }
   const prog = R => { const done = (D.reihen[R.id] || {}).done || {}, all = R.strands.flatMap(s => s.items), act = all.filter(t => seenOf(R, t) !== "skip"); return [done, all, act, act.filter(t => done[t]).length]; };
-  const chips = `<div class="rchips"><span>Reihen:</span>${list.map(R => { const [, , act, n] = prog(R); return `<button type="button" class="ls${reiheOpen === R.id ? " on" : ""}" data-ro="${R.id}">${R.icon} ${esc(R.name)} <small>${n}/${act.length}</small></button>`; }).join("")}${libCat === "buch" ? `<button type="button" class="ls${reiheOpen === "wissen" ? " on" : ""}" data-ro="wissen">🎓 Wissensbücher</button>` : ""}</div>`;
-  if (libCat === "buch" && reiheOpen === "wissen") { $("#reihen").innerHTML = chips + wissenHtml(); return; }
+  const chips = libCat === "buch" ? "" : `<div class="rchips"><span>Reihen:</span>${list.map(R => { const [, , act, n] = prog(R); return `<button type="button" class="ls${reiheOpen === R.id ? " on" : ""}" data-ro="${R.id}">${R.icon} ${esc(R.name)} <small>${n}/${act.length}</small></button>`; }).join("")}</div>`, zu = libCat === "buch" ? ` <button type="button" class="btn sm" data-ro="${esc(reiheOpen || "")}">Schließen</button>` : ""; // v143: Bei den Büchern stehen die Reihen in der Liste, dafür gibt es hier „Schließen“
+  if (libCat === "buch" && reiheOpen === "wissen") { $("#reihen").innerHTML = wissenHtml(zu); return; }
   const R = list.find(x => x.id === reiheOpen);
   if (!R) { $("#reihen").innerHTML = chips; return; }
   const [done, all, act, n] = prog(R);
   const main = R.strands.find(s => s.main) || R.strands[0], next = (R.seq ? act : main.items.filter(t => act.includes(t))).find(t => !done[t]);
   const verb = R.cats && R.cats.includes("buch") ? "Gelesen" : "Geschaut";
-  $("#reihen").innerHTML = chips + `<div class="reihe"><div class="rh"><b>${R.icon} ${esc(R.name)}</b><span>${n}/${act.length}</span><div class="mini bar"><i style="width:${act.length ? n / act.length * 100 : 100}%"></i></div>${wBtn("r:" + R.id, R.name)}<small>${next ? `Als Nächstes: <b>${esc(next)}</b>${seenOf(R, next) === "re" ? " <em>(nochmal)</em>" : ""} <button class="btn sm" data-rd="${esc(R.id)}" data-t="${esc(next)}">${verb} ✓</button>` : "Geschafft!"}</small></div>
+  $("#reihen").innerHTML = chips + `<div class="reihe"><div class="rh"><b>${R.icon} ${esc(R.name)}</b><span>${n}/${act.length}</span><div class="mini bar"><i style="width:${act.length ? n / act.length * 100 : 100}%"></i></div>${wBtn("r:" + R.id, R.name)}<small>${next ? `Als Nächstes: <b>${esc(next)}</b>${seenOf(R, next) === "re" ? " <em>(nochmal)</em>" : ""} <button class="btn sm" data-rd="${esc(R.id)}" data-t="${esc(next)}">${verb} ✓</button>` : "Geschafft!"}${zu}</small></div>
     <p class="pnote">Reihenfolge: ${esc(R.order)}. Quelle: ${esc(R.src)}. Mit dem kleinen Knopf rechts markierst du, was du schon kennst: 🔁 nochmal schauen, ⏭ überspringen.</p>` + R.strands.map(s => `<h3 class="sq">${esc(s.name)} <small>${s.items.filter(t => done[t]).length}/${s.items.length}</small></h3><ol class="rl">${s.items.map(t => { const sv = seenOf(R, t); return `<li class="${done[t] ? "done" : ""}${sv === "skip" && !done[t] ? " skip" : ""}${t === next ? " nx" : ""}" data-rd="${esc(R.id)}" data-t="${esc(t)}" role="button" tabindex="0"><span class="c">${done[t] ? "✓" : ""}</span><span class="rt">${esc(t)}</span><button type="button" class="rs" data-rs="${esc(R.id)}" data-t="${esc(t)}" title="Schon gesehen?" aria-label="Gesehen-Status ändern">${SEEN[sv][0] ? SEEN[sv][0] + " " + SEEN[sv][1] : "👁"}</button></li>`; }).join("")}</ol>`).join("") + `</div>`;
 }
 function reiheAb(R, t){
