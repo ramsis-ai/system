@@ -50,14 +50,33 @@ src+=r'''
     # 7) Erkennung scheitert: kein Absturz, Hand bleibt möglich. Zurück während des Wartens verwirft das Ergebnis
     g.evaluate("window.__kiFehler=1");g.locator("#essFoto").set_input_files({"name":"e.png","mimeType":"image/png","buffer":BILD});g.wait_for_timeout(1500);ok("nicht geklappt" in tx(g) and g.locator('[data-ein="0:n"]').count()==1,tx(g)[:200]);P('[data-ess="heim"]')
     g.evaluate("window.__kiFehler=0");g.locator("#essFoto").set_input_files({"name":"e.png","mimeType":"image/png","buffer":BILD});g.wait_for_timeout(250);P('[data-ess="heim"]');g.wait_for_timeout(900);ok(g.locator("#essF").count()==0,"verworfen")
+    # 7b) Aus Claude: einfügen über die Zwischenablage, prüfen, eintragen
+    BL="Hier dein Block:\n```\nHähnchenbrust | 150 g | 248 kcal | Eiweiß 46 | Kohlenhydrate 0 | Fett 5 | Ballaststoffe 0 | Zucker 0 | Gesättigt 1 | Salz 0,3\n<b>Öl</b> | 10 g | 88 kcal | Eiweiß 0 | Kohlenhydrate 0 | Fett 10 | Ballaststoffe 0 | Zucker 0 | Gesättigt 1,4 | Salz 0\n```\nAm unsichersten ist das Öl."
+    klemme=lambda t:g.evaluate("t=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{readText:async()=>{if(t===null)throw new Error('x');return t},writeText:async x=>{window.__kop=x}}})}",t)
+    n=len(heute());klemme("Milch kaufen");P('[data-ess="claude"]');ok("Aus Claude einfügen" in tx(g),tx(g)[:200]);P('[data-ess="vorlage"]');ok("| 150 g | 248 kcal |" in g.evaluate("window.__kop"),"Vorlage kopiert");zu()
+    P('[data-ess="hol"]');ok("kein Textblock" in tx(g) and "Milch kaufen" not in tx(g),tx(g)[:300]);klemme(None);P('[data-ess="hol"]');ok("nicht erlaubt" in tx(g) and g.evaluate("document.activeElement.id")=="essTxt",tx(g)[:300])
+    klemme(BL);P('[data-ess="hol"]');ok(g.locator(".ess-p").count()==2 and g.input_value('[data-ein="0:k"]')=="248" and g.input_value('[data-ein="0:x"]')=="0,3" and g.input_value('[data-ein="1:s"]')=="1,4" and "Werte prüfen" in tx(g),tx(g)[:300]);ok(len(heute())==n,"erst nach dem Prüfen gebucht")
+    g.evaluate("scrollTo(0,0)");g.screenshot(path=O+"v142_pruef.png");P("#essF [type=submit]");W();ok(len(heute())==n+2 and heute()[-2]["e"]==46 and heute()[-1]["n"]=="<b>Öl</b>" and g.locator("#essB .ess-i b b").count()==0,heute()[-2:]);zu()
+    P('[data-ess="claude"]');g.fill("#essTxt","nur Text");P("#essF [type=submit]");ok("kein Textblock" in tx(g) and g.input_value("#essTxt")=="nur Text","Eingabe bleibt stehen");g.fill("#essTxt",BL);P("#essF [type=submit]");ok(g.locator(".ess-p").count()==2,"über das Feld");P('[data-ess="heim"]');ok(len(heute())==n+2,"Zurück bucht nichts")
+    # 7c) Der Leser allein: Tabelle mit Kopfzeile, Tausenderpunkt, Spanne, Summe und Vorlage zählen nicht
+    lies=lambda t:g.evaluate("t=>import('./essen-text.js?v=%s').then(m=>m.lies(t))"%V,t)
+    ok(lies("| Komponente | Menge | ca. kcal | Eiweiß |\n|---|:---:|---|---|\n| **Spätzle** | ca. 1.200 g | 1.850 | 52,5 g |\n| Soße | 100-200 g | 90 | 2 |\n| Gesamt | 1.350 g | 1.940 | 54 |")==[{"n":"Spätzle","g":1200,"k":1850,"e":52.5},{"n":"Soße","g":150,"k":90,"e":2}],lies("x"))
+    ok(lies(g.evaluate("import('./essen-text.js?v=%s').then(m=>m.VORLAGE)"%V))==[] and lies("")==[] and lies("a | b")==[],"Vorlage selbst ist kein Essen")
+    ok(lies("1. Ei | 60 g | 93 kcal | Protein 7.5 | KH 0,4 | Fett 6,7 | davon gesättigte Fettsäuren 2 | Salz 0,2")==[{"n":"Ei","g":60,"k":93,"e":7.5,"c":.4,"f":6.7,"s":2,"x":.2}],lies("1. Ei | 60 g | 93 kcal | Protein 7.5"))
     # 8) Vortag ansehen, dann heute. Kein Blättern in die Zukunft
     ok(g.locator('[data-ess="tag:1"]').is_disabled(),"Zukunft");P('[data-ess="tag:-1"]');ok("Gestern" in tx(g) and "Linsensuppe" in tx(g),tx(g)[:200]);P('[data-ess="tag:1"]');ok("Heute" in tx(g),"heute")
     ok(g.evaluate("document.documentElement.scrollWidth<=innerWidth"),"zu breit");ok(not __import__("re").search("undefined|NaN|null",tx(g)),"kaputter Text");g.context.close()
     # 9) Laptop und altes Layout
+    KIAN=False # ab hier wie in echt: ohne Erkennungsdienst
     for neu,hand in((True,False),(False,True)):
         g=auf(neu,hand);ok(g.locator("#essB .ess-mz:visible").count()==4,neu,hand);ok(g.evaluate("document.documentElement.scrollWidth<=innerWidth"),"zu breit",neu);g.screenshot(path=O+"v142_%s.png"%("laptop" if neu else "alt"));g.context.close()
-    # 10) Ohne eingerichteten Dienst sagt die App es offen
-    KIAN=False;g=auf(True);g.locator("#essFoto").set_input_files({"name":"e.png","mimeType":"image/png","buffer":BILD});g.wait_for_timeout(700);ok("noch nicht eingerichtet" in tx(g),tx(g)[:200]);g.context.close()
+    # 10) Ohne eingerichteten Dienst: kein Foto-Knopf, der Weg über Claude steht vorn. Ein Tag aus der App geht dem Sync vor
+    g=auf(True);ok(g.locator("#essFoto").count()==0 and g.locator('[data-ess="claude"].main').count()==1,tx(g)[:200]);g.screenshot(path=O+"v142_start.png");g.locator('[data-ess="neu"]').first.tap();g.wait_for_timeout(300);g.screenshot(path=O+"v142_neu2.png");g.locator('[data-ess="claude"]').first.tap();g.wait_for_timeout(300);ok(g.evaluate("document.documentElement.scrollWidth<=innerWidth"),"zu breit");g.screenshot(path=O+"v142_claude.png");g.context.close()
+    # 11) Bases testen: einmal am Tag, nochmal tippen nimmt zurück, keine XP, kein Clash-Tag
+    x=data();x["coc"]={**x.get("coc",{}),"accts":[{"id":"a1","name":"Testdorf","main":True,"mods":{"rank":1},"builders":[]}],"test":{"2025-01-01":1,"2027-01-03":1,"2027-01-05":1}};S["doc"].update(data=json.dumps(x));S["ver"]+=1
+    g=auf(True);xp=lambda:g.evaluate("document.querySelector('#rmkopf, header').innerText");g.evaluate(M+".then(m=>m.geh('clash','clash'))");g.wait_for_timeout(500);vor=xp();K=lambda:g.inner_text(".cueb")
+    ok("heute noch offen" in K() and "2 von 7 Tagen" in K(),K());g.locator("[data-coctest]").scroll_into_view_if_needed();g.locator("[data-coctest]").tap();W();c=data()["coc"];ok(c["test"]=={"2027-01-03":1,"2027-01-05":1,H:1} and H not in c.get("tage",{}),c.get("test"),c.get("tage"));ok("heute geübt" in K() and "3 von 7 Tagen" in K() and xp()==vor,K());zu();g.evaluate("scrollTo(0,0)");g.wait_for_timeout(300);g.screenshot(path=O+"v142_bases.png")
+    ok(g.evaluate("document.documentElement.scrollWidth<=innerWidth"),"zu breit");g.locator("[data-coctest]").tap();W();ok(H not in data()["coc"]["test"] and "2 von 7 Tagen" in K(),"zurückgenommen");P("#undoBtn");W();ok(data()["coc"]["test"].get(H)==1,"rückgängig");g.context.close()
     print("errs",errs);assert not errs;b.close()
 print("V142 OK")
 '''

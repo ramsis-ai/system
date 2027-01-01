@@ -2,30 +2,30 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=141";
-import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=141";
-import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=141";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=141";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, setzeBest, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, DENKUMHANG, ruestAn, RK, RSET, RKAUF, ruestNr, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=141";
-import { makeKeys, fetchSync } from "./sync.js?v=141";
-import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=141";
-import "./aufstieg.js?v=141";
-import { ton, tonAn, tonSchalte, tonHoert } from "./ton.js?v=141";
-import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen, LOOK, WELT, lookNr, aussehen, lookWahl } from "./dorf.js?v=141";
-import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=141";
-import { woche, monat, bestwerte, montag } from "./ruhm.js?v=141";
-import * as alltag from "./alltag.js?v=141";
-import * as dorfui from "./dorfui.js?v=141";
-import * as studium from "./studium.js?v=141";
-import * as essen from "./essen.js?v=141";
-import * as regal from "./regal.js?v=141";
-import * as raum from "./raum.js?v=141";
-import { extraVon, SET } from "./extras.js?v=141";
-import { boxFleiss } from "./fleiss.js?v=141";
-import { termine } from "./saison.js?v=141";
-import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=141";
-import { REIHEN } from "./reihen.js?v=141";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=141";
+import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=142";
+import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=142";
+import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=142";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=142";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, setzeBest, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, DENKUMHANG, ruestAn, RK, RSET, RKAUF, ruestNr, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=142";
+import { makeKeys, fetchSync } from "./sync.js?v=142";
+import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=142";
+import "./aufstieg.js?v=142";
+import { ton, tonAn, tonSchalte, tonHoert } from "./ton.js?v=142";
+import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen, LOOK, WELT, lookNr, aussehen, lookWahl } from "./dorf.js?v=142";
+import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=142";
+import { woche, monat, bestwerte, montag } from "./ruhm.js?v=142";
+import * as alltag from "./alltag.js?v=142";
+import * as dorfui from "./dorfui.js?v=142";
+import * as studium from "./studium.js?v=142";
+import * as essen from "./essen.js?v=142";
+import * as regal from "./regal.js?v=142";
+import * as raum from "./raum.js?v=142";
+import { extraVon, SET } from "./extras.js?v=142";
+import { boxFleiss } from "./fleiss.js?v=142";
+import { termine } from "./saison.js?v=142";
+import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=142";
+import { REIHEN } from "./reihen.js?v=142";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=142";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -2033,7 +2033,7 @@ function renderCoc(){
   const CC = A.map(ac => [ac, cocCounts(ac)]), TT = CC.reduce((t, [, c]) => { for (const k in c) t[k] = (t[k] || 0) + c[k]; return t; }, {});
   const cell = v => v ? `<b>${v}</b>` : `<span class="z">–</span>`;
   const ovw = `<table class="covw"><thead><tr><th></th><th title="Frei: Bauarbeiter, Labor, Tierhaus">⚒️ frei</th><th>Liga</th><th>${P.cwl ? "CWL" : "CK"}</th><th>🏰</th><th>Rest</th></tr></thead><tbody>${CC.map(([ac, c]) => `<tr><td>${esc(ac.name)}</td><td>${(ac.mods || {}).bau ? cell(c.free) : ""}</td><td>${cell(c.rank)}</td><td>${cell(c.war)}</td><td>${cell(c.raid)}</td><td>${cell(c.other)}</td></tr>`).join("")}<tr class="tot"><td>Gesamt</td><td>${cell(TT.free)}</td><td>${cell(TT.rank)}</td><td>${cell(TT.war)}</td><td>${cell(TT.raid)}</td><td>${cell(TT.other)}</td></tr></tbody></table>`;
-  const P2 = ovw + `<p class="pnote">${warLine(P)}${P.raid ? " 🏰 Clanstadt-Wochenende." : ""}${P.games ? " 🎲 Clanspiele laufen." : ""}</p>` + warForm();
+  const P2 = ovw + `<p class="pnote">${warLine(P)}${P.raid ? " 🏰 Clanstadt-Wochenende." : ""}${P.games ? " 🎲 Clanspiele laufen." : ""}</p>` + cocTestHtml() + warForm();
   const body = A.map(ac => {
     const m = ac.mods || {}, its = cocItems(ac);
     const bau = m.bau ? `<div class="cbau">${(() => { const S = cocSlots(ac), idx = [0, 1, 2, 3, 4, 5].sort((x, y) => { const f = j => S[j].maxed ? 3 : (!S[j].end || S[j].end <= now) ? 2 : 1; return f(x) - f(y) || (f(x) === 1 ? S[x].end - S[y].end : x - y); }); return [...idx, 6, 7].map(i => [S[i], i]); })().map(([b, i]) => { const busy = b.end && b.end > now, tot = b.dur ? b.dur * 60000 : 0; if (b.maxed) return `<button type="button" class="cb maxed${cocUi && cocUi.a === ac.id && cocUi.b === i ? " sel" : ""}" data-cocb="${ac.id}:${i}"><b>max</b><small>${COC_SLOTS[i]}</small></button>`;
@@ -2056,6 +2056,11 @@ function renderCoc(){
   $("#cocBody").innerHTML = P2 + body + `<div class="cocfoot"><div class="trb">${!P.cwl ? `<button class="btn sm" data-cocwar="ck">⚔️ ${P.ck.set ? "Kampftag ändern" : "Kampftag starten"}</button>` : ""}${P.cwl || P.cw.soon || +todayIso.slice(8) <= 12 || +todayIso.slice(8) >= 29 ? `<button class="btn sm" data-cocwar="cwl">🏆 ${P.cwl || P.cw.soon ? "CWL ändern" : "CWL starten"}</button>` : ""}<button class="btn sm" data-cocev="1">+ Event</button><button class="btn sm" data-cocset="1">Accounts</button></div>
     ${evs.length ? `<small class="pnote">Events: ${evs.map(e => `${esc(e.t)} bis ${deOf(e.end)} <span class="x" data-cocevdel="${e.id}">✕</span>`).join(" · ")}</small>` : ""}
     <small class="pnote">Tippen zählt hoch (voll → nochmal tippen setzt zurück). Liga pro Woche ab Montag oder pro Tag (✏️), Clanstadt Fr–So, Clanspiele ${C.gamesFrom}.–${C.gamesTo}. Keine XP. Ab Saison 2027 wächst die Kriegsfestung mit jedem Clash-Tag: eine Aufgabe abhaken, und bei den Accounts mit * darf nichts offen sein, das heute abläuft. 📋 beim Account liest den Datenexport aus dem Spiel und setzt alle Timer.</small></div>`;
+}
+// v142 (Wunsch Ramsis 01.01.2027): „Bases testen“ zählt höchstens einmal am Tag, es geht ums Üben und nicht um die Menge. Vermerk in D.coc.test = {"2027-01-05": 1}. Keine XP, kein Einfluss auf Clash-Tag und Kriegsfestung.
+function cocTestHtml(){
+  const T = D.coc.test || {}, an = !!T[todayIso], L = [6, 5, 4, 3, 2, 1, 0].map(n => addDays(todayIso, -n)), n = L.filter(d => T[d]).length;
+  return `<div class="cueb"><button type="button" class="cc${an ? " on" : ""}" data-coctest="1" aria-pressed="${an}">${an ? "✓ " : "🧪 "}Bases testen<small>${an ? "heute geübt" : "heute noch offen"}</small></button><div><span aria-hidden="true">${L.map(d => `<i class="${T[d] ? "an" : ""}${d === todayIso ? " h" : ""}"></i>`).join("")}</span><small>${n} von 7 Tagen</small></div></div>`;
 }
 let fortSig = "";
 setInterval(() => {
@@ -2111,6 +2116,12 @@ $("#cocBody").addEventListener("click", e => {
     else cocSet(a, k, v >= N ? 0 : v + 1);
     cocTag(cocGet(a, k) > v);
     save(null); offerUndo(`${find(a).name}: ${k.split(":")[0] === "cg" && +pts ? cocGet(a, k) + " Punkte" : cocGet(a, k) >= N ? "erledigt" : cocGet(a, k) + "/" + N}`, snap); return;
+  }
+  if (ds.coctest) {
+    const T = D.coc.test = D.coc.test || {}, snap = JSON.stringify(D), alt = addDays(todayIso, -400);
+    if (T[todayIso]) delete T[todayIso]; else T[todayIso] = 1;
+    Object.keys(T).forEach(d => { if (d < alt) delete T[d]; });
+    save(null); offerUndo(T[todayIso] ? "Bases testen: heute geübt" : "Bases testen: für heute zurückgenommen", snap); return;
   }
   if (ds.coctr) { cocUi = cocUi && cocUi.tr === ds.coctr ? null : {tr: ds.coctr}; renderCoc(); return; }
   if (ds.coctrok) {
@@ -3787,7 +3798,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "141";
+const VERSION = "142";
 $("#ver").textContent = "Version " + VERSION;
 $("#nachOben").addEventListener("click", () => window.scrollTo({top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}));
 async function checkUpdate(){

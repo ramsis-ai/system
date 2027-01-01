@@ -1,7 +1,8 @@
 // Essen (v142, Wunsch Ramsis 01.01.2027): Tagebuch fürs Essen in der App statt in MyFitnessPal. Foto, bearbeiten, gespeicherte Mahlzeiten, gestern nochmal.
 // Alles steht in den Daten des Nutzers (D.ess = {ziel, tage, fav}), nie im Repo. Fotos werden nicht gespeichert, nur die Werte daraus.
 // Einzelne Einträge bleiben 90 Tage, die Tagessumme wandert nach D.body.food (app: 1) und zählt dort wie bisher als getrackter Tag. Punkte und Regeln sind unverändert.
-import * as ki from "./essen-ki.js?v=141";
+import * as ki from "./essen-ki.js?v=142";
+import { lies, VORLAGE } from "./essen-text.js?v=142";
 let X, tag = "", sicht = "tag", mz = "f", such = "", korb = [], neuId = "", foto = "", lage = "", merk = false, mehr = false, lauf = 0;
 const $ = s => document.querySelector(s), TAGE = 90;
 export const MZ = {f: ["Frühstück", "🥣"], m: ["Mittag", "🍽️"], a: ["Abend", "🌙"], s: ["Snacks", "🍎"]};
@@ -52,13 +53,15 @@ function tagHtml(){
     <div class="ess-sum"><div class="ess-k"><b>${de(s.k)}</b><span>kcal${z ? ` von ${de(z)}` : ""}</span>${z ? `<small>${rest >= 0 ? `noch ${de(rest)} kcal` : `${de(-rest)} kcal über deinem Richtwert`}</small>` : `<button type="button" class="btn sm" data-ess="ziel">Ziele eintragen</button>`}</div><div class="ess-ws">${["e", "c", "f"].map(w => balken(w, s[w])).join("")}</div></div>
     ${mehr ? `<div class="ess-mehr">${REST.map(w => `<span>${WERT[w][0]}<b>${de(s[w], 1)} g</b></span>`).join("")}</div>` : ""}
     <div class="ess-zl"><button type="button" class="lnk2" data-ess="mehr" aria-expanded="${mehr}">${mehr ? "Weniger Werte" : "Mehr Werte"}</button>${z ? `<button type="button" class="lnk2" data-ess="ziel">Ziele ändern</button>` : ""}</div>
-    <div class="ess-los"><label class="btn main ess-foto">📷 Foto<input type="file" id="essFoto" accept="image/*"></label><button type="button" class="btn" data-ess="neu">＋ Eintragen</button></div>
+    <div class="ess-los">${quelle()}<button type="button" class="btn" data-ess="neu">＋ Eintragen</button></div>
     ${Object.entries(MZ).map(([m, [n, ic]]) => { const L = nach(m), G = nach(m, g); return `<section class="ess-mz"><header><h3>${ic} ${n}</h3><span>${L.length ? de(summe(L).k) + " kcal" : ""}</span><button type="button" class="btn sm" data-ess="neu:${m}" aria-label="${n}: eintragen">＋</button></header>
       ${L.map(i => `<button type="button" class="ess-i" data-ess="auf:${X.esc(i.id)}"><b>${X.esc(i.n)}</b><small>${kurz(i)}</small></button>`).join("")}
       ${!L.length && G.length ? `<button type="button" class="ess-g" data-ess="gestern:${m}">🔁 Wie ${tag === X.today ? "gestern" : "am Vortag"}: ${X.esc(G.map(i => i.n).join(", "))}<small>${de(summe(G).k)} kcal</small></button>` : ""}
       ${L.length ? `<button type="button" class="lnk2" data-ess="merke:${m}">☆ Als Mahlzeit speichern</button>` : ""}</section>`; }).join("")}
     ${!liste().length && liste(g).length ? `<button type="button" class="btn ess-alles" data-ess="gestern">🔁 Den ganzen Vortag übernehmen</button>` : ""}`;
 }
+// Ohne eingerichtete Erkennung gibt es keinen Foto-Knopf, das Foto geht dann in den Chat und die Antwort kommt hier herein
+const quelle = () => `${ki.bereit ? `<label class="btn main ess-foto">📷 Foto<input type="file" id="essFoto" accept="image/*"></label>` : ""}<button type="button" class="btn${ki.bereit ? "" : " main"}" data-ess="claude">📋 Aus Claude</button>`;
 const wahl = () => `<div class="ess-chips" role="group" aria-label="Mahlzeit">${Object.entries(MZ).map(([m, [n]]) => `<button type="button" data-ess="mz:${m}" class="${m === mz ? "on" : ""}" aria-pressed="${m === mz}">${n}</button>`).join("")}</div>`;
 const kopf = t => `<div class="ess-kopf"><button type="button" class="btn sm" data-ess="heim">‹ Zurück</button><h3>${t}</h3></div>`;
 function trefferHtml(){
@@ -67,12 +70,12 @@ function trefferHtml(){
     ${O.length ? `<h4>Zuletzt und oft</h4>${O.map(i => `<button type="button" class="ess-i" data-ess="oft:${X.esc(norm(i.n))}"><b>${X.esc(i.n)}</b><small>${kurz(i)}</small></button>`).join("")}` : ""}
     ${!F.length && !O.length ? `<p class="pnote">${such ? "Nichts gefunden." : "Hier sammeln sich deine Sachen von selbst, sobald du etwas einträgst."}</p>` : ""}`;
 }
-const neuHtml = () => `${kopf("Eintragen")}${wahl()}<div class="ess-los"><label class="btn main ess-foto">📷 Foto<input type="file" id="essFoto" accept="image/*"></label><button type="button" class="btn" data-ess="leer">✍️ Von Hand</button></div>
+const neuHtml = () => `${kopf("Eintragen")}${wahl()}<div class="ess-los">${quelle()}<button type="button" class="btn" data-ess="leer">✍️ Von Hand</button></div>
   <input class="in ess-q" id="essQ" type="search" placeholder="🔍 Gegessenes und Gespeichertes" aria-label="Suchen" value="${X.esc(such)}" autocomplete="off"><div id="essT">${trefferHtml()}</div>`;
 const ein = (i, w, n, v) => `<label>${n}<input class="in" inputmode="decimal" data-ein="${i}:${w}" value="${feld(v)}"></label>`;
 function korbHtml(){
   const s = summe(korb.map(sauber));
-  return `${kopf(neuId ? "Bearbeiten" : foto ? "Foto prüfen" : "Eintragen")}${wahl()}${foto ? `<img class="ess-bild" src="${foto}" alt="Dein Foto">` : ""}${lage ? `<p class="ess-lage" role="status">${X.esc(lage)}</p>` : ""}
+  return `${kopf(neuId ? "Bearbeiten" : foto ? "Foto prüfen" : lage ? "Werte prüfen" : "Eintragen")}${wahl()}${foto ? `<img class="ess-bild" src="${foto}" alt="Dein Foto">` : ""}${lage ? `<p class="ess-lage" role="status">${X.esc(lage)}</p>` : ""}
     <form id="essF">${korb.map((p, i) => `<fieldset class="ess-p"><div class="ess-pn"><input class="in" data-ein="${i}:n" value="${X.esc(p.n || "")}" placeholder="Was war es?" aria-label="Name" maxlength="80"><button type="button" class="btn sm" data-ess="raus:${i}" aria-label="Entfernen">✕</button></div>
       <div class="ess-pw ess-werte">${ein(i, "g", "Menge in g", p.g)}${KERN.map(w => ein(i, w, w === "c" ? "Kohlenh." : w === "k" ? "kcal" : WERT[w][0], p[w])).join("")}</div>
       <div class="ess-por" role="group" aria-label="Portion">${[["½", .5], ["¾", .75], ["1½", 1.5], ["2×", 2]].map(([t, x]) => `<button type="button" class="btn sm" data-ess="mal:${i}:${x}">${t}</button>`).join("")}</div>
@@ -80,11 +83,29 @@ function korbHtml(){
     ${neuId ? "" : `<button type="button" class="btn sm" data-ess="dazu">＋ Noch etwas dazu</button><label class="ess-ml"><input type="checkbox" id="essMerk"${merk ? " checked" : ""}> Als Mahlzeit speichern</label>${merk ? `<input class="in" id="essMN" placeholder="Name der Mahlzeit" aria-label="Name der Mahlzeit" maxlength="60">` : ""}`}
     <div class="ess-ende"><span id="essS">${de(s.k)} kcal · ${de(s.e)} g Eiweiß</span>${neuId ? `<button type="button" class="btn" data-ess="weg">Löschen</button>` : ""}<button type="submit" class="btn main"${korb.length ? "" : " disabled"}>${neuId ? "Speichern" : "Eintragen"}</button></div></form>`;
 }
+const claudeHtml = () => `${kopf("Aus Claude einfügen")}${wahl()}${lage ? `<p class="ess-lage" role="status">${X.esc(lage)}</p>` : ""}
+  <form id="essF"><button type="button" class="btn main ess-hol" data-ess="hol">📋 Kopierte Antwort einfügen</button><label class="ess-tl">Oder hier hineinkopieren<textarea class="in" id="essTxt" rows="4" placeholder="Reis, gekocht | 180 g | 234 kcal | …"></textarea></label><div class="ess-ende"><button type="submit" class="btn">Weiter</button></div></form>
+  <section class="ess-mz ess-so"><h3>So geht es</h3><ol><li>Einmal: Text für den Chat kopieren und in der Claude-App in einen eigenen Chat schicken, zum Beispiel „Essen“.</li><li>Danach jedes Mal: Foto in diesen Chat, Textblock aus der Antwort kopieren, hier einfügen.</li></ol><button type="button" class="btn sm" data-ess="vorlage">Text für den Chat kopieren</button></section>`;
+// Übernimmt nichts ungeprüft: Die Werte landen auf der Seite zum Prüfen, gebucht wird erst mit „Eintragen“
+function nimm(t){
+  const L = lies(t); if (!L.length) return false;
+  korb = L.map(p => { const o = sauber(p); delete o.id; return o; }); neuId = ""; foto = ""; lage = "Geschätzt. Bitte kurz prüfen, vor allem die Menge."; geh("korb"); return true;
+}
+const NIX = "Darin steckt kein Textblock mit Nährwerten. Kopier in Claude den Block mit den Zeilen und versuch es noch einmal.";
+async function hol(){
+  const n = ++lauf; let t; try { t = await navigator.clipboard.readText(); } catch (e) { t = null; }
+  if (n !== lauf || sicht !== "claude" || t != null && nimm(t)) return;
+  lage = t == null ? "Das Gerät hat das Einfügen nicht erlaubt. Halte das Feld unten gedrückt und tippe auf „Einfügen“." : NIX; zeig(); if (t == null) $("#essTxt").focus();
+}
+async function vorlage(b){
+  try { await navigator.clipboard.writeText(VORLAGE); X.toast("Kopiert. Jetzt in der Claude-App in den Chat „Essen“ einfügen."); }
+  catch (e) { const a = document.createElement("textarea"); a.className = "in"; a.rows = 8; a.readOnly = true; a.value = VORLAGE; a.setAttribute("aria-label", "Text für den Chat"); b.replaceWith(a); a.focus(); a.select(); X.toast("Bitte von Hand kopieren."); }
+}
 const zielHtml = () => `${kopf("Deine Ziele")}<p class="pnote">Trag ein, was du erreichen willst. Leere Felder zeigen nur die Summe, ohne Balken.</p><form id="essF"><div class="ess-pw">${KERN.map(w => `<label>${WERT[w][0]} (${WERT[w][1]})<input class="in" inputmode="decimal" data-ziel="${w}" value="${feld(E().ziel[w])}"></label>`).join("")}</div><div class="ess-ende"><button type="submit" class="btn main">Speichern</button></div></form>`;
 const merkHtml = () => `${kopf("Als Mahlzeit speichern")}<p class="pnote">${X.esc(nach(mz).map(i => i.n).join(", "))}</p><form id="essF"><input class="in ess-q" id="essMN" placeholder="Name, zum Beispiel: Frühstück wie immer" aria-label="Name der Mahlzeit" maxlength="60"><div class="ess-ende"><button type="submit" class="btn main">Speichern</button></div></form>`;
 function zeig(hoch){
   const B = $("#essB"), s = summe(liste(X.today)); $("#essInfo").textContent = liste(X.today).length ? `heute ${de(s.k)} kcal` : "";
-  B.innerHTML = {tag: tagHtml, neu: neuHtml, korb: korbHtml, ziel: zielHtml, merk: merkHtml}[sicht]();
+  B.innerHTML = {tag: tagHtml, neu: neuHtml, korb: korbHtml, ziel: zielHtml, claude: claudeHtml, merk: merkHtml}[sicht]();
   if (hoch) $("#essen").scrollIntoView({block: "start"});
 }
 const geh = v => { sicht = v; if (v === "tag") { korb = []; neuId = ""; foto = ""; lage = ""; merk = false; lauf++; } zeig(true); };
@@ -95,6 +116,9 @@ function klick(e){
   else if (was === "mehr") { mehr = !mehr; zeig(); }
   else if (was === "heim") geh("tag");
   else if (was === "ziel") geh("ziel");
+  else if (was === "claude") { if (sicht === "tag") mz = jetztM(); lage = ""; geh("claude"); }
+  else if (was === "hol") hol();
+  else if (was === "vorlage") vorlage(b);
   else if (was === "neu") { mz = a || jetztM(); such = ""; geh("neu"); }
   else if (was === "mz") { mz = a; if (sicht === "korb") b.parentElement.querySelectorAll("button").forEach(x => { const an = x === b; x.classList.toggle("on", an); x.setAttribute("aria-pressed", an); }); else zeig(); }
   else if (was === "leer") { korb = [{}]; foto = ""; lage = ""; geh("korb"); $('[data-ein="0:n"]').focus(); }
@@ -113,6 +137,7 @@ const fuell = i => { const p = korb[i]; ["g", ...ALLE].forEach(w => { const el =
 const stand = () => { const s = summe(korb.map(sauber)); $("#essS").textContent = `${de(s.k)} kcal · ${de(s.e)} g Eiweiß`; };
 function tippt(e){
   if (e.target.id === "essQ") { such = e.target.value; $("#essT").innerHTML = trefferHtml(); return; }
+  if (e.target.id === "essTxt") { if (e.inputType === "insertFromPaste") nimm(e.target.value); return; }
   const t = e.target.dataset.ein; if (!t) return; const [i, w] = t.split(":"), p = korb[+i];
   if (w === "g") { // neue Menge: alle Werte gehen im gleichen Verhältnis mit
     if (!p.je && zahl(p.g)) p.je = {g: zahl(p.g), w: Object.fromEntries(ALLE.map(x => [x, zahl(p[x])]))};
@@ -122,6 +147,7 @@ function tippt(e){
 }
 function fertig(){
   if (sicht === "ziel") { const z = {}; document.querySelectorAll("#essB [data-ziel]").forEach(el => { const v = zahl(el.value); if (v) z[el.dataset.ziel] = v; }); E().ziel = z; X.save("Ziele gespeichert"); return geh("tag"); }
+  if (sicht === "claude") { const t = $("#essTxt").value; if (!t.trim()) return hol(); if (!nimm(t)) { lage = NIX; zeig(); $("#essTxt").value = t; } return; }
   const name = (($("#essMN") || {}).value || "").trim();
   if (sicht === "merk") { if (!name) return $("#essMN").focus(); E().fav.push({id: X.uid(), n: name, L: nach(mz).map(i => kopie(i))}); X.save(`⭐ ${name} gespeichert`); return geh("tag"); }
   const L = korb.filter(p => String(p.n || "").trim() || ALLE.some(w => zahl(p[w]))).map(p => sauber({...p, m: mz})); if (!L.length) return X.toast("Trag zuerst einen Namen oder einen Wert ein");
