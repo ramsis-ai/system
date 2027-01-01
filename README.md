@@ -48,3 +48,7 @@ Privates Fortschrittssystem von Ramsis. Code öffentlich, Daten privat in Fireba
 ## Für den Wochenrückblick vorgemerkt
 
 - (01.01.2027) Doppelte Bereiche im neuen Layout: Körper, Ausgaben und Wunschliste stehen noch an zwei Stellen. Nach ein paar Tagen Nutzung entscheiden, welcher Platz jeweils bleibt. Vorher nichts umbauen.
+
+## Für Februar 2027 vorgemerkt
+
+- (Ramsis 01.01.2027) Wunderkammer: „Wunschliste“ und „Möchte ich testen“ mit Bildern und Animation. Düfte: 27 und 97 Stücke, zusammen 21 Credits, dazu die Duftnoten per Websuche. Brettspiele: 354 Stücke, rund 60 Credits. Kosten und Guthaben vorher neu abfragen.
