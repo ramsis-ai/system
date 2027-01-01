@@ -17,6 +17,7 @@ import { woche, monat, bestwerte, montag } from "./ruhm.js?v=141";
 import * as alltag from "./alltag.js?v=141";
 import * as dorfui from "./dorfui.js?v=141";
 import * as studium from "./studium.js?v=141";
+import * as essen from "./essen.js?v=141";
 import * as regal from "./regal.js?v=141";
 import * as raum from "./raum.js?v=141";
 import { extraVon, SET } from "./extras.js?v=141";
@@ -828,6 +829,7 @@ function render(){
   renderSpend();
   alltag.seite();
   studium.seite();
+  essen.seite();
   renderTrig();
   renderWoop();
   renderHbar();
@@ -3309,7 +3311,7 @@ async function syncNow(manual){
     if (r.data) {
       const byD = {}; [...D.body.weights, ...(r.data.weights || [])].forEach(w => byD[w.d] = w);
       D.body.weights = Object.values(byD).sort((a, b) => a.d < b.d ? -1 : 1).slice(-400);
-      const byF = {}; [...D.body.food, ...(r.data.food || [])].forEach(f => byF[f.d] = f);
+      const byF = {}; [...D.body.food, ...(r.data.food || [])].forEach(f => { if (!(byF[f.d] || {}).app) byF[f.d] = f; }); // v142: Ein in der App eingetragener Tag geht vor
       D.body.food = Object.values(byF).sort((a, b) => a.d < b.d ? -1 : 1).slice(-400);
       D.body.at = r.data.at || new Date().toISOString();
       if (Array.isArray(r.data.sleep)) {
@@ -3807,6 +3809,7 @@ dorfui.start({ding, imDorf: zeigeImDorf, ratZeit, ruestK: () => RK[Math.max(0, r
   feiere: L => { celeQ.push(...L); if (!$("#cele").classList.contains("on") && !document.documentElement.classList.contains("bauoffen")) nextCele(); }});
 alltag.start({get D(){ return D; }, state, get today(){ return todayIso; }, save, addLog, toast, offerUndo, esc, uid, hasLog, season, find, num, woWeek, woRevText, zielWoche, ygKlemmt: () => (D.yg[+todayIso.slice(0, 4)] || {goals: []}).goals.map(g => [g, ygKlemmt(g, ygCells(g, +todayIso.slice(0, 4)))]).filter(x => x[1])});
 regal.start({get D(){ return D; }, state, save, toast, offerUndo, esc, uid, wItems, preis: id => { const it = wAll()[id], p = it && wPrice(it); return p != null ? eur2(p) : ""; }, zumWunsch, raum: () => { if (!raum.an()) return false; raum.geh("samm", "kammer", {tief: true}); return true; }});
+essen.start({get D(){ return D; }, get today(){ return todayIso; }, save, toast, offerUndo, esc, uid});
 studium.start({get D(){ return D; }, get today(){ return todayIso; }, save, toast, offerUndo, esc, uid});
 // v132 (Entwurf): das neue Layout mit Räumen, Leiste und Menü. Schalter je Gerät, Vorgabe aus
 raum.start({get D(){ return D; }, state, get today(){ return todayIso; }, N: DAILY_N, ruestK: () => RK[Math.max(0, ruestAn(ratZeit(), D.equip))], hausUrl: h => { const s = dorfStand().s || {}, F = lookFrei(), v = aussehen(Math.max(1, s[h] || s.rathaus || 1), F.g[h], (D.dorf.a || {})[h], F.welt); return bildUrl(v.a, h + "_" + v.nr); }, ligaHtml: dorfui.ligaHtml, pfadHtml: dorfui.pfadHtml, buchHtml, invKlick, ruhmSeite, ruhmWahl: (tab, zeit) => { if (tab) ruTab = tab; if (zeit) ruZeit = zeit; }, kammer: regal.hier, rueckStand: alltag.rueckStand, neu: () => render()});
