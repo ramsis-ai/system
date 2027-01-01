@@ -27,6 +27,9 @@ src+=r'''
     g.evaluate("document.querySelector('#libSt [data-ls=\"fertig\"]').click()");g.wait_for_timeout(300);ok("Warrior" not in LL() and "Wissensbücher" not in LL(),LL());g.evaluate("document.querySelector('#libSt [data-ls=\"\"]').click()");g.evaluate("document.querySelector('#libTabs [data-lc=\"film\"]').click()");g.wait_for_timeout(300);ok("Wissensbücher" not in g.inner_text("#lib"),"nur bei Büchern");g.context.close()
     g=bib(True,False);g.click('#libList [data-ro="wissen"]');g.wait_for_timeout(700);g.screenshot(path=O+"v143_buch_laptop.png");g.context.close()
     g=bib(False,True);ok("Warrior Cats" in g.inner_text("#libList") and g.evaluate("document.documentElement.scrollWidth<=innerWidth"),"altes Layout");g.context.close()
+    # Fahne am Haus: Die Karte erklärt sie (beste Sternfarbe aus abgeschlossenen Jahren), ohne alte Sterne gibt es weder Fahne noch Zeile
+    x=data();x.setdefault("ui",{})["chronik"]={"2026":{"xp":900,"mb":5,"g":{"rathaus":[3,8,4],"bib":[2,2,1]}}};S["doc"].update(data=json.dumps(x));S["ver"]+=1
+    g=auf("2027-01-20",False,False);K=lambda i:g.evaluate("i=>document.querySelector('#bc-'+i).innerText",i);ok("Fahne im Dorf: Silber" in K("rathaus") and "Fahne im Dorf: Bronze" in K("bib") and "Fahne" not in K("halle"),K("rathaus"));ok(g.locator("#base path.flag").count()>=2,"Fahnen im Dorf");g.locator("#bc-rathaus").scroll_into_view_if_needed();g.locator("#bc-rathaus").screenshot(path=O+"v143_fahne.png");g.context.close()
     print("errs",errs);assert not errs;b.close()
 print("V143b OK")
 '''
