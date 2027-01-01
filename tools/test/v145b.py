@@ -11,7 +11,8 @@ src+=r'''
         g=seite(H+"T20:30:00",**(HAND if hand else dict(w=1440,h=900,dpr=1)));g.add_style_tag(content="#awake,#heute,#cele{display:none!important}html{scroll-behavior:auto!important}");g.evaluate("document.querySelector('#dlg').classList.remove('on')")
         if neu:g.evaluate("document.querySelector('#layNeu').click()");g.wait_for_timeout(500);g.evaluate("import('./raum.js?v=%s').then(m=>m.geh('heute','plan'))"%V);g.wait_for_timeout(500)
         g.evaluate("document.querySelector('#quests').scrollIntoView()");g.wait_for_timeout(300);ok(g.evaluate("document.documentElement.scrollWidth<=innerWidth"),"zu breit")
-        if bild:g.locator("#quests>.panel").first.screenshot(path=O+bild)
+        if bild: # hohes Fenster, damit keine Leiste und kein Abendfenster über der Karte liegt
+            vp=g.viewport_size;g.set_viewport_size({"width":vp["width"],"height":2600 if hand else 1500});g.evaluate("document.querySelector('#dlg').classList.remove('on');scrollTo(0,0)");g.wait_for_timeout(400);g.locator("#quests>.panel").first.screenshot(path=O+bild);g.set_viewport_size(vp);g.wait_for_timeout(200)
         return g
     def rechne(g,log,auf=[],heute=H):
         return g.evaluate("""async([v,log,auf,h])=>{const E=await import('./engine.js?v='+v),T=await import('./stand.js?v='+v);const D=E.normalize({log:log.map(([d,a],i)=>({id:'x'+i,d,a,n:1})),tasks:auf.map(([d,f],i)=>({id:'t'+i,t:'x',due:'',frog:f,moved:0,done:d}))});const r=E.compute(D,h).extra;return Object.fromEntries(r.days.filter(x=>x.kt.da.length).map(x=>[x.d,[x.kt.da,x.kxp,x.kt.arena,x.kt.teil]]))}""",[V,log,auf,heute])
