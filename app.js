@@ -2,31 +2,31 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=143";
-import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=143";
-import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=143";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=143";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, setzeBest, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, DENKUMHANG, ruestAn, RK, RSET, RKAUF, ruestNr, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=143";
-import { makeKeys, fetchSync } from "./sync.js?v=143";
-import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=143";
-import "./aufstieg.js?v=143";
-import { ton, tonAn, tonSchalte, tonHoert } from "./ton.js?v=143";
-import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen, LOOK, WELT, lookNr, aussehen, lookWahl } from "./dorf.js?v=143";
-import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=143";
-import { woche, monat, bestwerte, montag } from "./ruhm.js?v=143";
-import * as alltag from "./alltag.js?v=143";
-import * as dorfui from "./dorfui.js?v=143";
-import * as studium from "./studium.js?v=143";
-import * as essen from "./essen.js?v=143";
-import * as regal from "./regal.js?v=143";
-import * as raum from "./raum.js?v=143";
-import { extraVon, SET } from "./extras.js?v=143";
-import { boxFleiss } from "./fleiss.js?v=143";
-import { termine } from "./saison.js?v=143";
-import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=143";
-import { REIHEN } from "./reihen.js?v=143";
-import { WISSEN } from "./buecher.js?v=143";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=143";
+import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=144";
+import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=144";
+import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=144";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=144";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, setzeBest, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, DENKUMHANG, ruestAn, RK, RSET, RKAUF, ruestNr, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=144";
+import { makeKeys, fetchSync } from "./sync.js?v=144";
+import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=144";
+import "./aufstieg.js?v=144";
+import { ton, tonAn, tonSchalte, tonHoert } from "./ton.js?v=144";
+import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen, LOOK, WELT, lookNr, aussehen, lookWahl } from "./dorf.js?v=144";
+import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=144";
+import { woche, monat, bestwerte, montag } from "./ruhm.js?v=144";
+import * as alltag from "./alltag.js?v=144";
+import * as dorfui from "./dorfui.js?v=144";
+import * as studium from "./studium.js?v=144";
+import * as essen from "./essen.js?v=144";
+import * as regal from "./regal.js?v=144";
+import * as raum from "./raum.js?v=144";
+import { extraVon, SET } from "./extras.js?v=144";
+import { boxFleiss } from "./fleiss.js?v=144";
+import { termine } from "./saison.js?v=144";
+import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=144";
+import { REIHEN } from "./reihen.js?v=144";
+import { WISSEN } from "./buecher.js?v=144";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=144";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -716,8 +716,10 @@ $("#pvBtn").addEventListener("click", () => {
 // ---------- Hauptanzeige ----------
 const STATS = [["Körper","STR"],["Geist","INT"],["Auftreten","CHA"],["Disziplin","WIL"]];
 // Tägliche Quests: 2 feste, 3 wechselnde. Bevorzugt kommt dran, was am längsten nicht gemacht wurde.
+// v144: „Sport gemacht“ und eigene Aktionen der Kategorie Training zählen überall als Training (fehlte bei der Quest „Bewegung“)
+const sportFrei = a => /^Sport gemacht/.test(a) || !/^(Krafttraining|Ausdauertraining)$/.test(a) && D.actions.some(x => x.name === a && x.type === "Training");
 const QPOOL = {
-  bew: ["Bewegung: Training oder Dehnen", a => /training|Dehnen/i.test(a), "Dehnen (10 Min)", true],
+  bew: ["Bewegung: Training oder Dehnen", a => /training|Dehnen/i.test(a) || sportFrei(a), "Dehnen (10 Min)", true],
   plan: ["Tagesplanung gemacht", a => a === "Tagesplanung gemacht", "Tagesplanung gemacht", true],
   lern: ["Ein Lernblock (30 Min)", a => a.startsWith("Lernblock"), "Lernblock (30 Min)"],
   ern: ["Ernährungsgewohnheit gehalten", a => a.startsWith("Ernährungsgewohnheit"), "Ernährungsgewohnheit gehalten"],
@@ -854,7 +856,7 @@ function render(){
 // ---------- Gewohnheitspfad und Errungenschaften ----------
 const STAGES = [["Funke",7,"#ffd27a"],["Flamme",21,"#ff9a3c"],["Glut",40,"#ff5a3c"],["Automatik",66,"#5dffc2"],["Meister",100,"#7fdcff"],["Legende",180,"#c084ff"],["Mythos",254,"#ffd166"]];
 const HABITS = [
-  ["Bewegung","Training, Dehnen oder Beckenboden", a => /training|Dehnen|Beckenboden/i.test(a)],
+  ["Bewegung","Training, Dehnen oder Beckenboden", a => /training|Dehnen|Beckenboden/i.test(a) || sportFrei(a)],
   ["Tagesplanung","Tagesplanung gemacht", a => a.startsWith("Tagesplanung")],
   ["Lernen","Mindestens ein Lernblock", a => a.startsWith("Lernblock")],
   ["Ernährung","Ernährungsgewohnheit gehalten", a => a.startsWith("Ernährungsgewohnheit")],
@@ -3048,7 +3050,7 @@ function claim(x){
 
 // ---------- Regisseur: Zielbereiche und Balance ----------
 const AREAS = {
-  koerper: ["Körper", "💪", 6, a => /^(Krafttraining|Ausdauertraining|Dehnen|Beckenboden|Ernährungsgewohnheit|Treppe)/.test(a)],
+  koerper: ["Körper", "💪", 6, a => /^(Krafttraining|Ausdauertraining|Sport gemacht|Dehnen|Beckenboden|Ernährungsgewohnheit|Treppe)/.test(a)],
   studium: ["Studium", "📚", 10, a => /^(Lernblock|Probefragen|Schritt Auslandssemester|Neue Strategie|Vorlesung besucht)/.test(a)],
   auftritt: ["Auftreten", "🎤", 4, a => /^(Vortrag|Position|Mundart|Energizer)/.test(a)],
   diszi: ["Disziplin", "🥋", 8, a => /^(Tagesplanung|Tagesabschluss|Pünktlich|Tag ohne Nägelkauen|Tagesabschnitt ohne|Kau-Impuls|Scroll-Impuls|Recovery-Quest|Abendroutine|Wochenrückblick)/.test(a)],
@@ -3156,7 +3158,7 @@ const WQ = {
   pod5: ["5 Podcasts hören", "Podcast", 5, "frei"], str1: ["1 neue Strategie ausprobieren", "Neue Strategie", 1, "studium"], pue3: ["3x pünktlich", "Pünktlich", 3, "diszi"],
   tre20: ["20x Treppe statt Lift", "Treppe", 20, "koerper"], anki3: ["3x Karteikarten / Anki", "Probefragen", 3, "studium"], dehn3: ["3x Dehnen", "Dehnen", 3, "koerper"],
   wid2: ["2 Impulskäufen widerstehen", "Impulskauf", 2, "finanz"], nae3: ["5 Tagesabschnitte ohne Nägelkauen", "Tagesabschnitt ohne Nägelkauen|Tag ohne Nägelkauen", 5, "diszi"], mund3: ["3x Mundart", "Mundart", 3, "auftritt"],
-  vort2: ["2x Vortrag laut üben", "Vortrag geübt", 2, "auftritt"], lern5: ["5 Lernblöcke", "Lernblock", 5, "studium"], trai2: ["2 Trainings (Kraft oder Ausdauer)", "Krafttraining|Ausdauertraining", 2, "koerper"]
+  vort2: ["2x Vortrag laut üben", "Vortrag geübt", 2, "auftritt"], lern5: ["5 Lernblöcke", "Lernblock", 5, "studium"], trai2: ["2 Trainings (Kraft, Ausdauer oder Sport)", "Krafttraining|Ausdauertraining|Sport gemacht", 2, "koerper"]
 };
 const WQ_REWARD = 150;
 function weekQuest(){
@@ -3331,6 +3333,9 @@ function renderBody(){
 // ---------- Verbindung athletedata ----------
 const STEP_MIN = 8000; // Paluch et al. 2022: unter 60 Jahren sinkt das Sterberisiko bis ca. 8.000–10.000 Schritte/Tag
 const stepNeed = s => Math.min(s.goal || STEP_MIN, STEP_MIN);
+// v144: Selbst eingetragen und dann noch von Garmin gemessen ist ein Training, kein zweites. Ein Eintrag von Hand deckt eine Aktivität dieses Tages ab (Vermerk g = Kennung der Aktivität).
+// Gleicher Name geht vor. „Sport gemacht“ und eigene Trainings sind allgemein und decken auch Kraft oder Ausdauer ab. Kraft von Hand und ein Lauf von Garmin bleiben zwei Trainings.
+const vonHand = (d, a) => { const L = D.log.filter(x => x.d === d && !x.g && !/automatisch/.test(x.note || "")); return L.find(x => x.a === a) || (/^(Krafttraining|Ausdauertraining)$/.test(a) ? L.find(x => sportFrei(x.a)) : null); };
 const GARMIN = [[/strength|hiit|cardio|fitness_equipment|crossfit|boxing|functional/i, "Krafttraining", 0], [/walk|hik|stair/i, "Ausdauertraining", 20], [/run|cycl|bik|swim|row|elliptic|volley|soccer|football|tennis|basket|ski/i, "Ausdauertraining", 5], [/yoga|pilates|stretch|mobility|breath/i, "Dehnen (10 Min)", 10]];
 function renderConn(){
   const S = D.sync;
@@ -3378,6 +3383,7 @@ async function syncNow(manual){
       (r.data.workouts || []).forEach(w => {
         const id = String(w.id || w.d + w.type + w.min); if (seen.has(id)) return; seen.add(id);
         const m = GARMIN.find(([re]) => re.test(w.type || "") || re.test(w.name || "")); if (!m || (w.min || 0) < m[2]) return;
+        const hand = vonHand(w.d, m[1]); if (hand) { hand.g = id; return; }
         if (D.log.some(x => x.d === w.d && x.a === m[1])) return;
         D.log.push({id: uid(), d: w.d, a: m[1], n: 1, note: `${w.name || w.type}, ${Math.round(w.min || 0)} Min (Garmin, automatisch)`}); added++;
       });
@@ -3831,7 +3837,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "143";
+const VERSION = "144";
 $("#ver").textContent = "Version " + VERSION;
 $("#nachOben").addEventListener("click", () => window.scrollTo({top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}));
 async function checkUpdate(){
