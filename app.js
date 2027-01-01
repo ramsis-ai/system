@@ -25,6 +25,7 @@ import { boxFleiss } from "./fleiss.js?v=143";
 import { termine } from "./saison.js?v=143";
 import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=143";
 import { REIHEN } from "./reihen.js?v=143";
+import { WISSEN } from "./buecher.js?v=143";
 import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=143";
 
 const $ = s => document.querySelector(s);
@@ -2460,11 +2461,28 @@ let reiheOpen = null;
 // Gesehen-Status je Titel: "re" = schon gesehen, nochmal schauen; "skip" = schon gesehen, überspringen
 const SEEN = {"": ["", ""], re: ["🔁", "nochmal"], skip: ["⏭", "gesehen"]};
 const seenOf = (R, t) => { const st = (D.reihen[R.id] || {}).seen || {}; return t in st ? st[t] : (R.seen || {})[t] || ""; };
+// v143: Wissensbücher als Vorschläge, und Reihen stehen bei den Büchern auch in der Liste (vorher nur als kleiner Knopf über der Suche)
+const wBuch = t => { const k = t.replace(/^… /, "").toLowerCase(); return D.lib.find(x => x.cat === "buch" && x.title.toLowerCase().includes(k)); };
+const wAlle = WISSEN.flatMap(g => g.L);
+function wissenHtml(){
+  return `<div class="reihe wbuch"><div class="rh"><b>🎓 Wissensbücher</b><span>${wAlle.filter(b => wBuch(b[0])).length}/${wAlle.length}</span><small>Vorschläge zum Auswählen. ＋ legt ein Buch auf deine Liste, mehr passiert nicht.</small></div>${WISSEN.map(g => `<h3 class="sq">${g.ic} ${esc(g.n)}</h3>${g.L.map(([t, a, w]) => { const x = wBuch(t); return `<div class="wbz"><span><b>${esc(t)}</b><small>${esc(a)}</small><em>${esc(w)}</em></span>${x ? `<i>✓ ${esc(LIBST[x.status] || "")}</i>` : `<button type="button" class="btn sm" data-wneu="${esc(t)}" aria-label="${esc(t)} auf meine Liste">＋</button>`}</div>`; }).join("")}`).join("")}</div>`;
+}
+function buchReihen(){
+  if (libCat !== "buch" || libSt === "rank") return "";
+  const zeile = (id, ic, n, sub, zahl) => `<li class="li lrr" data-ro="${id}" role="button" tabindex="0"><div class="lr"><span class="lrk">${ic}</span><div class="lt2"><b>${esc(n)}</b><small>${esc(sub)}</small></div><span class="lp">${zahl}</span><span class="lrp">›</span></div></li>`;
+  const R = REIHEN.filter(R => (R.cats || []).includes("buch")).map(R => {
+    const done = (D.reihen[R.id] || {}).done || {}, act = R.strands.flatMap(s => s.items).filter(t => seenOf(R, t) !== "skip"), n = act.filter(t => done[t]).length, next = reiheNext(R), st = !next ? "fertig" : n ? "dabei" : "plan";
+    return (libSt && libSt !== st) || (libQ && !(R.name + " " + act.join(" ")).toLowerCase().includes(libQ)) ? "" : zeile(R.id, R.icon, R.name, `Reihe · ${LIBST[st]}${next ? " · als Nächstes " + next : ""}`, `${n}/${act.length}`);
+  }).join("");
+  const frei = wAlle.filter(b => !wBuch(b[0])), treffer = libQ ? frei.filter(b => b.join(" ").toLowerCase().includes(libQ)) : frei;
+  return R + ((libSt && libSt !== "plan") || !treffer.length ? "" : zeile("wissen", "🎓", "Wissensbücher", libQ ? "Vorschlag: " + treffer.map(b => b[0]).slice(0, 2).join(", ") : "Vorschläge zum Auswählen", treffer.length));
+}
 function renderReihen(){
   const list = REIHEN.filter(R => (R.cats || ["film", "serie"]).includes(libCat));
   if (!list.length) { $("#reihen").innerHTML = ""; return; }
   const prog = R => { const done = (D.reihen[R.id] || {}).done || {}, all = R.strands.flatMap(s => s.items), act = all.filter(t => seenOf(R, t) !== "skip"); return [done, all, act, act.filter(t => done[t]).length]; };
-  const chips = `<div class="rchips"><span>Reihen:</span>${list.map(R => { const [, , act, n] = prog(R); return `<button type="button" class="ls${reiheOpen === R.id ? " on" : ""}" data-ro="${R.id}">${R.icon} ${esc(R.name)} <small>${n}/${act.length}</small></button>`; }).join("")}</div>`;
+  const chips = `<div class="rchips"><span>Reihen:</span>${list.map(R => { const [, , act, n] = prog(R); return `<button type="button" class="ls${reiheOpen === R.id ? " on" : ""}" data-ro="${R.id}">${R.icon} ${esc(R.name)} <small>${n}/${act.length}</small></button>`; }).join("")}${libCat === "buch" ? `<button type="button" class="ls${reiheOpen === "wissen" ? " on" : ""}" data-ro="wissen">🎓 Wissensbücher</button>` : ""}</div>`;
+  if (libCat === "buch" && reiheOpen === "wissen") { $("#reihen").innerHTML = chips + wissenHtml(); return; }
   const R = list.find(x => x.id === reiheOpen);
   if (!R) { $("#reihen").innerHTML = chips; return; }
   const [done, all, act, n] = prog(R);
@@ -2500,6 +2518,8 @@ $("#reihen").addEventListener("click", e => {
     if (st.done[t]) { if (!confirm(`„${t}“ wieder als ungeschaut markieren?`)) return; delete st.done[t]; const i = D.log.findIndex(l => l.a === R.act && l.note === t); if (i >= 0) D.log.splice(i, 1); save("Zurückgesetzt"); return; }
     reiheAb(R, t); return;
   }
+  const nb = e.target.closest("[data-wneu]");
+  if (nb) { const b = wAlle.find(x => x[0] === nb.dataset.wneu); if (b && !wBuch(b[0])) { D.lib.push({id: uid(), cat: "buch", title: b[0], status: "plan", prog: 0, total: 0, rating: 0, note: b[1], added: todayIso}); save("Auf deiner Liste: " + b[0]); } return; }
   const h = e.target.closest("[data-ro]"); if (h) { reiheOpen = reiheOpen === h.dataset.ro ? null : h.dataset.ro; renderReihen(); }
 });
 
@@ -3429,7 +3449,7 @@ function renderLib(){
   if (ae && $("#libList").contains(ae) && ae.matches("input,select")) return; // nicht neu zeichnen, während du tippst
   const all = D.lib, cnt = c => all.filter(x => x.cat === c).length;
   const W = libCat === "watch"; ["libSt", "libAdd", "libAsk"].forEach(i => { $("#" + i).hidden = W; });
-  $("#libTabs").innerHTML = `<button type="button" class="lt${W ? " on" : ""}" data-lc="watch">🎯 Watchliste <small>${D.watch.now.length + D.watch.next.length}</small></button>` + Object.entries(LIBCAT).map(([k, [n, ic]]) => `<button type="button" class="lt${k === libCat ? " on" : ""}" data-lc="${k}">${ic} ${n} <small>${cnt(k)}</small></button>`).join("");
+  $("#libTabs").innerHTML = `<button type="button" class="lt${W ? " on" : ""}" data-lc="watch">🎯 Watchliste <small>${D.watch.now.length + D.watch.next.length}</small></button>` + Object.entries(LIBCAT).map(([k, [n, ic]]) => `<button type="button" class="lt${k === libCat ? " on" : ""}" data-lc="${k}">${ic} ${n} <small>${cnt(k) + (k === "buch" ? REIHEN.filter(R => (R.cats || []).includes(k)).length : 0)}</small></button>`).join("");
   $("#libSt").innerHTML = [["", "Alle"], ...Object.entries(LIBST), ["rank", "Rangliste"]].map(([k, n]) => `<button type="button" class="ls${k === libSt ? " on" : ""}" data-ls="${k}">${n}</button>`).join("");
   renderWatch(); if (W) { $("#libList").innerHTML = ""; renderReihen(); renderKino(); $("#libInfo").textContent = `${all.length} Einträge · Watchliste: ${D.watch.now.length} jetzt dran, ${D.watch.next.length} als Nächstes`; return; }
   let L = all.filter(x => x.cat === libCat);
@@ -3437,7 +3457,7 @@ function renderLib(){
   else { if (libSt) L = L.filter(x => x.status === libSt); L.sort((a, b) => (a.status === "dabei" ? -1 : 0) - (b.status === "dabei" ? -1 : 0) || (libSort === "note" ? b.rating - a.rating : a.title.localeCompare(b.title))); }
   if (libQ) L = L.filter(x => (x.title + " " + (x.note || "")).toLowerCase().includes(libQ));
   const unit = LIBCAT[libCat][2];
-  $("#libList").innerHTML = L.slice(0, 150).map((x, i) => {
+  const br = buchReihen(); $("#libList").innerHTML = (br + L.slice(0, 150).map((x, i) => {
     const open = libOpen === x.id;
     return `<li class="li${open ? " open" : ""}" data-id="${esc(x.id)}">
       <div class="lr"><span class="lrk">${libSt === "rank" ? (i + 1) + "." : ""}${x.cat === "parfum" ? "" : wBtn(x.id, x.title)}</span><div class="lt2"><b>${esc(x.title)}</b><small>${esc(LIBST[x.status] || "")}${x.mood ? " · " + esc(x.mood) : ""}${x.where ? " · " + esc(x.where) : ""}${x.rating ? ` · <span class="gold">★ ${x.rating}</span>` : ""}</small></div>
@@ -3452,7 +3472,7 @@ function renderLib(){
         <label class="full">Notiz <input class="in" data-f="note" value="${esc(x.note || "")}"></label>
         <div class="full ledb">${(libAct(x) && !seCat(x)) || x.cat === "parfum" ? `<button type="button" class="btn sm" data-sess="1">${x.cat === "parfum" ? "Parfum-Session eintragen" : "Session eintragen ohne Fortschritt"}</button>` : ""}<button type="button" class="x" data-libdel="1">Entfernen</button></div>
       </div>` : ""}</li>`;
-  }).join("") || `<li class="li"><small class="pnote">Nichts gefunden.</small></li>`;
+  }).join("")) || `<li class="li"><small class="pnote">Nichts gefunden.</small></li>`;
   const done = all.filter(x => x.cat === libCat && x.status === "fertig").length, dabei = all.filter(x => x.cat === libCat && x.status === "dabei").length;
   renderReihen(); renderKino();
   $("#libInfo").textContent = `${all.length} Einträge · ${LIBCAT[libCat][0]}: ${dabei} dabei, ${done} fertig`;
@@ -3638,6 +3658,7 @@ $("#libTabs").addEventListener("click", e => { const b = e.target.closest("[data
 $("#libSt").addEventListener("click", e => { const b = e.target.closest("[data-ls]"); if (b) { libSt = b.dataset.ls; renderLib(); } });
 $("#libQ").addEventListener("input", e => { libQ = e.target.value.trim().toLowerCase(); renderLib(); });
 $("#libList").addEventListener("click", e => {
+  const ro = e.target.closest("[data-ro]"); if (ro) { reiheOpen = ro.dataset.ro; renderReihen(); $("#reihen").scrollIntoView({block: "start", behavior: "smooth"}); return; } // v143: Reihe oder Wissensbücher aus der Liste öffnen
   const it = libItem(e.target); if (!it) return;
   if (e.target.closest("[data-wstar]")) { wStar(it.id); return; }
   if (e.target.dataset.plus) { watchEps(it, 1); return; }
