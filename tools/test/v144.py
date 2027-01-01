@@ -11,6 +11,7 @@ src+=r'''
     def lauf(hand,garmin,aktion=None,mal=1):
         """hand = Namen der Einträge von Hand, garmin = [(id, type, min)]; gibt die Einträge des Tages und die Seite zurück"""
         global keys
+        x=data();x["sync"]={};S["doc"].update(data=json.dumps(x));S["ver"]+=1 # sonst ruft die neue Seite die Adresse ab, bevor der nachgestellte Abgleich bereitsteht
         g=seite(H+"T19:30:00",**HAND);g.add_style_tag(content="#awake,#heute,#cele{display:none!important}");g.evaluate("document.querySelector('#dlg').classList.remove('on')")
         if not keys:keys=g.evaluate("v=>import('./sync.js?v='+v).then(m=>m.makeKeys())",V)
         x=data();x["log"]=[{"id":"h%d"%i,"d":H,"a":a,"n":1,"note":""} for i,a in enumerate(hand)];x["dq"]={H:["bew","plan","lern","ern","abend"]};x["sync"]={"url":g.evaluate("location.origin")+"/sync-test.csv","priv":keys["priv"],"pub":keys["pub"],"seen":[]}
