@@ -2,30 +2,30 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=142";
-import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=142";
-import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=142";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=142";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, setzeBest, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, DENKUMHANG, ruestAn, RK, RSET, RKAUF, ruestNr, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=142";
-import { makeKeys, fetchSync } from "./sync.js?v=142";
-import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=142";
-import "./aufstieg.js?v=142";
-import { ton, tonAn, tonSchalte, tonHoert } from "./ton.js?v=142";
-import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen, LOOK, WELT, lookNr, aussehen, lookWahl } from "./dorf.js?v=142";
-import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=142";
-import { woche, monat, bestwerte, montag } from "./ruhm.js?v=142";
-import * as alltag from "./alltag.js?v=142";
-import * as dorfui from "./dorfui.js?v=142";
-import * as studium from "./studium.js?v=142";
-import * as essen from "./essen.js?v=142";
-import * as regal from "./regal.js?v=142";
-import * as raum from "./raum.js?v=142";
-import { extraVon, SET } from "./extras.js?v=142";
-import { boxFleiss } from "./fleiss.js?v=142";
-import { termine } from "./saison.js?v=142";
-import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=142";
-import { REIHEN } from "./reihen.js?v=142";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=142";
+import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=143";
+import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=143";
+import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=143";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=143";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, setzeBest, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, DENKUMHANG, ruestAn, RK, RSET, RKAUF, ruestNr, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=143";
+import { makeKeys, fetchSync } from "./sync.js?v=143";
+import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=143";
+import "./aufstieg.js?v=143";
+import { ton, tonAn, tonSchalte, tonHoert } from "./ton.js?v=143";
+import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen, LOOK, WELT, lookNr, aussehen, lookWahl } from "./dorf.js?v=143";
+import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=143";
+import { woche, monat, bestwerte, montag } from "./ruhm.js?v=143";
+import * as alltag from "./alltag.js?v=143";
+import * as dorfui from "./dorfui.js?v=143";
+import * as studium from "./studium.js?v=143";
+import * as essen from "./essen.js?v=143";
+import * as regal from "./regal.js?v=143";
+import * as raum from "./raum.js?v=143";
+import { extraVon, SET } from "./extras.js?v=143";
+import { boxFleiss } from "./fleiss.js?v=143";
+import { termine } from "./saison.js?v=143";
+import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=143";
+import { REIHEN } from "./reihen.js?v=143";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=143";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -570,7 +570,7 @@ function heuteFenster(){
 }
 function zeigeHeute(){
   const off = state.extra.tasks.filter(t => !t.done && t.due && t.due <= todayIso), heute = off.filter(t => t.due === todayIso).sort((a, b) => b.frog - a.frog), alt = off.filter(t => t.due < todayIso).sort((a, b) => b.due.localeCompare(a.due)), P = D.plans[todayIso];
-  const zeile = (t, cls) => `<li class="${cls}"><button type="button" class="hk" data-hd="${esc(t.id)}" aria-label="Erledigt: ${esc(t.t)}"></button><span>${t.frog ? "🐸 " : ""}${esc(t.t)}${cls === "od" ? `<small>seit ${deOf(t.due).slice(0, 6)}</small>` : t.rep ? `<small>🔁 ${esc(repLabel(t.rep))}</small>` : ""}</span></li>`;
+  const zeile = (t, cls) => `<li class="${cls}"><button type="button" class="hk" data-hd="${esc(t.id)}" aria-label="Erledigt: ${esc(t.t)}"></button><span>${t.frog ? "🐸 " : ""}${esc(t.t)}${cls === "od" ? `<small>seit ${deOf(t.due).slice(0, 6)}</small>` : t.rep ? `<small>🔁 ${esc(repTxt(t))}</small>` : ""}</span></li>`;
   const ev = ((D.cal || {}).ev || []).filter(x => x.d === todayIso && !x.canceled && !x.all).sort((a, b) => (a.s || "").localeCompare(b.s || "")).slice(0, 4);
   $("#heT").textContent = new Date(todayIso + "T12:00:00").toLocaleDateString("de-DE", {weekday: "long", day: "numeric", month: "long"});
   $("#heB").innerHTML = dorfui.saisonZeile() + dorfui.mondZeile() + (heute.length ? `<h3>Heute dran <small>${heute.length}</small></h3><ul>${heute.map(t => zeile(t, "hd")).join("")}</ul>` : `<p class="heok">Für heute ist alles abgehakt. 🎉</p>`)
@@ -1024,18 +1024,18 @@ function renderTasks(){
   const q = $("#tSearch").value.trim().toLowerCase();
   const hits = q ? [...open.filter(t => t.t.toLowerCase().includes(q)), ...ex.tasks.filter(t => t.done && t.t.toLowerCase().includes(q)).sort((a, b) => b.done.localeCompare(a.done))].slice(0, 40) : null;
   const shown = hits || (showAllTasks ? open : open.slice(0, 12));
-  const repSel = v => `<span class="rp">${repPicker(v)}</span>`;
+  const repSel = (v, bis) => `<span class="rp">${repPicker(v, bis)}</span>`;
   const panel = t => {
     if (!taskUi || taskUi.id !== t.id) return "";
     const i = esc(t.id);
     if (taskUi.mode === "move") return `<div class="tui">Verschieben um <button class="btn sm" data-t="mv" data-n="1" data-id="${i}">1 Tag</button><button class="btn sm" data-t="mv" data-n="3" data-id="${i}">3</button><button class="btn sm" data-t="mv" data-n="7" data-id="${i}">7</button><input class="in qty" type="number" min="1" step="1" value="2" data-mvn aria-label="Anzahl Tage"><button class="btn sm" data-t="mv" data-id="${i}">Tage OK</button><button class="x" data-t="close" data-id="${i}" aria-label="Schließen">✕</button></div>`;
     if (taskUi.mode === "edit") return `<div class="tui"><input class="in t" data-et value="${esc(t.t)}" aria-label="Aufgabe"><input class="in" type="date" data-ed value="${esc(t.due || "")}" aria-label="Frist"><textarea class="in subta" data-es rows="2" placeholder="Unterziele hinzufügen: eins pro Zeile, z. B. „Buch des Bauens x8“"></textarea><button class="btn sm" data-t="esave" data-id="${i}">Speichern</button><button class="x" data-t="close" data-id="${i}" aria-label="Schließen">✕</button></div>`;
-    if (taskUi.mode === "rep") return `<div class="tui">Wiederholen: ${repSel(t.rep)}<button class="btn sm" data-t="setrep" data-id="${i}">Speichern</button><button class="x" data-t="close" data-id="${i}" aria-label="Schließen">✕</button></div>`;
+    if (taskUi.mode === "rep") return `<div class="tui">Wiederholen: ${repSel(t.rep, t.repBis)}<button class="btn sm" data-t="setrep" data-id="${i}">Speichern</button><button class="x" data-t="close" data-id="${i}" aria-label="Schließen">✕</button></div>`;
     if (taskUi.mode === "del") return `<div class="tui">Wiederkehrende Aufgabe: <button class="btn sm" data-t="skip" data-id="${i}">Nur diesmal auslassen</button><button class="btn sm" data-t="delall" data-id="${i}">Ganze Serie löschen</button><button class="x" data-t="close" data-id="${i}" aria-label="Schließen">✕</button></div>`;
     return "";
   };
   const GT = ["Heute dran", "Überfällig", "Kommt noch", "Ohne Frist", "Erledigt"], kopf = (t, i) => i && grp(shown[i - 1]) === grp(t) ? "" : `<li class="tgk g${grp(t)}">${GT[grp(t)]}</li>`;
-  $("#taskList").innerHTML = shown.map((t, i) => kopf(t, i) + (t.done ? `<li class="dn"><div><div class="tt">${esc(t.t)}</div><div class="m">erledigt am ${deOf(t.done)} · ${esc(t.status)}${t.subs && t.subs.length ? ` · ${t.subs.filter(x => x.d).length}/${t.subs.length} Unterziele` : ""}</div></div><div class="acts"><button class="btn sm" data-t="reopen" data-id="${esc(t.id)}" title="Wieder öffnen">↺ Wieder öffnen</button></div></li>` : `<li class="${t.status.startsWith("🔴") ? "od" : grp(t) === 0 ? "hd" : ""}"><div><div class="tt${t.frog ? " frog" : ""}">${esc(t.t)}${t.rep ? ` <small class="rep">🔁 ${esc(repLabel(t.rep))}</small>` : ""}</div><div class="m">${t.due ? "Frist " + deOf(t.due) : "ohne Frist"}${t.moved ? " · " + t.moved + "x verschoben" : ""} · ${esc(t.status)}</div></div><div class="acts"><button class="btn sm" data-t="done" data-id="${esc(t.id)}" title="Erledigt">✓</button><button class="btn sm" data-sesstask="${esc(t.id)}" title="Session dafür starten" aria-label="Session starten">▶</button><button class="btn sm" data-t="move" data-id="${esc(t.id)}" title="Verschieben">Verschieben</button><button class="btn sm" data-t="rep" data-id="${esc(t.id)}" title="Wiederholen" aria-label="Wiederholen">🔁</button><button class="btn sm" data-t="edit" data-id="${esc(t.id)}" title="Bearbeiten" aria-label="Aufgabe bearbeiten">✏️</button><button class="x" data-t="del" data-id="${esc(t.id)}" title="Streichen" aria-label="Streichen">✕</button></div>${subsHtml(t, taskUi && taskUi.id === t.id && taskUi.mode === "edit")}${panel(t)}</li>`)).join("") || `<li><div class="m">${q ? "Keine Aufgabe gefunden." : "Keine offenen Aufgaben."}</div></li>`;
+  $("#taskList").innerHTML = shown.map((t, i) => kopf(t, i) + (t.done ? `<li class="dn"><div><div class="tt">${esc(t.t)}</div><div class="m">erledigt am ${deOf(t.done)} · ${esc(t.status)}${t.subs && t.subs.length ? ` · ${t.subs.filter(x => x.d).length}/${t.subs.length} Unterziele` : ""}</div></div><div class="acts"><button class="btn sm" data-t="reopen" data-id="${esc(t.id)}" title="Wieder öffnen">↺ Wieder öffnen</button></div></li>` : `<li class="${t.status.startsWith("🔴") ? "od" : grp(t) === 0 ? "hd" : ""}"><div><div class="tt${t.frog ? " frog" : ""}">${esc(t.t)}${t.rep ? ` <small class="rep">🔁 ${esc(repTxt(t))}</small>` : ""}</div><div class="m">${t.due ? "Frist " + deOf(t.due) : "ohne Frist"}${t.moved ? " · " + t.moved + "x verschoben" : ""} · ${esc(t.status)}</div></div><div class="acts"><button class="btn sm" data-t="done" data-id="${esc(t.id)}" title="Erledigt">✓</button><button class="btn sm" data-sesstask="${esc(t.id)}" title="Session dafür starten" aria-label="Session starten">▶</button><button class="btn sm" data-t="move" data-id="${esc(t.id)}" title="Verschieben">Verschieben</button><button class="btn sm" data-t="rep" data-id="${esc(t.id)}" title="Wiederholen" aria-label="Wiederholen">🔁</button><button class="btn sm" data-t="edit" data-id="${esc(t.id)}" title="Bearbeiten" aria-label="Aufgabe bearbeiten">✏️</button><button class="x" data-t="del" data-id="${esc(t.id)}" title="Streichen" aria-label="Streichen">✕</button></div>${subsHtml(t, taskUi && taskUi.id === t.id && taskUi.mode === "edit")}${panel(t)}</li>`)).join("") || `<li><div class="m">${q ? "Keine Aufgabe gefunden." : "Keine offenen Aufgaben."}</div></li>`;
   const nTidy = tidyGroups().length;
   $("#tidyBtn").hidden = !nTidy;
   $("#tidyBtn").textContent = `🧹 Aufräumen · ${nTidy} ${nTidy === 1 ? "Karte" : "Karten"}`;
@@ -1069,12 +1069,21 @@ function repLabel(rep){
   if (days) { const dl = days.split(",").map(Number).sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(d => WD[d]).join(", "); return n > 1 ? `alle ${n} Wochen: ${dl}` : dl; }
   return n === 1 ? U[0] : U[1];
 }
-function repPicker(v){
+// v143 (Wunsch Ramsis 01.01.2027): Eine Serie kann ein Enddatum haben, t.repBis = letzter Tag, der noch zählt (zum Beispiel die CWL-Woche). Ohne Datum läuft sie weiter wie bisher.
+const repTxt = t => repLabel(t.rep) + (t.repBis ? ` bis ${deOf(t.repBis).slice(0, 6)}` : "");
+// Enddatum aus der Auswahl: "" = ohne Ende, null = liegt vor dem ersten Termin (dann bleibt die Auswahl offen)
+function readBis(root, rep, start){
+  const v = rep ? (root.querySelector("[data-rbis]") || {}).value || "" : ""; if (!v || v >= start && v >= todayIso) return v;
+  toast(v < todayIso ? "Das Enddatum liegt schon in der Vergangenheit." : "Das Enddatum liegt vor dem ersten Termin am " + deOf(start) + "."); return null;
+}
+const setBis = (t, v) => { if (v) t.repBis = v; else delete t.repBis; };
+function repPicker(v, bis){
   v = v || ""; const pre = REP_PRESETS.some(x => x[0] === v), custom = !pre;
   const [base, days] = (custom ? v : "1w").split(":"), n = parseInt(base) || 1, u = base.slice(-1), set = days ? days.split(",").map(Number) : [];
   return `<select class="in" data-rp aria-label="Wiederholen">${REP_PRESETS.map(([k, l]) => `<option value="${k}"${k === v ? " selected" : ""}>${l}</option>`).join("")}<option value="custom"${custom ? " selected" : ""}>${custom ? "🔧 " + esc(repLabel(v)) : "Benutzerdefiniert …"}</option></select>
     <span class="rpc"${custom ? "" : " hidden"}>alle <input class="in qty" type="number" min="1" max="99" data-rn value="${n}" aria-label="Anzahl"> <select class="in" data-ru aria-label="Einheit">${[["d", "Tage"], ["w", "Wochen"], ["m", "Monate"], ["y", "Jahre"]].map(([k, l]) => `<option value="${k}"${k === u ? " selected" : ""}>${l}</option>`).join("")}</select>
-    <span class="rpd"${u === "w" ? "" : " hidden"}>${[1, 2, 3, 4, 5, 6, 0].map(d => `<button type="button" class="rday${set.includes(d) ? " on" : ""}" data-rday="${d}">${WD[d]}</button>`).join("")}</span></span>`;
+    <span class="rpd"${u === "w" ? "" : " hidden"}>${[1, 2, 3, 4, 5, 6, 0].map(d => `<button type="button" class="rday${set.includes(d) ? " on" : ""}" data-rday="${d}">${WD[d]}</button>`).join("")}</span></span>
+    <label class="rpb"${v ? "" : " hidden"}>bis <input class="in" type="date" data-rbis value="${esc(bis || "")}" aria-label="Wiederholen bis, letzter Tag (leer = ohne Ende)"></label>`;
 }
 function readRep(root){
   const sel = root.querySelector("[data-rp]"); if (!sel) return "";
@@ -1085,7 +1094,7 @@ function readRep(root){
 }
 document.addEventListener("change", e => {
   const r = e.target.closest(".rp"); if (!r) return;
-  if (e.target.matches("[data-rp]")) r.querySelector(".rpc").hidden = e.target.value !== "custom";
+  if (e.target.matches("[data-rp]")) { r.querySelector(".rpc").hidden = e.target.value !== "custom"; r.querySelector(".rpb").hidden = !e.target.value; }
   if (e.target.matches("[data-ru]")) r.querySelector(".rpd").hidden = e.target.value !== "w";
 });
 document.addEventListener("click", e => { const b = e.target.closest("[data-rday]"); if (b) b.classList.toggle("on"); });
@@ -1114,24 +1123,26 @@ function nextOf(t){
   // Die von gestern abgehakt: Die von heute bleibt stehen (Ramsis 26.12.). Wer die heutige selbst erledigt, bekommt die nächste.
   const heuteOk = (t.due || t.sched || todayIso) < todayIso; let d = stepRep(t.sched || t.due || todayIso, t.rep);
   while (d < todayIso || d === todayIso && !heuteOk) d = stepRep(d, t.rep);
-  D.tasks.push({id: uid(), t: t.t, due: d, sched: d, rep: t.rep, frog: false, moved: 0, done: "", ...(t.subs && t.subs.length ? {subs: t.subs.map(x => ({id: uid(), t: x.t, d: ""}))} : {})});
-  t.rep = "";
+  if (t.repBis && d > t.repBis) { t.rep = ""; delete t.repBis; return true; } // letzter Termin war dran, die Serie ist zu Ende
+  D.tasks.push({id: uid(), t: t.t, due: d, sched: d, rep: t.rep, ...(t.repBis ? {repBis: t.repBis} : {}), frog: false, moved: 0, done: "", ...(t.subs && t.subs.length ? {subs: t.subs.map(x => ({id: uid(), t: x.t, d: ""}))} : {})});
+  t.rep = ""; delete t.repBis;
 }
 function completeTask(t){
   ton("haken");
   const snap = JSON.stringify(D);
-  t.done = todayIso; nextOf(t);
-  save(null); offerUndo("Erledigt: " + t.t, snap);
+  t.done = todayIso; const aus = nextOf(t);
+  save(null); offerUndo(`Erledigt: ${t.t}${aus ? ". Die Serie ist zu Ende" : ""}`, snap);
   const nt = state.extra.tasks.find(x => x.id === t.id); if (nt) fly(`+${nt.xp} XP`);
 }
 $("#taskForm").addEventListener("submit", e => {
   e.preventDefault();
   const t = $("#tText").value.trim(); if (!t) return;
   const rep = readRep($("#tRepBox")), due = $("#tDue").value || (rep ? firstRep(todayIso, rep) : "");
+  const bis = readBis($("#tRepBox"), rep, due); if (bis === null) return;
   const subs = parseSubs($("#tSubs").value);
-  D.tasks.push({id: uid(), t, due, sched: rep ? due : "", rep, frog: $("#tFrog").checked, moved: 0, done: "", ...(subs.length ? {subs} : {})});
+  D.tasks.push({id: uid(), t, due, sched: rep ? due : "", rep, ...(bis ? {repBis: bis} : {}), frog: $("#tFrog").checked, moved: 0, done: "", ...(subs.length ? {subs} : {})});
   $("#tSubs").value = ""; $("#tSubs").hidden = true; $("#tText").value = ""; $("#tDue").value = ""; $("#tFrog").checked = false; resetRepBox();
-  save(subs.length ? `Aufgabe mit ${subs.length} Unterzielen angelegt` : rep ? "Wiederkehrende Aufgabe angelegt" : "Aufgabe hinzugefügt");
+  save(subs.length ? `Aufgabe mit ${subs.length} Unterzielen angelegt` : rep ? `Wiederkehrende Aufgabe angelegt${bis ? ", bis " + deOf(bis) : ""}` : "Aufgabe hinzugefügt");
 });
 $("#tSubBtn").onclick = () => { $("#tSubs").hidden = !$("#tSubs").hidden; if (!$("#tSubs").hidden) $("#tSubs").focus(); };
 // Session direkt aus einer Aufgabe oder dem Frosch starten
@@ -1174,13 +1185,13 @@ $("#taskList").addEventListener("click", e => {
     const base = t.due && t.due > todayIso ? t.due : todayIso; t.due = addDays(base, n); t.moved = (t.moved || 0) + 1; taskUi = null;
     save("Verschoben auf " + deOf(t.due));
   }
-  else if (k === "setrep") { const v = readRep(li.querySelector(".rp")); t.rep = v; if (v) { if (!t.due) t.due = firstRep(todayIso, v); t.sched = t.due; } taskUi = null; save(v ? "Wird jetzt wiederholt" : "Wiederholung beendet"); }
+  else if (k === "setrep") { const rp = li.querySelector(".rp"), v = readRep(rp), bis = readBis(rp, v, t.due || firstRep(todayIso, v)); if (bis === null) return; t.rep = v; setBis(t, bis); if (v) { if (!t.due) t.due = firstRep(todayIso, v); t.sched = t.due; } taskUi = null; save(v ? `Wird jetzt wiederholt${bis ? ", bis " + deOf(bis) : ""}` : "Wiederholung beendet"); }
   else if (k === "ren") { const c = w.custom.find(x => x.id === id), v = prompt("Neuer Name:", it.n); if (!c || v === null || !v.trim()) return; const snap = JSON.stringify(D); c.n = v.trim(); save(null); offerUndo("Umbenannt", snap); }
   else if (k === "del") {
     if (t.rep) { taskUi = {id: t.id, mode: "del"}; renderTasks(); }
     else if (confirm(`„${t.t}“ streichen?`)) { const snap = JSON.stringify(D); D.tasks = D.tasks.filter(x => x.id !== t.id); save(null); offerUndo("Gestrichen: " + t.t, snap); }
   }
-  else if (k === "skip") { nextOf(t); D.tasks = D.tasks.filter(x => x.id !== t.id); taskUi = null; save("Diesmal ausgelassen"); }
+  else if (k === "skip") { const aus = nextOf(t); D.tasks = D.tasks.filter(x => x.id !== t.id); taskUi = null; save(aus ? "Ausgelassen, die Serie ist zu Ende" : "Diesmal ausgelassen"); }
   else if (k === "delall") { D.tasks = D.tasks.filter(x => x.id !== t.id); taskUi = null; save("Serie gelöscht"); }
 });
 
@@ -1216,11 +1227,11 @@ function renderTidy(){
   const since = first.due ? Math.round((new Date(todayIso) - new Date(first.due)) / 864e5) : 0;
   const moved = Math.max(...ts.map(x => x.moved || 0)), anyRep = ts.some(x => x.rep);
   const sub = tidy.sub === "due" ? `<div class="tsub">Neue Frist: <button class="btn sm" data-ty="due" data-n="1">Morgen</button><button class="btn sm" data-ty="due" data-n="3">In 3 Tagen</button><button class="btn sm" data-ty="due" data-n="7">In 1 Woche</button><input class="in" type="date" id="tyDate" min="${addDays(todayIso, 1)}" aria-label="Datum"><button class="btn sm" data-ty="due">OK</button></div>`
-    : tidy.sub === "rep" ? `<div class="tsub">Wiederholen: <span class="rp" id="tyRep">${repPicker(t.rep || "1d").replace('<option value="" selected>einmalig</option>', "").replace('<option value="">einmalig</option>', "")}</span> ab <input class="in" type="date" id="tyStart" value="${todayIso}" aria-label="Start"><button class="btn sm" data-ty="rep">OK</button></div>`
+    : tidy.sub === "rep" ? `<div class="tsub">Wiederholen: <span class="rp" id="tyRep">${repPicker(t.rep || "1d", t.repBis).replace('<option value="" selected>einmalig</option>', "").replace('<option value="">einmalig</option>', "")}</span> ab <input class="in" type="date" id="tyStart" value="${todayIso}" aria-label="Start"><button class="btn sm" data-ty="rep">OK</button></div>`
     : tidy.sub === "del" ? `<div class="tsub">Wiederkehrende Aufgabe: <button class="btn sm" data-ty="skipone">Nur diesmal auslassen</button><button class="btn sm" data-ty="delall">Ganze Serie löschen</button></div>` : "";
   $("#tidyCard").innerHTML = `<div class="tcard">
     <div class="tprog"><span>Karte ${tidy.i + 1} von ${n}</span><span>${tidy.st.done + tidy.st.due + tidy.st.rep + tidy.st.del} entschieden</span></div><div class="bar"><i style="width:${tidy.i / n * 100}%"></i></div>
-    <h3>${esc(t.t)}${t.rep ? ` <small class="rep">🔁 ${esc(repLabel(t.rep))}</small>` : ""}</h3>
+    <h3>${esc(t.t)}${t.rep ? ` <small class="rep">🔁 ${esc(repTxt(t))}</small>` : ""}</h3>
     <p class="m">${first.due ? `Frist ${deOf(first.due)} · seit ${since} ${since === 1 ? "Tag" : "Tagen"} überfällig` : "ohne Frist"}${moved ? ` · ${moved}x verschoben` : ""}</p>
     ${ts.length > 1 ? `<p class="pnote">⚠️ ${ts.length} gleiche Einträge. Deine Wahl gilt für alle, danach bleibt höchstens einer.${ts.length >= 3 && !anyRep ? " Tipp: wiederkehrend machen, dann staut sich das nicht mehr." : ""}</p>` : ""}
     ${moved >= 3 ? `<p class="pnote">3x verschoben: Erledigen, kleiner machen oder streichen ist meist besser als noch eine Frist.</p>` : ""}
@@ -1245,12 +1256,13 @@ $("#tidy").addEventListener("click", e => {
   let due = "";
   if (k === "due") { const n = parseInt(b.dataset.n); due = n ? addDays(todayIso, n) : $("#tyDate").value; if (!due || due <= todayIso) { toast("Bitte ein Datum ab morgen wählen."); return; } }
   if (k === "rep" && !$("#tyStart").value) { toast("Bitte ein Startdatum wählen."); return; }
+  const tyBis = k === "rep" ? readBis($("#tyRep"), "1d", firstRep($("#tyStart").value, readRep($("#tyRep")) || "1d")) : ""; if (tyBis === null) return;
   tidy.undo.push({tasks: JSON.stringify(D.tasks), i: tidy.i, st: {...tidy.st}});
   const drop = ids => { D.tasks = D.tasks.filter(x => !ids.has(x.id)); };
   let msg = "", xp = 0;
   if (k === "done") { t.done = todayIso; nextOf(t); drop(rest); tidy.st.done++; msg = "Erledigt: " + t.t; }
   else if (k === "due") { t.due = due; t.moved = (t.moved || 0) + 1; drop(rest); tidy.st.due++; msg = "Neue Frist " + deOf(due); }
-  else if (k === "rep") { const v = readRep($("#tyRep")) || "1d", st0 = $("#tyStart").value || todayIso, st = firstRep(st0, v); t.rep = v; t.due = st; t.sched = st; t.moved = 0; drop(rest); tidy.st.rep++; msg = `Jetzt ${repLabel(v)} ab ${deOf(st)}`; }
+  else if (k === "rep") { const v = readRep($("#tyRep")) || "1d", st0 = $("#tyStart").value || todayIso, st = firstRep(st0, v); t.rep = v; setBis(t, tyBis); t.due = st; t.sched = st; t.moved = 0; drop(rest); tidy.st.rep++; msg = `Jetzt ${repTxt(t)} ab ${deOf(st)}`; }
   else if (k === "del" || k === "delall") { rest.add(t.id); drop(rest); tidy.st.del++; msg = k === "delall" ? "Serie gelöscht" : "Gestrichen"; }
   else if (k === "skipone") { nextOf(t); rest.add(t.id); drop(rest); tidy.st.del++; msg = "Diesmal ausgelassen"; }
   else return;
@@ -3798,7 +3810,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "142";
+const VERSION = "143";
 $("#ver").textContent = "Version " + VERSION;
 $("#nachOben").addEventListener("click", () => window.scrollTo({top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}));
 async function checkUpdate(){

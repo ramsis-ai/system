@@ -1,8 +1,8 @@
 // Essen (v142, Wunsch Ramsis 01.01.2027): Tagebuch fürs Essen in der App statt in MyFitnessPal. Foto, bearbeiten, gespeicherte Mahlzeiten, gestern nochmal.
 // Alles steht in den Daten des Nutzers (D.ess = {ziel, tage, fav}), nie im Repo. Fotos werden nicht gespeichert, nur die Werte daraus.
 // Einzelne Einträge bleiben 90 Tage, die Tagessumme wandert nach D.body.food (app: 1) und zählt dort wie bisher als getrackter Tag. Punkte und Regeln sind unverändert.
-import * as ki from "./essen-ki.js?v=142";
-import { lies, VORLAGE } from "./essen-text.js?v=142";
+import * as ki from "./essen-ki.js?v=143";
+import { lies, VORLAGE } from "./essen-text.js?v=143";
 let X, tag = "", sicht = "tag", mz = "f", such = "", korb = [], neuId = "", foto = "", lage = "", merk = false, mehr = false, lauf = 0;
 const $ = s => document.querySelector(s), TAGE = 90;
 export const MZ = {f: ["Frühstück", "🥣"], m: ["Mittag", "🍽️"], a: ["Abend", "🌙"], s: ["Snacks", "🍎"]};

@@ -165,7 +165,7 @@ export function compareCopy(cur, bak, now = Date.now()){
       if (cur.tasks.some(x => !btid.has(x.id) && x.t === t.t && (x.due || "") === (t.due || "") && !!x.done === !!t.done)) return;
       add("Aufgaben", `${t.t}${t.done ? ` (erledigt ${de(t.done)})` : t.due ? ` (offen, Frist ${de(t.due)})` : " (offen)"}`, true, D => D.tasks.push(clone(t))); return;
     }
-    if (t.done && !c.done) add("Aufgaben", `${t.t}: erledigt am ${de(t.done)}`, true, D => { const x = find(D); x.done = t.done; x.rep = t.rep; if (t.subs) x.subs = clone(t.subs); });
+    if (t.done && !c.done) add("Aufgaben", `${t.t}: erledigt am ${de(t.done)}`, true, D => { const x = find(D); x.done = t.done; x.rep = t.rep; delete x.repBis; if (t.subs) x.subs = clone(t.subs); });
     else if (!c.done) {
       (t.subs || []).forEach(s => { const cs = (c.subs || []).find(x => x.id === s.id);
         if (!cs) add("Aufgaben", `${t.t}: Unterziel ${s.t}`, true, D => { const x = find(D); (x.subs = x.subs || []).push(clone(s)); });
