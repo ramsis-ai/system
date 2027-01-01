@@ -53,3 +53,7 @@ Privates Fortschrittssystem von Ramsis. Code öffentlich, Daten privat in Fireba
 ## Für Februar 2027 vorgemerkt
 
 - (Ramsis 01.01.2027) Wunderkammer: „Wunschliste“ und „Möchte ich testen“ mit Bildern und Animation. Düfte: 27 und 97 Stücke, zusammen 21 Credits, dazu die Duftnoten per Websuche. Brettspiele: 354 Stücke, rund 60 Credits. Kosten und Guthaben vorher neu abfragen.
+
+## Nach v142 geplant
+
+- (Wunsch Ramsis 01.01.2027) Gesundheits-Analyse: Essen, Sport, Gewicht, Schritte und Schlaf gemeinsam auswerten, gerechnet in der App. Vorschlag: Gewichtstrend gegen Kalorien mit geschätztem Verbrauch, Eiweiß an Trainingstagen, Schlaf und Training, dazu höchstens drei Beobachtungen je Woche. Zusammenhänge nur nennen, wenn genug Tage da sind, und nie als Diagnose.
