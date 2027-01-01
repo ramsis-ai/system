@@ -65,6 +65,9 @@ src=open('/home/claude/t/zeitalter.py').read();src=src[:src.index('    # 1) heut
             if not da(g,n):g.evaluate("s=>document.querySelector(s).click()","#bc-"+id+" .t b");g.wait_for_timeout(250)
             if not offen(g,neu):g.evaluate("s=>document.querySelector(s).scrollIntoView({block:'center'})",n);g.wait_for_timeout(120);r=g.locator(n).first.bounding_box();druck(r["x"]+r["width"]/2,r["y"]+r["height"]/2)
             pruef(g,id,"Knopf",neu);print("  ",fall,id,"ok",flush=True)
+        if neu: # Zeile „Dabei seit“ im Rückblick: Tag des ersten Eintrags, heute zählt mit
+            g.evaluate(M+".then(m=>m.geh('heute','rueck'))");g.wait_for_timeout(300);import datetime as DT;E_=[e["d"] for e in data()["log"] if e["d"]<="2027-01-06"];d0=min(E_);z=g.inner_text("#rmRb .rm-seit");print("  ",z)
+            ok("Dabei seit "+".".join(reversed(d0.split("-"))) in z and "Tag %d "%((DT.date(2027,1,6)-DT.date.fromisoformat(d0)).days+1) in z and str(len(E_)) in z.replace("’","").replace("'",""),z,d0,len(E_));g.screenshot(path=O+"v141_rueck_"+fall+".png")
         # Das Hobby trägt man weiter über den zweiten Knopf der Wunderkammer ein
         heim(g,neu);g.evaluate("document.querySelector('#bc-wunder [data-rubrik=wunder]').click()");still(g);g.wait_for_timeout(300);ok(g.evaluate("document.querySelector('.abtn.ziel')?.dataset.a||''").startswith("Cardistry"),"Knopf Hobby eintragen")
         # Sammlungsdatei vom Dorf aus einlesen, so wie am Handy: Haus antippen, Knopf, Datei wählen

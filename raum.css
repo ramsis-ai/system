@@ -206,6 +206,7 @@ html.neu[data-raum="dorf"][data-rmweg~="dayplan"][data-rmweg~="quests"][data-rmw
 .sbt+.sbt{margin-top:26px}.sbt h3{font-size:21px;color:var(--ice);margin:0 0 6px}.sbt h3 small{font:500 14px Inter,sans-serif;color:var(--dim)}.sbt .bar{margin-bottom:12px}.sbgrid{display:grid;gap:8px}
 .sbp{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}.sbp li{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;border:1px dashed #ffffff2e;background:#0005}.sbp i{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:700 14px Rajdhani,sans-serif;background:#ffffff14;color:var(--dim)}.sbp .voll{border:1px solid var(--ok)}.sbp .voll i{background:var(--ok);color:#06140f}
 #regal.on.hier{position:static;z-index:auto;animation:none;border-radius:18px;overflow:clip;border:1px solid #7d5629}#regal.hier .regh{padding:14px 14px 10px}#regal.hier .regh header{display:none}#regal.hier #regW{overflow:visible;padding:6px 10px 22px}#regal.hier #regS{position:fixed;z-index:60}html.neu.rm-wechsel body>#rmKam.rm-an{animation:none!important}
+#rmRb .rm-seit{margin:-4px 0 12px}
 #rmRuhmB h3,#rmRuhmB h4{margin:22px 0 8px}#rmRuhmB h3:first-of-type{margin-top:14px}
 .regl .btn{margin-top:16px;line-height:1.3}
 #rmGeb .rm-h{display:flex;align-items:baseline;gap:10px;margin:0 0 8px}#rmGeb .rm-h small{font:500 13px Inter,sans-serif;color:var(--dim)}
