@@ -3,6 +3,7 @@
 // Oben steht immer, wo man ist und wohin „Zurück“ führt. Geschaltet wird je Gerät: localStorage sys_lay = "neu", Vorgabe aus.
 // Ohne den Schalter bleibt die Seite, wie sie war. Die Bereiche selbst (Regeln, Punkte, Texte) fasst dieses Modul nicht an:
 // Es blendet nur ein und aus, was zum gewählten Raum gehört, und setzt die Reihenfolge.
+import { AN as ESSEN_AN } from "./essen.js?v=146";
 let X = null, ort = {r: "dorf", s: "dorf"}, weg = [], rollen = {}, tiefe = 0, beob = null, fertig = false;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], H = document.documentElement, KEY = "sys_lay";
 export const an = () => H.classList.contains("neu");
@@ -70,7 +71,7 @@ const RAUM = {
   geld: {n: "Geld", z: "muenze", haus: "schatz", f: "#c9e265", t: "g", k: "Gold, Ausgaben und Bank", S: [
     {id: "gold", n: "Gold", E: [["#inv>.panel:nth-child(1)", 0], ["#banksec", 1]], br: [6, 6], w: "Gold Ausgaben Budget Monat Bank Konto Fixkosten"},
     {id: "wunsch", n: "Wunschliste", E: [["#wishsec", 0]], w: "Wunschliste Gold-Konto sparen"}]},
-  koerper: {n: "Körper", z: "herz", haus: "halle", f: "#6fe3ff", t: "b", k: "Essen, Körperdaten, Auswertung und Schlaf", S: [
+  koerper: {n: "Körper", z: "herz", haus: "halle", f: "#6fe3ff", t: "b", k: ESSEN_AN ? "Essen, Körperdaten, Auswertung und Schlaf" : "Körperdaten, Auswertung und Schlaf", S: [
     {id: "essen", n: "Essen", E: [["#essen", 0]], w: "Essen Ernährung Kalorien Eiweiß Makros Mahlzeit Frühstück Mittag Abend Snack Foto MyFitnessPal"},
     {id: "daten", n: "Körperdaten", E: [["#body", 0], ["#brunsec", 1]], br: [7, 5], w: "Körperdaten Gewicht Ernährung Training Garmin Renpho Brunnen activePoints Schritte"},
     {id: "ausw", n: "Auswertung", E: [["#auswertung", 0]], w: "Auswertung Analyse Gesundheit Verbrauch Kalorien Gewicht Eiweiß Schlaf Training Trend Zusammenhang"},
@@ -80,6 +81,7 @@ const RAUM = {
     {id: "sys", n: "System", E: [["#rmSys", 0], ["footer.band", 0], ["#roadsec", 1]], br: [6, 6], w: "Einstellungen Layout Ton Backup Import Abmelden Verbindung Sicherungen Version Chronik Neu im System"},
     {id: "start", n: "Startseite", E: [["#rmAnp", 0]], w: "Startseite Home Bildschirm bearbeiten anpassen Kacheln Leiste Reihenfolge"}]}
 };
+if (!ESSEN_AN) RAUM.koerper.S = RAUM.koerper.S.filter(s => s.id !== "essen"); // v146
 const LEISTE = ["dorf", "heute", "ein", "auf", "menu"], MEHR = ["ziele", "arena", "held", "samm", "geld", "koerper", "clash", "system"], ALLE = [...LEISTE, ...MEHR];
 export const plan = () => RAUM; // für Tests: Jeder Bereich der Seite muss in einem Raum stehen
 const seiteVon = o => RAUM[o.r].S.find(s => s.id === o.s) || RAUM[o.r].S[0];

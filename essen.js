@@ -1,8 +1,10 @@
 // Essen (v142, Wunsch Ramsis 01.01.2027): Tagebuch fürs Essen in der App statt in MyFitnessPal. Foto, bearbeiten, gespeicherte Mahlzeiten, gestern nochmal.
 // Alles steht in den Daten des Nutzers (D.ess = {ziel, tage, fav}), nie im Repo. Fotos werden nicht gespeichert, nur die Werte daraus.
 // Einzelne Einträge bleiben 90 Tage, die Tagessumme wandert nach D.body.food (app: 1) und zählt dort wie bisher als getrackter Tag. Punkte und Regeln sind unverändert.
-import * as ki from "./essen-ki.js?v=145";
-import { lies, VORLAGE } from "./essen-text.js?v=145";
+// v146 (Ramsis 01.01.2027): vorerst ausgeblendet, Essen bleibt in MyFitnessPal. Auf true stellen holt die Seite in beiden Layouts zurück. Einträge in D.ess bleiben liegen.
+export const AN = false;
+import * as ki from "./essen-ki.js?v=146";
+import { lies, VORLAGE } from "./essen-text.js?v=146";
 let X, tag = "", sicht = "tag", mz = "f", such = "", korb = [], neuId = "", foto = "", lage = "", merk = false, mehr = false, lauf = 0;
 const $ = s => document.querySelector(s), TAGE = 90;
 export const MZ = {f: ["Frühstück", "🥣"], m: ["Mittag", "🍽️"], a: ["Abend", "🌙"], s: ["Snacks", "🍎"]};
@@ -18,7 +20,7 @@ const E = () => X.D.ess, liste = (d = tag) => E().tage[d] || [], nach = (m, d = 
 const jetztM = () => { const h = new Date().getHours(); return h < 11 ? "f" : h < 15 ? "m" : h < 17 ? "s" : h < 22 ? "a" : "s"; };
 
 export function start(ctx){
-  X = ctx; const B = $("#essB");
+  X = ctx; const B = $("#essB"); $("#essen").hidden = !AN; if (!AN) return;
   B.addEventListener("click", klick); B.addEventListener("input", tippt);
   B.addEventListener("submit", e => { e.preventDefault(); fertig(); });
   B.addEventListener("change", e => { if (e.target.id === "essFoto") { const f = e.target.files[0]; e.target.value = ""; if (f) knips(f); } if (e.target.id === "essMerk") { merk = e.target.checked; zeig(); } });
@@ -40,7 +42,7 @@ export function oft(tage, m, q){
   const t = norm(q).split(/\s+/).filter(Boolean); return [...M.entries()].filter(([k]) => t.every(s => k.includes(s))).map(([, v]) => v).sort((a, b) => b.p - a.p || (a.d < b.d ? 1 : -1)).map(v => v.i);
 }
 // ---------- Ansicht ----------
-export function seite(){ if (!X) return; if (!tag || sicht === "tag" && !$("#essB").dataset.hand) tag = X.today; if (sicht === "tag" || !$("#essB").innerHTML) zeig(); }
+export function seite(){ if (!X || !AN) return; if (!tag || sicht === "tag" && !$("#essB").dataset.hand) tag = X.today; if (sicht === "tag" || !$("#essB").innerHTML) zeig(); }
 const tagN = d => d === X.today ? "Heute" : d === plus(X.today, -1) ? "Gestern" : new Date(d + "T12:00:00").toLocaleDateString("de-DE", {weekday: "short", day: "2-digit", month: "2-digit"});
 const kurz = i => `${i.g ? de(i.g) + " g · " : ""}${de(i.k)} kcal${i.e ? " · " + de(i.e) + " g Eiweiß" : ""}`;
 function balken(w, ist){

@@ -4,7 +4,7 @@ import struct,zlib
 src=open('/home/claude/t/zeitalter.py').read();src=src[:src.index('    # 1) heute')]
 KI='''export const bereit=true;export async function erkenne(u){window.__bild=u;await new Promise(r=>setTimeout(r,500));if(window.__kiFehler)throw new Error("x");return [{n:"Hähnchenbrust",g:150,k:248,e:46,c:0,f:5,x:0.3},{n:"Reis, gekocht",g:180,k:234,e:5,c:51,f:0.5},{n:"Brokkoli",g:120,k:41,e:3,c:5,f:0.5,b:3.6}]}'''
 a='g=c.new_page();g.on("pageerror"';assert src.count(a)==1
-src=src.replace(a,'g=c.new_page();KIAN and g.route("**/essen-ki.js*",lambda r:r.fulfill(content_type="text/javascript",body=KI));g.on("pageerror"')
+src=src.replace(a,'g=c.new_page();g.route("**/essen.js*",lambda r:r.fulfill(content_type="text/javascript",body=open("/home/claude/system/essen.js",encoding="utf-8").read().replace("export const AN = false","export const AN = true")));KIAN and g.route("**/essen-ki.js*",lambda r:r.fulfill(content_type="text/javascript",body=KI));g.on("pageerror"')
 def png(w,h): # erfundenes Bild, groß genug zum Verkleinern
     z=b"".join(b"\0"+bytes(v for x in range(w) for v in ((196,140,84) if (x-.4*w)**2+(y-.42*h)**2<(.15*h)**2 else (246,240,222) if (x-.58*w)**2+(y-.4*h)**2<(.17*h)**2 else (74,140,62) if (x-.5*w)**2+(y-.66*h)**2<(.14*h)**2 else (236,236,236) if (x-w//2)**2+(y-h//2)**2<(.42*h)**2 else (120,84,58))) for y in range(h))
     c=lambda t,d:struct.pack(">I",len(d))+t+d+struct.pack(">I",zlib.crc32(t+d));return b"\x89PNG\r\n\x1a\n"+c(b"IHDR",struct.pack(">IIBBBBB",w,h,8,2,0,0,0))+c(b"IDAT",zlib.compress(z,1))+c(b"IEND",b"")

@@ -2,33 +2,33 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=145";
-import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=145";
-import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=145";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=145";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, setzeBest, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, DENKUMHANG, ruestAn, RK, RSET, RKAUF, ruestNr, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=145";
-import { makeKeys, fetchSync } from "./sync.js?v=145";
-import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=145";
-import "./aufstieg.js?v=145";
-import { ton, tonAn, tonSchalte, tonHoert } from "./ton.js?v=145";
-import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen, LOOK, WELT, lookNr, aussehen, lookWahl } from "./dorf.js?v=145";
-import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=145";
-import { woche, monat, bestwerte, montag } from "./ruhm.js?v=145";
-import * as alltag from "./alltag.js?v=145";
-import * as dorfui from "./dorfui.js?v=145";
-import * as studium from "./studium.js?v=145";
-import * as essen from "./essen.js?v=145";
-import * as kombo from "./kombo.js?v=145";
-import * as analyse from "./analyse.js?v=145";
-import * as regal from "./regal.js?v=145";
-import * as raum from "./raum.js?v=145";
-import { extraVon, SET } from "./extras.js?v=145";
-import { boxFleiss } from "./fleiss.js?v=145";
-import { termine } from "./saison.js?v=145";
-import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=145";
-import { REIHEN } from "./reihen.js?v=145";
-import { WISSEN } from "./buecher.js?v=145";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=145";
+import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=146";
+import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=146";
+import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=146";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=146";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, setzeBest, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, DENKUMHANG, ruestAn, RK, RSET, RKAUF, ruestNr, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=146";
+import { makeKeys, fetchSync } from "./sync.js?v=146";
+import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=146";
+import "./aufstieg.js?v=146";
+import { ton, tonAn, tonSchalte, tonHoert } from "./ton.js?v=146";
+import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen, LOOK, WELT, lookNr, aussehen, lookWahl } from "./dorf.js?v=146";
+import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=146";
+import { woche, monat, bestwerte, montag } from "./ruhm.js?v=146";
+import * as alltag from "./alltag.js?v=146";
+import * as dorfui from "./dorfui.js?v=146";
+import * as studium from "./studium.js?v=146";
+import * as essen from "./essen.js?v=146";
+import * as kombo from "./kombo.js?v=146";
+import * as analyse from "./analyse.js?v=146";
+import * as regal from "./regal.js?v=146";
+import * as raum from "./raum.js?v=146";
+import { extraVon, SET } from "./extras.js?v=146";
+import { boxFleiss } from "./fleiss.js?v=146";
+import { termine } from "./saison.js?v=146";
+import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=146";
+import { REIHEN } from "./reihen.js?v=146";
+import { WISSEN } from "./buecher.js?v=146";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=146";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -3363,7 +3363,7 @@ async function syncNow(manual){
     if (r.data) {
       const byD = {}; [...D.body.weights, ...(r.data.weights || [])].forEach(w => byD[w.d] = w);
       D.body.weights = Object.values(byD).sort((a, b) => a.d < b.d ? -1 : 1).slice(-400);
-      const byF = {}; [...D.body.food, ...(r.data.food || [])].forEach(f => { if (!(byF[f.d] || {}).app) byF[f.d] = f; }); // v142: Ein in der App eingetragener Tag geht vor
+      const byF = {}; [...D.body.food, ...(r.data.food || [])].forEach(f => { if (!essen.AN || !(byF[f.d] || {}).app) byF[f.d] = f; }); // v142: Ein in der App eingetragener Tag geht vor, v146: nur solange die Seite „Essen“ an ist
       D.body.food = Object.values(byF).sort((a, b) => a.d < b.d ? -1 : 1).slice(-400);
       D.body.at = r.data.at || new Date().toISOString();
       if (Array.isArray(r.data.sleep)) {
@@ -3841,7 +3841,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "145";
+const VERSION = "146";
 $("#ver").textContent = "Version " + VERSION;
 $("#nachOben").addEventListener("click", () => window.scrollTo({top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}));
 async function checkUpdate(){
