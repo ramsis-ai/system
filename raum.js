@@ -126,8 +126,14 @@ function baue(){
     const l = e.target.closest("[data-rmlay]"); if (l) { schalte(l.dataset.rmlay === "1"); return; }
     if (e.target.closest("[data-rmton]")) { const b = $("#tonBtn"); if (b) b.click(); zeichne(); return; }
     if (e.target.closest("[data-rmalle]")) { H.classList.toggle("rm-alleb"); zeichne(); return; }
-    const gr = e.target.closest("[data-rmgrp]"); if (gr) { grp = gr.dataset.rmgrp; zeichne(); }
+    const gr = e.target.closest("[data-rmgrp]"); if (gr) { grp = gr.dataset.rmgrp; grpVor = ""; zeichne(); }
   });
+  // Bank und Brunnen (v141): im neuen Layout ihr Bereich auf der Seite statt des Fensters
+  document.addEventListener("click", e => {
+    if (!an()) return; const t = e.target.closest('[data-alltag="bank:"],[data-alltag="brunnen:"]'); if (!t) return; e.stopPropagation(); e.preventDefault();
+    const bank = t.dataset.alltag === "bank:", el = $(bank ? "#banksec" : "#brunsec"), rollen = () => el.scrollIntoView({block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+    if ($("#dlg").contains(t)) $("#dlg").classList.remove("on"); if (!el.getClientRects().length) geh(bank ? "geld" : "koerper", bank ? "gold" : "daten", {tief: true}); rollen();
+  }, true);
   // Liga, Fleißpfad und (v140) die Ruhmeshalle sind im neuen Layout eigene Seiten der Arena, nicht mehr ein Fenster
   document.addEventListener("click", e => {
     if (!an()) return; const t = e.target.closest("[data-ruhm],[data-ruhmz]"); if (!t) return; e.stopPropagation(); e.preventDefault(); const k = t.dataset.ruhm, im = !!t.closest("#rmRuhm");
@@ -146,7 +152,7 @@ function baue(){
   });
   // Springt die App zu einem Bereich, der gerade nicht zu sehen ist, wechselt erst der Raum
   const alt = Element.prototype.scrollIntoView;
-  Element.prototype.scrollIntoView = function(o){ if (an() && !this.getClientRects().length) { const z = ortVon(this); if (z) geh(z.r, z.s, {tief: true}); } return alt.call(this, o); };
+  Element.prototype.scrollIntoView = function(o){ if (an() && !this.getClientRects().length) { const z = ortVon(this); if (z) geh(z.r, z.s, {tief: true}); zeigGruppe(this); } return alt.call(this, o); };
   if (window.ResizeObserver) beob = new ResizeObserver(() => mauer());
   let war = breit(); addEventListener("resize", () => { if (an() && war !== breit()) { war = breit(); stell(); zeichne(); return; } mauer(); if (an()) kopf(); });
   const sy = $("#sync"); if (sy && window.MutationObserver) new MutationObserver(() => { if (an()) kopf(); }).observe(sy, {childList: true, characterData: true, subtree: true});
@@ -233,9 +239,14 @@ function menu(){
   $(".rm-kacheln").innerHTML = ALLE.filter(r => r !== "menu").map(r => { const R = RAUM[r], st = r === j[1] ? j[2] : R.k; return `<div class="rm-k" style="--rf:${R.f}"><button type="button" class="rm-kh" data-rmgeh="${r}"><span class="rm-i">${bild(r)}</span><span><b>${R.n}</b><small>${esc(st)}</small></span><kbd>${R.t.toUpperCase()}</kbd></button>${R.S.length > 1 ? `<div class="rm-kl">${R.S.map(s => `<button type="button" data-rmgeh="${r}:${s.id}">${esc(s.n)}</button>`).join("")}</div>` : ""}</div>`; }).join("");
 }
 // Eintragen: Welche Aktionen hast du in den letzten 30 Tagen am häufigsten eingetragen? Die Ansicht zeigt nur vorhandene Knöpfe, sie trägt selbst nichts ein
-let grp = "";
+let grp = "", grpVor = "";
+// Springt ein Gebäude zu einer Aktion, die gerade ausgeblendet ist (zum Beispiel unter „Oft genutzt“), geht ihre Gruppe auf. Beim nächsten Besuch gilt wieder die alte Auswahl (v141)
+function zeigGruppe(el){
+  const g = el.closest("#agroups .agrp"); if (!g || el.getClientRects().length) return;
+  grpVor = grpVor || grp; grp = "g" + ($$("#agroups .agrp").indexOf(g) + 1); gruppen();
+}
 function gruppen(){
-  const nav = $("#rmGrp"), G = $$("#agroups .agrp"); if (!(ort.r === "ein" && ort.s === "akt") || !G.length) { delete H.dataset.rmgrp; return; }
+  const nav = $("#rmGrp"), G = $$("#agroups .agrp"); if (!(ort.r === "ein" && ort.s === "akt") || !G.length) { delete H.dataset.rmgrp; if (grpVor) { grp = grpVor; grpVor = ""; } return; }
   const ab = new Date(Date.parse(X.today) - 30 * 864e5).toISOString().slice(0, 10), Z = {}; (X.D.log || []).forEach(e => { if (e.d >= ab && e.d <= X.today) Z[e.a] = (Z[e.a] || 0) + (e.n || 1); });
   const B = $$("#agroups .abtn"), oft = B.filter(b => Z[b.dataset.a]).sort((a, b) => Z[b.dataset.a] - Z[a.dataset.a]).slice(0, 8);
   B.forEach(b => b.classList.toggle("rm-oft", oft.includes(b)));

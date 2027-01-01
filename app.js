@@ -2,29 +2,29 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=140";
-import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=140";
-import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=140";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=140";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, setzeBest, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, DENKUMHANG, ruestAn, RK, RSET, RKAUF, ruestNr, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=140";
-import { makeKeys, fetchSync } from "./sync.js?v=140";
-import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=140";
-import "./aufstieg.js?v=140";
-import { ton, tonAn, tonSchalte, tonHoert } from "./ton.js?v=140";
-import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen, LOOK, WELT, lookNr, aussehen, lookWahl } from "./dorf.js?v=140";
-import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=140";
-import { woche, monat, bestwerte, montag } from "./ruhm.js?v=140";
-import * as alltag from "./alltag.js?v=140";
-import * as dorfui from "./dorfui.js?v=140";
-import * as studium from "./studium.js?v=140";
-import * as regal from "./regal.js?v=140";
-import * as raum from "./raum.js?v=140";
-import { extraVon, SET } from "./extras.js?v=140";
-import { boxFleiss } from "./fleiss.js?v=140";
-import { termine } from "./saison.js?v=140";
-import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=140";
-import { REIHEN } from "./reihen.js?v=140";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=140";
+import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=141";
+import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=141";
+import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=141";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=141";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, setzeBest, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, DENKUMHANG, ruestAn, RK, RSET, RKAUF, ruestNr, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=141";
+import { makeKeys, fetchSync } from "./sync.js?v=141";
+import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=141";
+import "./aufstieg.js?v=141";
+import { ton, tonAn, tonSchalte, tonHoert } from "./ton.js?v=141";
+import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen, LOOK, WELT, lookNr, aussehen, lookWahl } from "./dorf.js?v=141";
+import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=141";
+import { woche, monat, bestwerte, montag } from "./ruhm.js?v=141";
+import * as alltag from "./alltag.js?v=141";
+import * as dorfui from "./dorfui.js?v=141";
+import * as studium from "./studium.js?v=141";
+import * as regal from "./regal.js?v=141";
+import * as raum from "./raum.js?v=141";
+import { extraVon, SET } from "./extras.js?v=141";
+import { boxFleiss } from "./fleiss.js?v=141";
+import { termine } from "./saison.js?v=141";
+import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=141";
+import { REIHEN } from "./reihen.js?v=141";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=141";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -535,15 +535,17 @@ document.addEventListener("denkmal", () => $("#ygsec").scrollIntoView({behavior:
 // Vom Gebäude zur Rubrik (Ramsis 28.12.2026): zweiter Tipp aufs Gebäude oder auf seine Karte, oder der Knopf in der Karte.
 // [Bereich der Seite, Anfang der Aktion in „Eintragen“]. Fehlt die Aktion (umbenannt oder gelöscht), bleibt es beim Bereich.
 const RUBZIEL = {rathaus: ["entry"], bib: ["lib"], akad: ["studsec"], wunder: ["entry", "Cardistry geübt"], dojo: ["dayplan"], schatz: ["inv"], radio: ["entry", "Podcast"], oper: ["entry", "Vortrag geübt"], halle: ["entry", "Krafttraining"], arena: ["entry", "Ausdauertraining"], farm: ["entry", "Ernährungsgewohnheit"], festung: ["cocsec"], brunnen: ["brunsec"], bank: ["banksec"]};
+let zielUhr = 0;
 function zurRubrik(id){
   if (id === "kino") return openKino();
+  if (id === "schatz" && raum.an()) return raum.geh("geld", "gold", {tief: true}); // in den Raum Geld, nicht zu „Eintragen“
   const fenster = (id === "brunnen" || id === "bank") && $(`#bc-${id} [data-alltag]`) || id === "arena" && $("#bc-arena [data-ruhm]"); if (fenster) return fenster.click(); // Arena ab 2027: Liga in der Ruhmeshalle
   const [sek, akt] = RUBZIEL[id] || [], el = sek && $("#" + sek); if (!el) return;
   const u = layUnits().find(x => x.sec === el); if (u && D.ui.col[u.key]) { layOpen(u.key, true); save(null); }
   if (id === "festung") renderCoc();
   const knopf = akt && [...el.querySelectorAll(".abtn")].find(x => (x.dataset.a || "").startsWith(akt)), sanft = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
   (knopf || el).scrollIntoView({behavior: sanft, block: knopf ? "center" : "start"});
-  if (knopf) { knopf.classList.add("ziel"); setTimeout(() => knopf.classList.remove("ziel"), 2600); }
+  if (knopf) { knopf.classList.add("ziel"); clearTimeout(zielUhr); zielUhr = setTimeout(() => document.querySelectorAll(".abtn.ziel").forEach(x => x.classList.remove("ziel")), 2600); }
 }
 document.addEventListener("rubrik", e => zurRubrik(e.detail));
 
@@ -3783,7 +3785,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "140";
+const VERSION = "141";
 $("#ver").textContent = "Version " + VERSION;
 $("#nachOben").addEventListener("click", () => window.scrollTo({top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}));
 async function checkUpdate(){

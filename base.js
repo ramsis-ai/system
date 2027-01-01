@@ -1,11 +1,11 @@
 // Basis (isometrisches Dorf). Übernommen aus dem Artefakt „System Statusfenster“ (Basis v3).
-import { WEIT, ZEIT, KOMMT, JE, BILDER, abLevel, zeitVon, ansicht, abzeichen, bild, bildUrl, hoeheVon, FEUER, DORFMASS, LOOK, WELT, lookNr, aussehen } from "./dorf.js?v=140";
-import { denkBild, DENKNAME, stufenBild } from "./begleiter.js?v=140";
-import { skinFilter } from "./extras.js?v=140";
-import { RCOL, RSTUFE } from "./rar.js?v=140";
+import { WEIT, ZEIT, KOMMT, JE, BILDER, abLevel, zeitVon, ansicht, abzeichen, bild, bildUrl, hoeheVon, FEUER, DORFMASS, LOOK, WELT, lookNr, aussehen } from "./dorf.js?v=141";
+import { denkBild, DENKNAME, stufenBild } from "./begleiter.js?v=141";
+import { skinFilter } from "./extras.js?v=141";
+import { RCOL, RSTUFE } from "./rar.js?v=141";
 // Ring unter den Füßen in der Farbe der Seltenheit, je seltener, desto mehr Licht
 const leuteRing = s => { const n = RSTUFE.indexOf(s), c = RCOL[s]; return `<g pointer-events="none"><ellipse cx="0" cy="1" rx="${12 + n}" ry="${5.4 + n * .5}" fill="${c}" fill-opacity="${(.16 + n * .07).toFixed(2)}" stroke="${c}" stroke-width="${(1.6 + n * .2).toFixed(1)}"/>${n > 2 ? `<ellipse class="flick" cx="0" cy="1" rx="${17 + n}" ry="${7.5 + n * .5}" fill="none" stroke="${c}" stroke-width="1" stroke-dasharray="4 5"/>` : ""}${n > 3 ? [-9, 0, 9].map((x, i) => `<circle class="flick" style="animation-delay:${i * .3}s" cx="${x}" cy="${-30 - i % 2 * 9}" r="1.7" fill="${c}"/>`).join("") : ""}</g>`; };
-import { BUILD, imJahr, FARBEN, STERNLOS, sterneAus, farbeVon, sternName, sternTeile, umlandZiel, rekord, wimpel } from "./stand.js?v=140";
+import { BUILD, imJahr, FARBEN, STERNLOS, sterneAus, farbeVon, sternName, sternTeile, umlandZiel, rekord, wimpel } from "./stand.js?v=141";
 let ctx = null;
 let state, find, num, blocks, season, esc, $, deko = [], bskin = "", coc = null, kino = null, pet = "", denk = [], ex = {s: {}, k: {}, w: {}, b: []};
 const use = c => { ctx = c; ({state, find, num, blocks, season, esc, $} = c); deko = c.deko || []; bskin = c.bskin || ""; coc = c.coc || null; kino = c.kino || null; pet = c.pet || ""; denk = c.denk || []; ex = c.ex || {s: {}, k: {}, w: {}, b: []}; };
@@ -194,7 +194,9 @@ function scaffold(x,y){
 let selB = null, selT = 0;
 // Vom Gebäude zur Rubrik (Ramsis 28.12.2026): Der erste Tipp wählt das Gebäude, es leuchtet. Der zweite Tipp aufs Gebäude oder auf seine Karte springt dorthin, wo man dafür einträgt.
 export const RUBRIK = {rathaus: "Eintragen", bib: "Bibliothek", akad: "Studium", wunder: "Hobby eintragen", radio: "Podcast eintragen", oper: "Auftritt eintragen", halle: "Krafttraining eintragen", arena: "Ausdauer eintragen", dojo: "Tagesplan", schatz: "Gold", farm: "Ernährung eintragen", brunnen: "Brunnen", bank: "Bank", kino: "Kinoliste", festung: "Clash-Zentrale"};
-const zurRubrik = id => document.dispatchEvent(new CustomEvent("rubrik", {detail: id}));
+const eintragen = id => document.dispatchEvent(new CustomEvent("rubrik", {detail: id}));
+// Zweiter Tipp auf ein Gebäude oder seine Karte. Die Wunderkammer führt immer zu ihren Regalen, nie zu „Eintragen“ (Ramsis 01.01.2027), dafür hat sie einen eigenen Knopf
+const zurRubrik = id => id === "wunder" ? document.dispatchEvent(new CustomEvent("regal")) : eintragen(id);
 
 const baseData = () => ctx.geb;
 
@@ -654,6 +656,6 @@ export function initBase(q){
   q("#village").addEventListener("click", e => { const g = e.target.closest(".b"); if (g) pickB(g.dataset.id); else if (e.target.closest(".dkm")) document.dispatchEvent(new CustomEvent("denkmal")); });
   q("#village").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest(".dkm")) { e.preventDefault(); document.dispatchEvent(new CustomEvent("denkmal")); } });
   q("#village").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest(".b")) { e.preventDefault(); pickB(e.target.closest(".b").dataset.id); } });
-  q("#bcards").addEventListener("click", e => { const c = e.target.closest(".bc"); if (e.target.closest("[data-rubrik]")) return zurRubrik(e.target.closest("[data-rubrik]").dataset.rubrik);
+  q("#bcards").addEventListener("click", e => { const c = e.target.closest(".bc"); if (e.target.closest("[data-rubrik]")) return eintragen(e.target.closest("[data-rubrik]").dataset.rubrik);
     if (c && !e.target.closest("[data-chronik],[data-ruhm],[data-alltag],[data-regal],.kinob,.cocb")) { if (selB === c.dataset.id) return zurRubrik(selB); selB = c.dataset.id; selT = performance.now(); renderBase(); } });
 }
