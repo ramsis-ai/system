@@ -1341,3 +1341,6 @@ image.hof{animation:rghof 3.4s ease-in-out infinite}@keyframes rghof{0%,100%{opa
 /* Combos unter der Täglichen Quest (v145) */
 #kbo h3{margin:16px 0 8px;font-size:18px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}#kbo h3 small{font:500 14px Inter,sans-serif;color:var(--dim);letter-spacing:0;text-transform:none}#kbo ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}#kbo li{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:9px 12px;border:1px solid var(--b0);border-radius:10px;background:var(--b2)}#kbo li.da{border-color:#5dffc266}#kbo li small{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;color:var(--dim)}#kbo li .ok{color:var(--ok)}#kbo li em{font-style:normal;font-size:14px;color:var(--dim);white-space:nowrap}#kbo li.da em{color:var(--ok)}#kbo details{margin-top:8px}#kbo summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--ice);font-size:15px}
 #essen[hidden]{display:none!important}
+/* Zielgewicht (v147) */
+.zgk{display:flex;flex-direction:column;gap:4px;align-items:flex-start}.zgk .btn{min-height:44px;margin-top:auto}.zgk .in{width:100%;font-size:16px;min-height:44px}.zgb{display:flex;flex-wrap:wrap;gap:6px}
+.bru .cbk{flex-wrap:wrap}.bru .cbk>span{white-space:nowrap}.bru .cbk>b{overflow-wrap:anywhere}

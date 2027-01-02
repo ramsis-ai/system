@@ -2,33 +2,33 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp, runTransaction, deleteField, clearIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=146";
-import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=146";
-import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=146";
-import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=146";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, setzeBest, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, DENKUMHANG, ruestAn, RK, RSET, RKAUF, ruestNr, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=146";
-import { makeKeys, fetchSync } from "./sync.js?v=146";
-import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=146";
-import "./aufstieg.js?v=146";
-import { ton, tonAn, tonSchalte, tonHoert } from "./ton.js?v=146";
-import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen, LOOK, WELT, lookNr, aussehen, lookWahl } from "./dorf.js?v=146";
-import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=146";
-import { woche, monat, bestwerte, montag } from "./ruhm.js?v=146";
-import * as alltag from "./alltag.js?v=146";
-import * as dorfui from "./dorfui.js?v=146";
-import * as studium from "./studium.js?v=146";
-import * as essen from "./essen.js?v=146";
-import * as kombo from "./kombo.js?v=146";
-import * as analyse from "./analyse.js?v=146";
-import * as regal from "./regal.js?v=146";
-import * as raum from "./raum.js?v=146";
-import { extraVon, SET } from "./extras.js?v=146";
-import { boxFleiss } from "./fleiss.js?v=146";
-import { termine } from "./saison.js?v=146";
-import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=146";
-import { REIHEN } from "./reihen.js?v=146";
-import { WISSEN } from "./buecher.js?v=146";
-import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=146";
+import { compute, zeitraum, normalize, isoOf, deOf, addDays, ALLTAG, xpAm, RANKS } from "./engine.js?v=147";
+import { renderBase, initBase, jahresDorf, malHoefe, sternSvg, zeigeImDorf } from "./base.js?v=147";
+import { PETS, MOUNTS, petSvg, mountSvg } from "./tiere.js?v=147";
+import { drawChar, armorOf, skinInfo, SLOTS } from "./char.js?v=147";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, heldSzene, ruestDa, ruestkammer, setzeBest, zeigSchalter, RUEST, denkmaeler, denkBild, DENKNAME, DENKUMHANG, ruestAn, RK, RSET, RKAUF, ruestNr, tierStufe, setzeStufe, stufenBild, STUFEN, TFARBE, tierSelt } from "./begleiter.js?v=147";
+import { makeKeys, fetchSync } from "./sync.js?v=147";
+import { merge3, eq as sameData, dedupe, sterneAusgleich, truheAusgleich, compareCopy, removed, profileOf, fork } from "./merge.js?v=147";
+import "./aufstieg.js?v=147";
+import { ton, tonAn, tonSchalte, tonHoert } from "./ton.js?v=147";
+import { ZEIT, FEUER, BILDER, bildUrl, zeitVon, ansicht, abzeichen, LOOK, WELT, lookNr, aussehen, lookWahl } from "./dorf.js?v=147";
+import { gebaeude, sterneAus, wert, sternName, sternEssenz, STERNLOS, umlandZiel, farbeVon, FARBEN, JAHR0, seite, rekord, festung as festRechnung } from "./stand.js?v=147";
+import { woche, monat, bestwerte, montag } from "./ruhm.js?v=147";
+import * as alltag from "./alltag.js?v=147";
+import * as dorfui from "./dorfui.js?v=147";
+import * as studium from "./studium.js?v=147";
+import * as essen from "./essen.js?v=147";
+import * as kombo from "./kombo.js?v=147";
+import * as analyse from "./analyse.js?v=147";
+import * as regal from "./regal.js?v=147";
+import * as raum from "./raum.js?v=147";
+import { extraVon, SET } from "./extras.js?v=147";
+import { boxFleiss } from "./fleiss.js?v=147";
+import { termine } from "./saison.js?v=147";
+import { RAR, RCOL, SKINR, rarChip } from "./rar.js?v=147";
+import { REIHEN } from "./reihen.js?v=147";
+import { WISSEN } from "./buecher.js?v=147";
+import { PARFUM, PROBEN, BRETT, TESTEN, ERLEBNIS, EUR_PER_CHF } from "./wunsch.js?v=147";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -3312,7 +3312,24 @@ $("#ibBody").addEventListener("click", e => {
 });
 
 // ---------- Körperdaten ----------
-function renderBody(){
+// v147 (Ramsis 02.01.2027): Das Zielgewicht trägt der Nutzer selbst ein (D.body.zielKg), es steht nirgends im Code. Ohne Wert fragt die Kachel danach.
+let zgAuf = false;
+function zielZelle(a7, fmt1){
+  const z = Number(D.body.zielKg) || 0;
+  if (zgAuf) return `<form class="bcell zgk" id="zgF" autocomplete="off"><label class="k" for="zgI">Zielgewicht in kg</label><input class="in" id="zgI" inputmode="decimal" value="${z ? String(z).replace(".", ",") : ""}"><div class="zgb"><button type="submit" class="btn sm main">Speichern</button><button type="button" class="btn sm" data-zg="zu">Abbrechen</button></div>${z ? `<div class="s">Leer lassen nimmt das Ziel weg.</div>` : ""}</form>`;
+  if (!z) return `<div class="bcell zgk"><div class="k">Zielgewicht</div><div class="s">Steht nur in deinen privaten Daten.</div><button type="button" class="btn sm" data-zg="auf">Eintragen</button></div>`;
+  const r = a7 === null ? null : Math.round((a7 - z) * 10) / 10, w = r === null ? "Sobald du dich wiegst, steht hier der Abstand." : Math.abs(r) < .3 ? "Du bist da." : r > 0 ? `noch, bei 0,5 kg je Woche etwa ${Math.ceil(r / .5)} ${Math.ceil(r / .5) === 1 ? "Woche" : "Wochen"}` : "unter deinem Ziel";
+  return `<div class="bcell zgk"><div class="k">Ziel ${fmt1(z)} kg</div><div class="v">${r === null ? "–" : fmt1(Math.abs(r)) + " kg"}</div><div class="s">${w}</div><button type="button" class="btn sm" data-zg="auf">Ändern</button></div>`;
+}
+$("#bodyView").addEventListener("click", e => { const b = e.target.closest("[data-zg]"); if (!b) return; zgAuf = b.dataset.zg === "auf"; renderBody(true); if (zgAuf) $("#zgI").focus(); });
+$("#bodyView").addEventListener("submit", e => {
+  e.preventDefault(); const txt = $("#zgI").value.trim().replace(",", "."), n = Number(txt);
+  if (txt && !(n >= 30 && n <= 300)) { toast("Bitte ein Gewicht zwischen 30 und 300 kg eintragen."); return; }
+  const snap = JSON.stringify(D); if (txt) D.body.zielKg = Math.round(n * 10) / 10; else delete D.body.zielKg;
+  zgAuf = false; save(null); renderBody(true); offerUndo(txt ? "Zielgewicht gespeichert" : "Zielgewicht entfernt", snap);
+});
+function renderBody(neu){
+  if (!neu && zgAuf && $("#zgF")) return; // Tippen nicht unterbrechen
   const W = [...D.body.weights].sort((a, b) => a.d < b.d ? -1 : 1), F = D.body.food || [];
   if (!W.length && !F.length && !(D.body.steps || []).length) { $("#bodyInfo").textContent = ""; $("#bodyView").innerHTML = `<p class="pnote">Noch keine Daten. Sobald die Verbindung zu athletedata steht (unten auf der Seite), erscheinen hier Gewicht, Ernährung und deine Garmin-Trainings.</p>`; return; }
   const last = W[W.length - 1], a7 = weightAvg(addDays(todayIso, -6), todayIso), a28 = weightAvg(addDays(todayIso, -34), addDays(todayIso, -28));
@@ -3328,7 +3345,7 @@ function renderBody(){
   $("#bodyView").innerHTML = `<div class="bgrid">
     <div class="bcell"><div class="k">Gewicht (letzte Messung)</div><div class="v">${last ? fmt1(last.kg) + " kg" : "–"}</div><div class="s">${last ? deOf(last.d) : ""}</div></div>
     <div class="bcell"><div class="k">7-Tage-Schnitt</div><div class="v">${fmt1(a7)} kg</div><div class="s">${a28 !== null && a7 !== null ? (a7 - a28 <= 0 ? "" : "+") + fmt1(a7 - a28) + " kg zu vor 4 Wochen" : "Vergleich folgt"}</div></div>
-    <div class="bcell"><div class="k">Ziel 80 kg</div><div class="v">${a7 !== null ? fmt1(Math.max(0, a7 - 80)) + " kg" : "–"}</div><div class="s">noch, bei 0,5 kg/Woche ca. ${a7 !== null ? Math.ceil(Math.max(0, a7 - 80) / 0.5) : "–"} Wochen</div></div>
+    ${zielZelle(a7, fmt1)}
     ${(() => { const S7 = (D.body.steps || []).filter(x => x.d >= addDays(todayIso, -6)), t = S7.find(x => x.d === todayIso); return S7.length ? `<div class="bcell"><div class="k">Schritte</div><div class="v">${t ? t.steps.toLocaleString("de-DE") : "–"}</div><div class="s">heute, Ziel ${t ? stepNeed(t).toLocaleString("de-DE") : "–"} · ${S7.filter(x => x.steps >= stepNeed(x)).length}/7 Tage erreicht</div></div>` : ""; })()}
     <div class="bcell"><div class="k">Ernährung (7 Tage)</div><div class="v">${f7.length ? Math.round(avg(f7.map(x => x.kcal))) + " kcal" : "–"}</div><div class="s">${f7.length ? `Ø ${Math.round(avg(f7.map(x => x.protein || 0)))} g Eiweiß · ${f7.length}/7 Tage getrackt` : "keine Einträge"}</div></div>
   </div>${svg}`;
@@ -3841,7 +3858,7 @@ $("#impFile").addEventListener("change", async e => {
 });
 
 // ---------- Automatisch aktualisieren ----------
-const VERSION = "146";
+const VERSION = "147";
 $("#ver").textContent = "Version " + VERSION;
 $("#nachOben").addEventListener("click", () => window.scrollTo({top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}));
 async function checkUpdate(){

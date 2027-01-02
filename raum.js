@@ -3,7 +3,7 @@
 // Oben steht immer, wo man ist und wohin „Zurück“ führt. Geschaltet wird je Gerät: localStorage sys_lay = "neu", Vorgabe aus.
 // Ohne den Schalter bleibt die Seite, wie sie war. Die Bereiche selbst (Regeln, Punkte, Texte) fasst dieses Modul nicht an:
 // Es blendet nur ein und aus, was zum gewählten Raum gehört, und setzt die Reihenfolge.
-import { AN as ESSEN_AN } from "./essen.js?v=146";
+import { AN as ESSEN_AN } from "./essen.js?v=147";
 let X = null, ort = {r: "dorf", s: "dorf"}, weg = [], rollen = {}, tiefe = 0, beob = null, fertig = false;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], H = document.documentElement, KEY = "sys_lay";
 export const an = () => H.classList.contains("neu");

@@ -1,7 +1,7 @@
 // Rechen-Engine: bildet die Formeln des Sheets "Fortschritt" nach.
 // Eingabe: Rohdaten (Log, Aufgaben, Ausgaben, Joker, Truhen). Ausgabe: Tabellen im Format, das die Oberfläche kennt.
 
-import { kombos } from "./kombo.js?v=146";
+import { kombos } from "./kombo.js?v=147";
 export const DEFAULT_SETTINGS = {
   baseGold: 25, cap: 150,
   goals: { Training: 2, Lernblock: 3, Vortrag: 1, Planung: 4 },

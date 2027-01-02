@@ -1,18 +1,18 @@
 // Dorf gestalten, Bewohner und Vollmond-Event (v106): Fenster und Karten. Rechnung und Texte in extras.js, gemeinsames Fenster aus alltag.js.
-import { addDays, deOf } from "./engine.js?v=146";
-import { attribute } from "./werte.js?v=146";
-import { SCHMUCK, HAUSSKIN, BEWOHNER, ARTN, extraVon, hatExtra, heim, saetze, vollmonde, MOND0, MSTUFEN, MBOSS, mondlicht, mondLohn, lohnText, phasen, bossLohn, VORBOTE } from "./extras.js?v=146";
-import { PFAD, stufe, wahl, WOCHE, RUECK, fleiss, liga, ligaLohn, LIGEN, AUF, LSTART, LIGAESSENZ } from "./fleiss.js?v=146";
-import { etappe, level, AM_TAG } from "./etappe.js?v=146";
-import { fahrplan, bilanz, systemFuer, monatName, FRAGEN, checkText } from "./fahrplan.js?v=146";
-import { regeln, kampf, plan, lebenNeu, TAGMAX } from "./boss.js?v=146";
-import { termine, saisonStand, saisonLohn } from "./saison.js?v=146";
-import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, tierSelt, heldSzene } from "./begleiter.js?v=146";
-import { zeig, kopf, erweitere, zu, kopiere } from "./alltag.js?v=146";
-import { bildUrl, lookNr } from "./dorf.js?v=146";
-import { RAR, SKINR, rarChip } from "./rar.js?v=146";
+import { addDays, deOf } from "./engine.js?v=147";
+import { attribute } from "./werte.js?v=147";
+import { SCHMUCK, HAUSSKIN, BEWOHNER, ARTN, extraVon, hatExtra, heim, saetze, vollmonde, MOND0, MSTUFEN, MBOSS, mondlicht, mondLohn, lohnText, phasen, bossLohn, VORBOTE } from "./extras.js?v=147";
+import { PFAD, stufe, wahl, WOCHE, RUECK, fleiss, liga, ligaLohn, LIGEN, AUF, LSTART, LIGAESSENZ } from "./fleiss.js?v=147";
+import { etappe, level, AM_TAG } from "./etappe.js?v=147";
+import { fahrplan, bilanz, systemFuer, monatName, FRAGEN, checkText } from "./fahrplan.js?v=147";
+import { regeln, kampf, plan, lebenNeu, TAGMAX } from "./boss.js?v=147";
+import { termine, saisonStand, saisonLohn } from "./saison.js?v=147";
+import { TIERE, BESONDERE, tierVon, tierFertig, tierBild, tierSelt, heldSzene } from "./begleiter.js?v=147";
+import { zeig, kopf, erweitere, zu, kopiere } from "./alltag.js?v=147";
+import { bildUrl, lookNr } from "./dorf.js?v=147";
+import { RAR, SKINR, rarChip } from "./rar.js?v=147";
 
-import { nachfolger, AKAD_AB } from "./stand.js?v=146";
+import { nachfolger, AKAD_AB } from "./stand.js?v=147";
 let X; const $ = s => document.querySelector(s);
 const HAUS = [["rathaus", "Rathaus"], ["bib", "Bibliothek"], ["akad", "Akademie"], ["wunder", "Wunderkammer"], ["radio", "Radio"], ["oper", "Oper"], ["halle", "Trainingshalle"], ["arena", "Arena"], ["dojo", "Dojo"], ["schatz", "Schatzkammer"], ["farm", "Farm"], ["brunnen", "Brunnen"], ["bank", "Bank"], ["kino", "Kino"], ["festung", "Kriegsfestung"]];
 const hname = id => (HAUS.find(h => h[0] === id) || [0, ""])[1];

@@ -3,8 +3,8 @@
 // Einzelne Einträge bleiben 90 Tage, die Tagessumme wandert nach D.body.food (app: 1) und zählt dort wie bisher als getrackter Tag. Punkte und Regeln sind unverändert.
 // v146 (Ramsis 01.01.2027): vorerst ausgeblendet, Essen bleibt in MyFitnessPal. Auf true stellen holt die Seite in beiden Layouts zurück. Einträge in D.ess bleiben liegen.
 export const AN = false;
-import * as ki from "./essen-ki.js?v=146";
-import { lies, VORLAGE } from "./essen-text.js?v=146";
+import * as ki from "./essen-ki.js?v=147";
+import { lies, VORLAGE } from "./essen-text.js?v=147";
 let X, tag = "", sicht = "tag", mz = "f", such = "", korb = [], neuId = "", foto = "", lage = "", merk = false, mehr = false, lauf = 0;
 const $ = s => document.querySelector(s), TAGE = 90;
 export const MZ = {f: ["Frühstück", "🥣"], m: ["Mittag", "🍽️"], a: ["Abend", "🌙"], s: ["Snacks", "🍎"]};
