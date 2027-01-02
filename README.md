@@ -57,6 +57,7 @@ Privates Fortschrittssystem von Ramsis. Code öffentlich, Daten privat in Fireba
 - (01.01.2027) Doppelte Bereiche im neuen Layout: Körper, Ausgaben und Wunschliste stehen noch an zwei Stellen. Nach ein paar Tagen Nutzung entscheiden, welcher Platz jeweils bleibt. Vorher nichts umbauen.
 - (Ramsis 02.01.2027) Am meisten genutzt: Eintragen und Aufgaben. Beim Aufräumen müssen beide mit einem Tipp erreichbar bleiben.
 - (02.01.2027) Vorschlag, noch nicht entschieden: Körperdaten und Brunnen nur unter Körper, Ausgaben und Bank nur unter Geld (unter Eintragen je ein Knopf dorthin), Wunschliste nur unter Geld, Bosskampf der Woche nur unter Heute, Events nur in der Arena.
+- (Idee Ramsis 02.01.2027) Tägliche Quest: eigene tägliche Dinge wie Wiegen oder bestimmte Übungen fest aufnehmen, dazu weiter wechselnde. Heute sind zwei fest (Bewegung, Tagesplanung) und drei wechseln, montags kommt der Wochenrückblick dazu und es wechseln zwei (`QPOOL`, `dailyKeys` in app.js). Vorschlag, noch nicht entschieden: bis zu drei eigene feste Punkte selbst wählen, die Gesamtzahl bleibt bei fünf, Wiegen hakt sich über den Abgleich der Waage von selbst ab. Zu klären: welche Punkte, ob sie XP geben, und dass nichts doppelt bei den Aufgaben steht.
 
 ## Für Februar 2027 vorgemerkt
 
